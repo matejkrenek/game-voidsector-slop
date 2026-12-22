@@ -13,12 +13,15 @@ A 2D pixel art space game, single player, built on [Slopforge Engine](https://gi
 `npm run files` prints the files of the page, engine included, as `[{ as, path }]`. The page uses the artifact capabilities `db` and `downloads`.
 
 ## Content
-The game is built step by step from an empty canvas in the editors of the engine: sprites and effects, sounds, UI, and only then the game itself. So far it has modular ships.
+The game is built step by step from an empty canvas in the editors of the engine: sprites and effects, sounds, UI, and only then the game itself. So far it has modular ships and the UI: main menu, settings and HUD.
 - `project.js` plugs the content into the engine, formats are in `engine/README.md`
 - `art/` pixel art sprites in folders of the Sprites view: `hulls.js` core ships with their sockets, `parts.js` guns, rockets, wings, engines and equipment, `flames.js`, `colors.js`. Small ones are text, one letter = one pixel, hulls and wings are drawn from polygons by `shapes.js`
 - `ships/` ships put together from those sprites: `build.js` works with a build `{ id, hull, parts: { 'wing-l/tip': 'missile' } }`, `view.js` is the Ships view. A part added in the Sprites view (New, or the field Part) is offered in every socket that takes its kind. Parts, sockets and marks are described in `engine/2d/modular.js`
+- `ui/` the UI in the look of a green phosphor monitor, drawn smooth at full resolution: `look.js` colours and fonts, `elements.js` kinds of elements (`crt` is the glow and scanlines over a screen), `radar.js`, `logo.js`, `screens.js` default screens, `data.js` values, settings and commands. `space` is a placeholder background
+- `sound/console.js` sounds of the UI and when they play
+- `game/view.js` the Game view, so far only the UI as a player sees it
 
 The first complete version is the tag `first-version`.
 
 ## Saved data
-Edits made in the editors, in the collections described in the engine README, and `ships` (the build of every hull). Ids of hulls, sockets and parts are stored in builds. Ids must not change.
+Edits made in the editors, in the collections described in the engine README, and `ships` (the build of every hull). Ids of hulls, sockets and parts are stored in builds. Ids must not change. Settings of the player are in localStorage (`voidsector-settings`).
