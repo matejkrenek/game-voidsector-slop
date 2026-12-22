@@ -7,7 +7,7 @@ const back = id => [id, 'space', { name: 'Simple space', lock: true }], crt = id
 
 export const screens = () => [
   {
-    id: 'menu', name: 'Main menu', els: make([
+    id: 'menu', name: 'Main menu', music: 'menu', els: make([
       back('m-space'),
       ['m-radar', 'radar', { name: 'Radar behind', ...at('rc', -40, 0, 270, 270), power: 0.35 }],
       ['m-logo', 'logo', { name: 'Logo', ...at('lc', 44, -76, 230, 104) }],
@@ -17,7 +17,7 @@ export const screens = () => [
     ])
   },
   {
-    id: 'settings', name: 'Settings', els: make([
+    id: 'settings', name: 'Settings', music: 'menu', els: make([
       back('s-space'),
       ['s-title', 'text', { name: 'Title', text: 'SETTINGS', font: 'title', edge: 'none', ...at('cc', -120, -140, 230, 32) }],
       ['s-sound', 'text', { name: 'Sound', text: 'SOUND', font: 'text', tone: 'dim', edge: 'none', ...at('cc', -125, -98, 220, 18) }],
@@ -30,7 +30,7 @@ export const screens = () => [
     ])
   },
   {
-    id: 'hud', name: 'HUD', els: make([
+    id: 'hud', name: 'HUD', music: 'drift', els: make([
       back('h-space'),
       ['h-level', 'text', { name: 'Level', text: 'LEVEL {level}', font: 'text', edge: 'none', ...at('lt', 18, 13, 90, 17) }],
       ['h-xp', 'bar', { name: 'Experience', value: 'xp', label: '', parts: 0, ...at('lt', 18, 33, 90, 3) }],

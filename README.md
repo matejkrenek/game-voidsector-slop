@@ -17,6 +17,7 @@ The game is built step by step from an empty canvas in the editors of the engine
 - `project.js` plugs the content into the engine, formats are in `engine/README.md`
 - `art/` pixel art sprites in folders of the Sprites view: `hulls.js` core ships with their sockets, `parts.js` guns, rockets, wings, engines and equipment, `flames.js`, `colors.js`. Small ones are text, one letter = one pixel, hulls and wings are drawn from polygons by `shapes.js`
 - `ships/` ships put together from those sprites: `build.js` works with a build `{ id, hull, parts: { 'wing-l/tip': 'missile' } }`, `view.js` is the Ships view. A part added in the Sprites view (New, or the field Part) is offered in every socket that takes its kind. Parts, sockets and marks are described in `engine/2d/modular.js`
+- `sound/music.js` songs and the situations that mix their stems, `sound/music/soundtrack.py` composes and renders the stems
 - `ui/` the UI in the look of a green phosphor monitor, drawn smooth at full resolution: `look.js` colours and fonts, `elements.js` kinds of elements (`crt` is the glow and scanlines over a screen), `compass.js`, `radar.js`, `logo.js`, `screens.js` default screens, `data.js` values, settings and commands. `space` is a placeholder background
 - `sound/console.js` sounds of the UI and when they play
 - `game/view.js` the Game view, so far only the UI as a player sees it

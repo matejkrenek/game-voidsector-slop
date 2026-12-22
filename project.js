@@ -7,6 +7,7 @@ import { elements } from './ui/elements.js';
 import { screens } from './ui/screens.js';
 import * as data from './ui/data.js';
 import { soundFolders, uiSounds } from './sound/console.js';
+import { SONGS, SITUATIONS } from './sound/music.js';
 
 extend({
   project: { hide: ['model', 'world', 'cutscenes'], empty: true, ui: 'smooth', ground: GREEN.back },
@@ -15,7 +16,7 @@ extend({
     { id: 'ships', name: 'Ships', icon: 'pad', root: 'ships', load: () => import('./ships/view.js').then(m => m.createShipsView) }
   ],
   parts: { kinds: KINDS, marks: MARKS },
-  sprites, soundFolders,
+  sprites, soundFolders, songs: SONGS, situations: SITUATIONS,
   fonts, skins, skin: 'phosphor', elements, screens, sounds: uiSounds,
   values: data.values, numbers: data.numbers, commands: data.commands, sample: data.sample
 });
