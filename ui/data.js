@@ -1,0 +1,35 @@
+// Values the UI shows and commands of its buttons
+export const MATERIALS = { iron: 'Iron', crystal: 'Crystal', plasma: 'Plasma', dark: 'Dark matter' };
+
+export const values = { hp: { name: 'Hull', max: 100, value: 72 }, xp: { name: 'Experience', max: 100, value: 35 } };
+export const numbers = { iron: ['Iron', 128, 999], crystal: ['Crystal', 46, 999], plasma: ['Plasma', 12, 999], dark: ['Dark matter', 3, 999] };
+
+// Settings: 0 to 1, remembered in the browser. Music and effects wait for the sounds of the game
+export const SETTINGS = { master: ['Master volume', 0.8], music: ['Music', 0.6], effects: ['Effects', 0.8], interface: ['Interface', 0.8], glow: ['Glow', 0.6], scanlines: ['Scanlines', 0.5] };
+const KEY = 'voidsector-settings';
+export const settings = Object.fromEntries(Object.entries(SETTINGS).map(([k, [, v]]) => [k, v]));
+try { for (const [k, v] of Object.entries(JSON.parse(localStorage.getItem(KEY)) ?? {})) if (k in settings && v >= 0 && v <= 1) settings[k] = v; } catch {}
+export const uiVolume = () => settings.master * settings.interface;
+export function setSetting(key, value) {
+  settings[key] = value;
+  try { localStorage.setItem(KEY, JSON.stringify(settings)); } catch {}
+}
+
+// Contacts of the minimap: x, y from -1 to 1 around the ship (y down), kind 'rock' | 'enemy' | 'station'. heading in radians, 0 = north
+export const sample = d => Object.assign(d, {
+  heading: 0.7,
+  contacts: [
+    { x: 0.32, y: -0.38, kind: 'rock' }, { x: 0.5, y: -0.24, kind: 'rock' }, { x: -0.62, y: 0.18, kind: 'rock' }, { x: -0.2, y: 0.55, kind: 'rock' },
+    { x: -0.42, y: -0.5, kind: 'enemy' }, { x: 0.58, y: 0.42, kind: 'station' }
+  ]
+});
+
+export const commands = {
+  fullscreen: {
+    name: 'Fullscreen on or off',
+    run() {
+      if (!document.fullscreenEnabled) return false;
+      (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen()).catch(e => console.error(e));
+    }
+  }
+};

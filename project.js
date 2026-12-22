@@ -1,10 +1,20 @@
 // Voidsector Slop: plugs the game's content into the engine. What can be passed is described in engine/extend.js
 import { start, extend } from 'engine';
 import sprites from './art/sprites.js';
+import { GREEN, fonts, skins } from './ui/look.js';
+import { elements } from './ui/elements.js';
+import { screens } from './ui/screens.js';
+import * as data from './ui/data.js';
+import { soundFolders, uiSounds } from './sound/console.js';
 
 extend({
-  project: { hide: ['model', 'world', 'cutscenes'], empty: true },
-  views: [{ id: 'ships', name: 'Ships', icon: 'pad', root: 'ships', load: () => import('./ships/view.js').then(m => m.createShipsView) }],
-  sprites
+  project: { hide: ['model', 'world', 'cutscenes'], empty: true, ui: 'smooth', ground: GREEN.back },
+  views: [
+    { id: 'game', name: 'Game', icon: 'play', root: 'game', load: () => import('./game/view.js').then(m => m.createGameView) },
+    { id: 'ships', name: 'Ships', icon: 'pad', root: 'ships', load: () => import('./ships/view.js').then(m => m.createShipsView) }
+  ],
+  sprites, soundFolders,
+  fonts, skins, skin: 'phosphor', elements, screens, sounds: uiSounds,
+  values: data.values, numbers: data.numbers, commands: data.commands, sample: data.sample
 });
-start({ first: 'ships' });
+start({ first: 'game' });
