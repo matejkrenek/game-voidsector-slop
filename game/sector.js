@@ -31,7 +31,7 @@ export function makeMap(rnd) {
 }
 // What a rock hides: chance grows with depth
 const oreOf = (rnd, depth) => { const v = rnd() - depth * 0.02; return v < 0.02 ? 'dark' : v < 0.09 ? 'plasma' : v < 0.28 ? 'crystal' : v < 0.72 ? 'iron' : 'stone'; };
-export const rock = (rnd, x, y, r, ore) => ({ x, y, r, ore, hp: r * r * 0.11 * (ore === 'flux' ? 1.6 : 1), max: r * r * 0.11 * (ore === 'flux' ? 1.6 : 1), vx: rnd.in(-6, 6), vy: rnd.in(-6, 6), a: rnd() * TAU, spin: rnd.in(-0.25, 0.25), look: Math.floor(rnd() * 5), hit: 0 });
+export const rock = (rnd, x, y, r, ore) => ({ x, y, r, ore, hp: r * r * 0.11 * (ore === 'flux' ? 1.6 : 1), max: r * r * 0.11 * (ore === 'flux' ? 1.6 : 1), vx: rnd.in(-6, 6), vy: rnd.in(-6, 6), look: Math.floor(rnd() * 4), hit: 0 });
 
 export function makeSector(node, rnd) {
   const kind = KINDS[node.kind], depth = node.layer + 1, R = RULES.radius + RULES.radiusUp * depth, rocks = [], wrecks = [], nests = [], spots = [];

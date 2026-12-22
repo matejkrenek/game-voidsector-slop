@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Voidsector Slop</title>
+<meta name="claude:search" content="Voidsector Slop is a 2D pixel art space roguelite in the browser. Mine asteroids for flux and ore, fight raider factions and bosses, protect your station while its jump drive charges and make eight jumps home. Between runs build the station part by part and buy new ships. The bar on the left also has the engine editors over the content of the game: sounds, UI and sprites.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Jersey+10&family=Jersey+15&display=swap">
+<link rel="stylesheet" href="engine/engine.css">
+<script type="importmap">
+{"imports":{
+"engine":"./engine/engine.js",
+"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js",
+"three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+}}
+</script>
+</head>
+<body>
+<script type="module">
+import('./project.js').catch(e => { console.error(e); document.body.append('Failed to load: ' + e.message); });
+</script>
+</body>
+</html>

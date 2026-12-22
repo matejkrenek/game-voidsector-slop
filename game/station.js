@@ -12,7 +12,7 @@ export const PARTS = {
   fabricator: { name: 'Fabricator', text: 'One more module reroll in every run', cost: { iron: 60, crystal: 25, plasma: 5 }, color: '#aa80dd', most: 4 },
   reactor: { name: 'Reactor', text: 'Neighbors work 50% better, the drive charges faster', cost: { iron: 70, crystal: 30, plasma: 8, dark: 1 }, color: '#fff07a' }
 };
-export const blankStation = () => [{ x: 4, y: 2, id: 'core' }, { x: 5, y: 2, id: 'turret' }];
+export const blankStation = () => [{ x: 4, y: 2, id: 'core' }, { x: 5, y: 2, id: 'turret' }, { x: 3, y: 2, id: 'storage' }];
 const next = (a, b) => Math.abs(a.x - b.x) + Math.abs(a.y - b.y) === 1;
 export const partAt = (list, x, y) => list.find(p => p.x === x && p.y === y);
 export const countOf = (list, id) => list.filter(p => p.id === id).length;

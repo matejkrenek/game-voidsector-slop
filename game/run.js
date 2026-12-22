@@ -411,7 +411,7 @@ export function createRun({ ship: shipId = 'viper', station = [], bank = blankBa
   }
   function gather(dt) {
     let load = run.holdFull();
-    for (const o of run.rocks) { o.hit = Math.max(0, o.hit - dt); o.x += o.vx * dt; o.y += o.vy * dt; o.a += o.spin * dt; o.vx *= 1 - 0.3 * dt; o.vy *= 1 - 0.3 * dt; }
+    for (const o of run.rocks) { o.hit = Math.max(0, o.hit - dt); o.x += o.vx * dt; o.y += o.vy * dt; o.vx *= 1 - 0.3 * dt; o.vy *= 1 - 0.3 * dt; }
     for (const g of run.gems) {
       g.t += dt;
       const d = dist(g, ship), ore = g.kind in ship.hold, full = ore && load >= run.stat.hold, reach = run.stat.magnet * (g.kind === 'xp' ? 1.25 : 1);
