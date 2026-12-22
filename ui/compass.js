@@ -20,7 +20,7 @@ export function drawCompass(g, b, el, c) {
     else { g.beginPath(); g.arc(x, y, size, 0, TAU); g.fill(); }
   }
   g.rotate(c.data.heading ?? 0);
-  g.beginPath(); g.moveTo(0, -10); g.lineTo(6.5, 8); g.lineTo(0, 4.5); g.lineTo(-6.5, 8); g.closePath();
+  g.beginPath(); g.moveTo(0, -5); g.lineTo(3.4, 4); g.lineTo(0, 2.2); g.lineTo(-3.4, 4); g.closePath();
   g.fillStyle = s.accent; g.fill();
   g.restore();
 }

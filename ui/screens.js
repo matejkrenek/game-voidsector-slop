@@ -19,13 +19,13 @@ export const screens = () => [
   {
     id: 'settings', name: 'Settings', music: 'menu', els: make([
       back('s-space'),
-      ['s-title', 'text', { name: 'Title', text: 'SETTINGS', font: 'title', edge: 'none', ...at('cc', -120, -140, 230, 32) }],
-      ['s-sound', 'text', { name: 'Sound', text: 'SOUND', font: 'text', tone: 'dim', edge: 'none', ...at('cc', -125, -98, 220, 18) }],
-      ...['master', 'music', 'effects', 'interface'].map((value, i) => ['s-' + value, 'slider', { name: value[0].toUpperCase() + value.slice(1), value, ...at('cc', -125, -70 + i * 40, 220, 30) }]),
-      ['s-display', 'text', { name: 'Display', text: 'DISPLAY', font: 'text', tone: 'dim', edge: 'none', ...at('cc', 125, -98, 220, 18) }],
-      ...['glow', 'scanlines'].map((value, i) => ['s-' + value, 'slider', { name: value[0].toUpperCase() + value.slice(1), value, ...at('cc', 125, -70 + i * 40, 220, 30) }]),
-      ['s-full', 'toggle', { name: 'Fullscreen', ...at('cc', 125, 8, 220, 22) }],
-      ['s-back', 'button', { name: 'Back', text: 'BACK', look: 'solid', align: 0.5, key: 'Esc', action: 'go:menu', ...at('cc', -175, 122, 120, 30), snd: { press: 'crt-back' } }],
+      ['s-title', 'text', { name: 'Title', text: 'SETTINGS', font: 'text', edge: 'none', ...at('cc', -115, -112, 200, 24) }],
+      ['s-sound', 'text', { name: 'Sound', text: 'SOUND', font: 'tiny', tone: 'dim', edge: 'none', ...at('cc', -115, -78, 200, 14) }],
+      ...['master', 'music', 'effects', 'interface'].map((value, i) => ['s-' + value, 'slider', { name: value[0].toUpperCase() + value.slice(1), value, ...at('cc', -115, -52 + i * 34, 200, 24) }]),
+      ['s-display', 'text', { name: 'Display', text: 'DISPLAY', font: 'tiny', tone: 'dim', edge: 'none', ...at('cc', 115, -78, 200, 14) }],
+      ...['glow', 'scanlines'].map((value, i) => ['s-' + value, 'slider', { name: value[0].toUpperCase() + value.slice(1), value, ...at('cc', 115, -52 + i * 34, 200, 24) }]),
+      ['s-full', 'toggle', { name: 'Fullscreen', ...at('cc', 115, 12, 200, 16) }],
+      ['s-back', 'button', { name: 'Back', text: 'BACK', font: 'small', look: 'solid', align: 0.5, key: 'Esc', action: 'go:menu', ...at('cc', -180, 100, 70, 20), snd: { press: 'crt-back' } }],
       crt('s-crt')
     ])
   },
@@ -36,7 +36,7 @@ export const screens = () => [
       ['h-xp', 'bar', { name: 'Experience', value: 'xp', label: '', parts: 0, ...at('lt', 18, 33, 90, 3) }],
       ...['iron', 'crystal', 'plasma', 'dark'].map((value, i) => ['h-' + value, 'material', { name: value === 'dark' ? 'Dark matter' : value[0].toUpperCase() + value.slice(1), value, ...at('rt', -18, 13 + i * 15, 112, 15) }]),
       ['h-hull', 'bar', { name: 'Hull', value: 'hp', label: 'HULL', parts: 20, ...at('lb', 18, -18, 180, 34) }],
-      ['h-compass', 'compass', { name: 'Compass', ...at('cb', 0, -12, 76, 76) }],
+      ['h-compass', 'compass', { name: 'Compass', ...at('cb', 0, -10, 124, 124) }],
       ['h-menu', 'button', { name: 'Back to menu', text: 'MENU', look: 'hint', key: 'Esc', action: 'go:menu', ...at('rb', -18, -16, 62, 18), snd: { press: 'crt-back' } }],
       crt('h-crt')
     ])

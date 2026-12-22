@@ -23,7 +23,7 @@ const SIGNS = {
 // Dark text on a lit button would drown in the glow, so it is drawn once more after it
 const late = [];
 // Slider: where the track is. The label is above it, the value on the right
-const track = b => ({ x: b.x, w: b.w, y: b.y + b.h - 11, h: 9 });
+const track = b => ({ x: b.x, w: b.w, y: b.y + b.h - 8, h: 7 });
 function slide(el, b, host, [x]) {
   const t = track(b), v = Math.round(Math.max(0, Math.min(1, (x - t.x) / t.w)) * 20) / 20;
   if (v === settings[el.value]) return false;
@@ -70,7 +70,7 @@ export const elements = {
     }
   },
   slider: {
-    name: 'Slider', size: [220, 30], make: { value: 'master' }, props: [{ k: 'value', label: 'Changes', type: 'select', options: Object.entries(SETTINGS).map(([k, [name]]) => [k, name]) }],
+    name: 'Slider', size: [200, 24], make: { value: 'master' }, props: [{ k: 'value', label: 'Changes', type: 'select', options: Object.entries(SETTINGS).map(([k, [name]]) => [k, name]) }],
     at: (el, b, host, point) => ({ key: el.id, point }),
     press(el, b, host, to) { slide(el, b, host, to.point); },
     drag(el, b, host, p) { if (slide(el, b, host, p)) host.sound?.play('tick'); },
@@ -83,17 +83,17 @@ export const elements = {
     },
     draw(g, b, el, c) {
       const s = skinOf(c.skin), t = track(b), v = settings[el.value], lit = ease(c.memory, !!c.state, c.dt) > 0.4, n = 20, one = t.w / n;
-      write(g, SETTINGS[el.value][0].toUpperCase(), b.x, b.y, b.w, 17, { font: 'text', color: lit ? s.accent : s.ink });
-      right(g, Math.round(v * 100) + '%', b.x, b.y, b.w, 17, { font: 'text', color: lit ? s.accent : s.ink });
+      write(g, SETTINGS[el.value][0].toUpperCase(), b.x, b.y, b.w, 14, { font: 'tiny', color: lit ? s.accent : s.ink });
+      right(g, Math.round(v * 100) + '%', b.x, b.y, b.w, 14, { font: 'tiny', color: lit ? s.accent : s.ink });
       for (let i = 0; i < n; i++) { g.fillStyle = i < Math.round(v * n) ? lit ? s.accent : s.dim : s.trim[0]; g.fillRect(t.x + i * one, t.y, one - 2, t.h); }
     }
   },
   toggle: {
-    name: 'Fullscreen switch', size: [220, 22], make: { action: 'do:fullscreen' }, props: [ACTION], step: () => false,
+    name: 'Fullscreen switch', size: [200, 16], make: { action: 'do:fullscreen' }, props: [ACTION], step: () => false,
     draw(g, b, el, c) {
       const s = skinOf(c.skin), can = document.fullscreenEnabled, on = !!document.fullscreenElement, lit = ease(c.memory, !!c.state, c.dt) > 0.4, color = !can ? s.dim : lit ? s.accent : s.ink;
-      write(g, 'FULLSCREEN', b.x, b.y, b.w, b.h, { font: 'text', color });
-      right(g, !can ? 'NOT AVAILABLE' : on ? '[ON]' : '[OFF]', b.x, b.y, b.w, b.h, { font: 'text', color });
+      write(g, 'FULLSCREEN', b.x, b.y, b.w, b.h, { font: 'tiny', color });
+      right(g, !can ? 'NOT AVAILABLE' : on ? '[ON]' : '[OFF]', b.x, b.y, b.w, b.h, { font: 'tiny', color });
     }
   },
   bar: {
@@ -128,7 +128,7 @@ export const elements = {
     props: [{ k: 'power', label: 'Brightness', type: 'range', min: 0, max: 1 }],
     draw: drawRadar
   },
-  compass: { name: 'Compass', size: [76, 76], make: {}, props: [], draw: drawCompass },
+  compass: { name: 'Compass', size: [124, 124], make: {}, props: [], draw: drawCompass },
   logo: { name: 'Logo', size: [230, 104], make: {}, props: [], draw(g, b, el, c) { drawLogo(g, b, skinOf(c.skin).accent, c.live ? c.time : 3); } },
   space: {
     name: 'Simple space', size: [60, 40], full: true, make: {}, props: [],
