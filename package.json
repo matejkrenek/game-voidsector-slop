@@ -1,7 +1,7 @@
 {
   "name": "game-voidsector-slop",
   "version": "0.1.0",
-  "description": "Voidsector Slop: a 2D pixel art space roguelite about mining and jumping home, built on Slopforge Engine",
+  "description": "Voidsector Slop: a 2D pixel art space game built on Slopforge Engine",
   "private": true,
   "type": "module",
   "scripts": {
