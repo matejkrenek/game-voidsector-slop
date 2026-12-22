@@ -4,6 +4,7 @@ import sprites from './art/sprites.js';
 
 extend({
   project: { hide: ['model', 'world', 'cutscenes'], empty: true },
+  views: [{ id: 'ships', name: 'Ships', icon: 'pad', root: 'ships', load: () => import('./ships/view.js').then(m => m.createShipsView) }],
   sprites
 });
-start({ first: 'sprites' });
+start({ first: 'ships' });
