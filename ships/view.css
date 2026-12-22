@@ -1,7 +1,7 @@
 .ships{display:grid;gap:3px;grid-template:minmax(0,1fr)/250px minmax(0,1fr) 280px}
 .ships .lib,.ships .side{display:flex;flex-direction:column;min-height:0;background:var(--panel)}
 .ships main{position:relative;overflow:hidden;min-height:0}
-.ships canvas{position:absolute;inset:0;touch-action:none}
+.ships main canvas{position:absolute;inset:0;touch-action:none}
 .ships .lib .stories{flex:none;padding:6px}
 .ships .lib .sockets{flex:1;overflow-y:auto;min-height:0}
 .ships .sockets .row{align-items:center}
@@ -22,7 +22,8 @@
 .ships .grid button{flex-direction:column;gap:4px;padding:8px 4px;background:var(--field);font-size:13px;white-space:normal}
 .ships .grid button:hover{background:var(--hover)}
 .ships .grid button[aria-pressed=true]{background:var(--pick);color:#fff}
-.ships .grid img{width:64px;height:64px}
+.ships .grid canvas{width:64px;height:64px;image-rendering:pixelated}
+.ships .edit{margin-top:12px;color:var(--time)}
 .ships .none button{flex-direction:row}
 @media(max-width:1000px){.ships{grid-template-columns:200px minmax(0,1fr) 210px}}
 @media(max-width:600px){.ships{grid-template:minmax(0,1fr) 34%/minmax(0,1fr) minmax(0,1fr)}.ships main{order:-1;grid-column:1/3}}

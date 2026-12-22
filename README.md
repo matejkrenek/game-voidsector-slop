@@ -15,8 +15,8 @@ A 2D pixel art space game, single player, built on [Slopforge Engine](https://gi
 ## Content
 The game is built step by step from an empty canvas in the editors of the engine: sprites and effects, sounds, UI, and only then the game itself. So far it has modular ships.
 - `project.js` plugs the content into the engine, formats are in `engine/README.md`
-- `ships/` ships made of polygons and parts. `hulls.js` core ships with their sockets, `parts.js` guns, rockets, wings, engines and equipment (a new part = one row, it shows up everywhere it fits), `build.js` turns a build `{ id, hull, parts: { 'wing-l/tip': 'missile' } }` into a ship, `view.js` the Ships view. Parts and sockets are described in `engine/2d/modular.js`, polygons in `engine/2d/polygons.js`
-- `art/` sprites drawn by code: `shapes.js` lights a shape for every one of 32 directions, `ships.js` holds the shapes, `sprites.js` registers them
+- `art/` pixel art sprites in folders of the Sprites view: `hulls.js` core ships with their sockets, `parts.js` guns, rockets, wings, engines and equipment, `flames.js`, `colors.js`. Small ones are text, one letter = one pixel, hulls and wings are drawn from polygons by `shapes.js`
+- `ships/` ships put together from those sprites: `build.js` works with a build `{ id, hull, parts: { 'wing-l/tip': 'missile' } }`, `view.js` is the Ships view. A part added in the Sprites view (New, or the field Part) is offered in every socket that takes its kind. Parts, sockets and marks are described in `engine/2d/modular.js`
 
 The first complete version is the tag `first-version`.
 

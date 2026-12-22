@@ -1,50 +1,40 @@
-// Ships view: pick a hull, click its sockets and fit parts. Every hull remembers its own build (collection `ships`)
-import { createCamera, createGraphics, openStore, paintSolid, row, solid, twin } from 'engine';
-import { HULLS } from './hulls.js';
-import { SLOTS } from './parts.js';
-import { PAINT } from './shapes.js';
-import { choices, createShip, fit, isBuild, partOf, randomBuild, starter } from './build.js';
+// Ships view: pick a hull, click its sockets and fit parts. Hulls and parts are sprites, so those drawn in the Sprites view show up here too.
+// Every hull remembers its own build (collection `ships`)
+import { compose, frameCount, onSprite, openArt, openStore, picture, row, spriteIcon, spriteOf, twin, wholeSprite } from 'engine';
+import { KINDS } from '../art/parts.js';
+import { choices, fit, hullOf, hulls, isBuild, randomBuild, starter } from './build.js';
 
 const el = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
 const button = (text, click, props) => { const b = el('button', { type: 'button', textContent: text, ...props }); b.addEventListener('click', click); return b; };
-const FLAME = { hot: ['#ff8a3c', '#fff0b8'], blue: ['#3c9cff', '#d8f8ff'] };
-
-// Flames of all engines of a ship standing at x, y. Draw it before the ship
-export function drawFlames(g, ship, x, y, rot, k, t, power = 1) {
-  const u = Math.cos(rot) * k, v = Math.sin(rot) * k, at = (px, py) => [x + px * u - py * v, y + px * v + py * u];
-  (ship.points.exhaust ?? []).forEach((e, i) => {
-    const w = e.from[2] * e.scale, [far, near] = FLAME[e.from[3] ?? 'hot'];
-    for (const [wide, long, color, alpha] of [[1, 6, far, 0.75], [0.55, 3.6, near, 0.95]]) {
-      const l = w * long * power * (0.85 + 0.15 * Math.sin(t * 47 + i * 2) + 0.08 * Math.sin(t * 83 + i));
-      g.triangle(...at(e.x - w * wide, e.y - 0.3), ...at(e.x + w * wide, e.y - 0.3), ...at(e.x, e.y + l), color, { alpha, add: 1 });
-    }
-    g.glow(...at(e.x, e.y + w), w * 4 * k, far, { alpha: 0.35 * power });
-  });
-}
-
+const TURNS = 64;
+const nameOf = id => spriteOf(id)?.name ?? id;
 // Sockets of a part right under the one that carries it
 const inOrder = (sockets, under = '') => sockets.filter(s => s.path.startsWith(under) && !s.path.slice(under.length).includes('/')).flatMap(s => [s, ...inOrder(sockets, s.path + '/')]);
 
 export function createShipsView(root, onHash) {
   root.classList.add('ships');
   const list = el('div', { className: 'stories' }), tree = el('div', { className: 'stories sockets' }), foot = el('div', { className: 'foot' }), state = el('span');
-  const canvas = el('canvas'), stage = el('main', {}, canvas), title = el('div', { className: 'head' }), props = el('div', { className: 'parts' });
+  const canvas = el('canvas'), stage = el('main', {}, canvas), title = el('div', { className: 'head' }), props = el('div', { className: 'parts' }), ctx = canvas.getContext('2d');
   root.append(el('nav', { className: 'lib' }, el('h1', { textContent: 'Hulls' }), list, el('h1', { textContent: 'Sockets' }), tree, foot), stage, el('aside', { className: 'side' }, title, props));
   canvas.setAttribute('aria-label', 'Ship, click a socket to change its part');
 
-  let saved = new Map(), hull = HULLS[0], build = starter(hull), ship = createShip(build), picked = null, hover = null, both = true, active = false, raf = 0, clock = 0, last = 0, gfx = null;
-  const camera = Object.assign(createCamera(), { y: 3 }), icons = new Map();
+  let saved = new Map(), hull = hulls()[0], build = starter(hull), ship, whole, turned = [], picked = null, hover = null, both = true, active = false, raf = 0, stale = 0, k = 1, ox = 0, oy = 0;
+  openArt();
+  // A sprite was changed or drawn: the ship is put together again
+  onSprite(() => { if (active && !stale) stale = requestAnimationFrame(() => { stale = 0; open(hull.id); }); });
   const store = openStore(all => { saved = new Map(all.map(b => [b.id, b])); if (active && JSON.stringify(saved.get(hull.id)?.parts ?? hull.start) !== JSON.stringify(build.parts)) open(hull.id); }, s => { state.textContent = s; }, 'ships', isBuild);
   const socket = path => ship.sockets.find(s => s.path === path);
 
   function open(id) {
-    hull = HULLS.find(h => h.id === id) ?? HULLS[0];
+    hull = hullOf(id) ?? hulls()[0];
     build = saved.get(hull.id) ?? starter(hull);
     refresh();
     if (active) onHash(hull.id);
   }
   function refresh() {
-    ship = createShip(build);
+    ship = compose(hull, build.parts);
+    whole = wholeSprite('ship', hull.name, hull, build.parts, { turns: TURNS });
+    turned = [];
     if (!socket(picked)) picked = null;
     drawList(); drawParts();
   }
@@ -52,85 +42,77 @@ export function createShipsView(root, onHash) {
   const pick = path => { picked = path; drawList(); drawParts(); };
 
   function drawList() {
-    list.replaceChildren(...HULLS.map(h => row(h.name, h === hull, () => { picked = null; open(h.id); })));
+    list.replaceChildren(...hulls().map(h => row(h.name, h.id === hull.id, () => { picked = null; open(h.id); })));
     tree.replaceChildren(...inOrder(ship.sockets).map(s => {
       const side = /-l(\/|$)/.test(s.path) ? ' left' : /-r(\/|$)/.test(s.path) ? ' right' : '', r = row(s.name + side, s.path === picked, () => pick(s.path));
       if (s.path.includes('/')) r.classList.add('deep');
-      r.append(el('i', { textContent: s.part ? partOf(s.part).name : 'Empty' }));
+      r.append(el('i', { textContent: s.part ? nameOf(s.part) : 'Empty' }));
       r.addEventListener('pointerenter', () => { hover = s.path; });
       r.addEventListener('pointerleave', () => { hover = null; });
       return r;
     }));
     foot.replaceChildren(button('Random', () => change(randomBuild(hull))), button('Reset', () => change(starter(hull))), state);
   }
-  function iconOf(part) {
-    if (!icons.has(part.id)) {
-      const body = solid(part.shapes, PAINT), c = el('canvas', { width: 128, height: 128 }), ctx = c.getContext('2d'), all = body.facets.flatMap(f => f.points), xs = all.map(p => p[0]), ys = all.map(p => p[1]);
-      const [l, r, t, b] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)], k = Math.min(8, 108 / Math.max(r - l, b - t));
-      ctx.setTransform(k, 0, 0, k, 64 - (l + r) / 2 * k, 64 - (t + b) / 2 * k);
-      paintSolid(ctx, body);
-      icons.set(part.id, c.toDataURL());
-    }
-    return el('img', { src: icons.get(part.id), alt: '' });
+  function iconOf(id) {
+    const c = el('canvas', { width: 64, height: 64 });
+    c.getContext('2d').drawImage(spriteIcon(id, 64), 0, 0);
+    return c;
   }
+  const edit = id => button('Edit sprite', () => { location.hash = '#sprites-sprites-' + id; }, { className: 'edit' });
   function drawParts() {
     const s = picked && socket(picked);
-    if (!s) { title.textContent = hull.name; return props.replaceChildren(el('p', { textContent: 'Click a socket on the ship.' })); }
+    if (!s) { title.textContent = hull.name; return props.replaceChildren(el('p', { textContent: 'Click a socket on the ship.' }), edit(hull.id)); }
     title.textContent = s.name;
-    const card = (part, name) => { const b = button('', () => change(fit(build, picked, part?.id ?? null, both))); b.append(part ? iconOf(part) : el('b', { textContent: '×' }), el('span', { textContent: name })); b.setAttribute('aria-pressed', (part?.id ?? null) === s.part); return b; };
-    const groups = s.slot.map(kind => [kind, choices(s).filter(p => p.slot === kind)]), mirror = el('input', { type: 'checkbox', checked: both });
+    const card = (part, name) => { const b = button('', () => change(fit(build, picked, part?.id ?? null, both))); b.append(part ? iconOf(part.id) : el('b', { textContent: '×' }), el('span', { textContent: name })); b.setAttribute('aria-pressed', (part?.id ?? null) === s.part); return b; };
+    const mirror = el('input', { type: 'checkbox', checked: both }), all = choices(s);
     mirror.addEventListener('change', () => { both = mirror.checked; });
-    props.replaceChildren(...(twin(picked) ? [el('label', {}, mirror, 'Both sides')] : []), ...groups.flatMap(([kind, parts]) => [el('h2', { textContent: SLOTS[kind] }), el('div', { className: 'grid' }, ...parts.map(p => card(p, p.name)))]), el('div', { className: 'grid none' }, card(null, 'Empty')));
+    props.replaceChildren(...(twin(picked) ? [el('label', {}, mirror, 'Both sides')] : []), ...s.kinds.flatMap(kind => [el('h2', { textContent: KINDS[kind] ?? kind }), el('div', { className: 'grid' }, ...all.filter(p => p.part === kind).map(p => card(p, p.name ?? p.id)))]), el('div', { className: 'grid none' }, card(null, 'Empty')), ...(s.part ? [edit(s.part)] : []));
   }
 
   // --- The stage: the ship large with its sockets, and how it looks in the game in the corner
+  function flames(now, draw) {
+    for (const m of ship.marks) {
+      const s = m.name.startsWith('flame') && spriteOf(m.name);
+      if (s) draw(picture({ ...s, turns: 0 }, Math.floor(now / 1000 * (s.fps ?? 8) + m.x) % frameCount(s)), m.x - (s.joint?.[0] ?? s.w >> 1), m.y - (s.joint?.[1] ?? 0));
+    }
+  }
   function tick(now) {
     raf = requestAnimationFrame(tick);
-    const dt = Math.max(0, Math.min(0.05, (now - last) / 1000 || 0)), g = gfx;
-    last = now; clock += dt;
-    camera.zoom += (Math.min(9, Math.min(camera.w, camera.h) * 0.4 / (ship.body.r + 4)) - camera.zoom) * (1 - Math.exp(-dt * 9));
-    g.begin();
-    g.layer('back', { screen: true });
-    g.glow(camera.w / 2, camera.h / 2, camera.h * 0.75, '#28406e', { alpha: 0.35 });
-    g.layer('flames'); drawFlames(g, ship, 0, 0, 0, 1, clock);
-    g.layer('ship'); g.solid(ship.body, 0, 0);
-    g.layer('sockets');
-    const z = 1 / camera.zoom, twins = both && picked ? twin(picked) : null;
+    const dpr = Math.min(2, devicePixelRatio || 1), w = Math.round(stage.clientWidth * dpr), h = Math.round(stage.clientHeight * dpr), u = dpr;
+    if (!w || !h) return;
+    if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; canvas.style.width = w / dpr + 'px'; canvas.style.height = h / dpr + 'px'; }
+    k = Math.max(1, Math.floor(Math.min(w * 0.8 / ship.canvas.width, h * 0.68 / ship.canvas.height, 14 * u)));
+    ox = Math.round((w - ship.canvas.width * k) / 2) + ship.x * k; oy = Math.round((h - ship.canvas.height * k) / 2) + ship.y * k;   // the corner of the hull's drawing
+    ctx.imageSmoothingEnabled = false;
+    ctx.fillStyle = '#0a0d18'; ctx.fillRect(0, 0, w, h);
+    flames(now, (img, x, y) => ctx.drawImage(img, ox + x * k, oy + y * k, img.width * k, img.height * k));
+    ctx.drawImage(ship.canvas, ox - ship.x * k, oy - ship.y * k, ship.canvas.width * k, ship.canvas.height * k);
+    const twins = both && picked ? twin(picked) : null;
     for (const s of ship.sockets) {
-      const on = s.path === picked || s.path === twins, near = s.path === hover, color = on ? '#ffffff' : '#7df0ff', r = (near ? 9 : 7) * z;
-      g.disc(s.x, s.y, r, '#0a1020', { alpha: 0.55 });
-      g.ring(s.x, s.y, r, color, { width: (on ? 2.4 : 1.4) * z, alpha: on || near ? 1 : 0.7 });
-      if (!s.part) { g.rect(s.x - 3 * z, s.y - 0.6 * z, 6 * z, 1.2 * z, color); g.rect(s.x - 0.6 * z, s.y - 3 * z, 1.2 * z, 6 * z, color); }
+      const on = s.path === picked || s.path === twins, near = s.path === hover, x = ox + (s.x + 0.5) * k, y = oy + (s.y + 0.5) * k, r = (near ? 10 : 8) * u;
+      ctx.globalAlpha = on || near ? 1 : 0.75;
+      ctx.fillStyle = '#0a1020a0'; ctx.fillRect(x - r, y - r, r * 2, r * 2);
+      ctx.strokeStyle = ctx.fillStyle = on ? '#ffffff' : '#7df0ff'; ctx.lineWidth = (on ? 3 : 2) * u; ctx.strokeRect(x - r, y - r, r * 2, r * 2);
+      if (!s.part) { ctx.fillRect(x - 4 * u, y - u, 8 * u, 2 * u); ctx.fillRect(x - u, y - 4 * u, 2 * u, 8 * u); }
     }
-    const x = 52, y = camera.h - 52, rot = clock * 0.6;
-    g.layer('small', { screen: true }); g.ring(x, y, 44, '#33415f', { width: 1 });
-    drawFlames(g, ship, x, y, rot, 1, clock); g.solid(ship.body, x, y, { rot });
-    g.end();
-  }
-  function resize() {
-    const w = stage.clientWidth, h = stage.clientHeight;
-    if (!w || !h || !gfx) return;
-    const k = Math.max(1, h / 360);
-    gfx.resize(w / k, h / k, k * Math.min(2, devicePixelRatio || 1));
-    canvas.style.width = w + 'px'; canvas.style.height = h + 'px';
+    ctx.globalAlpha = 1;
+    const turn = Math.floor(now / 1000 * 8) % TURNS, img = turned[turn] ??= picture(whole, 0, turn), z = Math.max(1, Math.round(h / 360)), room = 120 * z;
+    ctx.strokeStyle = '#33415f'; ctx.lineWidth = u; ctx.strokeRect(8 * u, h - room - 8 * u, room, room);
+    ctx.drawImage(img, Math.round(8 * u + (room - img.width * z) / 2), Math.round(h - 8 * u - (room + img.height * z) / 2), img.width * z, img.height * z);
   }
   function under(e) {
-    const r = canvas.getBoundingClientRect(), p = camera.toWorld((e.clientX - r.left) / r.width * camera.w, (e.clientY - r.top) / r.height * camera.h);
-    const [best, d] = ship.sockets.map(s => [s, Math.hypot(s.x - p.x, s.y - p.y) * camera.zoom]).sort((a, b) => a[1] - b[1])[0];
-    return d < 14 ? best.path : null;
+    const r = canvas.getBoundingClientRect(), x = (e.clientX - r.left) / r.width * canvas.width, y = (e.clientY - r.top) / r.height * canvas.height;
+    const [best, d] = ship.sockets.map(s => [s, Math.hypot(ox + (s.x + 0.5) * k - x, oy + (s.y + 0.5) * k - y) / canvas.width * r.width]).sort((a, b) => a[1] - b[1])[0] ?? [];
+    return d < 15 ? best.path : null;
   }
   canvas.addEventListener('pointermove', e => { hover = under(e); canvas.style.cursor = hover ? 'pointer' : ''; });
   canvas.addEventListener('pointerleave', () => { hover = null; });
   canvas.addEventListener('click', e => pick(under(e)));
-  new ResizeObserver(resize).observe(stage);
 
   return {
     show(sub) {
       active = true;
-      gfx ??= createGraphics(canvas, camera, { look: 'smooth', background: '#0a0d18', bloom: 0.5 });
-      resize();
       open(sub ?? hull.id);
-      last = performance.now();
       cancelAnimationFrame(raf);
       raf = requestAnimationFrame(tick);
     },
