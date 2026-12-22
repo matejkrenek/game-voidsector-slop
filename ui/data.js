@@ -15,7 +15,7 @@ export function setSetting(key, value) {
   try { localStorage.setItem(KEY, JSON.stringify(settings)); } catch {}
 }
 
-// Contacts of the minimap: x, y from -1 to 1 around the ship (y down), kind 'rock' | 'enemy' | 'station'. heading in radians, 0 = north
+// Contacts of the compass: x, y from the ship (y down), kind 'rock' | 'enemy' | 'station'. heading in radians, 0 = north
 export const sample = d => Object.assign(d, {
   heading: 0.7,
   contacts: [
