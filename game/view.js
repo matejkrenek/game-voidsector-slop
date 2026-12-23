@@ -102,8 +102,10 @@ export function createGameView(root) {
       if (opening.on) return opening.update(dt);
       if (!playing) return menu.update(dt);
       if (start.on) { pilot.update(dt, { ...stage, time: stage.time, input: IDLE }); start.update(dt); return field.update(dt, true); }
-      if (execution.on) return execution.update(dt);   // the rest of the world waits
-      if (rescue.on) return rescue.update(dt);
+      if (execution.on || rescue.on) {   // the rest of the world waits
+        field.rest(); turrets.rest(dt);
+        return (execution.on ? execution : rescue).update(dt);
+      }
       if (visiting.on) return away(dt);
       if (builder.on) return work(dt);
       if (then) { if ((dark += dt / 0.5) >= 1) { dark = 1; if (!player.dead) then(); then = null; } } else dark = Math.max(0, dark - dt / 0.8);
@@ -144,12 +146,14 @@ export function createGameView(root) {
       visiting.aim(alpha);
       if (visiting.on) { alpha = visiting.ground ? alpha : 1; if (!visiting.space) { visiting.draw(g, alpha); if (visiting.ground) pilot.draw(g, alpha, stage); return; } }
       background.draw(g, stage.time, { light: start.on ? 0.3 : 0.6 - 0.35 * crash.dark, small: !pilot.light.blind, patches: start.on || pilot.light.blind ? [] : field.patches(READY) });   // so that the HUD can be read and ships are seen
-      field.draw(g, alpha, rescue.on ? rescue.clear : execution.clear);
-      if (rescue.on) { if (rescue.home) base.draw(g, alpha); rescue.draw(g, alpha); return pilot.draw(g, alpha, stage); }
-      if (!execution.on) { sensor.draw(g); strongholds.draw(g, alpha); sites.draw(g, alpha); base.draw(g, alpha); turrets.draw(g, alpha); }
-      targets.draw(g, alpha);
-      if (!execution.on) blasts.draw(g, alpha);
-      if (!execution.on) { merchants.draw(g, alpha, talk.partner && talk.partner !== merchants.one ? 0.2 : 1); trade.draw(g); }
+      // In a film the world is as the player left it. What waits is drawn where it stands, not between its last two steps
+      const film = execution.on || rescue.on, still = film ? 1 : alpha;
+      field.draw(g, rescue.home ? alpha : still);
+      strongholds.draw(g, still); sites.draw(g, still); base.draw(g, rescue.home ? alpha : still);
+      targets.draw(g, still, film);
+      merchants.draw(g, still, !film && talk.partner && talk.partner !== merchants.one ? 0.2 : 1);
+      if (rescue.on) { allies.draw(g, still, () => 1); rescue.draw(g, alpha); return pilot.draw(g, alpha, stage); }
+      if (!film) { sensor.draw(g); turrets.draw(g, alpha); blasts.draw(g, alpha); trade.draw(g); }
       talk.draw();
       waking.draw();
       dock.draw(g);
@@ -225,7 +229,7 @@ export function createGameView(root) {
   }
   function unload() { for (const m of rowsOf('materials')) stage.data[m.id] = 0; stage.data.cargo = 0; }
   // Without fuel: robots come for the ship, the picture is black by now
-  function fetch() { dark = 0; stage.show('rescue'); stage.tune(mood = rescue.song); rescue.begin({ wait: stage.music.prepare([rescue.song]) }); }
+  function fetch() { dark = 0; targets.fire.clear(); allies.shots.clear(); stage.show('rescue'); stage.tune(mood = rescue.song); rescue.begin({ wait: stage.music.prepare([rescue.song]) }); }
   // Back to the base at once, whatever was in the hold is lost
   function recall(quiet) { unload(); base.recall(quiet === true); stage.camera.jump(pilot.body.x, pilot.body.y); }
   // The wreck is gone: true = there is a base to wake up in
