@@ -3,7 +3,7 @@ import { drawText, measure, rowOf } from 'engine';
 import { GAUGES, GREEN } from './look.js';
 import { sign } from './signs.js';
 
-const WIDE = 64, SLIM = 54, TALL = 62, GAP = 3, LINE = 16, LOW = 10;   // widths of a tile, LOW = from the bottom of the screen
+const WIDE = 68, SLIM = 54, TALL = 62, GAP = 3, LINE = 16, LOW = 10;   // widths of a tile, LOW = from the bottom of the screen
 const write = (g, text, x, y, w, h, o) => drawText(g, String(text), x, y, w + 40, h, { edge: 'none', ...o });
 const centred = (g, text, mid, y, h, o) => write(g, text, mid - measure(text, o.font) / 2, y, 200, h, o);
 
