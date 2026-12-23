@@ -52,6 +52,7 @@ import { createLairs } from './lairs.js';
 import { createLodes } from './lodes.js';
 import { createPins } from './pins.js';
 import { createSteps } from './steps.js';
+import { createLessons } from './lessons.js';
 import { createReadings } from './readings.js';
 import { createScanner } from './scanner.js';
 import { createSensor } from './sensor.js';
@@ -91,7 +92,7 @@ const STARTS = 2.2;   // seconds between the last stage of the drive and the las
 const SPOKEN = 0.5;   // how loud the music is under a voice on the radio
 
 export function createGameView(root) {
-  let background = null, menu = null, own = null, blasts = null, pilot = null, field = null, targets = null, strongholds = null, allies = null, talk = null, player = null, base = null, dock = null, sites = null, turrets = null, sensor = null, blueprints = null, factory = null, workshop = null, steps = null, finds = null, scanner = null, archive = null, pins = null, suns = null, gates = null, builder = null, execution = null, crash = null, waking = null, opening = null, rescue = null, supplies = null, ahead = null, decor = null, merchants = null, trade = null, ending = null, shards = null, drive = null, visiting = null, lairs = null, arena = null, lodes = null, playing = null;   // playing: is the game on, or the menu. null = neither yet
+  let background = null, menu = null, own = null, blasts = null, pilot = null, field = null, targets = null, strongholds = null, allies = null, talk = null, player = null, base = null, dock = null, sites = null, turrets = null, sensor = null, blueprints = null, factory = null, workshop = null, steps = null, lessons = null, finds = null, scanner = null, archive = null, pins = null, suns = null, gates = null, builder = null, execution = null, crash = null, waking = null, opening = null, rescue = null, supplies = null, ahead = null, decor = null, merchants = null, trade = null, ending = null, shards = null, drive = null, visiting = null, lairs = null, arena = null, lodes = null, playing = null;   // playing: is the game on, or the menu. null = neither yet
   let aside = false, listed = false;   // the menu of the game is open, or what was opened from it. listed: the archive was opened from there
   let dark = 0, then = null, towed = false;   // black over the picture, then() runs once it is complete
   let song = '', feel = null;   // the situation of the music chosen in the debug menu, '' = by what happens (mood.js)
@@ -151,7 +152,7 @@ export function createGameView(root) {
       if (aside) { stage.input.clear(); count(); }   // a gamepad must not fly the ship from the menu
       if (opening.on) return opening.update(dt);
       if (ending.on) return ending.update(dt);
-      if (playing) { archive.update(dt, stage.ui.screen === 'archive'); pins.update(stage.ui.screen); steps.update(dt); drive.update(); }
+      if (playing) { archive.update(dt, stage.ui.screen === 'archive'); pins.update(stage.ui.screen); steps.update(dt); drive.update(); lessons.update(dt, stage.ui.screen); }
       if (!playing) { if (own.on) { if (own.stale) renew(); return own.update(dt); } return menu.update(dt); }
       young = Math.max(0, young - dt);
       if (execution.on || rescue.on) {   // the rest of the world waits
@@ -366,7 +367,7 @@ export function createGameView(root) {
   function state() {
     if (!menu || !flying() || young && save.time) return null;
     const { build } = pilot, at = visiting.from ?? pilot.body;
-    return { abilities: owned.state, ship: { ...build, x: at.x, y: at.y, rot: at.rot }, supplies: supplies.state, field: field.state, base: base.state, sites: sites.state, strongholds: strongholds.state, store: stage.data.store, robots: robots.level, shards: shards.state, finished, blueprints: blueprints.state, factory: factory.state, finds: finds.state, lairs: lairs.state, lodes: lodes.state, archive: archive.state, pins: pins.state, works: dock.works, allies: allies.state, decor: decor.state, merchants: merchants.state, grown: dock.grown, tally: tally.state };
+    return { abilities: owned.state, ship: { ...build, x: at.x, y: at.y, rot: at.rot }, supplies: supplies.state, field: field.state, base: base.state, sites: sites.state, strongholds: strongholds.state, store: stage.data.store, robots: robots.level, shards: shards.state, finished, blueprints: blueprints.state, factory: factory.state, finds: finds.state, lairs: lairs.state, lodes: lodes.state, archive: archive.state, pins: pins.state, lessons: lessons.state, works: dock.works, allies: allies.state, decor: decor.state, merchants: merchants.state, grown: dock.grown, tally: tally.state };
   }
   const save = createSave(state, yes => { const first = yes && !stage.data.saved; stage.data.saved = yes; if (first && stage.ui.screen === 'menu') stage.ui.show('menu'); if (menu && playing === false && save.time !== shown) behind(); });
   // The saved game that can be continued, null = there is none
@@ -474,7 +475,7 @@ export function createGameView(root) {
       if (was.base?.docked && base.built) base.recall(true);
     }
     lairs.reset(was?.lairs); lodes.reset(was?.lodes);
-    finds.reset(was?.finds); shards.reset(was?.shards); finished = stage.data.finished = !!was?.finished; homeward = 0; archive.load(was ? was.archive : []); pins.load(was?.pins); steps.reset(); drive.update();
+    finds.reset(was?.finds); shards.reset(was?.shards); finished = stage.data.finished = !!was?.finished; homeward = 0; archive.load(was ? was.archive : []); pins.load(was?.pins); steps.reset(); lessons.reset(was ? was.lessons : []); drive.update();
     stage.data.abilities = pilot.abilities;
   }
   // Once the edits of the user are loaded
@@ -490,7 +491,7 @@ export function createGameView(root) {
       blasts = createBlasts(stage);
       stage.track(...blasts.pools);
       stage.sfx.prepare(blastSounds());
-      field = createField(stage, pilot, { crash: () => crash, onOre: n => tally.add('ore', n), level: () => owned.level('beam'), onOpen: (...at) => finds.free(...at) });
+      field = createField(stage, pilot, { crash: () => crash, onOre(n) { tally.add('ore', n); lessons.mined(); }, level: () => owned.level('beam'), onOpen: (...at) => finds.free(...at) });
       visiting = createVisit(stage, pilot, field, {
         mined: planet => sites.on(planet),
         gate(planet) { const row = lairs.on(planet), missing = row ? lairs.lacks(row) : []; return row && { text: missing.length ? 'CHYBÍ ' + missing[0] : 'DO ARÉNY', shut: missing.length > 0 && !(settings.debug && dev.on) }; },
@@ -551,6 +552,7 @@ export function createGameView(root) {
       arena = createArena(stage, pilot, visiting, field, { player, crash: () => crash, blasts, radio, lairs, onKill: () => tally.add('kills') });
       crash = createCrash(stage, pilot, player, { targets: { get pool() { return visiting.on ? arena.targets.pool : targets.pool; }, hurt: (...a) => (visiting.on ? arena.targets : targets).hurt(...a) }, allies: { get foes() { return visiting.on ? [] : allies.foes; } }, safe: () => base.busy });
       ahead = createAhead(pilot.body, { field, targets, buildings: () => [...base.barriers, ...sites.barriers, ...strongholds.barriers, ...finds.barriers], harm: crash.harm, least: () => guardRow().least });
+      lessons = createLessons(stage, pilot, { free: () => free() && !own.on, base, field, targets, blueprints, level: () => owned.level('beam') });
       waking = createWaking(stage, pilot, { allies });
       own = createOwnScene(stage, { pilot, base, field, finds, allies, sites, turrets });
       feel = createMood(stage, {

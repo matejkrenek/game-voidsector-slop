@@ -15,6 +15,7 @@ import { drawGate, drawZone, drawZoneName } from './zone.js';
 import { drawBoot, drawOutage } from './outage.js';
 import { drawBoss } from './boss.js';
 import { drawNotice, drawScan } from './scan.js';
+import { drawLesson } from './lesson.js';
 import { drawEntry } from './archive.js';
 import { drawPins, drawResearch } from './pins.js';
 import { drawBuilder, tileAt } from './builder.js';
@@ -37,7 +38,8 @@ const ABILITIES = ['nitro', 'light', 'guard', 'pulse', 'scan', 'cannon', 'rocket
 const SWITCHES = {
   fullscreen: ['Celá obrazovka', () => fullscreen.able ? fullscreen.on : null],
   fps: ['Ukazovat FPS', () => settings.fps > 0],
-  mouse: ['Řízení myší', () => settings.mouse > 0]
+  mouse: ['Řízení myší', () => settings.mouse > 0],
+  hints: ['Nápověda pro začátek', () => settings.hints > 0]
 };
 
 function ammoLine(g, k, end, y, c) {
@@ -247,6 +249,7 @@ export const elements = {
   needs: { name: 'What outlines need', size: [60, 40], full: true, make: {}, props: [], draw: drawNeeds },
   scan: { name: 'Scanning', size: [60, 40], full: true, make: {}, props: [], draw: drawScan },
   notice: { name: 'Notice of a blueprint', size: [240, 30], make: {}, props: [], draw: drawNotice },
+  lesson: { name: 'Lesson for a new player', size: [360, 33], make: {}, props: [], draw: drawLesson },
   tow: { name: 'Out of fuel', size: [200, 28], make: { action: 'do:home' }, props: [ACTION], draw: drawTow },
   boot: { name: 'Waking ship', size: [60, 40], full: true, make: {}, props: [], draw: drawBoot },
   outage: { name: 'Power outage', size: [200, 50], make: {}, props: [], draw: drawOutage },
