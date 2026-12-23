@@ -40,7 +40,7 @@ export function createAllies(stage, leader, field, radio, blasts) {
     if (can(a, 'roll')) go(a, 'roll', Math.abs(side) > 1 ? -Math.sign(side) : 0);
   }
   // Keeps its place behind the player: sets off, turns and stops a moment later, each pilot after their own delay
-  function follow(a, dt) {
+  function follow(a, dt, still) {
     const s = formation.spot(a.place, a.lag), t = stage.time * 0.7 + a.phase, x = s.x + Math.sin(t) * FLOAT, y = s.y + Math.cos(t * 0.77) * FLOAT, far = Math.hypot(x - a.x, y - a.y), standing = s.speed < 25;
     if (!standing) { a.rests = false; a.face = s.rot + a.askew; }
     else {
@@ -48,7 +48,7 @@ export function createAllies(stage, leader, field, radio, blasts) {
       if (far > WAKE) a.rests = false;
       if (Math.abs(turnTo(a.face, s.rot)) > FACE) a.face = s.rot + a.askew;
     }
-    roam.hand(a, dt);
+    if (!still) roam.hand(a, dt);
     return fly(a, dt, { x, y, vx: standing ? 0 : s.vx, vy: standing ? 0 : s.vy, loose: a.rests ? WAKE : 4, face: a.face, look: s.speed < 70 && far < WAKE * 1.4 });
   }
   // At light speed with the player: a.warp = { at: when they leave or arrive, back, look }, a.gone = they are nowhere now
@@ -155,7 +155,11 @@ export function createAllies(stage, leader, field, radio, blasts) {
     recruit(a) { Object.assign(a, { ours: true, free: false, wants: false, job: null, beam: null, place: crew().length }); a.lag = late(a); },
     // Recruited ones as plain data, load() brings them back around the player
     get state() { return crew().map(({ ship, name, voice, health, hold }) => ({ ship, name, voice, health, hold })); },
-    load(list) { for (const { ship, health, ...more } of list) if (hullOf(rowOf('ships', ship)?.hull)) { const a = api.add(ship); Object.assign(a, more, { health: Math.min(health, a.most) }); api.recruit(a); } },
+    // places = where they are now, from `places`, when the same game is loaded again
+    load(list, places = []) { list.forEach(({ ship, health, ...more }, i) => { if (!hullOf(rowOf('ships', ship)?.hull)) return; const a = api.add(ship); Object.assign(a, more, places[i], { health: Math.min(health, a.most) }); api.recruit(a); }); },
+    get places() { return crew().map(({ x, y, rot }) => ({ x, y, px: x, py: y, rot, prot: rot })); },
+    // Behind the menu: they wait around the ship
+    wait(dt) { const all = crew(); formation.update(dt, stage.time, all); for (const a of all) helm.ride(a, dt, () => follow(a, dt, true), [leader, ...pool]); },
     // Is gone, without anything to be seen
     remove: a => pool.remove(a),
     clear() { pool.clear(); formation.reset(); shots.clear(); fight = false; },
@@ -180,8 +184,8 @@ export function createAllies(stage, leader, field, radio, blasts) {
       }
       for (const s of shots) { moveShot(s, dt, stage.fx.stream); if (s.life <= 0) shots.remove(s); }
     },
-    // film(ally) = how much of it is seen in a film, 0 to 1, nothing else is seen then
-    draw(g, alpha, film) {
+    // film(ally) = how much of it is seen in a film, 0 to 1, nothing else is seen then. bare = without the bars of their health
+    draw(g, alpha, film, bare) {
       if (!film) for (const a of pool) if (a.beam && !a.dead) field.drawBeam(g, a.moves.at(a.nose, 0), a.beam);
       g.layer('allies', { z: -50 });   // over enemies, under the player
       for (const a of pool) if (!a.gone) {
@@ -189,7 +193,7 @@ export function createAllies(stage, leader, field, radio, blasts) {
         if (g.camera.sees(a.x, a.y, a.reach)) drawCraft(g, a, alpha, stage.time, film && film(a) < 1 ? { alpha: film(a) } : undefined, a.moves.pose(alpha));
       }
       g.layer('shots'); for (const s of shots) g.object(s, alpha);
-      if (film) return;
+      if (film || bare) return;
       g.layer('target-marks', { z: 1000 });
       for (const a of pool) if (!a.gone) drawHealth(g, a, a.ours ? HEALTH : STRANGER);
     }

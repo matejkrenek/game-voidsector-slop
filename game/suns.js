@@ -18,6 +18,7 @@ export function createSuns(stage, pilot, field, player, { safe }) {
   const { camera, data, fx, sfx } = stage, ship = pilot.body;
   let sun = null, heat = 0, tick = 0, beep = 0, creak = 0, beat = 0, said = 0, last = { key: '', at: -AGAIN }, hot = false;
   const away = s => Math.hypot(s.x - ship.x, s.y - ship.y), toSun = () => Math.atan2(sun.y - ship.y, sun.x - ship.x);
+  const nearest = ({ x, y }) => field.cosmos.suns(x, y).sort((a, b) => Math.hypot(a.x - x, a.y - y) - Math.hypot(b.x - x, b.y - y))[0] ?? null;
   // The heat at a distance from the middle of a sun
   function heatAt(s, d) { const out = (d - s.r) / Math.max(1, s.heat - s.r); return out >= 1 ? 0 : out >= 0 ? (1 - out) ** 1.5 : 1 + (INSIDE - 1) * (1 - d / s.r); }
   function reset() { heat = tick = beep = creak = beat = said = 0; sun = null; hot = false; last = { key: '', at: -AGAIN }; data.sun = data.heat = null; }
@@ -58,7 +59,7 @@ export function createSuns(stage, pilot, field, player, { safe }) {
     visit(id) { const s = field.cosmos.sun(id); if (!s) return null; const a = Math.atan2(-s.y, -s.x), d = s.heat + 160; return { x: s.x + Math.cos(a) * d, y: s.y + Math.sin(a) * d, rot: a + Math.PI }; },
     // After the ship has moved
     update(dt) {
-      sun = field.cosmos.suns(ship.x, ship.y).sort((a, b) => away(a) - away(b))[0] ?? null;
+      sun = nearest(ship);
       said = Math.max(0, said - dt);
       if (!sun) { heat = Math.max(0, heat - dt * COOLS); data.sun = null; data.heat = heat ? { value: heat, limit: LIMIT, degrees: Math.round(20 + heat * DEGREES), burns: false } : null; return; }
       const d = away(sun);
@@ -79,23 +80,24 @@ export function createSuns(stage, pilot, field, player, { safe }) {
     },
     // Far behind everything that lies in space
     draw(g, { quiet = false } = {}) {
-      if (!sun) return;
-      const { time } = stage, view = Math.hypot(camera.w, camera.h) / camera.zoom / 2, d = Math.hypot(sun.x - camera.x, sun.y - camera.y), a = Math.atan2(camera.y - sun.y, camera.x - sun.x);
+      const { eye } = field, shown = eye ? nearest(eye) : sun;
+      if (!shown) return;
+      const { time } = stage, view = Math.hypot(camera.w, camera.h) / camera.zoom / 2, d = Math.hypot(shown.x - camera.x, shown.y - camera.y), a = Math.atan2(camera.y - shown.y, camera.x - shown.x);
       // Its light comes from the side where it is, long before it is seen
-      const k = clamp(1 - (d - sun.heat) / (sun.out - sun.heat));
+      const k = clamp(1 - (d - shown.heat) / (shown.out - shown.heat));
       g.layer('sun-light', { screen: true, z: -780 });
-      if (k > 0) { const u = -Math.cos(a), v = -Math.sin(a), reach = Math.min(camera.w / 2 / Math.max(0.01, Math.abs(u)), camera.h / 2 / Math.max(0.01, Math.abs(v))), r = camera.h * (0.5 + 0.7 * k); g.glow(camera.w / 2 + u * (reach + r * 0.25), camera.h / 2 + v * (reach + r * 0.25), r, sun.row.corona, { alpha: 0.12 + 0.4 * k ** 3 }); }
+      if (k > 0) { const u = -Math.cos(a), v = -Math.sin(a), reach = Math.min(camera.w / 2 / Math.max(0.01, Math.abs(u)), camera.h / 2 / Math.max(0.01, Math.abs(v))), r = camera.h * (0.5 + 0.7 * k); g.glow(camera.w / 2 + u * (reach + r * 0.25), camera.h / 2 + v * (reach + r * 0.25), r, shown.row.corona, { alpha: 0.12 + 0.4 * k ** 3 }); }
       g.layer('suns', { z: -650 });
-      if (d < sun.heat + view) drawSun(g, sun, time);
+      if (d < shown.heat + view) drawSun(g, shown, time);
       if (quiet || pilot.light.blind) return;
       g.layer('orbits', { z: -640 });
-      for (const o of sun.orbits) {
+      for (const o of shown.orbits) {
         if (Math.abs(d - o.r) > view) continue;
         const n = Math.round(o.r * Math.PI * 2 / DOT / STRETCH) * STRETCH, step = Math.PI * 2 / n, wide = view / o.r * 1.6;
         for (let i = Math.floor((a - wide) / step); i <= (a + wide) / step; i++) {
-          const b = i * step, x = sun.x + Math.cos(b) * o.r, y = sun.y + Math.sin(b) * o.r;
+          const b = i * step, x = shown.x + Math.cos(b) * o.r, y = shown.y + Math.sin(b) * o.r;
           if (!camera.sees(x, y, 6)) continue;
-          if (i % STRETCH) g.rect(x - 1, y - 1, 2, 2, sun.row.corona, { alpha: 0.3 }); else g.line(x - Math.cos(b) * 5, y - Math.sin(b) * 5, x + Math.cos(b) * 5, y + Math.sin(b) * 5, sun.row.corona, { width: 2, alpha: 0.45 });
+          if (i % STRETCH) g.rect(x - 1, y - 1, 2, 2, shown.row.corona, { alpha: 0.3 }); else g.line(x - Math.cos(b) * 5, y - Math.sin(b) * 5, x + Math.cos(b) * 5, y + Math.sin(b) * 5, shown.row.corona, { width: 2, alpha: 0.45 });
         }
       }
     },

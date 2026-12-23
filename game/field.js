@@ -28,7 +28,7 @@ const toughness = (r, id) => (0.35 + r * 0.07) * materialOf(id).hard;   // secon
 // crash = from crash.js, what a blow does to the ship. Without it asteroids only stop it
 export function createField(stage, pilot, { crash = () => null, onOre } = {}) {
   const { fx, sfx, camera, particles, data } = stage, ship = pilot.body, ores = createPool(), shapes = new Map(), pieces = new Map(), made = new Set(), whole = new Map(), grid = createGrid(96);
-  let seed = 1, cells = new Map(), left = new Map(), changed = new Set(), rocks = [], planets = [], old = 0, beam = null, target = null, tick = 0, told = false, biomes = null, scatter = null, alone = null;   // alone: a biome shown on its own in the Biomes view
+  let seed = 1, cells = new Map(), left = new Map(), changed = new Set(), rocks = [], planets = [], old = 0, beam = null, target = null, tick = 0, told = false, biomes = null, scatter = null, alone = null, eye = null;   // eye: { x, y } the middle of what is known instead of the ship, alone: a biome shown on its own in the Biomes view
   const visited = new Set(), guessed = new Map();   // what is in cells where nobody has been, for the sensor
   stage.track(ores);
   onTable(() => { guessed.clear(); shapes.clear(); whole.clear(); pieces.clear(); made.clear(); if (biomes && !alone) lay(); });
@@ -98,7 +98,7 @@ export function createField(stage, pilot, { crash = () => null, onOre } = {}) {
   }
   function look() {
     const reach = alone ? Math.max(REACH, Math.ceil(alone.radius * 2.6 / CELL)) : REACH;   // the Biomes view shows a whole patch at once
-    const px = Math.round(ship.x / CELL), py = Math.round(ship.y / CELL);
+    const { x, y } = eye ?? ship, px = Math.round(x / CELL), py = Math.round(y / CELL);
     for (let cy = py - reach; cy <= py + reach; cy++) for (let cx = px - reach; cx <= px + reach; cx++) {
       const key = cx + ',' + cy;
       if (cells.has(key)) continue;
@@ -462,6 +462,11 @@ export function createField(stage, pilot, { crash = () => null, onOre } = {}) {
         o.vx -= dx / d * into; o.vy -= dy / d * into;
       }
     },
+    // The camera is somewhere else than the ship and space has to be there, null = it is not
+    get eye() { return eye; },
+    set eye(at) { eye = at; },
+    // Instead of update() behind the menu: asteroids only turn
+    wait(dt) { target = null; look(); for (const o of rocks) { o.px = o.x; o.py = o.y; o.prot = o.rot; o.rot += o.spin * dt; } appear(); },
     // Instead of update() while a film plays: nothing moves, but what the film flies to is there
     rest() { target = null; look(); for (const o of rocks) { o.px = o.x; o.py = o.y; o.prot = o.rot; } appear(); },
     // idle = the ship does nothing here now, it is in the base

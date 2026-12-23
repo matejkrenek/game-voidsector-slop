@@ -8,9 +8,12 @@ const ID = 'game', V = 1, EVERY = 20;   // seconds between two saves
 export function createSave(take, onChange) {
   let saved = null, left = EVERY;
   const store = openStore(list => { saved = list.find(s => s.id === ID) ?? null; onChange(!!saved); }, () => {}, 'saves', s => s?.v === V && typeof s.game === 'string');
-  function now() { left = EVERY; const game = take(); if (game) store.save({ id: ID, v: V, time: Date.now(), game: JSON.stringify(game) }); }
+  function now() { left = EVERY; const game = take(); if (game) store.save({ id: ID, v: V, time: Date.now(), game: JSON.stringify(game) }); return !!game; }
   return {
     read() { try { return JSON.parse(saved.game); } catch { return null; } },
+    // Which one it is, 0 = none
+    get time() { return saved?.time ?? 0; },
+    // Returns if it could be saved
     now,
     // Once in a step of the game
     update(dt) { if ((left -= dt) <= 0) now(); },
