@@ -183,7 +183,7 @@ export function createOpening(stage, { radio, after }) {
       const cut = now(T.jump) || now(T.alone) || now(T.doubles);
       if (cut) stage.particles.clear();
       place(dt, cut);
-      for (const [at, who, text] of LINES) if (now(at)) { const i = +who || 0, other = who === 'double'; radio.say({ name: other ? 'You?' : NAMES[i], voice: PITCH[i] * (other ? 0.72 : 1) }, text); }
+      for (const [at, who, text] of LINES) if (now(at)) { const i = +who || 0, other = who === 'double'; radio.say({ name: other ? 'You?' : NAMES[i], voice: PITCH[i] * (other ? 0.72 : 1) }, text, 0); }
       if (data.radio) radio.update(dt, [], null);
       if (now(19)) sfx.play('jump-charge', { vol: 0.7 });
       if (now(T.jump - 0.4)) { sfx.play('jump'); camera.shake(0.8); }
