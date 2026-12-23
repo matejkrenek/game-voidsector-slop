@@ -5,7 +5,7 @@ import { SCREENS, SITUATIONS, createStage2d, lineOf as said, openDialogues, open
 import { biomeName, named, rarityName } from '../data/names.js';
 import { pictureOf, waresOf, wareName } from '../data/wares.js';
 import { GREEN } from '../ui/look.js';
-import { effectsVolume, musicVolume, onSetting, uiVolume } from '../ui/data.js';
+import { effectsVolume, musicVolume, onSetting, settings, uiVolume } from '../ui/data.js';
 import { hullOf, randomBuild } from '../ships/build.js';
 import { blastRows, blastSounds, createBlasts } from '../ships/blast.js';
 import { guardRow } from '../ships/guard.js';
@@ -135,7 +135,7 @@ export function createGameView(root) {
     outpost: () => strongholds.add('outpost'), stronghold: () => strongholds.add('base'), feed: () => strongholds.feed(), raze: () => strongholds.clear(),
     seek() { if (!base.busy && !player.dead) visit(finds.visit()); },
     visit() { const to = !base.busy && !player.dead && strongholds.visit; if (to) { pilot.enter(to.x, to.y); stage.camera.jump(to.x, to.y); } },
-    lair() { visit(lairs.visit()); },
+    lairs: () => named('enemies', rowsOf('guardians').map(r => rowOf('enemies', r.id)).filter(Boolean)), lair(id) { visit(lairs.visit(id)); },
     allies: () => named('ships', allies.known()), allyPicture: id => allies.picture(id), ally: id => allies.add(id), dismiss: () => allies.clear(), merchants: named('merchants', KINDS), merchantPicture: kind => picture(spriteOf(MERCHANTS.find(m => m.kind === kind).sprite)), merchant: kind => merchants.call(kind), decorations: () => { for (const d of rowsOf('decorations')) decor.add(d.id); }, roaming: () => allies.roaming, roam: () => allies.order(),
     armed: () => targets.armed, arm: () => targets.arm(!targets.armed),
     after: () => stage.paper.focus({ preventScroll: true }),
@@ -492,10 +492,10 @@ export function createGameView(root) {
       field = createField(stage, pilot, { crash: () => crash, onOre: n => tally.add('ore', n), level: () => owned.level('beam'), onOpen: (...at) => finds.free(...at) });
       visiting = createVisit(stage, pilot, field, {
         mined: planet => sites.on(planet),
-        gate(planet) { const row = lairs.on(planet), missing = row ? lairs.lacks(row) : []; return row && { text: missing.length ? 'CHYBÍ ' + missing[0] : 'DO ARÉNY', shut: missing.length > 0 }; },
+        gate(planet) { const row = lairs.on(planet), missing = row ? lairs.lacks(row) : []; return row && { text: missing.length ? 'CHYBÍ ' + missing[0] : 'DO ARÉNY', shut: missing.length > 0 && !settings.debug }; },
         arena(planet) { const row = lairs.on(planet); return row && { r: row.arena }; },
         steer: () => arena.on ? crash.input : null, wild: () => arena.wild,
-        begun() { const row = lairs.on(visiting.planet); if (row) { stage.music.prepare(['boss-' + row.id]); arena.begin(row); } else lodes.begin(visiting.planet); if (stage.data.radio) radio.stop(); Object.assign(stage.data, { scan: null, trader: null, sensor: null, trail: null, goal: null, needs: [], contacts: [] }); suns.leave(); gates.leave(); grounded = true; stage.show('visit'); stage.music.linger(3); tune(); },
+        begun() { const row = lairs.on(visiting.planet); if (row) { arena.begin(row); stage.music.prepare(arena.songs); } else lodes.begin(visiting.planet); if (stage.data.radio) radio.stop(); Object.assign(stage.data, { scan: null, trader: null, sensor: null, trail: null, goal: null, needs: [], contacts: [] }); suns.leave(); gates.leave(); grounded = true; stage.show('visit'); stage.music.linger(3); tune(); },
         landed() { field.land(true); stage.show('hud'); if (arena.on) arena.enter(); },
         leaves() { field.land(false); if (stage.data.radio) radio.stop(); if (arena.on) arena.leave(); Object.assign(stage.data, { sensor: null, trail: null }); grounded = false; stage.show('visit'); stage.music.linger(4); tune(); },
         back() { lodes.end(); arena.close(); stage.show('hud'); }

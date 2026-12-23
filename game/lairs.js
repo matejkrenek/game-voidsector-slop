@@ -38,8 +38,8 @@ export function createLairs(stage, pilot, field, { taken, onWin }) {
     lacks: row => without([zoneRow(row.zone)?.needs, row.needs], pilot.build),
     near: (x, y, r) => guardians().some(row => places[row.id] && far(lairOf(row), { x, y }) < r + rowOf('planets', row.planet).size),
     win(row) { if (beaten.has(row.id)) return; beaten.add(row.id); onWin(row); },
-    // Beside the first one who is not beaten, for the debug menu
-    visit() { const row = guardians().find(r => !beaten.has(r.id)); if (!row) return null; const { x, y } = lairOf(row); return { x, y: y + rowOf('planets', row.planet).size + 20, rot: -Math.PI / 2 }; },
+    // Beside a guardian, who is then there again, for the debug menu
+    visit(id) { const row = guardians().find(r => r.id === id); if (!row) return null; beaten.delete(id); const { x, y } = lairOf(row); return { x, y: y + rowOf('planets', row.planet).size + 20, rot: -Math.PI / 2 }; },
     get state() { return { places, beaten: [...beaten] }; },
     // After the field and buildings
     reset(was) { places = { ...was?.places }; beaten = new Set(was?.beaten); field.orbit(guardians().filter(row => places[row.id]).map(planetOf)); lay(); },

@@ -14,6 +14,7 @@ export default {
     { k: 'arena', label: 'Radius of the arena (px)', type: 'range', min: 300, max: 900, step: 10 }, { k: 'pillars', label: 'Rocks in it', type: 'range', max: 16, step: 1 }, { k: 'rock', label: 'Health of a rock', type: 'range', min: 20, max: 2000, step: 10 }
   ],
   rows: [
-    { id: 'hive', name: 'Hive Queen', zone: '2', planet: 'hive-world', needs: 'shield-1', blueprint: 'ring', arena: 540, pillars: 7, rock: 220 }
+    { id: 'hive', name: 'Hive Queen', zone: '2', planet: 'hive-world', needs: 'shield-1', blueprint: 'ring', arena: 540, pillars: 7, rock: 220 },
+    { id: 'foundry', name: 'Foundry Zero', zone: '3', planet: 'foundry-world', needs: 'shield-2', blueprint: 'middle', arena: 600, pillars: 7, rock: 320 }
   ]
 };

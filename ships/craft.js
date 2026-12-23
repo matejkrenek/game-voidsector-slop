@@ -8,8 +8,8 @@ import { effectAt } from './weapons.js';
 
 const LARGER = [1, 1, 1.25, 1.55];   // flames and shots of parts of a higher level (levels.js)
 export const createCraft = more => ({ x: 0, y: 0, px: 0, py: 0, vx: 0, vy: 0, rot: 0, prot: 0, thrust: 0, lit: 0, sprite: '', marks: [], ready: new Map(), ...more });
-// Makes the sprite of a build, returns it with its marks
-export function craftSprite(id, hull, parts) { const s = wholeSprite(id, hull.name, hull, parts); makeSprite(s); makeSprite(turned(s, 'roll')); return s; }
+// Makes the sprite of a build, returns it with its marks. look(sprite) = the sprite in other colours
+export function craftSprite(id, hull, parts, look = s => s) { const s = look(wholeSprite(id, hull.name, hull, parts)); makeSprite(s); makeSprite(turned(s, 'roll')); return s; }
 // Where a mark of the ship is in the world
 export const placeOn = (ship, { x, y }) => { const c = Math.cos(ship.rot), s = Math.sin(ship.rot); return [ship.x + x * c - y * s, ship.y + x * s + y * c]; };
 export const flamesOf = ship => ship.marks.filter(m => m.name !== 'muzzle' && effectAt(m));
