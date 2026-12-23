@@ -57,7 +57,7 @@ export function createDock(stage, pilot, base, sites, decor, sensor, robots, blu
   function measureStore() { data.max_store = base.blocks.reduce((n, b) => n + (b.storage ?? 0), 0); data.stored = Object.values(data.store).reduce((n, v) => n + v, 0); }
   function serve() {
     measureStore();
-    for (const s of rowsOf('services')) { const full = most(s.id), n = Math.min(full - amount(s.id), Math.max(Math.ceil(full * (s.core ?? 0)) - amount(s.id), Math.ceil(full * (s.adds ?? 0)))); if (n > 0) { add(s.id, n); if (s.sound) sfx.play(s.sound); } }
+    for (const s of rowsOf('services')) { const n = Math.ceil(most(s.id) * (s.core ?? 0)) - amount(s.id); if (n > 0) { add(s.id, n); if (s.sound) sfx.play(s.sound); } }
   }
 
   const perOf = (row, power) => Math.max(1, Math.round(row.per * power));   // how much a room fills for the price, more at a higher level
@@ -233,7 +233,7 @@ export function createDock(stage, pilot, base, sites, decor, sensor, robots, blu
   }
   // What a room makes possible: supplies against what the core does alone, what is sold there, more storage
   function use(row) {
-    const list = (SERVICES[row.role] ?? []).map(id => ({ id: SIGNS[id] ?? id, now: Math.round(Math.max(rowOf('services', id).core ?? 0, rowOf('services', id).adds ?? 0) * 100), next: 100, most: 100, unit: '%' }));
+    const list = (SERVICES[row.role] ?? []).map(id => ({ id: SIGNS[id] ?? id, now: Math.round((rowOf('services', id).core ?? 0) * 100), next: 100, most: 100, unit: '%' }));
     for (const kind of SOLD[row.role] ?? []) list.push({ id: SIGNS[kind], name: KIND_NAMES[kind] });
     if (row.role === 'turret') list.push({ id: 'damage', name: Math.round(strength(row)) + '/s' });
     if (row.role === 'turret' || row.role === 'sensor') list.push({ id: 'range', name: Math.round(row.reach / 10) });
