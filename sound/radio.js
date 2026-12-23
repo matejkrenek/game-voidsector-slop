@@ -1,7 +1,7 @@
 // The radio of allies: a mumbling voice, one sound is one syllable (game/radio.js puts them together), the switch of the transmitter, and what is left of it when the ship has no power
 import { soundParts } from 'engine';
 const { s, voice, hiss, tone, crack } = soundParts;
-const say = (id, name, from, to, len, mouth, mouthTo) => s(id, name, { vary: 0.6, vol: 0.55, crush: 0.35 }, voice(from, to, 0, len, 0.9, mouth, mouthTo, { attack: 0.015, fade: 0.8, rough: 0.3, lp: 2100, lpTo: 1500, hp: 420, drive: 0.35 }), hiss(3200, 2400, 0, len, 0.1, { hp: 1000, fade: 0.6, name: 'Static' }));
+const say = (id, name, from, to, len, mouth, mouthTo) => s(id, name, { vary: 0.6, vol: 0.7, crush: 0.35 }, voice(from, to, 0, len, 0.9, mouth, mouthTo, { attack: 0.015, fade: 0.8, rough: 0.3, lp: 2100, lpTo: 1500, hp: 420, drive: 0.35 }), hiss(3200, 2400, 0, len, 0.1, { hp: 1000, fade: 0.6, name: 'Static' }));
 
 export default [
   say('radio-voice-a', 'Mumbling, low', 128, 112, 0.13, 0.1, 0.35),

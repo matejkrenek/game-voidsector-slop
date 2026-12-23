@@ -37,11 +37,14 @@ export const SPACE = {
   ]
 };
 
+const SPOKEN = 0.5;   // how loud the music is under a voice on the radio
+
 export function createGameView(root) {
   let background = null, menu = null, pilot = null, field = null, targets = null, allies = null, talk = null, player = null, base = null, dock = null, start = null, execution = null, crash = null, opening = null, supplies = null, playing = null;   // playing: is the game on, or the menu. null = neither yet
   let dark = 0, then = null;   // black over the picture, then() runs once it is complete
   let song = SCREENS.find(s => s.id === 'hud').music;   // the situation that plays in the game, chosen in the debug menu
   let mood = '', hush = false;   // what played in the last step, was the world silent because the player lies in the dark
+  let radio = null, room = 1;   // the music is quieter while somebody speaks on the radio: 1 = as loud as set
   // What the debug menu changes on the ship. text(value) is written next to the slider
   const filled = (id, name) => ({ name, max: () => stage.data['max_' + id], get: () => stage.data[id], set: v => { stage.data[id] = v; }, text: v => `${Math.ceil(v)} / ${stage.data['max_' + id]}` });
   const ammo = (id, name) => ({ name, max: () => stage.data['max_' + id] + stage.data['max_spare_' + id], get: () => stage.data[id] + stage.data['spare_' + id], set: v => { const n = Math.min(v, stage.data['max_' + id]); stage.data[id] = n; stage.data['spare_' + id] = v - n; }, text: v => `${v} / ${stage.data['max_' + id] + stage.data['max_spare_' + id]}` });
@@ -65,6 +68,7 @@ export function createGameView(root) {
     height: 270, background: GREEN.back, bloom: 0.5, live: ['hud', 'talk', 'execution', 'opening'], behind: ['studio', 'menu', 'settings', 'core'], over: ['dock', 'place', 'over'], muffled: ['talk', 'dock', 'place', 'over'], actions: { ...ACTIONS, talk: ['KeyF', 'Pad8'], order: ['KeyG', 'Pad10'] }, hearing: { reach: 900 },
     update(dt, stage) {
       if (!menu) return;
+      makeRoom(dt);
       if (opening.on) return opening.update(dt);
       if (!playing) return menu.update(dt);
       if (start.on) { pilot.update(dt, { ...stage, time: stage.time, input: IDLE }); start.update(dt); return field.update(dt, true); }
@@ -215,7 +219,7 @@ export function createGameView(root) {
       base = createBase(stage, pilot, field, { onDock, onTow() { then ??= recall; }, crash: () => crash });
       dock = createDock(stage, pilot, base);
       start = createStart(stage, pilot);
-      const radio = createRadio(stage);
+      radio = createRadio(stage);
       allies = createAllies(stage, pilot.body, field, radio);
       execution = createExecution(stage, { allies, pilot, radio, tune: stage.tune, after() { pilot.watch(); targets.arm(); if (stage.ui.screen === 'hud') { mourning = QUIET; stage.music.linger(RINGS); tune(); } } });
       opening = createOpening(stage, { radio, after: () => stage.show('core') });
@@ -226,7 +230,12 @@ export function createGameView(root) {
     }
     menu.refresh();
   }
-  const setVolume = () => { hush = player?.phase === 'dark'; stage.uiSounds.volume(uiVolume()); stage.music.volume(musicVolume()); stage.sfx.volume(hush ? 0 : effectsVolume()); };
+  function makeRoom(dt) {
+    const want = radio.speaking ? SPOKEN : 1, was = room;
+    room = Math.abs(want - room) < 0.01 ? want : room + (want - room) * (1 - Math.exp(-dt * (want < room ? 12 : 3)));
+    if (room !== was) stage.music.volume(musicVolume() * room);
+  }
+  const setVolume = () => { hush = player?.phase === 'dark'; stage.uiSounds.volume(uiVolume()); stage.music.volume(musicVolume() * room); stage.sfx.volume(hush ? 0 : effectsVolume()); };
   openTables();
   setVolume();
   onSetting.add(setVolume);
