@@ -7,7 +7,7 @@ import { AMMO } from '../ships/supplies.js';
 import { canPay, costOf, pay } from './price.js';
 
 const SERVICES = { armory: ['bullets', 'rockets'], garage: ['repair', 'fuel'] }, SIGNS = { armory: 'cannon', garage: 'wrench', repair: 'hp', gun: 'cannon', rocket: 'rockets' };
-const ZOOM = 2, ASIDE = 34;   // of the camera, how far beside the ship it looks, because the list is on the left
+const ASIDE = 34;   // how far beside the ship the camera looks, because the list is on the left
 
 export function createDock(stage, pilot, base) {
   const { data, camera, particles, sfx } = stage, ship = pilot.body;
@@ -78,7 +78,7 @@ export function createDock(stage, pilot, base) {
     update(dt, placing) {
       if (!on) return;
       if (!placing) base.rooms.stop();
-      camera.zoomTo(placing || base.job ? 1 : ZOOM);
+      camera.zoomTo(placing || base.job ? 1 : rowOf('films', 'dock').zoom);
       if ((wait -= dt) <= 0) { wait = 0.1; list(); }
     }
   };

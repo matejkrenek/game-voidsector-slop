@@ -1,11 +1,12 @@
 // Talking to an ally: the camera flies to the ship, the screen Talk shows its hull, engine and weapons around it, and the pilot rambles on the radio until it is closed. Whoever does not fly with the player yet can be recruited, everybody can be executed (execution.js). The game goes on meanwhile, the player's ship brakes.
 // Opened by the key of the action `talk` when an ally is near and nobody fights, otherwise the same key shoots rockets
+import { rowOf } from 'engine';
 import { joins } from '../data/last-words.js';
 import { placeOn } from '../ships/craft.js';
 import { IDLE } from './base.js';
 import { isRocket, weaponAt } from '../ships/weapons.js';
 
-const ZOOM = 3, FASTEST = 400;   // FASTEST: the speed that fills the gauge
+const FASTEST = 400;   // FASTEST: the speed that fills the gauge
 const ROCKETS = ['Mouse2', 'Pad6', 'Pad2'];   // these always shoot rockets
 
 export function createTalk(stage, { allies, radio, player, watch, execute }) {
@@ -33,7 +34,7 @@ export function createTalk(stage, { allies, radio, player, watch, execute }) {
       data.ally = about();   // the screen asks at once what to show
       stage.music.prepare(['betrayal']);
       camera.follow(ally, { smooth: 4, now: false });
-      camera.zoomTo(ZOOM);
+      camera.zoomTo(rowOf('films', 'talk').zoom);
       stage.show('talk');
     },
     // The rest of the line, or another one

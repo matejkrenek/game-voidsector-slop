@@ -21,7 +21,7 @@ import { createTalk } from './talk.js';
 import { createTargets } from './targets.js';
 
 // What is around the start. Its look is in the Sprites view: Space (Behind the menu), Planets and Asteroids
-const SPACE = {
+export const SPACE = {
   seed: 1,
   home: { sky: 'menu', planets: [
     { id: 'ice', x: 20, y: -88, depth: 0.1, dim: 0.35 },

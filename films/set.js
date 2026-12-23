@@ -1,0 +1,118 @@
+// Cutscenes of the game played outside of it, for the Cutscenes view: the same code as in the game (game/execution.js, talk.js, base.js) in empty space with ships made only for it.
+// A film: { id, name, song (situation of the music), parts, moments, options, begin(options), update(dt, t) }
+//   parts    [{ name, table, row, k }] one after another, k = the field of the row that says how long it takes. Without k it has a given length `time`, or nobody knows it ahead and it lasts until `until()` is true
+//   moments  (starts of parts) => [[seconds, name]] what happens inside of them
+import { SCREENS, createPool, partsOf, rowOf, rowsOf } from 'engine';
+import { openBuilds } from '../ships/build.js';
+import { createPilot } from '../ships/pilot.js';
+import { createBackground } from '../space/background.js';
+import { createAllies } from '../game/allies.js';
+import { IDLE, createBase } from '../game/base.js';
+import { createExecution } from '../game/execution.js';
+import { createField } from '../game/field.js';
+import { createRadio } from '../game/radio.js';
+import { createTalk } from '../game/talk.js';
+import { SPACE } from '../game/view.js';
+
+const HOLOGRAM = [0.5, 1.8], TALK = [0.8, 7, 1.2];   // seconds: when the hologram shows and when it is put down; before a talk, the talk, after it
+const EXECUTION = [10 / 3, 9.6, 13.1, 15.1, 50 / 3, 21.8, 23.3], SAID = [[4, 'Pilot speaks'], [15.1, 'You shoot'], [15.6, 'All shoot'], [50 / 3, 'Explosion'], [19, 'One of the others speaks']];   // seconds: ends of the parts of an execution and what happens in it, as in game/execution.js
+const BELOW = 190, SLOW = 75;   // how far under the base the ship comes from, how fast it flies in
+const HOME = { x: 0, y: 0 };
+
+export function createSet(stage) {
+  const { camera, data } = stage, background = createBackground(SPACE), pilot = createPilot(stage, 'flown-ship-film'), ship = pilot.body, field = createField(stage, pilot), radio = createRadio(stage), builds = openBuilds(), nobody = createPool();
+  const allies = createAllies(stage, ship, field, radio);
+  const execution = createExecution(stage, { allies, pilot, radio, after() {} });
+  const talk = createTalk(stage, { allies, radio, player: { dead: false }, watch: pilot.watch, execute() {} });
+  let docked = false, inside = false, ally = null;   // inside: is the base in this film
+  const base = createBase(stage, pilot, field, { name: 'film-home', onTow() {}, onDock(yes) { docked = yes; if (yes) camera.zoomTo(rowOf('films', 'dock').zoom); else { pilot.watch(false); camera.zoomTo(1); } } });
+  stage.gfx.background = background.color;
+
+  const song = SCREENS.find(s => s.id === 'hud').music, core = () => rowsOf('blocks').find(r => r.part === 'block-home');
+  const fly = (dt, input = IDLE) => pilot.update(dt, { ...stage, time: stage.time, input: base.input ?? input });
+  const part = (row, k, name) => ({ name, table: 'films', row, k });
+  // Who flies in the film: pilots of the ships one after another
+  function someone(i) { const known = allies.known(); return allies.add(known[i % known.length].id); }
+  function place(a, x, y, rot) { Object.assign(a, { x, y, px: x, py: y, rot, prot: rot, vx: 0, vy: 0, bx: 0, by: 0, face: rot }); return a; }
+  function withBase() { inside = true; base.reset(); }
+
+  const films = [
+    {
+      id: 'execution', name: 'Execution', song: 'betrayal', options: ['who', 'crew'],
+      fixed: true,   // the game does not read its row of the table yet
+      parts: ['Lining up', 'Last words', 'Along the guns', 'Aiming', 'Shots', 'Aftermath', 'Dark'].map((name, i) => ({ name, time: EXECUTION[i] - (EXECUTION[i - 1] ?? 0) })),
+      moments: () => SAID,
+      begin({ who, crew }) {
+        for (let i = 0; i < crew; i++) { const a = someone(i), row = Math.floor(i / 2) + 1, side = i % 2 ? 1 : -1; allies.recruit(place(a, side * row * 46, row * 42, -Math.PI / 2)); }
+        const victim = place(someone(crew + 1), 20, -130, 0.6);
+        if (who === 'ally') allies.recruit(victim);
+        camera.follow(null); camera.jump(victim.x, victim.y); camera.zoom = rowOf('films', 'talk').zoom;
+        execution.begin(victim);
+      },
+      update(dt) { if (execution.on) execution.update(dt); }
+    },
+    {
+      id: 'talk', name: 'Talk to an ally', song, options: ['who'],
+      parts: [{ name: 'Nearby', time: TALK[0] }, { name: 'Talk', time: TALK[1] }, { name: 'Back', time: TALK[2] }],
+      moments: () => [],
+      begin({ who }) { ally = place(someone(0), 70, -70, 2.4); if (who === 'ally') allies.recruit(ally); pilot.watch(); },
+      update(dt, t) {
+        if (t < TALK[0] + TALK[1]) { if (t >= TALK[0] && !talk.partner) talk.open(ally); } else if (talk.partner) { talk.closed(); stage.show(null); }
+        if (talk.partner) talk.update(dt, false);
+        fly(dt);
+        allies.update(dt, nobody, nobody.list, ally);
+      }
+    },
+    {
+      id: 'home', name: 'Building the base', song, options: [],
+      parts: [{ name: 'Hologram', time: HOLOGRAM[1] }, { name: 'Building', table: 'blocks', get row() { return core().id; }, k: 'time' }, { name: 'Done', time: 1.6 }],
+      moments: ([, build, done]) => [[HOLOGRAM[0], 'Hologram'], [build, 'Put down'], [done, 'Core stands']],
+      begin() { withBase(); base.grant(); pilot.watch(); },
+      update(dt, t) {
+        fly(dt);
+        if (t < HOLOGRAM[0] && t + dt >= HOLOGRAM[0]) base.ask();
+        base.update(dt, true);
+        if (t < HOLOGRAM[1] && t + dt >= HOLOGRAM[1]) base.put();
+      }
+    },
+    {
+      id: 'dock', name: 'Docking', song, options: [],
+      parts: [{ name: 'Flying in', until: () => base.busy }, part('dock', 'land', 'Landing'), part('dock', 'turn', 'Turning'), { name: 'Docked', time: 1.6 }],
+      moments: ([, land, turn, docked]) => [[land, 'Base takes over'], [turn, 'Touches the pad'], [docked, 'Dock opens']],
+      begin() { withBase(); base.stand(HOME.x, HOME.y); pilot.enter(HOME.x, HOME.y + BELOW); pilot.watch(); },
+      update(dt) { fly(dt, { ...IDLE, down: action => action === 'up' && ship.vy > -SLOW }); base.update(dt, true); }
+    },
+    {
+      id: 'undock', name: 'Leaving the base', song, options: [],
+      parts: [{ name: 'Docked', time: 0.8 }, part('undock', 'open', 'Roof opens'), { name: 'Out', until: () => !base.busy }, { name: 'Away', time: 1.2 }],
+      moments: ([, open, out, away]) => [[open, 'Dock lets go'], [out, 'Pushed out'], [away, 'You fly']],
+      begin() { withBase(); base.stand(HOME.x, HOME.y); base.recall(); camera.jump(HOME.x, HOME.y); camera.zoom = rowOf('films', 'dock').zoom; },
+      update(dt, t) { if (docked && t >= 0.8) base.leave(); fly(dt); base.update(dt, true); }
+    }
+  ];
+  return {
+    films,
+    hulls: () => partsOf('hull'),
+    // Everything as before the film, then its first moment
+    begin(film, options) {
+      if (execution.on) execution.end();
+      talk.closed(); talk.reset(); allies.clear(); stage.particles.clear(); stage.fx.clear();
+      inside = docked = false; ally = null; stage.time = 100; stage.loop.speed = 1; data.store = {}; data.radio = null;
+      for (const m of rowsOf('materials')) data[m.id] = 0;
+      stage.show(null);
+      camera.zoom = 1; camera.wantZoom = null;
+      const hull = partsOf('hull').find(h => h.id === options.hull) ?? partsOf('hull')[0];
+      pilot.ship(hull, builds.get(hull).parts); pilot.enter(0, 0);
+      film.begin(options);
+    },
+    draw(g, alpha) {
+      g.fade = execution.fade;
+      background.draw(g, stage.time, { light: 0.6 });
+      if (inside) base.draw(g, alpha);
+      talk.draw();
+      if (execution.on) execution.draw(g, alpha);
+      allies.draw(g, alpha, execution.on ? execution.seen : talk.partner && (a => a === talk.partner ? 1 : 0.2));
+      pilot.draw(g, alpha, stage);
+    }
+  };
+}

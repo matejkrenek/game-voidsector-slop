@@ -1,0 +1,22 @@
+/* Over the look of the engine's Cutscenes view */
+#cutscenes.films{grid-template-rows:minmax(0,1fr) 206px}
+.films #cs-host{position:absolute!important;inset:0}
+.films #cs-shield{position:absolute;inset:0;cursor:pointer}
+.films .head button:disabled{opacity:.4}
+.films .bar .round{flex:none}
+.film-time{flex:1;display:grid;grid-template-columns:96px minmax(0,1fr);min-height:0;padding-right:10px;background:#1b1b1b;overflow:hidden}
+#cs-names{display:grid;grid-template-rows:24px 34px 1fr;background:var(--panel)}
+#cs-names span{padding:8px 0 0 12px;color:var(--dim);font-size:13px}
+#cs-lanes{position:relative;cursor:ew-resize;touch-action:none;user-select:none}
+.film-lane{position:relative;border-top:1px solid var(--gap)}
+#cs-parts{height:34px}
+#cs-moments{height:70px}
+#cs-lanes.bars .film-lane{background:repeating-linear-gradient(90deg,#1b1b1b 0 var(--bar),#232326 var(--bar) calc(var(--bar)*2))}
+.films .cs-clip{cursor:inherit}
+.film-moment{position:absolute;min-height:19px;padding:0 6px;border-left:2px solid #ffb347;border-radius:0 3px 3px 0;background:#3a3126;font-size:12px;white-space:nowrap}
+.film-moment.left{border-left:0;border-right:2px solid #ffb347;border-radius:3px 0 0 3px}
+.film-slider{display:grid;grid-template-columns:1fr auto;gap:2px 8px;padding:4px 0;color:var(--dim)}
+.film-slider output{color:var(--ink);font-variant-numeric:tabular-nums}
+.film-slider input{grid-column:1/3;width:100%;margin:0;accent-color:var(--time)}
+#cutscenes.films.cinema{grid-template:"stage" minmax(0,1fr)/minmax(0,1fr)}
+@media(max-width:600px){#cutscenes.films{grid-template:"stage" minmax(0,1fr) "time" 206px "lib" auto/minmax(0,1fr)}.film-time{grid-template-columns:64px minmax(0,1fr)}}
