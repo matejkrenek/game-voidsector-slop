@@ -5,7 +5,7 @@ import { createPool, makeSprite, picture, random, rowOf, spriteOf } from 'engine
 import { after as AFTER, ours as OURS, strangers as STRANGERS } from '../data/last-words.js';
 import { flamesOf, moveShot, placeOn, shootFrom } from '../ships/craft.js';
 import { effectAt, weaponAt } from '../ships/weapons.js';
-import { BAR, FILMS, T, cameras, clamp, mix, part, turnTo } from './films.js';
+import { BAR, FILMS, T, cameras, clamp, dealer, mix, part, turnTo } from './films.js';
 import { meets } from './hits.js';
 import { partsNow, realTime } from './timeline.js';
 
@@ -41,15 +41,11 @@ function shatter(ship) {
 // tune(situation) = the music of the film, after() = the film is over, the game goes on
 export function createExecution(stage, { allies, pilot, radio, tune, after }) {
   const { camera, data, fx, loop } = stage, shots = createPool(), wreck = createPool();
-  let film = null, t = 0, clock = 0, real = 0, step = 0, time = 0, dawn = 0, deck = [], shown = null;   // t = seconds of the film as it is in films.js, clock = the same of the game (slow in slow motion), real and step = how long the last step was in both, time = real seconds from the beginning, dawn = when the picture of the game starts to come back
+  let film = null, t = 0, clock = 0, real = 0, step = 0, time = 0, dawn = 0;   // t = seconds of the film as it is in films.js, clock = the same of the game (slow in slow motion), real and step = how long the last step was in both, time = real seconds from the beginning, dawn = when the picture of the game starts to come back
   stage.track(shots, wreck);
 
-  // Every film is seen before any comes again
+  const draw = dealer(FILMS);
   let next = draw();
-  function draw() {
-    if (!deck.length) { deck = [...FILMS].sort(() => Math.random() - 0.5); if (deck.at(-1) === shown) deck.unshift(deck.pop()); }
-    return shown = deck.pop();
-  }
   function prepare(victim, id, seed) {
     const { body } = pilot, rnd = random('film ' + seed), crew = allies.crew.filter(a => a !== victim), ships = [body, ...crew], gap = Math.max(...ships.map(a => a.r)) * 2 + ROOM;
     const f = { n: ships.length, far: FAR + victim.r, gap, home: [victim.x, victim.y], turn: victim.rot, side: body.x < victim.x ? Math.PI : 0, rnd: (a, b) => a + rnd() * (b - a), any: list => list[Math.floor(rnd() * list.length)] };
