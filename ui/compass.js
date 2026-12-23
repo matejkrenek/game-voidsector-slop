@@ -1,74 +1,62 @@
-// The compass: a small oscilloscope tube in the look of a J-scope, the radar display with a circular trace. The beam draws
-// a circle around the ship and a contact kicks it outwards in its direction, the nearer the higher. The phosphor fades until the beam returns
+// The compass: a small round radar tube with the ship in the middle and contacts as dots where they really are.
+// The turning beam lights a dot up, then its phosphor fades, but never so much that the dot could not be read
 import { skinOf } from 'engine';
 import { GREEN } from './look.js';
 
-const TAU = Math.PI * 2, TURN = 2.4, STEPS = 240, SHADES = 12;   // TURN = seconds per turn of the beam
-const LEFT = { trace: 0.16, echo: 0.55, enemy: 0.8 };   // light left just before the beam returns, contacts must stay readable
-// Echoes: half width in radians, height, and the shape over -1 to 1
-const ECHO = {
-  rock: { wide: 0.12, high: 0.45, shape: t => (1 + Math.cos(t * Math.PI)) / 2 },
-  enemy: { wide: 0.11, high: 1, shape: t => (1 - Math.abs(t)) ** 1.4 },
-  station: { wide: 0.15, high: 0.7, shape: t => Math.min(1, (1 - Math.abs(t)) * 6) }
-};
-const around = a => a - Math.round(a / TAU) * TAU;   // to -PI to PI
+const TAU = Math.PI * 2, TURN = 3;   // seconds per turn of the beam
+const DOT = { rock: { size: 1.1, left: 0.45 }, enemy: { size: 1.7, left: 0.8 }, station: { size: 1.8, left: 0.7 } };   // left = light just before the beam returns
+const GRAIN = Array.from({ length: 150 }, (_, i) => [i * 0.61803 % 1 * TAU, Math.sqrt((i + 0.5) / 150), i * 0.7548 % 1]);   // specks of the phosphor: angle, distance, light
 
 export function drawCompass(g, b, el, c) {
-  const s = skinOf(c.skin), R = Math.min(b.w, b.h) / 2 - 1, base = R * 0.54, room = R * 0.38, time = c.live ? c.time : 0;
-  const beam = time / TURN % 1 * TAU, circle = r => { g.beginPath(); g.arc(0, 0, r, 0, TAU); };
-  const echoes = (c.data.contacts ?? []).map(o => {
-    const e = ECHO[o.kind] ?? ECHO.rock, near = 1 - Math.min(1, Math.hypot(o.x, o.y));
-    return { ...e, a: Math.atan2(o.y, o.x), high: e.high * (0.55 + 0.45 * near), enemy: o.kind === 'enemy' };
-  });
+  const s = skinOf(c.skin), R = Math.min(b.w, b.h) / 2 - 1.5, time = c.live ? c.time : 0, alpha = g.globalAlpha;
+  const beam = (time / TURN % 1) * TAU - Math.PI / 2, since = a => (((beam - a) % TAU + TAU) % TAU) / TAU;   // part of a turn since the beam was at the angle
+  const circle = (x, y, r) => { g.beginPath(); g.arc(x, y, r, 0, TAU); };
   g.save();
   g.translate(b.x + b.w / 2, b.y + b.h / 2);
 
-  // Glass, lit from inside by the trace
+  // Bulging glass: brighter in the middle, dark at the edge
   const glass = g.createRadialGradient(0, 0, 0, 0, 0, R);
-  glass.addColorStop(0, '#07190c'); glass.addColorStop(0.6, '#0d2b15'); glass.addColorStop(1, s.dark);
-  circle(R); g.fillStyle = glass; g.fill();
-  g.strokeStyle = s.trim[1]; g.lineWidth = 0.7; g.stroke();
-  // Scale etched into the glass
-  g.beginPath();
-  for (let i = 0; i < 24; i++) { const a = i / 24 * TAU, r = R - (i % 6 ? 1.8 : 3.6); g.moveTo(Math.cos(a) * r, Math.sin(a) * r); g.lineTo(Math.cos(a) * R, Math.sin(a) * R); }
-  g.lineWidth = 0.6; g.stroke();
+  glass.addColorStop(0, '#12381c'); glass.addColorStop(0.65, '#0b2613'); glass.addColorStop(1, '#030a05');
+  circle(0, 0, R); g.fillStyle = glass; g.fill();
 
-  // The trace, sorted into shades by how long ago the beam was there
-  const point = i => {
-    const a = i / STEPS * TAU;
-    let r = Math.sin(a * 61 + time * 31) * Math.sin(a * 17 - time * 13) * 0.22, left = LEFT.trace, warn = false, top = 0;
-    for (const e of echoes) {
-      const t = around(a - e.a) / e.wide;
-      if (Math.abs(t) >= 1) continue;
-      const h = e.high * e.shape(t);
-      if (h > top) { top = h; warn = e.enemy; left = warn ? LEFT.enemy : LEFT.echo; }
-    }
-    r += base + top * room;
-    return { x: Math.cos(a) * r, y: Math.sin(a) * r, warn, left };
-  };
-  const paths = {};
-  for (let i = 0, p = point(0); i < STEPS; i++) {
-    const q = point(i + 1), warn = p.warn || q.warn, left = Math.max(p.left, q.left), age = ((beam - i / STEPS * TAU) % TAU + TAU) % TAU / TAU;
-    const shade = Math.round((left + (1 - left) * Math.exp(-age * 4)) * SHADES), path = paths[(warn ? 'w' : 'g') + shade] ??= { warn, light: shade / SHADES, line: new Path2D() };
-    path.line.moveTo(p.x, p.y); path.line.lineTo(q.x, q.y);
-    p = q;
+  g.save();
+  g.clip();
+  g.globalCompositeOperation = 'lighter';
+  const trail = g.createConicGradient(beam, 0, 0);
+  for (const [at, light] of [[0, '00'], [0.45, '00'], [0.75, '10'], [0.92, '30'], [1, '68']]) trail.addColorStop(at, s.accent + light);
+  g.fillStyle = trail; g.fillRect(-R, -R, R * 2, R * 2);
+  g.fillStyle = s.accent;
+  for (const [a, r, light] of GRAIN) { g.globalAlpha = alpha * light * (0.08 + 0.5 * Math.exp(-since(a) * 7)); g.fillRect(Math.cos(a) * r * R, Math.sin(a) * r * R, 0.6, 0.6); }
+  g.globalAlpha = alpha * 0.55;
+  g.strokeStyle = s.trim[1]; g.lineWidth = 0.6;
+  for (const k of [1 / 3, 2 / 3]) { circle(0, 0, R * k); g.stroke(); }
+  g.beginPath(); g.moveTo(-R, 0); g.lineTo(R, 0); g.moveTo(0, -R); g.lineTo(0, R); g.stroke();
+  g.globalAlpha = alpha * 0.9;
+  g.strokeStyle = s.accent; g.lineWidth = 0.9;
+  g.beginPath(); g.moveTo(0, 0); g.lineTo(Math.cos(beam) * R, Math.sin(beam) * R); g.stroke();
+  g.restore();
+
+  // Rim of the tube
+  circle(0, 0, R); g.strokeStyle = s.dim; g.lineWidth = 1.2; g.stroke();
+
+  // Contacts. The ones out of range wait at the rim
+  for (const o of c.data.contacts ?? []) {
+    const kind = DOT[o.kind] ?? DOT.rock, a = Math.atan2(o.y, o.x), r = Math.min(1, Math.hypot(o.x, o.y)) * (R - 3), x = Math.cos(a) * r, y = Math.sin(a) * r;
+    const fresh = Math.exp(-since(a) * 5), size = kind.size * (1 + fresh * 0.25), color = o.kind === 'enemy' ? GREEN.warn : fresh > 0.6 ? s.ink : s.accent;
+    const halo = g.createRadialGradient(x, y, 0, x, y, size * 3.2);
+    halo.addColorStop(0, color + 'a0'); halo.addColorStop(1, color + '00');
+    g.globalAlpha = alpha * (0.35 + 0.65 * fresh);
+    g.fillStyle = halo; circle(x, y, size * 3.2); g.fill();
+    g.globalAlpha = alpha * (kind.left + (1 - kind.left) * fresh);
+    g.fillStyle = color;
+    if (o.kind === 'station') g.fillRect(x - size, y - size, size * 2, size * 2);
+    else { circle(x, y, size); g.fill(); }
   }
-  const alpha = g.globalAlpha;
-  g.lineCap = 'round';
-  for (const { warn, light, line } of Object.values(paths)) {
-    g.strokeStyle = warn ? GREEN.warn : s.accent;
-    g.globalCompositeOperation = warn ? 'source-over' : 'lighter';   // added light would turn amber into yellow
-    for (const [wide, power] of [[4.6, 0.07], [2.4, 0.16], [0.95, 1]]) { g.globalAlpha = alpha * light * power; g.lineWidth = wide; g.stroke(line); }
-  }
-  // The spot where the beam is right now
-  const spot = point(beam / TAU * STEPS);
-  g.fillStyle = s.ink; g.globalCompositeOperation = 'lighter';
-  for (const [r, light] of [[3, 0.1], [2, 0.25], [1.1, 1]]) { g.globalAlpha = alpha * light; g.beginPath(); g.arc(spot.x, spot.y, r, 0, TAU); g.fill(); }
 
   // The ship
   g.globalAlpha = alpha;
   g.rotate(c.data.heading ?? 0);
-  g.beginPath(); g.moveTo(0, -3.8); g.lineTo(2.5, 3); g.lineTo(0, 1.5); g.lineTo(-2.5, 3); g.closePath();
-  g.strokeStyle = s.accent; g.lineWidth = 0.9; g.lineJoin = 'round'; g.stroke();
+  g.beginPath(); g.moveTo(0, -3.8); g.lineTo(2.6, 3); g.lineTo(0, 1.6); g.lineTo(-2.6, 3); g.closePath();
+  g.fillStyle = s.ink; g.fill();
   g.restore();
 }

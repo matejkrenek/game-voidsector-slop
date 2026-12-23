@@ -129,7 +129,7 @@ export const elements = {
     props: [{ k: 'power', label: 'Brightness', type: 'range', min: 0, max: 1 }],
     draw: drawRadar
   },
-  compass: { name: 'Compass', size: [68, 68], make: {}, props: [], draw: drawCompass },
+  compass: { name: 'Compass', size: [80, 80], make: {}, props: [], draw: drawCompass },
   logo: { name: 'Logo', size: [230, 104], make: {}, props: [], draw(g, b, el, c) { drawLogo(g, b, skinOf(c.skin).accent, c.live ? c.time : 3); } },
   space: {
     name: 'Simple space', size: [60, 40], full: true, make: {}, props: [],
