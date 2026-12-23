@@ -36,12 +36,11 @@ export const screens = () => [
       ['h-level', 'text', { name: 'Level', hide: true, text: 'LEVEL {level}', font: 'text', edge: 'none', ...at('lt', 18, 13, 90, 17) }],
       ['h-xp', 'bar', { name: 'Experience', hide: true, value: 'xp', parts: 0, ...at('lt', 18, 33, 90, 3) }],
       ['h-hold', 'hold', { name: 'Materials and cargo', ...at('rt', -18, 13, 200, 11) }],
-      // Fuel over the hull on the left, ammo on the right (rockets above, not every ship has them), under it what the ship can do
+      // Fuel over the hull on the left, ammo on the right, under it what the ship can do
       ['h-hull', 'bar', { name: 'Hull', value: 'hp', parts: 0, ...at('lb', 18, -14, 104, 9) }],
       ['h-fuel', 'bar', { name: 'Fuel', value: 'fuel', parts: 0, ...at('lb', 18, -26, 104, 9) }],
-      ['h-bullets', 'stock', { name: 'Gun ammo', value: 'bullets', ...at('rb', -18, -36, 70, 11) }],
-      ['h-rockets', 'stock', { name: 'Rockets', value: 'rockets', ...at('rb', -18, -49, 70, 11) }],
-      ...['cannon', 'pulse', 'nitro'].map((value, i) => ['h-' + value, 'ability', { name: value[0].toUpperCase() + value.slice(1), value, ...at('rb', -18 - i * 23, -12, 18, 18) }]),
+      ['h-ammo', 'ammo', { name: 'Ammo', ...at('rb', -18, -36, 70, 24) }],
+      ['h-abilities', 'abilities', { name: 'Abilities', ...at('rb', -18, -12, 87, 18) }],
       ['h-compass', 'compass', { name: 'Compass', hide: true, ...at('cb', 0, -12, 80, 80) }],
       ['h-radio', 'message', { name: 'Radio of allies', ...at('cb', 0, -14, 300, 48) }],
       ['h-menu', 'button', { name: 'Back to menu', text: 'MENU', look: 'none', key: 'Esc', action: 'go:menu', ...at('rb', 0, 0, 0, 0), snd: { press: 'back' } }],

@@ -39,13 +39,34 @@ function sign(g, id, x, y, size, color) {
 }
 const blink = c => !c.live || Math.floor(c.time * 4) % 2 > 0;
 
-const ABILITIES = { nitro: 'Nitro', pulse: 'Pulse', cannon: 'Cannon' };
-const STOCKS = { bullets: 'Guns', rockets: 'Rockets' };
+const ABILITIES = ['nitro', 'pulse', 'cannon', 'rockets'], AMMO = [['bullets', 'cannon'], ['rockets', 'rockets']];   // ammo and the ability that uses it
 // Switches of the settings: is it on, null = it cannot be used here
 const SWITCHES = {
   fullscreen: ['Fullscreen', () => document.fullscreenEnabled ? !!document.fullscreenElement : null],
   fps: ['Show FPS', () => settings.fps > 0]
 };
+
+function ammoLine(g, k, end, y, c) {
+  const h = 11, n = Math.floor(c.data[k] ?? 0), spare = Math.floor(c.data['spare_' + k] ?? 0), busy = c.data['reload_' + k] ?? 0, empty = !n && !busy, rest = '/' + spare, x = end - measure(rest, 'micro'), at = end - 52;   // signs stay under each other whatever the numbers are
+  write(g, rest, x, y, 60, h, { font: 'micro', color: GAUGES.dim });
+  write(g, n, x - measure(String(n), 'tiny'), y, 60, h, { font: 'tiny', color: empty ? GAUGES.low : GAUGES.ink });
+  if (!empty || blink(c)) sign(g, k, at, y + (h - 8) / 2, 8, empty ? GAUGES.low : GAUGES[k]);
+  if (empty && spare) write(g, '[C]', at - 16, y, 60, h, { font: 'micro', color: GAUGES.low });
+  if (busy) { g.fillStyle = GAUGES.track; g.fillRect(at, y + h - 1, 52, 1); g.fillStyle = GAUGES[k]; g.fillRect(at, y + h - 1, 52 * busy, 1); }
+}
+function abilitySign(g, id, x, y, r, { on, wait = 0, off }, m, dt) {
+  const color = off ? GAUGES.low : GAUGES[id], size = r * 1.1;
+  m.on = on ? 1 : Math.max(0, (m.on ?? 0) - dt * 6);
+  const ring = (color, part) => { g.beginPath(); g.arc(x, y, r, -Math.PI / 2, Math.PI * (2 * part - 0.5)); g.strokeStyle = color; g.lineWidth = 1.5; g.stroke(); };
+  g.save();
+  g.beginPath(); g.arc(x, y, r, 0, 7); g.fillStyle = '#030a0599'; g.fill();
+  if (m.on) { g.save(); g.globalAlpha *= m.on * 0.85; g.fillStyle = color; g.fill(); g.restore(); }
+  ring(GAUGES.track, 1);
+  if (!off) ring(color, 1 - wait);
+  if (!m.on && (wait || off)) g.globalAlpha *= 0.45;
+  sign(g, id, x - size / 2, y - size / 2, size, m.on > 0.5 ? '#030a05' : color);
+  g.restore();
+}
 
 // Dark text on a lit button would drown in the glow, so it is drawn once more after it
 const late = [];
@@ -173,36 +194,29 @@ export const elements = {
       }
     }
   },
-  // What is loaded / in reserve. A ship without rockets shows none of them. Empty: red, with the key that reloads
-  stock: {
-    name: 'Ammo', size: [70, 11], make: { value: 'bullets' }, props: [{ k: 'value', label: 'Shows', type: 'select', options: Object.entries(STOCKS) }],
+  // What is loaded / in reserve, a line for each kind of weapon the ship has, from the bottom up. Empty: red, with the key that reloads
+  ammo: {
+    name: 'Ammo', size: [70, 24], make: {}, props: [],
     draw(g, b, el, c) {
-      const k = el.value, n = Math.floor(c.data[k] ?? 0), most = c.data['max_' + k] ?? 0, spare = Math.floor(c.data['spare_' + k] ?? 0), busy = c.data['reload_' + k] ?? 0;
-      if (!most) return;
-      const empty = !n && !busy, rest = '/' + spare, side = measure(rest, 'micro'), x = b.x + b.w - side - measure(String(n), 'tiny');
-      right(g, rest, b.x, b.y, b.w, b.h, { font: 'micro', color: GAUGES.dim });
-      write(g, n, x, b.y, b.w, b.h, { font: 'tiny', color: empty ? GAUGES.low : GAUGES.ink });
-      const at = b.x + b.w - 52;   // signs stay under each other whatever the numbers are
-      if (!empty || blink(c)) sign(g, k, at, b.y + (b.h - 8) / 2, 8, empty ? GAUGES.low : GAUGES[k]);
-      if (empty && spare) write(g, '[C]', at - 16, b.y, b.w, b.h, { font: 'micro', color: GAUGES.low });
-      if (busy) { g.fillStyle = GAUGES.track; g.fillRect(at, b.y + b.h - 1, 52, 1); g.fillStyle = GAUGES[k]; g.fillRect(at, b.y + b.h - 1, 52 * busy, 1); }
+      let y = b.y + b.h - 11;
+      for (const [k, weapon] of AMMO) {
+        if (!c.data['max_' + k] || c.data.abilities?.[weapon] === null) continue;
+        ammoLine(g, k, b.x + b.w, y, c);
+        y -= 13;
+      }
     }
   },
-  // A round sign of what the ship can do: full of light while it is used, a ring closes around it until it can be used again, red when it cannot
-  ability: {
-    name: 'Ability', size: [18, 18], make: { value: 'nitro' }, props: [{ k: 'value', label: 'Shows', type: 'select', options: Object.entries(ABILITIES) }],
+  // Round signs of what the ship can do, only of what it has, the last one on the right: full of light while it is used, a ring closes around it until it can be used again, red when it cannot
+  abilities: {
+    name: 'Abilities', size: [87, 18], make: {}, props: [],
     draw(g, b, el, c) {
-      const { on, wait = 0, off } = c.data.abilities?.[el.value] ?? {}, m = c.memory, color = off ? GAUGES.low : GAUGES[el.value], x = b.x + b.w / 2, y = b.y + b.h / 2, r = Math.min(b.w, b.h) / 2 - 1, size = r * 1.1;
-      m.on = on ? 1 : Math.max(0, (m.on ?? 0) - c.dt * 6);
-      const ring = (color, part) => { g.beginPath(); g.arc(x, y, r, -Math.PI / 2, Math.PI * (2 * part - 0.5)); g.strokeStyle = color; g.lineWidth = 1.5; g.stroke(); };
-      g.save();
-      g.beginPath(); g.arc(x, y, r, 0, 7); g.fillStyle = '#030a0599'; g.fill();
-      if (m.on) { g.globalAlpha *= m.on * 0.85; g.fillStyle = color; g.fill(); g.globalAlpha /= m.on * 0.85; }
-      ring(GAUGES.track, 1);
-      if (!off) ring(color, 1 - wait);
-      if (!m.on && (wait || off)) g.globalAlpha *= 0.45;
-      sign(g, el.value, x - size / 2, y - size / 2, size, m.on > 0.5 ? '#030a05' : color);
-      g.restore();
+      let x = b.x + b.w - b.h / 2;
+      for (const id of [...ABILITIES].reverse()) {
+        const state = c.data.abilities?.[id];
+        if (!state) continue;
+        abilitySign(g, id, x, b.y + b.h / 2, b.h / 2 - 1, state, c.memory[id] ??= {}, c.dt);
+        x -= b.h + 5;
+      }
     }
   },
   radar: {
