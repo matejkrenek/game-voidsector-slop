@@ -6,7 +6,7 @@ export const numbers = { iron: ['Iron', 128, 999], crystal: ['Crystal', 46, 999]
 
 // Settings: 0 to 1, remembered in the browser
 export const SETTINGS = { master: ['Celková hlasitost', 0.8], music: ['Hudba', 0.6], effects: ['Efekty', 0.8], voices: ['Hlasy', 0.9], interface: ['Rozhraní', 0.8], glow: ['Záře', 0.6], scanlines: ['Řádkování', 0.5] };
-const SWITCHED = { fps: 0, mouse: 1, debug: 0 };   // switches, 0 or 1. mouse: the ship turns to the pointer, else A and D turn it. debug: the developer mode (game/debug.js), it has no switch on the screens
+const SWITCHED = { fps: 0, mouse: 1, hints: 1, debug: 0 };   // switches, 0 or 1. mouse: the ship turns to the pointer, else A and D turn it. hints: lessons for a new player (game/lessons.js). debug: the developer mode (game/debug.js), it has no switch on the screens
 const KEY = 'voidsector-settings';
 export const settings = { ...Object.fromEntries(Object.entries(SETTINGS).map(([k, [, v]]) => [k, v])), ...SWITCHED };
 try { for (const [k, v] of Object.entries(JSON.parse(localStorage.getItem(KEY)) ?? {})) if (k in settings && v >= 0 && v <= 1) settings[k] = v; } catch {}
@@ -39,6 +39,7 @@ export const sample = d => Object.assign(d, {
   needs: [{ x: 0.3, y: 0.4, cost: [{ id: 'iron', need: 12, held: true }, { id: 'crystal', need: 5, held: false }] }],
   dock: { marks: [{ key: 'a', kind: 'block', name: 'Zbrojnice', sign: 'cannon', x: 0.6, y: 0.5, w: 0.2, h: 0.36 }], lit: 'a', panel: true, title: 'Zbrojnice', at: 1, gain: { key: 'sample', at: [0.64, 0.5], r: 0.1, from: [0.66, 0.46], list: [{ id: 'nitro', now: 215, next: 208, most: 215 }, { id: 'bullets', now: 20, next: 120, most: 120 }, { id: 'cannon', now: 0, next: 59, most: 59 }] }, rows: [{ as: 'gauge', group: 'Zásoby', sign: 'bullets', name: 'Střelivo', can: true, full: 0.4, after: 1, text: '48/120', cost: [{ id: 'iron', have: 30, need: 4 }] }, { as: 'tile', group: 'Kanóny', icon: 'twin', name: 'Dvojkanón', can: true, note: 'Kanón', cost: [{ id: 'iron', have: 30, need: 20 }, { id: 'crystal', have: 9, need: 5 }] }, { as: 'tile', group: 'Kanóny', icon: 'rail', name: 'Railgun', can: false, cost: [{ id: 'crystal', have: 9, need: 20 }] }] },
   sensor: { material: 'crystal', found: true, angle: -0.8, far: 920 }, trail: { name: 'Kanón', angle: 2.4, far: 3100 },
+  lesson: { keys: [['R', 'DRŽ A TĚŽ']], text: '', more: 'ULOMENÁ RUDA K LODI PŘILETÍ SAMA', way: null, done: false, t: 9, fade: 1 },
   scan: { x: 0.62, y: 0.4, r: 0.04, part: 0.6, able: true, inside: false, lost: false, web: null }, archive: { title: 'Materiály', at: 0, rows: [{ as: 'tile', icon: 'ore-iron', sign: 'iron', name: 'Železo', can: true, cost: [], about: 'Běžné' }, { as: 'tile', sign: 'unknown', name: '???', can: false, cost: [], about: 'Vytěž nebo naskenuj' }], entry: { key: 'materials/iron', icon: 'ore-iron', title: 'ŽELEZO', sub: 'Běžné', color: '#e8a56c', lines: [{ id: 'beam', name: 'Těžička', value: 'I' }, { id: 'cargo', name: 'V lodi', value: '30', side: 1 }] } }, notice: { id: 'research', title: 'VYZKOUMÁNO: KANÓN', text: '', t: 1, long: 5 },
   sun: { name: 'Výheň', color: '#ff8a30', angle: 0.4, far: 12400, said: 1 }, heat: { value: 0.62, limit: 0.5, degrees: 950, burns: true },
   zone: { id: '4', name: 'Radioaktivní mrak', said: 1, missing: ['JÁDRO ŠTÍTU II'], danger: 'RADIACE', burns: true, ahead: null },
@@ -75,5 +76,6 @@ export const commands = {
   pin: { name: 'Pin the chosen recipe, or take it off' },   // game/pins.js
   quit: { name: 'End the app', run: () => desktop?.quit() },
   fps: { name: 'FPS on or off', run() { setSetting('fps', settings.fps ? 0 : 1); } },
-  mouse: { name: 'Steering with the mouse on or off', run() { setSetting('mouse', settings.mouse ? 0 : 1); } }
+  mouse: { name: 'Steering with the mouse on or off', run() { setSetting('mouse', settings.mouse ? 0 : 1); } },
+  hints: { name: 'Lessons for a new player on or off', run() { setSetting('hints', settings.hints ? 0 : 1); } }
 };

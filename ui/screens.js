@@ -39,6 +39,7 @@ export const screens = () => [
       ['s-fps-on', 'toggle', { name: 'Show FPS', value: 'fps', action: 'do:fps', ...at('cc', 115, 34, 200, 16) }],
       ['s-controls', 'text', { name: 'Controls', text: 'OVLÁDÁNÍ', font: 'tiny', tone: 'dim', edge: 'none', ...at('cc', 115, 64, 200, 14) }],
       ['s-mouse', 'toggle', { name: 'Steer with the mouse', value: 'mouse', action: 'do:mouse', ...at('cc', 115, 84, 200, 16) }],
+      ['s-hints', 'toggle', { name: 'Lessons for a new player', value: 'hints', action: 'do:hints', ...at('cc', 115, 106, 200, 16) }],
       ['s-back', 'button', { name: 'Back', text: 'ZPĚT', font: 'small', look: 'solid', align: 0.5, key: 'Esc', action: 'go:menu', ...at('cc', -180, 100, 70, 20), snd: { press: 'back' } }],
       fps('s-fps'),
       crt('s-crt')
@@ -159,6 +160,7 @@ export const screens = () => [
       ['h-archive', 'button', { name: 'Archive', text: 'DATABÁZE', look: 'none', key: 'I', action: 'go:archive', ...at('rb', 0, 0, 0, 0), snd: { press: 'click' } }],
       ['h-scan', 'scan', { show: 'powered', name: 'Scanning', lock: true }],
       ['h-boss', 'boss', { show: 'powered', name: 'Health of a guardian', ...at('ct', 0, 10, 200, 32) }],
+      ['h-lesson', 'lesson', { show: 'powered', name: 'Lesson for a new player', ...at('cb', 0, -92, 360, 33) }],
       ['h-notice', 'notice', { name: 'Notice of a blueprint', ...at('ct', 0, 34, 240, 30) }],
       fps('h-fps'),
       crt('h-crt')
@@ -182,6 +184,7 @@ export const screens = () => [
       ['d-leave', 'button', { name: 'Leave', text: 'ODLETĚT', look: 'none', key: 'W', action: 'do:leave', ...at('lt', 0, 0, 0, 0), snd: { press: 'back' } }],
       ['d-pin', 'button', { show: 'pinnable', name: 'Pin the recipe', text: '{pin}', look: 'hint', key: 'P', action: 'do:pin', ...at('lt', 190, 13, 80, 15) }],
       ['d-step', 'step', { name: 'What to do next', ...at('lt', 18, 35, 220, 12) }],
+      ['d-lesson', 'lesson', { name: 'Lesson for a new player', ...at('cb', 0, -10, 360, 33) }],
       ['d-notice', 'notice', { name: 'Notice of a blueprint', ...at('ct', 0, 34, 240, 30) }],
       fps('d-fps'),
       crt('d-crt')
