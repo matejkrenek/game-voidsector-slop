@@ -4,7 +4,7 @@
 // The screen Dock (ui/screens.js) reads data.dock: { marks: [{ key, kind: 'block' | 'free' | 'mount', name, sign, on: something is fitted, x, y, w, h: middle and size in parts of the picture }], lit: key of the chosen one, panel: is its list open,
 //   title, at, rows: [{ sign, name, cost, can, full: 0 to 1, count, note, fitted, open }], gain, look(key), pick(key), use(), hover(i), move(dx, dy), back(), leave() } and data.store, data.stored, data.max_store.
 // gain = what the chosen row would add, shown around the module or the ship like the numbers of an ally: { key, at, r, from: places in parts of the picture, list: [{ id: of a sign, now, next, most, unit }] or { id, name } for what a room makes possible }
-import { makeSprite, rowOf, rowsOf, spriteOf, wholeSprite } from 'engine';
+import { makeSprite, rowOf, rowsOf, spriteOf, twin, wholeSprite } from 'engine';
 import { KINDS } from '../art/parts.js';
 import { choices, fit, hullOf } from '../ships/build.js';
 import { placeOn } from '../ships/craft.js';
@@ -55,7 +55,8 @@ export function createDock(stage, pilot, base) {
       if (!can) return false;
       pay(price, data);
       pilot.ship(hullOf(build.hull), next, false);
-      sfx.play('part-install'); sparks();
+      const news = mountsOf(build.hull, next).filter(m => m.path === mount.path || part.part === 'wing' && m.path === twin(mount.path)).map(boxOf).map(b => ({ ...b, x: b.x + base.at.x, y: b.y + base.at.y }));
+      base.fitted(news); ship.lit = 0.8;
     } }];
   }
   // Only the numbers that change. The lines lead from the mount
@@ -177,7 +178,7 @@ export function createDock(stage, pilot, base) {
     let x = ship.x - base.at.x, y = ship.y - base.at.y, zoom = Math.min(6, camera.h * (open ? 0.23 : 0.27) / ship.r);
     if (!detail && mark) ({ x, y } = mark), zoom = mark.kind === 'free' ? 1.4 : Math.min(2.5, camera.h * 0.5 / Math.max(mark.w, mark.h));
     else if (!detail) {
-      const from = k => Math.min(...marks.map(m => m[k] - m[k === 'x' ? 'w' : 'h'] / 2)) - EDGE, to = k => Math.max(...marks.map(m => m[k] + m[k === 'x' ? 'w' : 'h'] / 2)) + EDGE, [l, t, r, b] = [from('x'), from('y'), to('x'), to('y')];
+      const seen = base.job ? [...marks, base.job] : marks, from = k => Math.min(...seen.map(m => m[k] - m[k === 'x' ? 'w' : 'h'] / 2)) - EDGE, to = k => Math.max(...seen.map(m => m[k] + m[k === 'x' ? 'w' : 'h'] / 2)) + EDGE, [l, t, r, b] = [from('x'), from('y'), to('x'), to('y')];
       x = (l + r) / 2; y = (t + b) / 2; zoom = Math.min(rowOf('films', 'dock').zoom, camera.w / (r - l), camera.h / (b - t));
     }
     eye.x = base.at.x + x - side / zoom; eye.y = base.at.y + y;
