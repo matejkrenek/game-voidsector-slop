@@ -123,7 +123,7 @@ export function createDock(stage, pilot, base) {
     marks = pointed();
     const mark = marks.find(m => m.key === open);
     if (!mark) open = '';
-    if (!marks.some(m => m.key === lit)) lit = marks[0]?.key ?? '';
+    if (!marks.some(m => m.key === lit)) lit = base.job ? '' : marks[0]?.key ?? '';   // nothing is in the way of building
     rows = mark ? rowsAt(mark) : [];
     at = Math.max(0, Math.min(at, rows.length - 1));
     const row = rows[at], g = row?.gain?.();
@@ -159,14 +159,14 @@ export function createDock(stage, pilot, base) {
   // Arrows: rows of the open list, else the nearest mark that way
   function move(dx, dy) {
     if (open) { if (dy && rows.length) at = (at + dy + rows.length) % rows.length; } else {
-      const now = marks.find(m => m.key === lit), way = m => (m.x - now.x) * dx + (m.y - now.y) * dy, off = m => Math.abs((m.x - now.x) * dy) + Math.abs((m.y - now.y) * dx);
-      lit = now && marks.filter(m => way(m) > 2 && way(m) * 2 > off(m)).sort((a, b) => way(a) + off(a) * 2 - way(b) - off(b) * 2)[0]?.key || lit;
+      const now = marks.find(m => m.key === lit) ?? marks[0], way = m => (m.x - now.x) * dx + (m.y - now.y) * dy, off = m => Math.abs((m.x - now.x) * dy) + Math.abs((m.y - now.y) * dx);
+      lit = marks.filter(m => way(m) > 2 && way(m) * 2 > off(m)).sort((a, b) => way(a) + off(a) * 2 - way(b) - off(b) * 2)[0]?.key ?? now.key;
     }
     list();
   }
   data.dock = {
     marks: [], lit: '', panel: false, title: '', rows: [], at: 0,
-    use() { if (!open) { pick(lit); return true; } const ok = rows[at]?.run() !== false; if (on) list(); return ok; },
+    use() { if (!open) { if (lit) pick(lit); else move(0, 0); return true; } const ok = rows[at]?.run() !== false; if (on) list(); return ok; },
     look(key) { if (!open && key !== lit) { lit = key; list(); } },
     hover(i) { if (rows[i] && i !== at) { at = i; list(); } },
     pick, move, back, leave: base.leave

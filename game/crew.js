@@ -1,7 +1,9 @@
-// Small robots of the base (the same that tow a ship, art/rescue.js): they fly out, weld and bolt around whatever is being built or fitted (base.js, dock.js) and go home again.
+// Small robots of the base (robot.js, the same that tow a ship): they fly out, weld and bolt around whatever is being built or fitted (base.js, dock.js) and go home again.
 // They work over boxes in the world, { x, y, w, h: middle and size }. Several boxes are shared among them
-const ROBOT = 'rescue-robot', LIGHT = '#7af0a4';
-const FAST = 220, NEAR = 5, NOSE = 7;   // px/s, from how far a robot begins to work, from its middle to its tool
+import { ROBOT, drawRobot } from './robot.js';
+
+const LIGHT = '#7af0a4';
+const FAST = 220, NEAR = 5, NOSE = 6;   // px/s, from how far a robot begins to work, from its middle to its tool
 const turnTo = (a, b) => Math.atan2(Math.sin(b - a), Math.cos(b - a)), clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
 // Ways they work, each new job gets another one: around the edge of what is done, in a row that sweeps over it, from the corners inwards, everyone turning in a quarter of its own, or carrying plates from the door.
@@ -74,10 +76,12 @@ export function createCrew(stage) {
       for (const r of crew) {
         const x = r.px + (r.x - r.px) * alpha, y = r.py + (r.y - r.py) * alpha, rot = r.prot + turnTo(r.prot, r.rot) * alpha, burn = Math.min(1, Math.hypot(r.vx, r.vy) / 90), c = Math.cos(rot), s = Math.sin(rot);
         if (!camera.sees(x, y, 12)) continue;
-        if (r.beam) g.line(x + c * 5, y + s * 5, r.beam.x, r.beam.y, LIGHT, { alpha: 0.8, add: 1 });
-        if (burn > 0.15) g.glow(x - c * 6, y - s * 6, 7, LIGHT, { alpha: 0.7 * burn * r.size });
-        if (work?.way === 'plates' && r.load) { g.rect(x + c * 8 - 4, y + s * 8 - 4, 8, 8, '#4f7a62'); g.rect(x + c * 8 - 3, y + s * 8 - 3, 6, 6, '#24382e'); }
-        g.sprite(ROBOT, x, y, { rot: rot + Math.PI / 2, scale: r.size });
+        if (r.beam) g.line(x + c * 4, y + s * 4, r.beam.x, r.beam.y, LIGHT, { alpha: 0.8, add: 1 });
+        if (work?.way === 'plates' && r.load) { g.rect(x + c * 6 - 3, y + s * 6 - 3, 6, 6, '#4f7a62'); g.rect(x + c * 6 - 2, y + s * 6 - 2, 4, 4, '#24382e'); }
+        if (r.size <= 0.4) continue;
+        // A thin rim, so that they are seen over the base, which has the same colour
+        for (const [u, v] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) g.sprite(ROBOT, x + u * 0.7, y + v * 0.7, { rot: rot + Math.PI / 2, flash: 1, flashColor: '#a9ffc4' });
+        drawRobot(g, { x, y, rot, burn }, stage.time, r.i);
       }
     }
   };
