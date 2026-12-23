@@ -67,7 +67,7 @@ export function drawLights(g, ship, rest, x, y, rot, roll, alpha = 1) {
   const s = spriteOf(ship.sprite);
   if (!s) return;
   const { tip: [u, v], color, id } = lightsOf(s), c = Math.cos(rot), n = Math.sin(rot), { k, power, puff, side, t } = rest, on = k * power * alpha;
-  if (id && Math.abs(roll) < 0.25) g.sprite(id, x, y, { rot, alpha: on * (0.3 + 0.3 * Math.sin(t * 1.9)), flash: 0.45, add: 1 });
+  if (id && Math.abs(roll) < 0.25) g.sprite(id, x, y, { rot, alpha: on * (0.25 + 0.25 * Math.sin(t * 1.9)), flash: 0.15, add: 1 });
   const at = (a, b) => [x + a * c - b * n, y + a * n + b * c], flash = t % BLINK, lamp = flash < FLASH || flash > FLASH * 2.5 && flash < FLASH * 3.5;
   if (lamp) for (const w of [-1, 1]) { const [px, py] = at(u, v * Math.cos(roll) * w); g.glow(px, py, 7, color, { alpha: 0.9 * on }); g.rect(px - 0.5, py - 0.5, 1, 1, '#ffffff', { alpha: on }); }
   if (puff) for (let i = 0; i < 4; i++) { const [px, py] = at(u + (i % 2 - 0.5) * 2 * puff, side * (v + 1 + puff * (3 + i * 2.2))); g.rect(px - 0.5, py - 0.5, 1, 1, STEAM, { alpha: 0.7 * on * (1 - puff) }); }
