@@ -7,10 +7,12 @@ import { GREEN } from '../ui/look.js';
 import { effectsVolume, musicVolume, onSetting, uiVolume } from '../ui/data.js';
 import { hullOf, randomBuild } from '../ships/build.js';
 import { blastRows, blastSounds, createBlasts } from '../ships/blast.js';
+import { guardRow } from '../ships/guard.js';
 import { lookRows } from '../ships/light-looks.js';
 import { ACTIONS, createPilot } from '../ships/pilot.js';
 import { AMMO, createSupplies } from '../ships/supplies.js';
 import { READY, createBackground } from '../space/background.js';
+import { createAhead } from './ahead.js';
 import { createAllies } from './allies.js';
 import { IDLE, createBase } from './base.js';
 import { createBuilder } from './builder.js';
@@ -61,7 +63,7 @@ const VEIL = 0.55;   // how dark the game is behind its menu
 const SPOKEN = 0.5;   // how loud the music is under a voice on the radio
 
 export function createGameView(root) {
-  let background = null, menu = null, blasts = null, pilot = null, field = null, targets = null, strongholds = null, allies = null, talk = null, player = null, base = null, dock = null, sites = null, turrets = null, sensor = null, suns = null, builder = null, start = null, execution = null, crash = null, waking = null, opening = null, rescue = null, supplies = null, decor = null, merchants = null, trade = null, visiting = null, playing = null;   // playing: is the game on, or the menu. null = neither yet
+  let background = null, menu = null, blasts = null, pilot = null, field = null, targets = null, strongholds = null, allies = null, talk = null, player = null, base = null, dock = null, sites = null, turrets = null, sensor = null, suns = null, builder = null, start = null, execution = null, crash = null, waking = null, opening = null, rescue = null, supplies = null, ahead = null, decor = null, merchants = null, trade = null, visiting = null, playing = null;   // playing: is the game on, or the menu. null = neither yet
   let aside = false;   // the menu of the game is open, or what was opened from it
   let dark = 0, then = null, towed = false;   // black over the picture, then() runs once it is complete
   let song = '', feel = null;   // the situation of the music chosen in the debug menu, '' = by what happens (mood.js)
@@ -346,7 +348,7 @@ export function createGameView(root) {
       stage.gfx.background = background.color;
       menu = createMenuScene(stage, background);
       supplies = createSupplies(stage);
-      pilot = createPilot(stage, 'flown-ship-game', { supplies, onLight(what, look) { if (what === 'soon') allies.leap(look); else { allies.land(look); field.keepOut(pilot.body.x, pilot.body.y, pilot.body.r + 12); } }, onWave(x, y, row) { if (visiting.on) return; targets.wave(x, y, row); strongholds.wave(x, y, row); field.wave(x, y, row); } });
+      pilot = createPilot(stage, 'flown-ship-game', { supplies, ahead: (...way) => !!ahead && !visiting.on && !start.on && !waking.on && !crash.out && !base.busy && ahead(...way), onLight(what, look) { if (what === 'soon') allies.leap(look); else { allies.land(look); field.keepOut(pilot.body.x, pilot.body.y, pilot.body.r + 12); } }, onWave(x, y, row) { if (visiting.on) return; targets.wave(x, y, row); strongholds.wave(x, y, row); field.wave(x, y, row); } });
       decor = createDecor(stage);
       pilot.body.decor = decor.ship;
       blasts = createBlasts(stage);
@@ -384,6 +386,7 @@ export function createGameView(root) {
       strongholds = createStrongholds(stage, pilot, field, targets, { foes: () => [player, ...allies.foes], own: (x, y, r) => base.near(x, y, r) || sites.at(x, y, r), crash: () => crash });
       field.foes = strongholds.near;
       crash = createCrash(stage, pilot, player, { targets, allies, safe: () => base.busy });
+      ahead = createAhead(pilot.body, { field, targets, buildings: () => [...base.barriers, ...sites.barriers, ...strongholds.barriers], harm: crash.harm, least: () => guardRow().least });
       waking = createWaking(stage, pilot, { allies });
       feel = createMood(stage, {
         usual: USUAL, body: pilot.body, light: pilot.light, threats: wide => [...targets.after([player, ...allies.crew.map(a => a.foe)], wide), ...strongholds.threats],

@@ -1,5 +1,6 @@
 // Which weapon of the Database (data/weapons.js) a muzzle shoots with and which effects a ship has
 import { effectOf, rowOf, rowsOf, spriteOf } from 'engine';
+import { guardEffects } from './guard.js';
 import { lightEffects } from './light.js';
 import { moveEffects } from './moves.js';
 
@@ -14,4 +15,4 @@ export function weaponAt(m) {
 export const effectAt = m => known(m.effect) ?? known(m.name === 'muzzle' ? weaponAt(m).effect : TRAILS[m.name]);
 export const isRocket = m => !!spriteOf(m.part)?.part?.endsWith('rocket');
 // All effects of a ship, each once: engines, weapons, the ability, maneuvers
-export const effectsOf = marks => [...new Set([...marks.filter(m => m.name !== 'muzzle'), ...marks.filter(m => m.name === 'muzzle')].map(effectAt).concat(known(rowOf('abilities', 'shockwave').effect), moveEffects(), lightEffects()).filter(Boolean))];
+export const effectsOf = marks => [...new Set([...marks.filter(m => m.name !== 'muzzle'), ...marks.filter(m => m.name === 'muzzle')].map(effectAt).concat(known(rowOf('abilities', 'shockwave').effect), moveEffects(), lightEffects(), guardEffects()).filter(Boolean))];

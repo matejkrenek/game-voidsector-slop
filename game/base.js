@@ -177,7 +177,8 @@ export function createBase(stage, pilot, field, { onDock, onTow, crash = () => n
 
   // --- Flying in and out
   const spots = () => ({ gate: [Math.min(50, bay.half + 14), 38], crown: [0, (bay.top - 53) / 2 - 1] });   // for decorations
-  const inBay = () => Math.abs(ship.x - home.x) < bay.half - 4 && ship.y - home.y > bay.top && ship.y - home.y < bay.bottom - 6;
+  const inBay = (x = ship.x, y = ship.y) => Math.abs(x - home.x) < bay.half - 4 && y - home.y > bay.top && y - home.y < bay.bottom - 6;
+  const girth = () => Math.min(bay.half - 6, ship.r * 0.75);
   function next(step) { dock.step = step; dock.t = 0; dock.from = { x: ship.x, y: ship.y, rot: ship.rot }; }
   function hold(x, y, rot) { Object.assign(ship, { x, y, rot, vx: 0, vy: 0, bx: 0, by: 0 }); }
   // What the base does with the ship, after it has moved by itself
@@ -277,6 +278,8 @@ export function createBase(stage, pilot, field, { onDock, onTow, crash = () => n
     raising,
     get job() { return job; },
     get at() { return home; },
+    // What the ship can crash into, for ahead.js
+    get barriers() { return home ? [{ x: home.x, y: home.y, walls, r: girth(), open: home.done ? inBay : null }] : []; },
     // Where the ship stands, art/blocks.js
     get bay() { return bay; },
     get spots() { return spots(); },
@@ -318,7 +321,7 @@ export function createBase(stage, pilot, field, { onDock, onTow, crash = () => n
         if (dock) guide(dt);
         else if (pilot.move !== 'loop' && pilot.move !== 'light') {
           if (home.done && free && inBay()) { dock = {}; next('land'); }
-          else bump(ship, home, walls, Math.min(bay.half - 6, ship.r * 0.75), (speed, x, y, nx, ny) => crash()?.hit('base', speed, Infinity, x, y, nx, ny));
+          else bump(ship, home, walls, girth(), (speed, x, y, nx, ny) => crash()?.hit('base', speed, Infinity, x, y, nx, ny));
         }
         const want = dock ? dock.step === 'in' ? peek : !(dock.step === 'turn' && dock.t > 0.7) : home.done && Math.hypot(ship.x - home.x, ship.y - home.y - bay.bottom) < NEAR + ship.r;
         if (want !== opening) { opening = want; sfx.play(want ? 'gate-open' : 'gate-close', { x: home.x, y: home.y }); }

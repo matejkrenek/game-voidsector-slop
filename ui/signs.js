@@ -14,6 +14,8 @@ const SIGNS = {
   nitro: g => { for (const y of [0.8, 4.8]) { g.moveTo(1.2, y + 4.4); g.lineTo(5, y); g.lineTo(8.8, y + 4.4); } },
   boost: g => { g.moveTo(1.2, 4.8); g.lineTo(5, 0.8); g.lineTo(8.8, 4.8); g.moveTo(5, 1); g.lineTo(5, 9.6); g.moveTo(2.2, 7); g.lineTo(2.2, 9.6); g.moveTo(7.8, 7); g.lineTo(7.8, 9.6); },
   light: g => { g.moveTo(9.8, 5); g.lineTo(6.6, 3.8); g.lineTo(5.4, 0.6); g.moveTo(9.8, 5); g.lineTo(6.6, 6.2); g.lineTo(5.4, 9.4); for (const [x, y] of [[0.2, 5], [1.6, 2.4], [1.6, 7.6]]) { g.moveTo(x, y); g.lineTo(5, y); } },
+  // Something in the way, and an arrow that stops before it
+  guard: g => { g.moveTo(9, 0.8); g.lineTo(9, 9.2); g.moveTo(0.4, 5); g.lineTo(6, 5); g.moveTo(3.4, 2.2); g.lineTo(6.2, 5); g.lineTo(3.4, 7.8); },
   pulse: g => { g.arc(5, 5, 1, 0, 7); g.moveTo(9.4, 5); g.arc(5, 5, 4.4, 0, 7); },
   cannon: g => { g.arc(5, 5, 3, 0, 7); for (const [x, y] of [[1, 0], [0, 1], [-1, 0], [0, -1]]) { g.moveTo(5 + x * 1.6, 5 + y * 1.6); g.lineTo(5 + x * 5, 5 + y * 5); } },
   // The base: a hangar with an open gate
