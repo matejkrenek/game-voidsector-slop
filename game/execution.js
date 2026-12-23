@@ -1,7 +1,8 @@
 // The execution of a pilot, a film on the screen Execution: the player and all recruited allies come, last words, the shots in slow motion, then only pieces are left. Nothing else in the world moves meanwhile.
 // What they do and how it is filmed is in films.js, one of several films is drawn and none comes twice in a row. This plays it: ships fly to their places, speak, shoot and explode.
 // It is cut to its music (the songs of sound/music/scenes.py, bars of 3.33 s): the shots fall into the silence of the fifth bar, the explosion is where everybody comes in with the sixth. Skipped with Esc, the pilot is then gone too
-import { createPool, lineOf, makeSprite, picture, random, rowOf, spriteOf } from 'engine';
+import { createPool, lineOf, random, rowOf } from 'engine';
+import { createBlasts } from '../ships/blast.js';
 import { flamesOf, moveShot, placeOn, shootFrom } from '../ships/craft.js';
 import { effectAt, weaponAt } from '../ships/weapons.js';
 import { BAR, FILMS, T, cameras, clamp, dealer, mix, part, turnTo } from './films.js';
@@ -9,7 +10,7 @@ import { meets } from './hits.js';
 import { partsNow, realTime } from './timeline.js';
 
 const ROOM = 12, FAR = 108, COMES = 260;   // the gap between ships, how far from the pilot they stand, from how far they are seen to come
-const PIECES = [6, 10], LOW = 20 / 360;   // the free picture between the film bars is this much above the middle
+const CALM = 0.4, LOW = 20 / 360;   // how fast pieces of the ship fly against an explosion in the game; the free picture between the film bars is this much above the middle
 const USUAL = 3.8;   // camera zoom of the table for which the shots in films.js are made
 const PARTS = { gather: BAR, words: T.row, guns: T.aim, aim: T.fire, fire: T.end, after: T.fade, dark: T.out };   // the parts of the table Cutscenes and where they end in films.js
 const between = (a, b) => a + Math.random() * (b - a), any = list => list[Math.floor(Math.random() * list.length)];
@@ -22,26 +23,12 @@ export function executionTimes() {
 
 // Where it shoots from. A ship without weapons, such as the one a game begins with, has a small gun in its nose for this
 function gunsOf(ship) { const guns = ship.marks.filter(m => m.name === 'muzzle'); return guns.length ? guns : [{ name: 'muzzle', effect: 'fire-cannon', x: ship.r, y: 0 }]; }
-// Breaks the picture of a ship into pieces: [{ sprite, x, y (its middle from that of the ship, nose to the right) }]
-function shatter(ship) {
-  const s = spriteOf(ship.sprite), whole = picture({ ...s, turns: 0 }), { width: w, height: h } = whole, from = whole.getContext('2d').getImageData(0, 0, w, h), solid = [];
-  for (let i = 0; i < w * h; i++) if (from.data[i * 4 + 3]) solid.push([i % w, Math.floor(i / w)]);
-  const seeds = Array.from({ length: Math.round(between(...PIECES)) }, () => any(solid)), parts = seeds.map(() => []);
-  for (const p of solid) parts[seeds.reduce((best, [x, y], i) => { const d = Math.hypot(x - p[0], y - p[1]); return d < best[0] ? [d, i] : best; }, [Infinity, 0])[1]].push(p);
-  return parts.filter(list => list.length > 3).map((list, i) => {
-    const xs = list.map(p => p[0]), ys = list.map(p => p[1]), left = Math.min(...xs), top = Math.min(...ys), pw = Math.max(...xs) - left + 1, ph = Math.max(...ys) - top + 1, c = Object.assign(document.createElement('canvas'), { width: pw, height: ph }), out = new ImageData(pw, ph);
-    for (const [x, y] of list) out.data.set(from.data.subarray((y * w + x) * 4, (y * w + x) * 4 + 4), ((y - top) * pw + x - left) * 4);
-    c.getContext('2d').putImageData(out, 0, 0);
-    makeSprite({ id: 'wreck-' + i, name: 'Wreck', w: pw, h: ph, turns: 64, hidden: true, draw(g) { g.drawImage(c, 0, 0); } });
-    return { sprite: 'wreck-' + i, x: left + pw / 2 - w / 2, y: top + ph / 2 - h / 2 };
-  });
-}
 
 // tune(situation) = the music of the film, after() = the film is over, the game goes on
 export function createExecution(stage, { allies, pilot, radio, tune, after }) {
-  const { camera, data, fx, loop } = stage, shots = createPool(), wreck = createPool();
+  const { camera, data, fx, loop } = stage, shots = createPool(), blasts = createBlasts(stage);
   let film = null, t = 0, clock = 0, real = 0, step = 0, time = 0, dawn = 0;   // t = seconds of the film as it is in films.js, clock = the same of the game (slow in slow motion), real and step = how long the last step was in both, time = real seconds from the beginning, dawn = when the picture of the game starts to come back
-  stage.track(shots, wreck);
+  stage.track(shots, ...blasts.pools);
 
   const draw = dealer(FILMS);
   let next = draw();
@@ -90,17 +77,12 @@ export function createExecution(stage, { allies, pilot, radio, tune, after }) {
     });
   }
   function kill() {
-    const { victim } = film, { x, y, vx, vy } = victim, away = film.ahead;
-    for (const p of shatter(victim)) {
-      const c = Math.cos(victim.rot), s = Math.sin(victim.rot), dx = p.x * c - p.y * s, dy = p.x * s + p.y * c, l = Math.hypot(dx, dy) || 1, v = between(9, 24);
-      wreck.add({ sprite: p.sprite, x: x + dx, y: y + dy, rot: victim.rot, vx: dx / l * v - Math.cos(away) * 12, vy: dy / l * v - Math.sin(away) * 12, fx: vx, fy: vy, spin: between(-0.9, 0.9), hot: 1 });
-    }
+    const { victim } = film;
     film.victim = null;
     allies.remove(victim);
     shots.clear();
-    stage.particles.play('explosion', x, y, { scale: Math.max(1.5, victim.r / 10), vx, vy });
-    stage.sfx.play('explosion-large', { x, y });
-    camera.shake(0.9);
+    blasts.play(victim, { now: true, kick: 1, calm: CALM, stays: true });   // at once, it is cut to the music
+    stage.sfx.play('explosion-large', { x: victim.x, y: victim.y });
   }
   // Slow motion
   const speed = () => t < T.fire ? 1 : t < T.end ? 0.4 : t < T.end + 0.9 ? film.slow : mix(film.slow, 0.75, part(t, T.end + 0.9, T.end + 3.5));
@@ -148,7 +130,7 @@ export function createExecution(stage, { allies, pilot, radio, tune, after }) {
       for (const { ship } of squad) { pose(ship, 0, 0); ship.lit = 0; }
       dawn = t >= T.fade ? performance.now() : 0;
       film = null; loop.speed = 1;
-      shots.clear(); wreck.clear(); radio.stop();
+      shots.clear(); blasts.clear(); radio.stop();
       camera.zoom = 1; camera.wantZoom = null;
       after();
     },
@@ -181,14 +163,12 @@ export function createExecution(stage, { allies, pilot, radio, tune, after }) {
       }
       if (now(T.last) && squad.length > 1) { const { ship } = any(squad.slice(1)); radio.say({ name: ship.name, voice: ship.voice * 0.92 }, lineOf('ally-after'), 0); }
       if (data.radio) radio.update(dt / loop.speed, [], null);
-      const slow = Math.exp(-1.2 * dt);   // what flew goes on slower and slower, like in films.js
-      for (const p of wreck) { p.x += (p.vx + p.fx) * dt; p.y += (p.vy + p.fy) * dt; p.fx *= slow; p.fy *= slow; p.rot += p.spin * dt; p.hot = Math.max(0, p.hot - dt * 0.45); }
+      blasts.update(dt);
     },
     draw(g, alpha) {
       const [x, y, zoom] = shot(t + alpha * real - real, clock + alpha * step - step);   // between the last two steps, like everything
       Object.assign(camera, { x, y: y + LOW * camera.h / zoom, zoom });
-      g.layer('wreck', { z: -45 });
-      for (const p of wreck) { g.object(p, alpha, { sprite: p.sprite, flash: p.hot * 0.7, flashColor: '#ff8a3c' }); if (p.hot > 0) g.glow(p.x, p.y, 13, '#ff7a3c', { alpha: p.hot * 0.6 }); }
+      blasts.draw(g, alpha);
       if (!film.victim || t < T.row) return;   // muzzles light up before the shots
       g.layer('shots');
       const k = part(t, T.row, T.fire);

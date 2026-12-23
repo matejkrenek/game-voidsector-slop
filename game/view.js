@@ -6,6 +6,8 @@ import { named } from '../data/names.js';
 import { GREEN } from '../ui/look.js';
 import { effectsVolume, musicVolume, onSetting, uiVolume } from '../ui/data.js';
 import { hullOf, randomBuild } from '../ships/build.js';
+import { blastRows, blastSounds, createBlasts } from '../ships/blast.js';
+import { lookRows } from '../ships/light-looks.js';
 import { ACTIONS, createPilot } from '../ships/pilot.js';
 import { AMMO, createSupplies } from '../ships/supplies.js';
 import { READY, createBackground } from '../space/background.js';
@@ -57,7 +59,7 @@ const VEIL = 0.55;   // how dark the game is behind its menu
 const SPOKEN = 0.5;   // how loud the music is under a voice on the radio
 
 export function createGameView(root) {
-  let background = null, menu = null, pilot = null, field = null, targets = null, strongholds = null, allies = null, talk = null, player = null, base = null, dock = null, sites = null, turrets = null, sensor = null, builder = null, start = null, execution = null, crash = null, waking = null, opening = null, rescue = null, supplies = null, decor = null, merchants = null, trade = null, playing = null;   // playing: is the game on, or the menu. null = neither yet
+  let background = null, menu = null, blasts = null, pilot = null, field = null, targets = null, strongholds = null, allies = null, talk = null, player = null, base = null, dock = null, sites = null, turrets = null, sensor = null, builder = null, start = null, execution = null, crash = null, waking = null, opening = null, rescue = null, supplies = null, decor = null, merchants = null, trade = null, playing = null;   // playing: is the game on, or the menu. null = neither yet
   let aside = false;   // the menu of the game is open, or what was opened from it
   let dark = 0, then = null, towed = false;   // black over the picture, then() runs once it is complete
   let song = '', feel = null;   // the situation of the music chosen in the debug menu, '' = by what happens (mood.js)
@@ -76,6 +78,9 @@ export function createGameView(root) {
     gauges, refill, unload, materials: () => named('materials', rowsOf('materials')), ore: m => picture(spriteOf(m.ore)),
     give(id, n) { const to = stage.ui.screen === 'dock' || builder.on && base.busy ? stage.data.store : stage.data; to[id] = (to[id] ?? 0) + n; },   // more than the hold can take is fine here
     biomes: () => named('biomes', rowsOf('biomes')), biome: visit,
+    // A copy of the ship blows up in front of it
+    blasts: () => named('blasts', blastRows()), blast(kind) { const { body } = pilot, d = body.r * 2 + 34, c = Math.cos(body.rot), s = Math.sin(body.rot); blasts.play({ sprite: body.sprite, r: body.r, rot: body.rot, x: body.x + c * d, y: body.y + s * d, vx: body.vx, vy: body.vy }, { kind, kick: 0.6 }); },
+    looks: () => [{ id: '', name: 'Náhodně' }, ...named('jumps', lookRows())], look: () => pilot.light.look ?? '', setLook(id) { pilot.light.look = id; },
     grant: () => base.grant(), outage: () => crash.outage(),
     situations: [{ id: '', name: 'Podle dění' }, ...named('music', SITUATIONS)], enemies: () => named('enemies', targets.known()), picture: id => targets.picture(id),
     tune(id) { song = id; tune(); }, ship: anyShip, enemy: id => targets.add(id, pilot.body), clear: () => targets.clear(),
@@ -109,6 +114,7 @@ export function createGameView(root) {
       sensor.update(dt);
       strongholds.update(dt, pilot.shots, allies.shots, turrets.shots);
       targets.update(dt, pilot.shots, allies.shots, turrets.shots);
+      blasts.update(dt);
       merchants.update(dt);
       crash.update(dt);
       waking.update(dt);
@@ -135,6 +141,7 @@ export function createGameView(root) {
       if (rescue.on) { if (rescue.home) base.draw(g, alpha); rescue.draw(g, alpha); return pilot.draw(g, alpha, stage); }
       if (!execution.on) { sensor.draw(g); strongholds.draw(g, alpha); sites.draw(g, alpha); base.draw(g, alpha); turrets.draw(g, alpha); }
       targets.draw(g, alpha);
+      if (!execution.on) blasts.draw(g, alpha);
       if (!execution.on) { merchants.draw(g, alpha, talk.partner && talk.partner !== merchants.one ? 0.2 : 1); trade.draw(g); }
       talk.draw();
       waking.draw();
@@ -259,6 +266,7 @@ export function createGameView(root) {
     waking.reset();
     crash.reset();
     stage.particles.clear();
+    blasts.clear();
     dark = 0; then = null;
     if (id === 'opening') return opening.begin({ wait: stage.music.prepare([opening.song]) });   // it is cut to its music
     if (!game) { start.leave(); return menu.enter(); }
@@ -297,11 +305,14 @@ export function createGameView(root) {
       stage.gfx.background = background.color;
       menu = createMenuScene(stage, background);
       supplies = createSupplies(stage);
-      pilot = createPilot(stage, 'flown-ship-game', { supplies, onLight(what) { if (what === 'soon') allies.leap(); else { allies.land(); field.keepOut(pilot.body.x, pilot.body.y, pilot.body.r + 12); } }, onWave(x, y, row) { targets.wave(x, y, row); strongholds.wave(x, y, row); field.wave(x, y, row); } });
+      pilot = createPilot(stage, 'flown-ship-game', { supplies, onLight(what, look) { if (what === 'soon') allies.leap(look); else { allies.land(look); field.keepOut(pilot.body.x, pilot.body.y, pilot.body.r + 12); } }, onWave(x, y, row) { targets.wave(x, y, row); strongholds.wave(x, y, row); field.wave(x, y, row); } });
       decor = createDecor(stage);
       pilot.body.decor = decor.ship;
+      blasts = createBlasts(stage);
+      stage.track(...blasts.pools);
+      stage.sfx.prepare(blastSounds());
       field = createField(stage, pilot, { crash: () => crash, onOre: n => tally.add('ore', n) });
-      player = createPlayer(stage, pilot, { safe: () => base.busy, lose: () => crash.lose(), back: comeBack, awake });
+      player = createPlayer(stage, pilot, blasts, { safe: () => base.busy, lose: () => crash.lose(), back: comeBack, awake });
       base = createBase(stage, pilot, field, { onDock, onTow() { then ??= fetch; }, crash: () => crash, decor, tops: (...a) => turrets.drawTops(...a) });
       turrets = createTurrets(stage, base, { enemies: () => targets.pool });
       sensor = createSensor(stage, base, field, pilot.body);
@@ -311,7 +322,7 @@ export function createGameView(root) {
       stage.paper.addEventListener('pointerdown', e => { if (builder.on) stage.input.way = e.pointerType === 'touch' ? 'touch' : 'mouse'; }, { capture: true });   // before the UI gets it
       start = createStart(stage, pilot);
       radio = createRadio(stage);
-      allies = createAllies(stage, pilot.body, field, radio);
+      allies = createAllies(stage, pilot.body, field, radio, blasts);
       execution = createExecution(stage, { allies, pilot, radio, tune: stage.tune, after() { pilot.watch(); targets.arm(); if (stage.ui.screen === 'hud') { feel.mourn(); stage.music.linger(RINGS); tune(); } } });
       rescue = createRescue(stage, { pilot, field, base, arrived: unload });
       opening = createOpening(stage, { radio, after: () => stage.show('core') });
@@ -321,7 +332,7 @@ export function createGameView(root) {
       });
       trade = createTrade(stage, { player: pilot.body, field, base, decor, radio, close() { const { one } = merchants; stage.show('hud'); if (one) trade.bye(one); } });
       talk = createTalk(stage, { allies, merchants, trade, player, watch: pilot.watch, radio, song: () => execution.song, execute: execution.begin });
-      targets = createTargets(stage, field, () => [player, ...allies.foes], () => tally.add('kills'), t => strongholds.deliver(t));
+      targets = createTargets(stage, field, blasts, () => [player, ...allies.foes], () => tally.add('kills'), t => strongholds.deliver(t));
       strongholds = createStrongholds(stage, pilot, field, targets, { foes: () => [player, ...allies.foes], own: (x, y, r) => base.near(x, y, r) || sites.at(x, y, r), crash: () => crash });
       field.foes = strongholds.near;
       crash = createCrash(stage, pilot, player, { targets, allies, safe: () => base.busy });

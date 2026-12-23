@@ -18,7 +18,7 @@ const EAGER = 4.5, QUICK = 1.5, SIDE = 0.55, MOVED = 12;
 const LOOSE = 0.3;   // drag of a ship without power against the usual one
 const SLOW = 0.4;   // weapons that wait at least this long between shots show it in the HUD, the waiting of faster ones would only flicker
 
-const shade = dim => '#' + [1, 0.97, 1.1].map(k => Math.round(Math.min(255, 255 * (1 - dim) * k)).toString(16).padStart(2, '0')).join('');
+export const shade = dim => '#' + [1, 0.97, 1.1].map(k => Math.round(Math.min(255, 255 * (1 - dim) * k)).toString(16).padStart(2, '0')).join('');
 
 // id = of its sprite, every pilot has one of its own. onWave(x, y, row of the ability) = the shockwave went off. onLight(what) = light speed, see light.js
 // supplies = from supplies.js, the ship then burns fuel and uses up ammo. Without them it has no end of both

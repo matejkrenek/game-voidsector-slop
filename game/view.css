@@ -9,6 +9,7 @@
 .debug h2:first-child{margin-top:0}
 .debug .music{display:grid;grid-template-columns:1fr 1fr;gap:4px}
 .debug .music button{justify-content:flex-start;overflow:hidden}
+.debug .choices{display:flex;flex-wrap:wrap;gap:4px}
 .debug [data-do=arm]{margin-bottom:6px}
 .debug .crafts{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;margin-bottom:4px}
 .debug .materials{grid-template-columns:repeat(4,1fr)}
