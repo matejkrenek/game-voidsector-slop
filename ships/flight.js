@@ -1,20 +1,26 @@
-// Trying a ship out: flying, shooting from its own guns and the shockwave in an empty space. Nothing else is here
-import { createBackdrop2d, createPool, createStage2d, effectOf, makeSprite, spriteOf, wholeSprite } from 'engine';
+// Trying a ship out: flying, shooting from its own guns and the shockwave in an empty space. Nothing else is here. All its numbers are in the Database (data/)
+import { createBackdrop2d, createPool, createStage2d, effectOf, makeSprite, onTable, rowOf, rowsOf, spriteOf, wholeSprite } from 'engine';
 import { effectsVolume, onSetting } from '../ui/data.js';
 import { effectAt, effectsOf, isRocket, weaponAt } from './weapons.js';
 
-const FLY = { turn: 3, push: 280, drag: 1.3, brake: 5 }, WAVE = { every: 1.2, kick: 0.6 };
 export function createFlight(host) {
   const ship = { x: 0, y: 0, px: 0, py: 0, vx: 0, vy: 0, rot: -Math.PI / 2, prot: -Math.PI / 2, sprite: 'flown-ship', thrust: 0, lit: 0 }, shots = createPool();
   const sky = createBackdrop2d([{ parallax: 0.15, count: 9, size: [1, 1], colors: ['#2c4038', '#3c5a4c'] }, { parallax: 0.4, count: 4, size: [1, 2], colors: ['#48705c', '#6a9a80'] }], 'flight');
-  let marks = [], ready = new Map(), wave = 0, burning = false, asked = new Set();
+  let marks = [], hull = null, fly = null, shock = null, ready = new Map(), wave = 0, burning = false, asked = new Set();
   const place = ({ x, y }) => { const c = Math.cos(ship.rot), s = Math.sin(ship.rot); return [ship.x + x * c - y * s, ship.y + x * s + y * c]; };
 
+  // The numbers of the ship and its ability, read again after every change in the Database
+  function tune() {
+    const ships = rowsOf('ships');
+    fly = ships.find(s => s.hull === hull) ?? ships[0]; shock = rowOf('abilities', 'shockwave');
+    stage.sfx.prepare(['engine-start', 'engine-off', ...effectsOf(marks).map(id => effectOf(id)?.sound)]);
+  }
   function shoot(m, i, fx, camera) {
-    const w = weaponAt(m), key = m.path + '/' + i, [x, y] = place(m), rot = ship.rot + (Math.random() - 0.5) * (w.spread ?? 0), v = w.from ?? w.speed, c = Math.cos(rot), s = Math.sin(rot), half = (spriteOf(w.shot)?.w ?? 0) / 2;
+    const w = weaponAt(m), key = m.path + '/' + i, [x, y] = place(m), rot = ship.rot + (Math.random() - 0.5) * w.spread * Math.PI / 180, v = w.push ? w.from : w.speed, c = Math.cos(rot), s = Math.sin(rot), half = (spriteOf(w.shot)?.w ?? 0) / 2;
     ready.set(key, stage.time + w.every);
-    fx.play(effectAt(m), x, y, { angle: ship.rot, vx: ship.vx, vy: ship.vy });
-    shots.add({ x: x + c * half, y: y + s * half, rot, sprite: w.shot, v, kind: w, half, sx: ship.vx, sy: ship.vy, vx: 0, vy: 0, r: half, life: 2.5 });
+    const effect = effectAt(m);
+    if (effect) fx.play(effect, x, y, { angle: ship.rot, vx: ship.vx, vy: ship.vy });
+    if (w.shot) shots.add({ x: x + c * half, y: y + s * half, rot, sprite: w.shot, v, kind: w, half, sx: ship.vx, sy: ship.vy, vx: 0, vy: 0, r: half, life: 2.5 });
     if (w.kick) camera.shake(w.kick);
   }
   const stage = createStage2d(host, {
@@ -25,14 +31,14 @@ export function createFlight(host) {
       const stick = input.fingers.find(f => f.stick === 'move') && input.move;   // a finger: the ship turns to where it points
       let turn = input.down('right') - input.down('left'), push = +input.down('up');
       if (stick) { const d = Math.atan2(stick.y, stick.x) - ship.rot; turn = Math.max(-1, Math.min(1, Math.atan2(Math.sin(d), Math.cos(d)) * 4)); push = Math.hypot(stick.x, stick.y); }
-      ship.rot += turn * FLY.turn * dt;
+      ship.rot += turn * fly.turn * dt;
       // The engine is heard to catch and to go out, a short tap on the key only catches
       const engine = marks.some(m => m.name !== 'muzzle' && effectAt(m));
       if (engine && push > 0.05 && !burning && ship.thrust < 0.05) { burning = true; stage.sfx.play('engine-start', { x: ship.x, y: ship.y, vol: 0.7 }); }
       if (burning && !(push > 0.05)) { burning = false; if (engine && ship.thrust > 0.8) stage.sfx.play('engine-off', { x: ship.x, y: ship.y, vol: 0.7 }); }
       ship.thrust += (push - ship.thrust) * Math.min(1, dt * 9);
-      const slow = Math.exp(-(FLY.drag + (input.down('down') && !stick ? FLY.brake : 0)) * dt);
-      ship.vx = (ship.vx + Math.cos(ship.rot) * FLY.push * push * dt) * slow; ship.vy = (ship.vy + Math.sin(ship.rot) * FLY.push * push * dt) * slow;
+      const slow = Math.exp(-(fly.drag + (input.down('down') && !stick ? fly.brake : 0)) * dt);
+      ship.vx = (ship.vx + Math.cos(ship.rot) * fly.push * push * dt) * slow; ship.vy = (ship.vy + Math.sin(ship.rot) * fly.push * push * dt) * slow;
       ship.x += ship.vx * dt; ship.y += ship.vy * dt;
       ship.lit = Math.max(0, ship.lit - dt * 4);
 
@@ -42,9 +48,9 @@ export function createFlight(host) {
         else if (ship.thrust > 0.05 && effectAt(m)) { const [x, y] = place(m); fx.stream(effectAt(m), x, y, dt * ship.thrust, { angle: ship.rot, vx: ship.vx, vy: ship.vy, level: ship.thrust }); fx.animate(m.name, x, y, ship.thrust); }
       });
       if ((input.hit('wave') || asked.delete('wave')) && time >= wave) {
-        wave = time + WAVE.every; ship.lit = 1;
-        fx.play('shockwave', ship.x, ship.y, { vx: ship.vx, vy: ship.vy });
-        camera.shake(WAVE.kick);
+        wave = time + shock.every; ship.lit = 1;
+        if (effectOf(shock.effect)) fx.play(shock.effect, ship.x, ship.y, { vx: ship.vx, vy: ship.vy });
+        camera.shake(shock.kick);
       }
       for (const s of shots) {
         if (s.kind.push) s.v = Math.min(s.kind.speed, s.v + s.kind.push * dt);
@@ -74,9 +80,10 @@ export function createFlight(host) {
   volume();
   onSetting.add(volume);
   stage.track(shots).camera.follow(ship, { smooth: 7, lead: 0.12 });
+  onTable(() => { if (hull) tune(); });
   return {
     // Changes the ship, it flies on from where it is
-    ship(hull, parts) { const s = wholeSprite(ship.sprite, hull.name, hull, parts); makeSprite(s); marks = s.marks; ready.clear(); stage.sfx.prepare(['engine-start', 'engine-off', ...effectsOf(marks).map(id => effectOf(id)?.sound)]); },
+    ship(sprite, parts) { const s = wholeSprite(ship.sprite, sprite.name, sprite, parts); makeSprite(s); marks = s.marks; hull = sprite.id; ready.clear(); tune(); },
     // For buttons on the screen: 'rocket' or 'wave'
     ask: what => asked.add(what),
     start: () => stage.start(),
