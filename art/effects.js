@@ -27,6 +27,22 @@ export default [
   fire('fire-spitter', 'Plasma spitter', 'shot-turret', [flash('#ff4d40', 20, 0.14), { shape: 'ring', n: 1, ...still, life: [0.2, 0.2], size: [2, 10], colors: RED, alpha: [1, 0], add: 1 }]),
   fire('fire-lance', 'Beam lance', 'shot-rail', [flash('#ff4d40', 44, 0.25), { shape: 'ring', n: 1, ...still, life: [0.3, 0.3], size: [4, 24], colors: RED, alpha: [1, 0], add: 1 }, sparks(RED, 18, { spread: 26, speed: [140, 380], life: [0.12, 0.35], size: [9, 2] })], 1),
   fire('fire-hammer', 'Siege hammer', 'launch-torpedo', [flash('#ff7a3c', 36, 0.2), smoke(16, { speed: [20, 90], spread: 200, life: [0.4, 1], size: [2, 8] }), sparks(FIRE, 10, { spread: 40, speed: [100, 260] })], 1),
+  { id: 'trail-dash', name: 'Dash trail', folder: 'Maneuvers', lasting: true, parts: [
+    { shape: 'line', rate: 70, speed: [120, 260], dir: 180, spread: 6, life: [0.15, 0.35], size: [16, 4], colors: ION, alpha: [0.7, 0], add: 1, area: 14 },
+    wake(ION, { rate: 110, speed: [0, 20], life: [0.3, 0.8], area: 5 })
+  ] },
+  { id: 'move-dash', name: 'Dash', folder: 'Maneuvers', sound: 'dash', vol: 0.9, parts: [
+    flash('#3c9cff', 26, 0.18), { shape: 'ring', n: 1, speed: [30, 30], dir: 180, spread: 0, life: [0.4, 0.4], size: [3, 26], width: 2, colors: ION, alpha: [1, 0], add: 1 },
+    sparks(ION, 18, { dir: 180, spread: 60, speed: [120, 340], life: [0.12, 0.4], size: [8, 2] })
+  ] },
+  { id: 'move-roll', name: 'Barrel roll', folder: 'Maneuvers', sound: 'roll', vol: 0.9, parts: [
+    sparks(['#ffffff', '#c8e4ff', '#6a94b8'], 12, { dir: 180, spread: 44, speed: [90, 260], life: [0.1, 0.3], size: [6, 1] }),
+    { shape: 'disc', n: 7, speed: [30, 110], dir: 180, spread: 50, life: [0.2, 0.45], size: [1.5, 4.5], colors: ['#c8dce8', '#6a8494', '#34444e'], alpha: [0.6, 0], drag: 4, inherit: 0.4 }
+  ] },
+  { id: 'move-loop', name: 'Half loop', folder: 'Maneuvers', sound: 'half-loop', vol: 0.9, parts: [
+    { shape: 'ring', n: 1, speed: [0, 0], life: [0.5, 0.5], size: [6, 34], colors: ['#c8e4ff', '#6a94b8'], alpha: [0.7, 0], add: 1, inherit: 0.4 },
+    { shape: 'dot', n: 22, speed: [40, 130], life: [0.3, 0.6], size: [2, 1], colors: ION, alpha: [1, 0.2], add: 1, drag: 3, area: 8 }
+  ] },
   { id: 'shockwave', name: 'Shockwave', folder: 'Abilities', sound: 'shockwave', vol: 0.9, parts: [
     flash('#3fdc78', 46, 0.3),
     { shape: 'ring', n: 1, ...still, life: [0.55, 0.55], size: [6, 115], width: 3, colors: GREEN, alpha: [1, 0], add: 1 },
