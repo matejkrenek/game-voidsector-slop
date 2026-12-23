@@ -158,7 +158,7 @@ export function createField(stage, pilot, { crash = () => null } = {}) {
   function cut(dt, tool, idle) {
     const wants = stage.input.down('mine') || stage.input.way === 'touch' && !stage.input.aim;   // on a touch screen it works by itself
     target = idle || pilot.move === 'loop' ? null : aim(tool.reach);
-    const on = !!(wants && target);
+    const on = ship.beam = !!(wants && target);
     if (on !== !!beam) { const id = on ? tool.on : tool.off; if (id) sfx.play(id, { x: ship.x, y: ship.y, vol: 0.8 }); beam = on ? { t: 0 } : null; tick = 0; }
     if (!on) return;
     if ((tick -= dt) <= 0) { tick = 0.28; beam.sound = 0.3; }

@@ -94,6 +94,7 @@ export function createPilot(stage, id = 'flown-ship', { onWave, supplies } = {})
       let turn = input.down('right') - input.down('left'), push = +input.down('up');
       if (stick) { const d = Math.atan2(stick.y, stick.x) - ship.rot; turn = Math.max(-1, Math.min(1, Math.atan2(Math.sin(d), Math.cos(d)) * 4)); push = Math.hypot(stick.x, stick.y); }
       const dead = supplies && !supplies.hasFuel, quick = ['roll', 'dash', 'loop'].find(id => asked.delete(id));   // without fuel it only drifts and turns
+      ship.cold = dead;
       if (dead) push = 0;
       moves.ask({ key: !dead && input.hit('move'), side: Math.abs(turn) > 0.4 ? Math.sign(turn) : 0, back: input.down('down') && !stick, asked: dead ? undefined : quick }, time);
       turn *= moves.steer;
