@@ -32,6 +32,7 @@ export default {
     boss('leviathan', 'Leviathan',   1600,    0, 160, 1.1, 0.6, 1,  800, 180, { crystal: 1, dark: 0.5 }, 90),
     boss('foundry', 'Foundry Zero',  2800,    0, 40, 0.4, 0.5, 0.8, 650, 220, { iron: 1, plasma: 0.3 }, 140),
     boss('cathedral', 'The Cathedral', 5000,    0, 50, 0.5, 1.3, 0.9, 900, 420, { crystal: 0.6, dark: 1 }, 120),
-    boss('star', 'Last Star',        5000, 2000, 30, 0.6, 1.5, 1.2, 1000, 300, { iron: 0.5, crystal: 0.5, plasma: 1, dark: 1 }, 200)
+    boss('star', 'Last Star',        5000, 2000, 30, 0.6, 1.5, 1.2, 1000, 300, { iron: 0.5, crystal: 0.5, plasma: 1, dark: 1 }, 200),
+    { ...boss('twin', 'Twin', 2200, 0, 300, 5, 1, 1, 620, 175, { heart: 0.3, amber: 1 }, 40), hull: 'arrow' }   // in the game it has the ship of the player (game/guardians/twin.js), its health is for a ship that takes 100 a second
   ]
 };
