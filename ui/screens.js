@@ -88,6 +88,7 @@ export const screens = () => [
       ['a-entry', 'entry', { name: 'What is known', ...at('rt', -4, 38, 346, 300) }],
       ['a-back', 'button', { name: 'Back', text: 'ZPĚT', look: 'hint', key: 'Esc', action: 'do:archiveBack', ...at('lt', 18, 13, 62, 15), snd: { press: 'back' } }],
       ['a-close', 'button', { name: 'Close', text: 'ZAVŘÍT', look: 'hint', key: 'I', action: 'go:hud', ...at('lt', 92, 13, 74, 15), snd: { press: 'back' } }],
+      ['a-pin', 'button', { show: 'pinnable', name: 'Pin the recipe', text: '{pin}', look: 'hint', key: 'P', action: 'do:pin', ...at('lt', 178, 13, 80, 15) }],
       ['a-notice', 'notice', { name: 'Notice of a blueprint', ...at('ct', 60, 4, 240, 30) }],
       fps('a-fps'),
       crt('a-crt')
@@ -115,6 +116,7 @@ export const screens = () => [
       ['h-trader', 'trader', { show: 'powered', name: 'Merchant nearby', ...at('lt', 90, 51, 120, 12) }],
       ['h-sensor', 'sensor', { show: 'powered', name: 'What the sensor has found', ...at('lt', 84, 35, 120, 12) }],
       ['h-trail', 'trail', { show: 'powered', name: 'Way to a fragment', ...at('lt', 18, 67, 160, 12) }],
+      ['h-pins', 'pins', { show: 'powered', name: 'Pinned recipes', ...at('lt', 18, 86, 200, 75) }],
       ['h-sun', 'sun', { show: 'powered', name: 'The nearest sun', ...at('lt', 18, 51, 120, 12) }],
       ['h-sun-name', 'sunname', { show: 'powered', name: 'Name of a sun near the ship', ...at('ct', 0, 62, 300, 30) }],
       ['h-burning', 'burning', { show: 'powered', name: 'The hull burns', ...at('cc', 0, -58, 160, 16) }],
@@ -155,6 +157,7 @@ export const screens = () => [
       ['d-back', 'button', { name: 'Back', text: 'ZPĚT', look: 'hint', key: 'Esc', action: 'do:back', ...at('lt', 18, 13, 62, 15), snd: { press: 'back' } }],
       ['d-build', 'button', { name: 'Build', text: 'STAVĚT', look: 'hint', key: 'B', action: 'do:build', ...at('lt', 104, 13, 62, 15), snd: { press: 'click' } }],
       ['d-leave', 'button', { name: 'Leave', text: 'ODLETĚT', look: 'none', key: 'W', action: 'do:leave', ...at('lt', 0, 0, 0, 0), snd: { press: 'back' } }],
+      ['d-pin', 'button', { show: 'pinnable', name: 'Pin the recipe', text: '{pin}', look: 'hint', key: 'P', action: 'do:pin', ...at('lt', 190, 13, 80, 15) }],
       ['d-notice', 'notice', { name: 'Notice of a blueprint', ...at('ct', 0, 34, 240, 30) }],
       fps('d-fps'),
       crt('d-crt')
@@ -168,6 +171,7 @@ export const screens = () => [
       ['b-store', 'hold', { name: 'Storage of the base', of: 'base', show: 'based', ...at('rt', -18, 13, 200, 11) }],
       ['b-hold', 'hold', { name: 'Materials and cargo', ...at('rt', -18, 38, 200, 11) }],
       ['b-back', 'button', { name: 'Back', text: 'ZPĚT', look: 'hint', key: 'Esc', action: 'do:unbuild', ...at('lt', 18, 13, 62, 15), snd: { press: 'back' } }],
+      ['b-pin', 'button', { show: 'pinnable', name: 'Pin the recipe', text: '{pin}', look: 'hint', key: 'P', action: 'do:pin', ...at('lt', 104, 13, 80, 15) }],
       ['b-notice', 'notice', { name: 'Notice of a blueprint', ...at('ct', 0, 34, 240, 30) }],
       fps('b-fps'),
       crt('b-crt')

@@ -28,6 +28,7 @@ export function drawBuilder(g, b, el, c) {
     if (item.icon) g.drawImage(item.icon, mid - item.icon.width / 2, y + 3);
     names.forEach((t, k) => centred(g, t, mid, y + (names.length > 1 ? 32 : 36) + k * 8, 9, { font: 'micro', color: on ? '#ffffff' : over ? GREEN.main : GREEN.ink }));
     g.restore();
+    if (c.data.pins?.some(p => p.name === item.name)) sign(g, 'pin', x + w - 10, y + 3, 7, GREEN.main);
     if (item.off) centred(g, item.off, mid, y + 50, 10, { font: 'micro', color: GAUGES.dim }); else prices(g, item.cost, mid, y + 50, 10);
   });
   // Over the row: what to do now, or why not, with the whole price, then what the thing brings

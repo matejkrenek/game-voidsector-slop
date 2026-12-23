@@ -16,7 +16,7 @@ const PAN = 420, ZOOM = [0.45, 2], AROUND = 1300, HOME = 520, EDGE = 80;   // px
 const ICON = 30, CELL = 16, CORE = 60;   // CORE: half of the Home core
 const far = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 
-export function createBuilder(stage, pilot, { base, sites, dock, robots, blueprints, finds }) {
+export function createBuilder(stage, pilot, { base, sites, dock, robots, blueprints, finds, pins }) {
   const { data, camera, input, sfx } = stage, ship = pilot.body, icons = new Map();
   let on = false, docked = false, inside = false, list = [], picked = '', first = null, tap = null, done = null, want = null, spot = null, key = '', wait = 0, zoom = 1, drag = null;
   // inside: kinds of turrets are offered instead of everything, they have one icon together. picked: id of an item. first: the square where a corridor begins. tap: where a finger has pointed, a mouse is read all the time. done: where something was just put down. want: what would be built at spot, as base.js and sites.js return it
@@ -140,6 +140,7 @@ export function createBuilder(stage, pilot, { base, sites, dock, robots, bluepri
     }
     const door = docked || far(ship, spot) > 700 ? [base.at?.x, base.at?.y] : [ship.x, ship.y];
     if (!want || !(item.kind === 'demolish' ? demolition.run(want) : ['ring', 'outpost'].includes(item.kind) ? sites.begin(want, door) : base.order(want))) { sfx.play('error'); return; }
+    pins.made(item);
     done = item.kind === 'corridor' ? null : spot;
     first = tap = want = null; key = '';
     offer();

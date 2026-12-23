@@ -41,7 +41,7 @@ const TRIAL = 'dock-trial', PLAN = 'dock-plan';
 const ASIDE = 78, EDGE = 26;   // how far beside the middle of the picture a module is while its list is open on the left, free space around the whole base
 
 // blueprints = from blueprints.js. owned = from owned.js, levels of abilities and tools. decor = from decor.js: decorations are hung on the ship and on the base from here. sensor = from sensor.js. shop() = from workshop.js, what the factory offers
-export function createDock(stage, pilot, base, sites, decor, sensor, robots, blueprints, owned, shop = () => null) {
+export function createDock(stage, pilot, base, sites, decor, sensor, robots, blueprints, owned, shop = () => null, pins = null) {
   const { data, camera, particles, sfx } = stage, ship = pilot.body;
   let on = false, dress = '', grown = 0, sizeKey = '', detail = false, open = '', sub = '', lit = '', marks = [], shade = 0, trial = null, at = 0, rows = [], wait = 0, gain = null, eye = { x: 0, y: 0 }, works = [], planned = '', flow = 0, clank = 0;   // works: what is being made by hand: { key: path of a mount, 'size' or 'level:' and what, id: of a part, a size or a row of Upgrades, need, got }, planned: what the picture of those parts was made from.
   // detail: the ship is looked at instead of the base. open, lit: keys of marks, whose list is open and which is pointed at. sub: the list opened from that one, 'mining', 'levels' or 'targets' of the factory. trial: the ship as it would look with the chosen part, { key, box: of that part }. dress: what is being decorated, 'ship' or 'base'
@@ -310,7 +310,7 @@ export function createDock(stage, pilot, base, sites, decor, sensor, robots, blu
     if (base.raising(block)) return [{ ...look, name: 'Úroveň ' + (row.level + 1), ...(able() ? { fitted: 'CHCE MATERIÁL', about: 'Dones ho lodí k modulu' } : { fitted: 'STAVÍ SE' }) }];
     if (row.level >= top) return [{ ...look, name: 'Úroveň ' + row.level, about: 'Výš už to nejde', fitted: 'NEJVYŠŠÍ' }];
     const cost = costOf(raised(row, row.level + 1), data);
-    return [{ ...look, name: 'Úroveň ' + (row.level + 1), cost, can: able() || canPay(cost), gain: () => ({ list: growing(row) }), run: () => base.raise(block, cost) }];
+    return [{ ...look, name: 'Úroveň ' + (row.level + 1), pin: nameOf('blocks', row) + ' ' + (row.level + 1), cost, can: able() || canPay(cost), gain: () => ({ list: growing(row) }), run: () => base.raise(block, cost) }];
   }
   // What the sensor looks for
   const many = n => n ? n + (n === 1 ? ' MÍSTO' : n < 5 ? ' MÍSTA' : ' MÍST') : 'NIC';
@@ -408,7 +408,7 @@ export function createDock(stage, pilot, base, sites, decor, sensor, robots, blu
   }
   data.dock = {
     marks: [], lit: '', panel: false, title: '', rows: [], at: 0,
-    use() { if (!open) { if (lit) pick(lit); else move(0, 0); return true; } const ok = rows[at]?.run() !== false; if (on) list(); return ok; },
+    use() { if (!open) { if (lit) pick(lit); else move(0, 0); return true; } const row = rows[at], ok = row?.run() !== false; if (ok && row?.cost.length) pins?.made(row); if (on) list(); return ok; },
     look(key) { if (!open && key !== lit) { lit = key; list(); } },
     hover(i) { if (rows[i] && i !== at) { at = i; list(); } },
     shift, pick, move, back, leave: base.leave
