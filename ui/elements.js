@@ -9,6 +9,7 @@ import { drawAlly, drawBars, drawRadio } from './radio.js';
 import { drawGoal, drawNeeds, drawSensor, drawStep, drawTow, drawTrader, drawTrail } from './goal.js';
 import { GROUPS, ROW, drawControls, drawTally } from './controls.js';
 import { drawBurning, drawHeat, drawSunName, drawSunWay } from './sun.js';
+import { drawGate, drawZone, drawZoneName } from './zone.js';
 import { drawBoot, drawOutage } from './outage.js';
 import { drawNotice, drawScan } from './scan.js';
 import { drawEntry } from './archive.js';
@@ -234,6 +235,9 @@ export const elements = {
   sunname: { name: 'Name of a sun', size: [300, 30], make: {}, props: [], draw: drawSunName },
   heat: { name: 'Heat of the hull', size: [104, 9], make: {}, props: [], draw: drawHeat },
   burning: { name: 'The hull burns', size: [160, 16], make: {}, props: [], draw: drawBurning },
+  zone: { name: 'Zone of space', size: [104, 9], make: {}, props: [], draw: drawZone },
+  zonename: { name: 'Name of a zone', size: [300, 30], make: {}, props: [], draw: drawZoneName },
+  gate: { name: 'What a zone needs', size: [300, 14], make: {}, props: [], draw: drawGate },
   needs: { name: 'What outlines need', size: [60, 40], full: true, make: {}, props: [], draw: drawNeeds },
   scan: { name: 'Scanning', size: [60, 40], full: true, make: {}, props: [], draw: drawScan },
   notice: { name: 'Notice of a blueprint', size: [240, 30], make: {}, props: [], draw: drawNotice },

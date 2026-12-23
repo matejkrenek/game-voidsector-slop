@@ -1,4 +1,4 @@
-// Outposts and bases of the enemy. Space is cut into large parts and most of them have a main base with a few outposts around, all given by the seed of the game. How they look is in architect.js, numbers are in the Database, table Enemy bases.
+// Outposts and bases of the enemy. Space is cut into large parts and most of them have a main base with a few outposts around, all given by the seed of the game. How they look is in architect.js, numbers are in the Database, table Enemy bases. Who lives there, how strong they are and which ore they have is given by the zone of space (the table Zones), at home there are none.
 // Ships live around both: new ones fly out of them until there are enough, they mine around and bring the ore there (roam.js). What an outpost has collected goes to its base on a ship, which can be robbed on the way. The base adds a block for every load of materials, so it slowly grows.
 // Buildings far from the player are only counted: outposts send what they mine by themselves. Near ones wake up: they get a picture, a crew and turrets.
 // Every block has its own health. What loses its way to the core goes with the block between them, with the core goes everything. What is left of a building is its ore and that of the builders.
@@ -12,9 +12,10 @@ import { FRAMES, growth } from './growth.js';
 import { meets } from './hits.js';
 import { cutOff } from './plan.js';
 import { bump } from './walls.js';
+import { zoneAt, zones } from './zones.js';
 
 const CROWDED = 20;   // asteroids in a cell of a biome that leave no room for a building
-const PART = 4400, CLEAR = 1900, FAR = [950, 1500], KNOWN = 1;   // size of a part of space, nothing is nearer to the start, how far outposts are from their base (px), how many parts around are known
+const PART = 4400, CLEAR = 1300, FAR = [950, 1500], KNOWN = 1;   // size of a part of space, how far behind the first zone nothing stands, so that nobody chases the player home, how far outposts are from their base (px), how many parts around are known
 const WAKE = 1250, SLEEP = 1700, OWN = 520;   // from how near they wake up, from how far they fall asleep, how near the player's buildings they do not stand (px)
 const CELL = 16, TURN = 3.2, AIM = 0.12, KICK = 2.5, UP = Math.PI / 2;   // rad/s of a turret, how exactly it aims
 const CALM = 1.2, ANGRY = 8, BLAST = 0.09, PIECE = 5;   // seconds before turrets of a building that woke up shoot, how long it is angry after a shot, seconds between explosions of its blocks, ore in one piece
@@ -30,12 +31,15 @@ export function createStrongholds(stage, pilot, field, targets, { foes, own, onF
   let seed = 1, age = 0, sites = new Map(), parts = new Set(), slots = [], blasts = [], beat = 0, made = 0, words = [];
   const rowAt = s => rowOf('strongholds', s.kind), living = () => [...sites.values()].filter(s => !s.dead), awake = () => living().filter(s => s.awake), baseOf = s => { const b = sites.get(s.of); return b && !b.dead ? b : null; };
 
+  // The zone of a building. Those from before there were zones, or from the debug menu, can stand at home, then they are like in the next one
+  const zoneOf = s => { const all = zones(), z = zoneAt(Math.hypot(s.x, s.y), true); return z === all[0] ? all[1] ?? z : z; }, calm = () => (zones()[1]?.from ?? 0) + CLEAR;
+
   // --- Where they are
   const site = (id, kind, x, y, more) => { const s = { id, kind, seed: seed + '/' + id, x: Math.round(x), y: Math.round(y), blocks: null, step: 0, stock: {}, of: null, set: false, hit: false, dead: false, awake: null, ...more }; sites.set(id, s); return s; };
-  function family(id, x, y, rnd, start = CLEAR) {
+  function family(id, x, y, rnd, start = calm()) {
     const row = rowOf('strongholds', 'base'), n = Math.round(row.fewest + rnd() * Math.max(0, row.most - row.fewest)), turn = rnd() * Math.PI * 2;
     const base = site(id, 'base', x, y);
-    for (let i = 0; i < n; i++) { const a = turn + (i + (rnd() - 0.5) * 0.5) / n * Math.PI * 2, d = FAR[0] + rnd() * (FAR[1] - FAR[0]), u = x + Math.cos(a) * d, v = y + Math.sin(a) * d; if (Math.hypot(u, v) > start) site(`${id}:${i}`, 'outpost', u, v, { of: id }); }
+    for (let i = 0; i < n; i++) { const a = turn + (i + (rnd() - 0.5) * 0.5) / n * Math.PI * 2, d = FAR[0] + rnd() * (FAR[1] - FAR[0]), u = x + Math.cos(a) * d, v = y + Math.sin(a) * d; if (Math.hypot(u, v) >= start) site(`${id}:${i}`, 'outpost', u, v, { of: id }); }
     return base;
   }
   function explore() {
@@ -45,7 +49,8 @@ export function createStrongholds(stage, pilot, field, targets, { foes, own, onF
       if (parts.has(id)) continue;
       parts.add(id);
       if (!cx && !cy || sites.has(id) || rnd() > rowOf('strongholds', 'base').common) continue;
-      family(id, (cx + (rnd() - 0.5) * 0.5) * PART, (cy + (rnd() - 0.5) * 0.5) * PART, rnd);
+      const x = (cx + (rnd() - 0.5) * 0.5) * PART, y = (cy + (rnd() - 0.5) * 0.5) * PART;
+      if (Math.hypot(x, y) > calm()) family(id, x, y, rnd);
     }
   }
   // The blocks, when they are needed for the first time. A base that nobody has seen has been growing too
@@ -56,11 +61,11 @@ export function createStrongholds(stage, pilot, field, targets, { foes, own, onF
     s.blocks = s.blocks.filter(b => spriteOf(b.part));
     for (const b of s.blocks) b.hp ??= healthOf(s, b);
   }
-  const healthOf = (s, b) => Math.max(1, (rowFor(b.part)?.health ?? 300) * rowAt(s).health);
-  // Not over a planet, a crowded biome, in the heat of a sun or a building of the player
+  const healthOf = (s, b) => Math.max(1, (rowFor(b.part)?.health ?? 300) * rowAt(s).health * zoneOf(s).tough);
+  // Not near home, over a planet, a crowded biome, in the heat of a sun or a building of the player
   function settle(s) {
     s.set = true;
-    const r = reach(s), bad = (x, y) => field.crowded(x, y, r) || own(x, y, r + OWN) || field.cosmos.near(x, y, r).some(p => p.row.crowd > CROWDED) || field.cosmos.hot(x, y, r) || living().some(o => o !== s && o.set && far(o, { x, y }) < r + 300);
+    const r = reach(s), bad = (x, y) => Math.hypot(x, y) < calm() || field.crowded(x, y, r) || own(x, y, r + OWN) || field.cosmos.near(x, y, r).some(p => p.row.crowd > CROWDED) || field.cosmos.hot(x, y, r) || living().some(o => o !== s && o.set && far(o, { x, y }) < r + 300);
     if (!bad(s.x, s.y)) return true;
     for (let i = 1; i < 500; i++) { const a = i * 2.4, d = 90 * Math.sqrt(i) + 60, x = Math.round(s.x + Math.cos(a) * d), y = Math.round(s.y + Math.sin(a) * d); if (far({ x, y }, ship) > r + 420 && !bad(x, y)) { s.x = x; s.y = y; return true; } }
     return false;
@@ -114,10 +119,10 @@ export function createStrongholds(stage, pilot, field, targets, { foes, own, onF
   }
   // A new ship flies out. all = the building has just woken up, the crew is already around
   function launch(s, all) {
-    const mix = known('enemies', rowAt(s).crew).filter(([id]) => targets.known().some(e => e.id === id));
+    const zone = zoneOf(s), mix = known('enemies', s.kind === 'base' ? zone.guards : zone.crew).filter(([id]) => targets.known().some(e => e.id === id));
     if (!mix.length) return;
     const a = s.awake, id = random(Math.random()).weighted(mix), door = a.doors[Math.floor(Math.random() * a.doors.length)], angle = all ? between(0, 7) : Math.atan2(door.y, door.x), d = a.r + between(30, 220);
-    const t = targets.add(id, ship, { x: s.x + (all ? Math.cos(angle) * d : door.x), y: s.y + (all ? Math.sin(angle) * d : door.y), rot: angle, den: { x: s.x, y: s.y }, home: s });
+    const t = targets.add(id, ship, { x: s.x + (all ? Math.cos(angle) * d : door.x), y: s.y + (all ? Math.sin(angle) * d : door.y), rot: angle, den: { x: s.x, y: s.y }, home: s, tough: zone.tough, fierce: zone.fierce });
     if (all) return;
     t.lit = 1; t.bx = t.vx = Math.cos(angle) * 60; t.by = t.vy = Math.sin(angle) * 60;
     if (camera.sees(t.x, t.y, 40)) particles.play('power-up', t.x, t.y, { scale: 0.7 });
@@ -139,10 +144,10 @@ export function createStrongholds(stage, pilot, field, targets, { foes, own, onF
   // Once in a second. dt = seconds since the last time
   function count(dt) {
     age += dt;
-    const mix = known('materials', rowOf('strongholds', 'outpost').loot), sum = mix.reduce((n, [, v]) => n + v, 0);
     for (const s of living()) {
       const row = rowAt(s), base = s.kind === 'outpost' && baseOf(s);
       if (s.kind === 'outpost') {
+        const mix = known('materials', zoneOf(s).ores), sum = mix.reduce((n, [, v]) => n + v, 0);
         store(s, Object.fromEntries(mix.map(([id, v]) => [id, row.rate * dt / 60 * v / sum])));
         if (base && total(s.stock) >= row.load) if (s.awake) send(s, base, row); else store(base, take(s, Infinity));
       } else grow(s, row);
@@ -152,7 +157,7 @@ export function createStrongholds(stage, pilot, field, targets, { foes, own, onF
   function send(s, base, row) {
     if (!targets.known().some(e => e.id === row.carrier) || targets.pool.list.some(t => !t.dead && t.errand && t.from === s)) return;
     const door = s.awake.doors[0], angle = Math.atan2(base.y - s.y, base.x - s.x), hold = pack(s, row.load);
-    Object.assign(targets.add(row.carrier, ship, { x: s.x + door.x, y: s.y + door.y, rot: angle, den: { x: base.x, y: base.y }, home: base }), { hold, errand: true, from: s, lit: 1 });
+    Object.assign(targets.add(row.carrier, ship, { x: s.x + door.x, y: s.y + door.y, rot: angle, den: { x: base.x, y: base.y }, home: base, tough: zoneOf(s).tough, fierce: zoneOf(s).fierce }), { hold, errand: true, from: s, lit: 1 });
   }
   // A ship is over its building with ore, called from roam.js
   function deliver(t) {
@@ -208,7 +213,7 @@ export function createStrongholds(stage, pilot, field, targets, { foes, own, onF
     s.hit = true;
     const gone = [i, ...cutOff(s.blocks, [i])], load = {};
     gone.forEach((j, n) => { const m = a.at[j]; blast(s.x + m.x, s.y + m.y, m.w, n * BLAST); });
-    const mix = known('materials', rowAt(s).loot), scrap = rowAt(s).scrap * gone.length;
+    const mix = known('materials', zoneOf(s).ores), scrap = rowAt(s).scrap * gone.length;
     for (let n = 0; n < scrap && mix.length; n++) { const id = random(Math.random()).weighted(mix); load[id] = (load[id] ?? 0) + 1; }
     spill(load, s.x + a.at[i].x, s.y + a.at[i].y, a.at[i].w / 2);
     if (a.job && !joins(s.blocks.filter((_, j) => !gone.includes(j)), a.job.block)) a.job = null;
@@ -218,7 +223,7 @@ export function createStrongholds(stage, pilot, field, targets, { foes, own, onF
   const joins = (blocks, b) => blocks.map(middle).some(m => { const o = middle(b); return Math.abs(m.x - o.x) <= (m.w + o.w) / 2 && Math.abs(m.y - o.y) <= (m.h + o.h) / 2; });
   // The core is gone and everything with it
   function fall(s) {
-    const a = s.awake, row = rowAt(s), mix = known('materials', row.loot), sum = mix.reduce((n, [, v]) => n + v, 0), load = {}, n = row.amount + row.scrap * (s.blocks.length - 1);
+    const a = s.awake, row = rowAt(s), mix = known('materials', zoneOf(s).ores), sum = mix.reduce((n, [, v]) => n + v, 0), load = {}, n = row.amount + row.scrap * (s.blocks.length - 1);
     for (const [id, v] of Object.entries(s.stock)) load[id] = Math.round(v);
     for (const [id, v] of mix) load[id] = (load[id] ?? 0) + Math.round(n * v / sum);
     s.blocks.map((b, i) => a.at[i]).sort((p, q) => Math.hypot(q.x, q.y) - Math.hypot(p.x, p.y)).forEach((m, i, all) => blast(s.x + m.x, s.y + m.y, m.w, Math.min(1.6, i * BLAST) * (all.length > 1 ? 1 : 0), i === all.length - 1));
@@ -262,7 +267,7 @@ export function createStrongholds(stage, pilot, field, targets, { foes, own, onF
     if (Math.abs(to) > AIM || stage.time < Math.max(h.ready, s.awake.calm) || foe.evades) return;
     const top = spriteOf(h.row.head), muzzles = (top.marks ?? []).filter(m => m.name === 'muzzle'), m = muzzles[h.next++ % Math.max(1, muzzles.length)]?.at ?? [top.w / 2, 0];
     h.ready = stage.time + w.every * between(0.95, 1.2); h.kick = 1;
-    shootFrom({ ...at, vx: 0, vy: 0, rot: h.rot }, { name: 'muzzle', part: h.row.head, effect: w.effect, x: top.h / 2 - m[1] - 0.5, y: m[0] + 0.5 - top.w / 2 }, w, targets.fire, fx.play, { damage: w.damage * rowAt(s).damage, after: foe, life: h.row.reach * 1.5 / Math.max(1, w.speed) + (w.push ? 1 : 0) });
+    shootFrom({ ...at, vx: 0, vy: 0, rot: h.rot }, { name: 'muzzle', part: h.row.head, effect: w.effect, x: top.h / 2 - m[1] - 0.5, y: m[0] + 0.5 - top.w / 2 }, w, targets.fire, fx.play, { damage: w.damage * rowAt(s).damage * zoneOf(s).fierce, after: foe, life: h.row.reach * 1.5 / Math.max(1, w.speed) + (w.push ? 1 : 0) });
   }
   // Shots into buildings: they stop there
   function hits(shots) {

@@ -2,8 +2,8 @@ import SKIES from './skies.js';
 import { RARITIES } from './rarities.js';
 
 // Biomes: patches of another kind of space, edited in the Biomes view (biomes/view.js). Where they lie is chosen by game/biomes.js, what is in them by game/field.js.
-// A biome also has the look of its space: the background (`sky`, space/background.js) and mist. Each has asteroids (`kinds`) and planets of its own, and so its own materials, whatever their rarity is elsewhere. `from` lets a biome begin only far from the start.
-// How often a biome is met is given by its rarity (the table Rarities). The modular one is put together from the table Modules (modules.js), another in every place
+// A biome also has the look of its space: the background (`sky`, space/background.js) and mist. Each has asteroids (`kinds`) and planets of its own, and so its own materials, whatever their rarity is elsewhere. Around the start the table Zones (zones.js) says which biomes are where, one of each always lies at the beginning of its first zone. Around other suns it is given by their rarity (the table Rarities) and `from`. `first`: where one always was in games from before there were zones.
+// The modular one is put together from the table Modules (modules.js), another in every place
 const BASE = { often: 1, first: 0, worlds: 0.05, planets: {}, mist: 0, color: '#4a6a60', color2: '#4a6a60', sky: '', light: 1, balls: 0 };
 const whole = r => !r.modular;
 export default {
@@ -11,7 +11,7 @@ export default {
   fields: [
     { k: 'rarity', label: 'Rarity', type: 'select', options: RARITIES.map(r => [r.id, r.name]), when: whole }, { k: 'often', label: 'How often against others of the same rarity', type: 'range', max: 5, step: 0.1 },
     { k: 'radius', label: 'Radius (px)', type: 'range', min: 400, max: 3200, step: 50, when: whole },
-    { k: 'from', label: 'Never nearer to the start (px)', type: 'range', max: 30000, step: 100 }, { k: 'first', label: 'One is always this far from the start (px), 0 = none', type: 'range', max: 10000, step: 100, when: whole },
+    { k: 'from', label: 'Around other suns: never nearer to the start (px)', type: 'range', max: 30000, step: 100 },
     { k: 'crowd', label: 'Asteroids in a square of 480 px', type: 'range', max: 200, step: 1, when: whole }, { k: 'gap', label: 'Least gap between them (px)', type: 'range', max: 80, step: 1, when: whole },
     { k: 'kinds', label: 'Kinds of asteroids', type: 'mix', table: 'asteroids', max: 5, when: whole },
     { k: 'worlds', label: 'How often a square has a planet', type: 'range', max: 1, when: whole }, { k: 'planets', label: 'Kinds of planets, none = the usual ones', type: 'mix', table: 'planets', max: 5, when: whole },

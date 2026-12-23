@@ -84,7 +84,7 @@ export function createSuns(stage, pilot, field, player, { safe }) {
       if (!shown) return;
       const { time } = stage, view = Math.hypot(camera.w, camera.h) / camera.zoom / 2, d = Math.hypot(shown.x - camera.x, shown.y - camera.y), a = Math.atan2(camera.y - shown.y, camera.x - shown.x);
       // Its light comes from the side where it is, long before it is seen
-      const k = clamp(1 - (d - shown.heat) / (shown.out - shown.heat));
+      const k = clamp(1 - (d - shown.heat) / (shown.shines - shown.heat));
       g.layer('sun-light', { screen: true, z: -780 });
       if (k > 0) { const u = -Math.cos(a), v = -Math.sin(a), reach = Math.min(camera.w / 2 / Math.max(0.01, Math.abs(u)), camera.h / 2 / Math.max(0.01, Math.abs(v))), r = camera.h * (0.5 + 0.7 * k); g.glow(camera.w / 2 + u * (reach + r * 0.25), camera.h / 2 + v * (reach + r * 0.25), r, shown.row.corona, { alpha: 0.12 + 0.4 * k ** 3 }); }
       g.layer('suns', { z: -650 });

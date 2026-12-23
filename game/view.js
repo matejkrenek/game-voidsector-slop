@@ -28,6 +28,7 @@ import { createExecution } from './execution.js';
 import { CELL, createField } from './field.js';
 import { createFactory, lineKey } from './factory.js';
 import { createFinds } from './finds.js';
+import { createGates } from './gates.js';
 import { createWorkshop } from './workshop.js';
 import MERCHANTS, { KINDS } from '../data/merchants.js';
 import { createMarket } from './market.js';
@@ -76,12 +77,13 @@ export const SPACE = {
 const USUAL = SCREENS.find(s => s.id === 'hud').music;   // the music of the flight when nothing happens
 const VEIL = 0.55, ARCHIVE = 0.85;   // how dark the game is behind its menu, and behind the archive with its pictures
 const FADES = 0.45;   // seconds in which the menu goes away after Continue
+const AT_HOME = 420;   // how near the base a zone of space does nothing to the ship (px)
 const BESIDE = 380;   // how much nearer to a wreck than to the player's buildings the enemy builds (px)
 const YOUNG = 15;   // seconds of a new game before it takes the place of the saved one, so that one click in the menu does not lose it
 const SPOKEN = 0.5;   // how loud the music is under a voice on the radio
 
 export function createGameView(root) {
-  let background = null, menu = null, own = null, blasts = null, pilot = null, field = null, targets = null, strongholds = null, allies = null, talk = null, player = null, base = null, dock = null, sites = null, turrets = null, sensor = null, blueprints = null, factory = null, workshop = null, steps = null, finds = null, scanner = null, archive = null, pins = null, suns = null, builder = null, execution = null, crash = null, waking = null, opening = null, rescue = null, supplies = null, ahead = null, decor = null, merchants = null, trade = null, visiting = null, playing = null;   // playing: is the game on, or the menu. null = neither yet
+  let background = null, menu = null, own = null, blasts = null, pilot = null, field = null, targets = null, strongholds = null, allies = null, talk = null, player = null, base = null, dock = null, sites = null, turrets = null, sensor = null, blueprints = null, factory = null, workshop = null, steps = null, finds = null, scanner = null, archive = null, pins = null, suns = null, gates = null, builder = null, execution = null, crash = null, waking = null, opening = null, rescue = null, supplies = null, ahead = null, decor = null, merchants = null, trade = null, visiting = null, playing = null;   // playing: is the game on, or the menu. null = neither yet
   let aside = false, listed = false;   // the menu of the game is open, or what was opened from it. listed: the archive was opened from there
   let dark = 0, then = null, towed = false;   // black over the picture, then() runs once it is complete
   let song = '', feel = null;   // the situation of the music chosen in the debug menu, '' = by what happens (mood.js)
@@ -156,7 +158,7 @@ export function createGameView(root) {
       turrets.update(dt);
       sensor.update(dt);
       blueprints.update(dt); factory.update(dt);
-      if (alive) suns.update(dt);
+      if (alive) { suns.update(dt); gates.update(dt); }
       strongholds.update(dt, pilot.shots, allies.shots, turrets.shots);
       finds.update(dt, pilot.shots, allies.shots, turrets.shots); scanner.update(dt, alive && free());
       targets.update(dt, pilot.shots, allies.shots, turrets.shots);
@@ -331,7 +333,7 @@ export function createGameView(root) {
     if (docked) base.peek(true);
     waking.begin(() => { if (docked) { base.peek(false); onDock(true); } }, own.wake);
   }
-  // How far from the start a game saved before there were suns has got (px): there space stays as it was
+  // How far from the start a game saved before there were suns or zones has got (px): there space stays as it was
   function knownOf({ ship, base, sites, field, strongholds }) {
     const cells = Object.keys(field.changes ?? {}).map(key => { const [x, y] = key.split(','); return { x: x * CELL, y: y * CELL }; });
     return Math.round(Math.max(...[ship, base, ...cells, ...[sites, strongholds?.sites?.filter(s => s.set)].flatMap(list => Array.isArray(list) ? list : [])].filter(o => Number.isFinite(o?.x)).map(o => Math.hypot(o.x, o.y)))) + 1500;
@@ -386,7 +388,7 @@ export function createGameView(root) {
     owned.load(was ? was.abilities : {}); young = was ? 0 : YOUNG; robots.load(was ? was.robots : 0); blueprints.load(was ? was.blueprints : { known: [] });
     if (was) pilot.ship(was.hull, was.ship.parts); else startShip(pilot);
     pilot.enter(was?.ship.x ?? 0, was?.ship.y ?? 0);
-    if (!again) field.enter(was && { ...was.field, old: was.field.old ?? knownOf(was) });
+    if (!again) field.enter(was && { ...was.field, old: was.field.old ?? knownOf(was), kept: was.field.kept ?? knownOf(was) });
     crash.prepare();
     stage.music.prepare(['blackout', 'limbo', 'light', 'arrival']);
     decor.load(was?.decor);
@@ -394,7 +396,7 @@ export function createGameView(root) {
     base.reset();
     turrets.reset();
     sensor.reset(); scanner.reset();
-    suns.reset();
+    suns.reset(); gates.reset();
     dock.reset(); factory.load();
     sites.reset();
     strongholds.reset(was?.strongholds);
@@ -428,7 +430,7 @@ export function createGameView(root) {
       field = createField(stage, pilot, { crash: () => crash, onOre: n => tally.add('ore', n), level: () => owned.level('beam'), onOpen: (...at) => finds.free(...at) });
       visiting = createVisit(stage, pilot, field, {
         mined: planet => sites.on(planet),
-        begun() { if (stage.data.radio) radio.stop(); Object.assign(stage.data, { scan: null, trader: null, sensor: null, trail: null, goal: null, needs: [], contacts: [] }); suns.leave(); grounded = true; stage.show('visit'); stage.music.linger(3); tune(); },
+        begun() { if (stage.data.radio) radio.stop(); Object.assign(stage.data, { scan: null, trader: null, sensor: null, trail: null, goal: null, needs: [], contacts: [] }); suns.leave(); gates.leave(); grounded = true; stage.show('visit'); stage.music.linger(3); tune(); },
         landed: () => stage.show('hud'),
         leaves() { grounded = false; stage.show('visit'); stage.music.linger(4); tune(); },
         back: () => stage.show('hud')
@@ -437,6 +439,7 @@ export function createGameView(root) {
       base = createBase(stage, pilot, field, { onDock, onTow() { then ??= fetch; }, onBlow: () => player.blow(), robots, crash: () => crash, decor, tops: (...a) => turrets.drawTops(...a) });
       turrets = createTurrets(stage, base, { enemies: () => targets.pool });
       suns = createSuns(stage, pilot, field, player, { safe: () => base.busy || builder.on || !!talk.partner });
+      gates = createGates(stage, pilot, player, { safe: () => base.busy || builder.on || !!talk.partner || waking.on || base.near(pilot.body.x, pilot.body.y, AT_HOME), home: () => base.built ? base.at : { x: 0, y: 0 } });
       sites = createSites(stage, pilot, field, base, { crash: () => crash, room: () => dock.room, store: (id, n) => dock.store(id, n), robots });
       blueprints = createBlueprints(stage, { owned, lab: () => base.blocks.find(b => b.role === 'research') ?? null });
       finds = createFinds(stage, pilot, field, blueprints, { taken: (x, y, r) => base.near(x, y, r) || sites.at(x, y, r) || strongholds.near(x, y, r), crash: () => crash });

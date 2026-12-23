@@ -23,6 +23,7 @@ const NAMES = {
   sites: { ring: 'Těžební prstenec', outpost: 'Těžební stanice' },
   services: { repair: 'Oprava', fuel: 'Palivo', bullets: 'Střelivo', rockets: 'Rakety' },
   biomes: { mix: 'Modulární biom', rocks: 'Pole asteroidů', garden: 'Galaktická zahrada', scrap: 'Titanový pás', fallout: 'Radioaktivní mračno', vein: 'Zlatá žíla', graveyard: 'Hřbitov planet', cradle: 'Kolébka hvězd' },
+  zones: { 1: 'Domov', 2: 'Pole asteroidů', 3: 'Titanový pás', 4: 'Radioaktivní mrak', 5: 'Hřbitov planet', 6: 'Kolébka hvězd' },
   suns: { ember: 'Výheň', king: 'Rudý král', lady: 'Bílá paní', sister: 'Modrá sestra', venom: 'Jedovaté slunce', eclipse: 'Černé slunce', cinder: 'Dohasínající' },
   planets: { jupiter: 'Jupiter', moon: 'Měsíc', forest: 'Lesní planeta', ice: 'Ledová planeta', lava: 'Lávová planeta', desert: 'Pouštní planeta', giant: 'Obr s prstencem', metal: 'Kovová planeta', toxic: 'Toxická planeta', golden: 'Zlatá planeta', shattered: 'Rozlomená planeta', 'dead-star': 'Mrtvá hvězda', coral: 'Korálová planeta', lagoon: 'Laguna', amethyst: 'Ametystová planeta', honey: 'Medová planeta', mint: 'Mátová planeta' },
   enemies: { mite: 'Roztoč', tick: 'Klíště', needle: 'Jehla', moth: 'Můra', shard: 'Střep', fang: 'Tesák', crab: 'Krab', scythe: 'Kosa', lancer: 'Kopiník', brute: 'Hromotluk', hive: 'Královna úlu', leviathan: 'Leviatan', foundry: 'Slévárna nula', cathedral: 'Katedrála', star: 'Poslední hvězda' },
