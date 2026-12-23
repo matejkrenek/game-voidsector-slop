@@ -13,7 +13,9 @@ const turnTo = (from, to) => Math.atan2(Math.sin(to - from), Math.cos(to - from)
 export function createBattle({ particles, area, view }) {
   const ships = createPool(), shots = createPool(), builds = openBuilds(), made = new Map(), waiting = [];
   let loaded = false;
-  for (const side of [0, 1]) for (let i = 0; i < SIZE[side]; i++) waiting.push({ side, in: i * 0.7 });
+  // Everybody flies in again
+  function reset() { ships.clear(); shots.clear(); waiting.length = 0; for (const side of [0, 1]) for (let i = 0; i < SIZE[side]; i++) waiting.push({ side, in: i * 0.7 }); }
+  reset();
   // Whoever of the side can fly: [sprite of the hull, how often it shoots]
   const crew = side => (side ? rowsOf('enemies').filter(e => e.kind === 'small').map(e => [hullOf(e.hull), e.firing]) : OURS.map(id => [hullOf(id), 1.4])).filter(([hull]) => hull);
   function enter(side) {
@@ -65,17 +67,19 @@ export function createBattle({ particles, area, view }) {
   // How far the path of the shot in this step was from the ship, fast ones would fly through
   const miss = (s, o) => { const x = s.x - s.px, y = s.y - s.py, l = x * x + y * y, k = l ? Math.max(0, Math.min(1, ((o.x - s.px) * x + (o.y - s.py) * y) / l)) : 0; return Math.hypot(s.px + x * k - o.x, s.py + y * k - o.y); };
   return {
-    pools: [ships, shots],
+    pools: [ships, shots], reset,
     // The builds could have changed in the Ships view meanwhile, who flies in next has the new one
     refresh: () => builds.ready.then(() => { made.clear(); loaded = true; }),
-    update(dt, time) {
+    // drift = how fast the whole fight moves to the right through space
+    update(dt, time, drift = 0) {
       if (!loaded) return;
       for (const w of waiting) if ((w.in -= dt) <= 0) enter(w.side);
       for (let i = waiting.length; i--;) if (waiting[i].in <= 0) waiting.splice(i, 1);
-      for (const ship of ships) fly(ship, dt, time);
+      for (const ship of ships) { fly(ship, dt, time); ship.x += drift * dt; }
       const v = view();
       for (const s of shots) {
         moveShot(s, dt, particles.stream);
+        s.x += drift * dt;
         const target = ships.list.find(o => !o.dead && o.side !== s.side && miss(s, o) < o.r * 0.85);
         if (target) hit(s, target);
         else if (s.life <= 0 || Math.abs(s.x - v.x) > v.w / 2 + 60 || Math.abs(s.y - v.y) > v.h / 2 + 60) shots.remove(s);

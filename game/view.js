@@ -1,18 +1,72 @@
-// The Game view: the menu, settings and HUD the way a player sees them, with a living space behind the menu. The game itself comes later
-import { createStage2d, openTables } from 'engine';
+// The Game view: the menu and settings with a fight behind them, and the game. So far the game is flying through the endless background of space with a random ship, nothing else is there.
+// Values in the HUD are samples, only the compass is real
+import { createStage2d, openTables, partsOf } from 'engine';
 import { GREEN } from '../ui/look.js';
-import { musicVolume, onSetting, uiVolume } from '../ui/data.js';
+import { effectsVolume, musicVolume, onSetting, uiVolume } from '../ui/data.js';
+import { randomBuild } from '../ships/build.js';
+import { ACTIONS, createPilot } from '../ships/pilot.js';
+import { createBackground } from '../space/background.js';
 import { createMenuScene } from './menu-scene.js';
 
+// What is around the start. Its look is in the Sprites view: Space (Behind the menu), Planets and Asteroids
+const SPACE = {
+  seed: 1,
+  home: { sky: 'menu', planets: [
+    { id: 'ice', x: 20, y: -88, depth: 0.1, dim: 0.35 }, { id: 'moon', x: 330, y: 70, depth: 0.1, dim: 0.3 }, { id: 'lava', x: -330, y: -60, depth: 0.1, dim: 0.3 },
+    { id: 'jupiter', x: 150, y: 28, depth: 0.14, dim: 0.12 }, { id: 'forest', x: 470, y: -50, depth: 0.12, dim: 0.2 }
+  ] },
+  belts: [
+    { depth: 0.35, count: 10, kinds: ['pebble', 'small', 'small', 'rock'], dim: 0.55, spin: 0.15 },
+    { depth: 0.75, count: 5, kinds: ['small', 'rock', 'iron', 'crystal', 'plasma', 'dark', 'boulder'], dim: 0.25, spin: 0.2 }
+  ]
+};
+
 export function createGameView(root) {
-  const scene = createMenuScene();
-  const stage = createStage2d(root, { height: 270, background: GREEN.back, bloom: 0.5, live: [], behind: ['menu', 'settings'], update: scene.update, draw: scene.draw });
-  const setVolume = () => { stage.uiSounds.volume(uiVolume()); stage.music.volume(musicVolume()); };
+  let background = null, menu = null, pilot = null, playing = null;   // playing: is the game on, or the menu. null = neither yet
+  const stage = createStage2d(root, {
+    height: 270, background: GREEN.back, bloom: 0.5, live: ['hud'], behind: ['menu', 'settings'], actions: ACTIONS, hearing: { reach: 900 },
+    update(dt, stage) {
+      if (!menu) return;
+      if (!playing) return menu.update(dt);
+      pilot.update(dt, stage);
+      stage.data.heading = pilot.body.rot + Math.PI / 2;
+    },
+    draw(g, alpha, stage) {
+      if (!menu) return;
+      if (!playing) return menu.draw(g, alpha);
+      g.fade[1] = 0;
+      background.draw(g, stage.time, { light: 0.6 });   // so that the HUD can be read and ships are seen
+      pilot.draw(g, alpha, stage);
+    },
+    onScreen: turn
+  });
+  // From the menu to the game and back
+  function turn(id) {
+    const game = id === 'hud';
+    if (!menu || game === playing) return;
+    playing = game;
+    stage.particles.clear();
+    if (!game) return menu.enter();
+    const hulls = partsOf('hull'), hull = hulls[Math.floor(Math.random() * hulls.length)];
+    pilot.ship(hull, randomBuild(hull).parts);
+    pilot.enter(0, 0);
+    pilot.watch();
+  }
+  // Once the edits of the user are loaded
+  function open() {
+    if (!menu) {
+      background = createBackground(SPACE);
+      stage.gfx.background = background.color;
+      stage.data.contacts = [];
+      menu = createMenuScene(stage, background);
+      pilot = createPilot(stage, 'flown-ship-game');
+      turn(stage.ui.screen);
+    }
+    menu.refresh();
+  }
+  const setVolume = () => { stage.uiSounds.volume(uiVolume()); stage.music.volume(musicVolume()); stage.sfx.volume(effectsVolume()); };
   openTables();
   setVolume();
   onSetting.add(setVolume);
-  return {
-    show: () => { stage.start(stage.ui.screen ?? 'menu'); stage.ready.then(() => scene.open(stage)); },
-    hide: () => stage.stop()
-  };
+  return { show: () => { stage.start(stage.ui.screen ?? 'menu'); stage.ready.then(open); }, hide: () => stage.stop() };
 }

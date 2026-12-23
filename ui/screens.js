@@ -1,16 +1,16 @@
-// Default screens of the game. The menu and settings have no background, the space behind them is game/menu-scene.js. The UI view edits them, an edited one wins over these
+// Default screens of the game. They have no background, the space behind them is drawn by the game (game/view.js). The UI view edits them, an edited one wins over these
 import { createElement } from 'engine';
 
 const make = list => list.map(([id, type, more]) => createElement(type, { id, ...more }));
 const at = (a, x, y, w, h, more) => ({ a, x, y, w, h, ...more });
-const back = id => [id, 'space', { name: 'Simple space', lock: true }], crt = id => [id, 'crt', { name: 'CRT screen', lock: true }];
+const crt = id => [id, 'crt', { name: 'CRT screen', lock: true }];
 
 export const screens = () => [
   {
     id: 'menu', name: 'Main menu', music: 'menu', els: make([
-      ['m-logo', 'logo', { name: 'Logo', ...at('lc', 44, -76, 230, 104) }],
-      ['m-play', 'button', { name: 'New game', text: 'NEW GAME', action: 'go:hud', ...at('lc', 44, 26, 230, 30), snd: { press: 'start-game' }, enter: 'fade' }],
-      ['m-settings', 'button', { name: 'Settings', text: 'SETTINGS', action: 'go:settings', ...at('lc', 44, 62, 230, 30), enter: 'fade' }],
+      ['m-logo', 'logo', { name: 'Logo', ...at('lc', 44, -43, 146, 66) }],
+      ['m-play', 'button', { name: 'New game', text: 'NEW GAME', font: 'text', action: 'go:hud', ...at('lc', 44, 18, 146, 20), snd: { press: 'start-game' }, enter: 'fade' }],
+      ['m-settings', 'button', { name: 'Settings', text: 'SETTINGS', font: 'text', action: 'go:settings', ...at('lc', 44, 42, 146, 20), enter: 'fade' }],
       crt('m-crt')
     ])
   },
@@ -28,7 +28,6 @@ export const screens = () => [
   },
   {
     id: 'hud', name: 'HUD', music: 'drift', els: make([
-      back('h-space'),
       ['h-level', 'text', { name: 'Level', text: 'LEVEL {level}', font: 'text', edge: 'none', ...at('lt', 18, 13, 90, 17) }],
       ['h-xp', 'bar', { name: 'Experience', value: 'xp', label: '', parts: 0, ...at('lt', 18, 33, 90, 3) }],
       ...['iron', 'crystal', 'plasma', 'dark'].map((value, i) => ['h-' + value, 'material', { name: value === 'dark' ? 'Dark matter' : value[0].toUpperCase() + value.slice(1), value, ...at('rt', -18, 13 + i * 15, 112, 15) }]),

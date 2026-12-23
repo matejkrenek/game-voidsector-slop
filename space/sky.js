@@ -8,14 +8,16 @@ import { galaxySprite } from './galaxy.js';
 import { nebulaSprite } from './nebula.js';
 import { starSprite } from './star.js';
 
-// [table, field with the amount, look], from the farthest
-const KINDS = [['nebulae', 'nebulaCount', nebulaSprite], ['galaxies', 'galaxyCount', galaxySprite], ['auroras', 'auroraCount', auroraSprite], ['stars', 'starCount', starSprite]];
+// [table, field with the amount], from the farthest
+const KINDS = [['nebulae', 'nebulaCount'], ['galaxies', 'galaxyCount'], ['auroras', 'auroraCount'], ['stars', 'starCount']];
+export const LOOKS = { nebulae: nebulaSprite, galaxies: galaxySprite, auroras: auroraSprite, stars: starSprite };
 
-export function skyThings(row, seed = 1, W = row.width, H = row.height) {
-  return KINDS.flatMap(([table, amount, look], depth) => {
+// make(table, id, random) => sprite, by default every thing has a shape of its own
+export function skyThings(row, seed = 1, W = row.width, H = row.height, make = (table, id, rnd) => LOOKS[table](rowOf(table, id), Math.floor(rnd() * 1e6))) {
+  return KINDS.flatMap(([table, amount], depth) => {
     const rnd = random('sky', row.id, table, seed), mix = Object.entries(row[table] ?? {}).filter(([id, n]) => n > 0 && rowOf(table, id)), placed = [];
     for (let i = 0; mix.length && i < Math.round(row[amount]); i++) {
-      const sprite = look(rowOf(table, rnd.weighted(mix)), Math.floor(rnd() * 1e6));
+      const sprite = make(table, rnd.weighted(mix), rnd);
       // The freest of a few places
       const tries = Array.from({ length: 6 }, () => ({ x: Math.round(W * (0.08 + rnd() * 0.84)), y: Math.round(H * (0.12 + rnd() * 0.76)) }));
       const free = p => Math.min(1e4, ...placed.map(o => Math.hypot(o.x - p.x, (o.y - p.y) * 1.6)));
