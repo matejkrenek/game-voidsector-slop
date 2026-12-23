@@ -14,6 +14,7 @@ import { createField } from '../game/field.js';
 import { FILMS } from '../game/films.js';
 import { createOpening, openingTimes } from '../game/opening.js';
 import { createRadio } from '../game/radio.js';
+import { createRescue, rescueTimes } from '../game/rescue.js';
 import { createTalk } from '../game/talk.js';
 import { SPACE } from '../game/view.js';
 
@@ -29,6 +30,7 @@ export function createSet(stage) {
   const talk = createTalk(stage, { allies, radio, player: { dead: false }, watch: pilot.watch, song: () => execution.song, execute() {} });
   let docked = false, inside = false, ally = null;   // inside: is the base in this film
   const base = createBase(stage, pilot, field, { name: 'film-home', onTow() {}, onDock(yes) { docked = yes; if (yes) camera.zoomTo(rowOf('films', 'dock').zoom); else { pilot.watch(false); camera.zoomTo(1); } } });
+  const rescue = createRescue(stage, { pilot, field, base, radio });
   stage.gfx.background = background.color;
 
   const song = SCREENS.find(s => s.id === 'hud').music, core = () => rowsOf('blocks').find(r => r.part === 'block-home');
@@ -93,6 +95,13 @@ export function createSet(stage) {
       update(dt) { fly(dt, { ...IDLE, down: action => action === 'up' && ship.vy > -SLOW }); base.update(dt, true); }
     },
     {
+      id: 'rescue', name: 'Rescue without fuel', song: rescue.song, options: [],
+      parts: [part('rescue', 'alone', 'Alone'), part('rescue', 'arrive', 'They arrive'), part('rescue', 'robots', 'Robots'), part('rescue', 'tow', 'Towing'), part('rescue', 'home', 'To the base'), part('dock', 'land', 'Landing'), part('dock', 'turn', 'Turning'), { name: 'Docked', time: 1.6 }],
+      moments: rescueTimes,
+      begin() { withBase(); base.stand(HOME.x, HOME.y); pilot.enter(-900, 620); ship.rot = ship.prot = 0.7; stage.show('rescue'); rescue.begin(); },
+      update(dt) { if (docked && rescue.on) rescue.end(); if (rescue.on) rescue.update(dt); else { fly(dt); base.update(dt, true); } }
+    },
+    {
       id: 'undock', name: 'Leaving the base', song, options: [],
       parts: [{ name: 'Docked', time: 0.8 }, part('undock', 'open', 'Roof opens'), { name: 'Out', until: () => !base.busy }, { name: 'Away', time: 1.2 }],
       moments: ([, open, out, away]) => [[open, 'Dock lets go'], [out, 'Pushed out'], [away, 'You fly']],
@@ -106,6 +115,7 @@ export function createSet(stage) {
     // Everything as before the film, then its first moment
     begin(film, options) {
       if (execution.on) execution.end();
+      rescue.end();
       opening.end();
       talk.closed(); talk.reset(); allies.clear(); stage.particles.clear(); stage.fx.clear();
       inside = docked = false; ally = null; stage.time = 100; stage.loop.speed = 1; data.store = {}; data.radio = null;
@@ -118,9 +128,10 @@ export function createSet(stage) {
     },
     draw(g, alpha) {
       if (opening.on) { g.fade = opening.fade; if (opening.space) background.draw(g, stage.time, { light: 0.8 }); return opening.draw(g, alpha); }
-      g.fade = execution.fade;
+      g.fade = rescue.fade ?? execution.fade;
       background.draw(g, stage.time, { light: 0.6 });
-      if (inside) base.draw(g, alpha);
+      if (inside && (!rescue.on || rescue.home)) base.draw(g, alpha);
+      if (rescue.on) rescue.draw(g, alpha);
       talk.draw();
       if (execution.on) execution.draw(g, alpha);
       allies.draw(g, alpha, execution.on ? execution.seen : talk.partner && (a => a === talk.partner ? 1 : 0.2));

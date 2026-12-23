@@ -50,7 +50,7 @@ export const commands = {
   next: { name: 'Next line of an ally' },   // game/talk.js
   order: { name: 'Ally roams or flies with you' },   // game/allies.js
   recruit: { name: 'Recruit the pilot' },
-  execute: { name: 'Execute the pilot' },   // game/execution.js
+  execute: { name: 'Execute the pilot' }, skip: { name: 'Skip the rescue' },   // game/execution.js
   build: { name: 'Build the base' },   // game/base.js
   dock: { name: 'Do what is chosen in the dock', run: d => d.dock?.use?.() }, back: { name: 'Back in the dock', run: d => { d.dock?.back?.(); } }, leave: { name: 'Leave the dock', run: d => { d.dock?.leave?.(); } },   // game/dock.js
   prevCore: { name: 'Previous core ship', run: d => { d.core?.turn(-1); } }, nextCore: { name: 'Next core ship', run: d => { d.core?.turn(1); } },

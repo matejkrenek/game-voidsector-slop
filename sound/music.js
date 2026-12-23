@@ -25,6 +25,7 @@ export const SONGS = [
   { ...song('descent', 'No Way Home', 'Execution: the dive', 144, ALL, { pad: 'Strings and guitars', bass: 'Machine bass', lead: 'Far voice and solo guitar' }), fresh: true },
   { ...song('exile', 'Two of Everyone', 'Opening', 80, ALL, { pad: 'Strings and choir', bass: 'Low strings and drone', arp: 'Running strings and piano', lead: 'Horns and cello', drums: 'War drums' }), fresh: true },   // game/opening.js is cut to it
   { ...song('voyage', 'The Long Way Home', 'Main menu', 88, ALL, { pad: 'Strings and choir', bass: 'Low strings', arp: 'Running strings and bells', lead: 'Horns and strings', drums: 'War drums' }), fresh: true },
+  { ...song('rescue', 'Somebody Came', 'Rescue', 96, ALL, { pad: 'Strings and choir', bass: 'Low strings and drone', arp: 'Racing strings and bells', lead: 'Horns and strings', drums: 'War drums' }), fresh: true },   // game/rescue.js is cut to it
   { ...song('blackout', 'Dead in the Water', 'Power outage', 126, ALL, { pad: 'Strings and choir', bass: 'Low strings and machine bass', arp: 'Racing strings and bell', lead: 'Horns', drums: 'War drums' }), fresh: true }   // game/crash.js, from its first blow every time
 ];
 const mix = (song, m) => ({ song, pad: 0, bass: 0, arp: 0, lead: 0, drums: 0, tone: 18000, pixel: 0, ...m });
@@ -53,5 +54,6 @@ export const SITUATIONS = [
   { id: 'march', name: 'Execution: rows', mix: mix('march', { pad: 0.75, bass: 0.7, arp: 0.7, lead: 0.95, drums: 0.85 }) },
   { id: 'descent', name: 'Execution: dive', mix: mix('descent', { pad: 0.75, bass: 0.8, arp: 0.7, lead: 0.85, drums: 0.9 }) },
   { id: 'blackout', name: 'Power outage', mix: mix('blackout', { pad: 0.7, bass: 0.75, arp: 0.7, lead: 0.85, drums: 0.9 }) },
+  { id: 'rescue', name: 'Rescue', mix: mix('rescue', { pad: 0.75, bass: 0.75, arp: 0.7, lead: 0.95, drums: 0.9 }) },
   { id: 'limbo', name: 'Ship lost', mix: mix('deep', { pad: 0.2, bass: 0.9, tone: 900 }) }
 ];
