@@ -12,6 +12,11 @@ const SIGNS = {
   cannon: g => { g.arc(5, 5, 3, 0, 7); for (const [x, y] of [[1, 0], [0, 1], [-1, 0], [0, -1]]) { g.moveTo(5 + x * 1.6, 5 + y * 1.6); g.lineTo(5 + x * 5, 5 + y * 5); } },
   // The base: a hangar with an open gate
   base: g => { g.moveTo(0.8, 9.2); g.lineTo(0.8, 4); g.lineTo(5, 0.8); g.lineTo(9.2, 4); g.lineTo(9.2, 9.2); g.lineTo(6.8, 9.2); g.lineTo(6.8, 5.6); g.lineTo(3.2, 5.6); g.lineTo(3.2, 9.2); g.closePath(); },
+  // A planet in a mining ring, and an outpost: a drill on its legs
+  ring: g => { g.arc(5, 5, 1.8, 0, 7); g.moveTo(9.4, 5); g.arc(5, 5, 4.4, 0, 7); g.moveTo(5, 0.6); g.lineTo(5, 3.2); g.moveTo(5, 9.4); g.lineTo(5, 6.8); },
+  outpost: g => { g.moveTo(5, 0.6); g.lineTo(1, 9.2); g.moveTo(5, 0.6); g.lineTo(9, 9.2); g.moveTo(2.8, 5.4); g.lineTo(7.2, 5.4); g.moveTo(5, 5.4); g.lineTo(5, 9.4); },
+  corridor: g => { g.moveTo(0.6, 3); g.lineTo(9.4, 3); g.moveTo(0.6, 7); g.lineTo(9.4, 7); g.moveTo(5, 3); g.lineTo(5, 7); },
+  multi: g => { for (const x of [0.9, 5.9]) for (const y of [0.9, 5.9]) g.rect(x, y, 3.2, 3.2); },
   build: g => { g.rect(0.8, 0.8, 8.4, 8.4); g.moveTo(5, 3); g.lineTo(5, 7); g.moveTo(3, 5); g.lineTo(7, 5); },
   wrench: g => { g.moveTo(1.2, 8.8); g.lineTo(5.6, 4.4); g.moveTo(9.2, 2.6); g.arc(6.8, 3.2, 2.5, -0.25, 4.5, false); },
   wing: g => { g.moveTo(5, 0.8); g.lineTo(9.2, 7.6); g.lineTo(5, 5.8); g.lineTo(0.8, 7.6); g.closePath(); g.moveTo(3.6, 9.2); g.lineTo(6.4, 9.2); },

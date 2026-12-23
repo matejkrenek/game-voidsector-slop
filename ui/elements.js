@@ -9,7 +9,7 @@ import { drawAlly, drawBars, drawRadio } from './radio.js';
 import { drawCores, drawGoal, drawTow, drawTrader } from './goal.js';
 import { GROUPS, ROW, drawControls, drawTally } from './controls.js';
 import { drawBoot, drawOutage } from './outage.js';
-import { drawDock, drawGain, drawYard, listOf, markAt, rowAt } from './dock.js';
+import { drawDock, drawGain, drawYard, listOf, markAt, rowAt, sideAt } from './dock.js';
 import { SOLID, sign } from './signs.js';
 import { SETTINGS, setSetting, settings, uiVolume } from './data.js';
 
@@ -230,8 +230,8 @@ export const elements = {
   },
   dock: {
     name: 'List in the dock', size: [232, 230], make: { action: 'do:dock', of: '' }, props: [{ k: 'of', label: 'Shows', type: 'select', options: [['', 'The dock'], ['trade', 'A merchant']] }, ACTION],
-    at: (el, b, host, [, y]) => listOf(el, host.data)?.rows[rowAt(b, y)] ? { key: 'row' + rowAt(b, y), i: rowAt(b, y) } : null,
-    press(el, b, host, { i }) { const list = listOf(el, host.data); list.hover?.(i); if (list.use?.() === false) host.sound?.play('deny'); },
+    at: (el, b, host, [x, y]) => listOf(el, host.data)?.rows[rowAt(b, y)] ? { key: 'row' + rowAt(b, y), i: rowAt(b, y), side: sideAt(b, x) } : null,
+    press(el, b, host, { i, side }) { const dock = listOf(el, host.data); dock.hover?.(i); if ((side && dock.rows[i].shift ? dock.shift?.(side) : dock.use?.()) === false) host.sound?.play('deny'); },
     step(el, host, dx, dy) { listOf(el, host.data)?.move?.(dx, dy); return true; },
     draw: drawDock
   },

@@ -21,6 +21,12 @@ export const LINK = { id: 'block-link', name: 'Joint', folder: 'Corridors', ...s
 export const ROOF = { id: 'home-roof', name: 'Roof of the bay', folder: 'Building cores', ...shaped(15, 73, false, ({ piece, fill }) => { piece(box(0, -36, 7, 36), '#J'); for (let v = -33; v < 33; v += 11) fill('G', box(0, v, 4, v + 8)); }) };
 ROOF.colors = { ...COLORS, G: '#4c8a6424' };
 
+// Pieces of a mining ring around a planet, laid side by side along it, the planet is below them (game/sites.js)
+export const RING = [
+  { id: 'ring-plate', name: 'Plate of a ring', folder: 'Mining', ...shaped(16, 9, false, ({ piece, fill }) => { piece(box(0, -4, 7, 4), '#KM'); fill('J', box(0, -1, 7, 1)); fill('L', box(3, -3, 3, 3)); }) },
+  { id: 'ring-drill', name: 'Laser of a ring', folder: 'Mining', ...shaped(16, 17, false, ({ piece, fill }) => { piece(box(0, -6, 7, 5, 2), '#KMJ'); piece(box(0, 4, 2, 8), '#L'); fill('P', box(0, -3, 3, -2), box(0, 8, 0, 8)); }) }
+];
+
 export default [
   // The base of the player begins with it (game/base.js knows where its bay is). A ship flies in from below
   block('core', 'home', 'Home core', 7, 7, ({ piece, fill, dot }) => {
@@ -72,6 +78,17 @@ export default [
     dot('P', [48, 14], [48, 15], [48, 20], [48, 21], [27, 8], [27, 9]);
   }, { round: true }),
 
+  // The heart of the player's mining outposts, nothing like the core of the base
+  block('core', 'rig', 'Mining rig', 3, 3, ({ piece, fill, dot }) => {
+    piece(any(beam(0, 0, 20, 20, 3), box(0, 0, 22, 4)), '#KM');
+    piece(ring(0, 0, 13, 18), '#KMJ', (u, v, d) => d > 1 && every(4)(u) ? 'M' : null);
+    piece(disc(0, 0, 11), '#K');
+    piece(any(beam(0, 0, 9, 0, 1.6), beam(0, 0, 6.5, 6.5, 1.6)), 'L');
+    piece(disc(0, 0, 5), '#J');
+    fill('P', disc(0, 0, 2.2), ring(0, 0, 9.6, 10));
+    dot('P', [18, 18], [21, 0], [21, 1]);
+  }, { round: true }),
+
   // --- Corridors
   block('hall', 'corridor', 'Corridor', 1, 1, ({ piece, fill }) => { piece(octagon(5, 1.7), '#KJ'); fill('P', box(0, 0, 0, 0)); }, { round: true }),
   block('hall', 'hall', 'Long corridor', 1, 3, ({ piece, dot }) => { piece(box(0, -21, 4, 21), '#KJ', (u, v) => every(6)(v) ? 'M' : null); dot('P', [2, -15], [2, 15], [2, -3], [2, 3]); }, { ports: 'ns' }),
@@ -106,6 +123,16 @@ export default [
     fill('P', box(4, -3, 5, -2), box(4, 2, 5, 3));
     dot('P', [17, -1], [17, 0], [27, -1], [27, 0]);
   }),
+  // What it does is chosen in the dock: four bays that can be fitted out for anything
+  block('room', 'multi', 'Multi-purpose room', 3, 3, ({ piece, fill, dot }) => {
+    piece(box(0, -21, 21, 21, 4), '#KKMJ');
+    for (const v of [-17, 4]) piece(box(4, v, 17, v + 13, 2), '#KJ', (u, w, d) => d > 1 && every(4)(u) ? 'L' : null);
+    piece(disc(0, 0, 6), '#KM');
+    fill('P', disc(0, 0, 2), box(10, -11, 11, -10), box(10, 10, 11, 11));
+    dot('P', [20, 0], [0, -19], [0, 19]);
+  }),
+  // Mines asteroids around an outpost, the laser points up
+  block('room', 'drill', 'Mining laser', 1, 1, ({ piece, fill }) => { piece(octagon(6, 1.6), '#KM'); piece(box(0, -12, 1, -2), 'EL'); piece(box(3, -10, 4, 0), '#K'); fill('P', box(0, -12, 0, -11), box(0, 1, 1, 2)); }, { over: [0, 6] }),
   block('room', 'habitat', 'Quarters', 3, 2, ({ piece, dot, fill }) => {
     piece(box(0, -13, 21, 13, 4), '#KMJL', seams(5));
     fill('K', box(0, -1, 17, 0));

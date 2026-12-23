@@ -11,6 +11,6 @@ import ores from './ores.js';
 import rescue from './rescue.js';
 import merchants from './merchants.js';
 import decorations from './decorations.js';
-import blocks, { LINK, ROOF } from './blocks.js';
+import blocks, { LINK, RING, ROOF } from './blocks.js';
 
-export default [...hulls, ...parts, ...enemyHulls, ...bosses, ...enemyParts, ...bossParts, ...flames, ...shots, ...ores, ...rescue, ...merchants, ...decorations, ...blocks, LINK, ROOF];
+export default [...hulls, ...parts, ...enemyHulls, ...bosses, ...enemyParts, ...bossParts, ...flames, ...shots, ...ores, ...rescue, ...merchants, ...decorations, ...blocks, LINK, ROOF, ...RING];

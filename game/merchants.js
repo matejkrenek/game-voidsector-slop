@@ -7,7 +7,7 @@ import { effectAt } from '../ships/weapons.js';
 import { oneOf } from './lines.js';
 
 const FIRST = [50, 90], PAUSE = [100, 220], STAYS = [150, 220];   // seconds before the first one, between them, how long one stays
-const AWAY = [430, 720], LOST = 2600;   // how far from the player they appear, how far they are given up
+const AWAY = [430, 720], BACK = 900, LOST = 2600;   // how far from the player they appear, from where they drift back, how far they are given up
 const ROOM = 70, TALK = 170, WAIT = 330;   // free space around one, from how far they can be talked to and from how far they stop for the player
 const FLY = { turn: 0.7, push: 26, drag: 0.6, brake: 1 }, PATIENCE = 12;   // a slow ship. PATIENCE: they do not leave so soon after a talk (s)
 const LIGHTS = ['#ff4050', '#ffd65c', '#3fe07a', '#5ab8ff'];
@@ -64,6 +64,7 @@ export function createMerchants(stage, player, field, radio, { danger, away }) {
       const d = far(), meets = talking || d < WAIT;
       Object.assign(one, { px: one.x, py: one.y, prot: one.rot, lit: Math.max(0, one.lit - dt * 1.5) });
       if (!talking && (d > LOST || (left -= dt) <= 0 && d > TALK * 1.4 || left < -60)) return go();
+      if (d > BACK && Math.abs(turnTo(Math.atan2(player.y - one.y, player.x - one.x), one.course)) > 1) one.course = Math.atan2(player.y - one.y, player.x - one.x) + Math.random() - 0.5;
       const turn = turnTo(one.rot, meets ? Math.atan2(player.y - one.y, player.x - one.x) : one.course);
       steer(one, FLY, dt, { turn: Math.max(-1, Math.min(1, turn * 1.2)) * (Math.abs(turn) < 0.05 ? 0 : 1), push: meets || Math.abs(turn) > 0.6 ? 0 : 1, brake: meets });
       field.keepOut(one.x, one.y, one.r + 14);   // a merchant has a shield against stones
