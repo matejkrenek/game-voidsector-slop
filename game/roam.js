@@ -44,7 +44,7 @@ export function createRoam(stage, leader, field, { fly, attack, shoot, tell }) {
     fight(a, { foe }, dt) { const turn = attack(a, foe, dt); shoot(a, foe); return turn; },
     mine(a, job, dt) {
       const { o } = job, s = field.ore(o, a);
-      if (!s) { a.done.add(o); a.think = 0; return fly(a, dt, { x: a.x, y: a.y, face: a.rot }); }
+      if (!s) { a.done.add(o); job.until = 0; return fly(a, dt, { x: a.x, y: a.y, face: a.rot }); }
       // It stops on its own side of the rock, or on the side of the ore when the beam would not reach over it
       const [x, y] = field.placeOf(o, s), reach = field.reach;
       let fx = a.x - x, fy = a.y - y, cx = x, cy = y, d = STONE;
