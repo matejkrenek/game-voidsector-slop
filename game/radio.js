@@ -17,9 +17,8 @@ export function createRadio({ data, sfx }) {
     return deck.pop();
   }
   const api = {
-    // speaker: { name, pitch (1 = as recorded), dead }
-    say(speaker) {
-      const text = line();
+    // speaker: { name, pitch (1 = as recorded), dead }. Without text it is the next line
+    say(speaker, text = line()) {
       who = speaker; voice = 0; left = READ + text.length * LETTER;
       data.radio = { name: speaker.name, text, shown: 0, on: true };
       sfx.play('radio-on', { vol: 0.6 });

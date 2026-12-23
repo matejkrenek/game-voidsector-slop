@@ -1,4 +1,4 @@
-// Original music of the game, written and computed by music/soundtrack.py, places.py and bosses.py. Format in engine/sound/music.js
+// Original music of the game, written and computed by music/soundtrack.py, places.py, bosses.py and scenes.py. Format in engine/sound/music.js
 const DIR = new URL('./music/', import.meta.url).href;
 const STEMS = [{ id: 'pad', name: 'Pads', color: '#5fd0c5' }, { id: 'bass', name: 'Bass', color: '#ff9d5c' }, { id: 'arp', name: 'Arpeggio', color: '#b58cff' }, { id: 'lead', name: 'Lead', color: '#4ea1ff' }, { id: 'drums', name: 'Drums', color: '#ff6464' }];
 const ALL = STEMS.map(s => s.id);
@@ -17,7 +17,8 @@ export const SONGS = [
   song('foundry', 'Foundry Zero', 'Boss: industrial techno', 132, ALL, { bass: 'Acid bass', lead: 'Siren' }),
   song('cathedral', 'The Cathedral', 'Boss: gothic waltz', 150, ALL, { pad: 'Choir and organ', arp: 'Organ and bells', lead: 'Strings' }),
   song('twin', 'Glitch Twin', 'Boss: chip tune in seven', 168, ALL),
-  song('star', 'Last Star Standing', 'Boss: the last fight', 150, ALL, { pad: 'Strings and choir', arp: 'Guitars', lead: 'Solo guitar' })
+  song('star', 'Last Star Standing', 'Boss: the last fight', 150, ALL, { pad: 'Strings and choir', arp: 'Guitars', lead: 'Solo guitar' }),
+  { ...song('betrayal', 'One of Ours', 'Execution of an ally', 72, ALL, { pad: 'Strings and choir', bass: 'Drone and basses', arp: 'Piano', lead: 'Cello', drums: 'Heartbeat and war drums' }), fresh: true }   // the scene is cut to it, see game/execution.js
 ];
 const mix = (song, m) => ({ song, pad: 0, bass: 0, arp: 0, lead: 0, drums: 0, tone: 18000, pixel: 0, ...m });
 export const SITUATIONS = [
@@ -36,5 +37,6 @@ export const SITUATIONS = [
   { id: 'boss-foundry', name: 'Foundry Zero', mix: mix('foundry', { pad: 0.45, bass: 0.85, arp: 0.5, lead: 0.55, drums: 1 }) },
   { id: 'boss-cathedral', name: 'The Cathedral', mix: mix('cathedral', { pad: 0.7, bass: 0.7, arp: 0.6, lead: 0.75, drums: 0.8 }) },
   { id: 'boss-twin', name: 'Glitch Twin', mix: mix('twin', { pad: 0.45, bass: 0.8, arp: 0.5, lead: 0.65, drums: 0.9, pixel: 0.12 }) },
-  { id: 'boss-star', name: 'Last Star Standing', mix: mix('star', { pad: 0.6, bass: 0.75, arp: 0.75, lead: 0.75, drums: 0.95 }) }
+  { id: 'boss-star', name: 'Last Star Standing', mix: mix('star', { pad: 0.6, bass: 0.75, arp: 0.75, lead: 0.75, drums: 0.95 }) },
+  { id: 'betrayal', name: 'Execution', mix: mix('betrayal', { pad: 0.8, bass: 0.7, arp: 0.75, lead: 0.95, drums: 0.8 }) }
 ];
