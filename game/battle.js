@@ -2,6 +2,7 @@
 // They fly and shoot by the Database. How much a ship endures is only for this scene
 import { createPool, rowsOf, spriteOf } from 'engine';
 import { flightOf, hullOf, openBuilds } from '../ships/build.js';
+import { createBlasts } from '../ships/blast.js';
 import { craftSprite, createCraft, drawCraft, flamesOf, moveShot, placeOn, shootFrom, steer } from '../ships/craft.js';
 import { effectAt, isRocket, weaponAt } from '../ships/weapons.js';
 
@@ -11,10 +12,10 @@ const turnTo = (from, to) => Math.atan2(Math.sin(to - from), Math.cos(to - from)
 
 // area(): { x, y, w, h } where they fight, view(): the same for what is seen
 export function createBattle({ particles, area, view }) {
-  const ships = createPool(), shots = createPool(), builds = openBuilds(), made = new Map(), waiting = [];
+  const ships = createPool(), shots = createPool(), blasts = createBlasts({ particles }), builds = openBuilds(), made = new Map(), waiting = [];
   let loaded = false;
   // Everybody flies in again
-  function reset() { ships.clear(); shots.clear(); waiting.length = 0; for (const side of [0, 1]) for (let i = 0; i < SIZE[side]; i++) waiting.push({ side, in: i * 0.7 }); }
+  function reset() { ships.clear(); shots.clear(); blasts.clear(); waiting.length = 0; for (const side of [0, 1]) for (let i = 0; i < SIZE[side]; i++) waiting.push({ side, in: i * 0.7 }); }
   reset();
   // Whoever of the side can fly: [sprite of the hull, how often it shoots]
   const crew = side => (side ? rowsOf('enemies').filter(e => e.kind === 'small').map(e => [hullOf(e.hull), e.firing]) : OURS.map(id => [hullOf(id), 1.4])).filter(([hull]) => hull);
@@ -61,13 +62,13 @@ export function createBattle({ particles, area, view }) {
     particles.play('hit', s.x, s.y, { vx: ship.vx, vy: ship.vy });
     if (ship.health > 0) return;
     ships.remove(ship);
-    particles.play('explosion', ship.x, ship.y, { vx: ship.vx, vy: ship.vy, scale: Math.max(0.8, ship.r / 16) });
+    blasts.play(ship);
     waiting.push({ side: ship.side, in: between(1, 3) });
   }
   // How far the path of the shot in this step was from the ship, fast ones would fly through
   const miss = (s, o) => { const x = s.x - s.px, y = s.y - s.py, l = x * x + y * y, k = l ? Math.max(0, Math.min(1, ((o.x - s.px) * x + (o.y - s.py) * y) / l)) : 0; return Math.hypot(s.px + x * k - o.x, s.py + y * k - o.y); };
   return {
-    pools: [ships, shots], reset,
+    pools: [ships, shots, ...blasts.pools], reset,
     // The builds could have changed in the Ships view meanwhile, who flies in next has the new one
     refresh: () => builds.ready.then(() => { made.clear(); loaded = true; }),
     // drift = how fast the whole fight moves to the right through space
@@ -76,6 +77,7 @@ export function createBattle({ particles, area, view }) {
       for (const w of waiting) if ((w.in -= dt) <= 0) enter(w.side);
       for (let i = waiting.length; i--;) if (waiting[i].in <= 0) waiting.splice(i, 1);
       for (const ship of ships) { fly(ship, dt, time); ship.x += drift * dt; }
+      blasts.update(dt, drift);
       const v = view();
       for (const s of shots) {
         moveShot(s, dt, particles.stream);
@@ -88,6 +90,7 @@ export function createBattle({ particles, area, view }) {
     draw(g, alpha, time) {
       g.layer('particles'); particles.draw(g);
       g.layer('shots'); for (const s of shots) g.object(s, alpha);
+      blasts.draw(g, alpha);
       g.layer('ships'); for (const s of ships) if (spriteOf(s.sprite)) drawCraft(g, s, alpha, time);
     }
   };

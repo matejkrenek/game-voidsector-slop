@@ -12,6 +12,9 @@
 .ships .keys span,.ships .keys button{display:flex;align-items:center;gap:7px;min-height:28px;padding:0;pointer-events:auto}
 .ships .keys button{padding:0 6px;margin:0 -6px}
 .ships .keys b{padding:1px 6px;border:1px solid #2f5c42;border-radius:3px;color:#b4ffc4;font-weight:500}
+.ships .keys .line{display:flex;background:none;flex-wrap:wrap;align-items:center;justify-content:center;gap:4px;width:100%}
+.ships .keys .line button{margin:0;padding:0 8px;border:1px solid #2f5c42;border-radius:3px;color:#b4ffc4}
+.ships .keys .line button[aria-pressed=true]{background:#2f5c42;color:#fff}
 .ships .parts .row i{flex:none;align-self:center;padding-right:10px;color:var(--dim);font-style:normal;font-size:13px}
 .ships .parts .edit+h2{margin-top:18px}
 .ships .lib .stories{flex:0 1 auto;max-height:55%;overflow-y:auto;padding:6px}

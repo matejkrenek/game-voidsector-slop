@@ -1,8 +1,9 @@
 // Merchants: now and then one of them (data/merchants.js, every kind as often as the others and never the same twice in a row) comes out of light speed somewhere around the player, says so on the radio, drifts along with lights on, waits for a player who comes near, and leaves again. Nobody shoots at them.
 // The talk and the shop are in trade.js, talk.js opens them. The HUD reads data.trader: null | { angle, far, near: can be talked to }
-import { effectOf, lineOf, rowOf, spriteOf } from 'engine';
+import { effectOf, lineOf, spriteOf } from 'engine';
 import MERCHANTS, { KINDS } from '../data/merchants.js';
 import { craftSprite, createCraft, drawCraft, flamesOf, steer } from '../ships/craft.js';
+import { anyLook } from '../ships/light-looks.js';
 import { effectAt } from '../ships/weapons.js';
 
 const FIRST = [50, 90], PAUSE = [100, 220], STAYS = [150, 220];   // seconds before the first one, between them, how long one stays
@@ -17,7 +18,7 @@ export const wayTo = (from, to) => ({ where: WINDS[(Math.round(Math.atan2(to.y -
 // danger() = are enemies near the player, away() = the player cannot meet anybody now (docked…)
 export function createMerchants(stage, player, field, radio, { danger, away }) {
   const { data, fx, particles, sfx, camera } = stage;
-  let one = null, next = between(FIRST), last = '', left = 0, talking = false;   // left: how long this one still stays
+  let one = null, next = between(FIRST), last = '', left = 0, talking = false, look = null;   // left: how long this one still stays, look: of its light speed
   data.trader = null;
   const far = () => Math.hypot(one.x - player.x, one.y - player.y);
   function flash(id, vol) {
@@ -41,13 +42,13 @@ export function createMerchants(stage, player, field, radio, { danger, away }) {
     one = createCraft({ ...m, trader: true, lights, x, y, px: x, py: y, rot, prot: rot, sprite: s.id, marks: s.marks, r: Math.max(s.w, s.h) * 0.4, half: s.w / 2, lit: 1, course: rot,
       idle: () => lineOf(m.id + '-idle'), eye: { get x() { return one ? one.x - camera.w * 0.19 / camera.zoom : x; }, get y() { return one ? one.y + camera.h * 0.07 / camera.zoom : y; } } });
     last = m.id; left = between(STAYS);
-    const { arrive } = rowOf('abilities', 'light');
-    flash(arrive, 0.4);
+    look = anyLook();
+    flash(look?.arrive, 0.4);
     sfx.play(arrives, { vol: 0.8 });
     stage.music.prepare(['shop']);
     if (!data.radio) radio.say(one, lineOf(m.id + '-hail', wayTo(player, one)), 0);
   }
-  function go() { flash(rowOf('abilities', 'light').effect, 0.4); one = null; next = between(PAUSE); data.trader = null; }
+  function go() { flash(look?.effect, 0.4); one = null; next = between(PAUSE); data.trader = null; }
   return {
     get one() { return one; },
     // Who can speak on the radio because the player is near

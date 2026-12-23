@@ -23,8 +23,8 @@ const TALK = 150;   // from how far they can be talked to
 const NAMES = ['Havran', 'Straka', 'Prášek', 'Halo', 'Suchar', 'Vega', 'Starej Tom', 'Kolečko', 'Juno', 'Krtek', 'Pepř', 'Echo', 'Devítka', 'Tuřín', 'Střízlík', 'Baron', 'Fusekle', 'Uhlík', 'Neposeda', 'Mech', 'Kapitán Rum', 'Šťastlivec', 'Plech', 'Oslo'];
 const HEALTH = '#3dff74', STRANGER = '#9aaba6', GAP = 100;   // GAP: how far in front of the player a new pilot appears
 
-// leader = the player's ship
-export function createAllies(stage, leader, field, radio) {
+// leader = the player's ship, blasts = how they are destroyed (ships/blast.js), not needed where nobody shoots at them
+export function createAllies(stage, leader, field, radio, blasts) {
   const pool = createPool(), shots = createPool(), builds = openBuilds();
   let fight = false;   // are there enemies to attack
   stage.track(pool, shots);
@@ -51,10 +51,10 @@ export function createAllies(stage, leader, field, radio) {
     roam.hand(a, dt);
     return fly(a, dt, { x, y, vx: standing ? 0 : s.vx, vy: standing ? 0 : s.vy, loose: a.rests ? WAKE : 4, face: a.face, look: s.speed < 70 && far < WAKE * 1.4 });
   }
-  // At light speed with the player: a.warp = { at: when they leave or arrive, back }, a.gone = they are nowhere now
+  // At light speed with the player: a.warp = { at: when they leave or arrive, back, look }, a.gone = they are nowhere now
   function warp(a) {
     if (!a.warp || stage.time < a.warp.at) return;
-    const { back } = a.warp, { effect, arrive } = rowOf('abilities', 'light'), id = back ? arrive : effect;
+    const { back, look: { effect, arrive } } = a.warp, id = back ? arrive : effect;
     a.warp = null;
     if (back) {
       const s = formation.spot(a.place, 0);
@@ -100,7 +100,7 @@ export function createAllies(stage, leader, field, radio) {
     if (a.health > 0) return;
     pool.remove(a);
     for (const [id, n] of Object.entries(a.hold)) for (let left = n; left > 0; left -= 3) field.toss(id, Math.min(3, left), a, { x: a.x + between(-1, 1), y: a.y + between(-1, 1) });   // its ore stays there
-    stage.fx.play('explosion', a.x, a.y, { vx: a.vx, vy: a.vy, scale: Math.max(0.8, a.r / 14) });
+    blasts?.play(a, { kick: 0.25 });
   }
   const name = () => { const free = NAMES.filter(n => !pool.list.some(a => !a.dead && a.name === n)), from = free.length ? free : NAMES; return from[Math.floor(Math.random() * from.length)]; };
   const api = {
@@ -116,9 +116,9 @@ export function createAllies(stage, leader, field, radio) {
       for (const a of all) if (a.wants !== free) { a.wants = free; a.obeys = stage.time + between(...NOTE); }
       radio.tell(all[Math.floor(Math.random() * all.length)], free ? 'free' : 'form');
     },
-    // Those who fly with the player are about to leave with them, land() = the player is there, they come one after another
-    leap() { for (const a of crew()) a.warp = { at: stage.time + between(0, 0.35), back: false }; },
-    land() { formation.reset(leader.rot); crew().forEach((a, i) => { a.place = i; a.warp = a.gone ? { at: stage.time + 0.25 + a.place * 0.12 + between(0, 0.15), back: true } : null; }); },
+    // Those who fly with the player are about to leave with them, look = how (a row of Looks of light speed), land() = the player is there, they come one after another
+    leap(look) { for (const a of crew()) a.warp = { at: stage.time + between(0, 0.35), back: false, look }; },
+    land(look) { formation.reset(leader.rot); crew().forEach((a, i) => { a.place = i; a.warp = a.gone ? { at: stage.time + 0.25 + a.place * 0.12 + between(0, 0.15), back: true, look } : null; }); },
     // The nearest one that has time to talk, or null. last = who it was, another has to be clearly nearer
     near(last) {
       if (fight) return null;

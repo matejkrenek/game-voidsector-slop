@@ -6,7 +6,9 @@ import { KINDS } from '../art/parts.js';
 import { effectsVolume, onSetting, setEffectsVolume, settings } from '../ui/data.js';
 import { choices, fit, flightOf, hullGroups, hullOf, hulls, isBuild, randomBuild, startOf, starter } from './build.js';
 import { lightness, partRow, statsOf } from './stats.js';
+import { blastRows } from './blast.js';
 import { createFlight } from './flight.js';
+import { lookRows } from './light-looks.js';
 import { allShips, shipPicture, showcase } from './pictures.js';
 import { effectsOf, isRocket, weaponAt } from './weapons.js';
 
@@ -67,10 +69,14 @@ export function createShipsView(root, onHash) {
   function drawModes() {
     modes.replaceChildren(...[['Build', false], ['Fly', true]].map(([name, on]) => { const b = button(name, () => { if (on === flying) return; sounds.play(on ? 'undock' : 'dock', { vol: 0.7 }); mode(on); }); b.setAttribute('aria-pressed', on === flying); return b; }));
   }
+  // Picks how light speed looks and shows it at once
+  function look(id) { flight.look = id; flight.ask('light'); drawKeys(); toShip(); }
   // What can be tried and how, the buttons are for fingers
   function drawKeys() {
-    const guns = m => m.name === 'muzzle' && !isRocket(m), rockets = m => m.name === 'muzzle' && isRocket(m), key = (k, text) => el('span', {}, el('b', { textContent: k }), text), press = (k, text, what) => { const b = button('', () => { flight.ask(what); toShip(); }); b.append(el('b', { textContent: k }), text); return b; };
-    keys.replaceChildren(...(settings.mouse ? [key('Mouse', 'Turn'), key('W / S', 'Fly, brake'), key('A / D', 'Slip aside')] : [key('WASD', 'Fly')]), ...(ship.marks.some(guns) ? [key('Space', 'Guns')] : []), ...(ship.marks.some(rockets) ? [press('F', 'Rockets', 'rocket')] : []), press('Q', 'Shockwave', 'wave'), press('Shift', 'Dash, hold it for a boost', 'dash'), press('V', 'Light speed', 'light'), press('Shift + A / D', 'Barrel roll', 'roll'), press('Shift + S', 'Half loop', 'loop'));
+    const guns = m => m.name === 'muzzle' && !isRocket(m), rockets = m => m.name === 'muzzle' && isRocket(m), key = (k, text) => el('span', {}, el('b', { textContent: k }), text), press = (k, text, what) => { const b = button('', () => { flight.ask(what); toShip(); }); b.append(el('b', { textContent: k }), text); return b; }, line = (name, buttons) => el('div', { className: 'line' }, name, ...buttons);
+    keys.replaceChildren(...(settings.mouse ? [key('Mouse', 'Turn'), key('W / S', 'Fly, brake'), key('A / D', 'Slip aside')] : [key('WASD', 'Fly')]), ...(ship.marks.some(guns) ? [key('Space', 'Guns')] : []), ...(ship.marks.some(rockets) ? [press('F', 'Rockets', 'rocket')] : []), press('Q', 'Shockwave', 'wave'), press('Shift', 'Dash, hold it for a boost', 'dash'), press('V', 'Light speed', 'light'), press('Shift + A / D', 'Barrel roll', 'roll'), press('Shift + S', 'Half loop', 'loop'),
+      line('Light speed', [button('By chance', () => look(null)), ...lookRows().map(r => button(r.name, () => look(r.id)))].map((b, i) => { b.setAttribute('aria-pressed', (flight.look ?? null) === (i ? lookRows()[i - 1].id : null)); return b; })),
+      line('Blow it up', blastRows().map(r => button(r.name, () => { flight.blast(r.id); toShip(); }))));
   }
   function change(next, sound = 'part-install') { sounds.play(sound); build = next; store.save(build); refresh(); }
   const pick = path => { if (path && path !== picked) sounds.play('click'); picked = path; drawList(); drawParts(); };

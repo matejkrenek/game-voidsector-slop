@@ -15,9 +15,9 @@ const AIM = 0.2, WARMUP = 0.6;   // how exactly they have to aim before they sho
 const FIERCE = 1.2, CALLS = 320;   // how much more than others small ones like to fight than to mine, from how far they come to help (px)
 const SHIELD = '#8ae0ff', HEALTH = '#ff4d40', INK = '#ffe0d8', OURS = '#ffb52e';   // OURS: damage of the player and allies
 
-// ours(): whom they shoot at, each { body, hurt(damage, x, y), evades (shots pass it now), hidden (nobody looks for it), dead }
+// blasts = how they are destroyed (ships/blast.js). ours(): whom they shoot at, each { body, hurt(damage, x, y), evades (shots pass it now), hidden (nobody looks for it), dead }
 // lost() = the player has destroyed one, deliver(t) = one with a home has brought ore there (strongholds.js)
-export function createTargets(stage, field, ours, lost = () => {}, deliver) {
+export function createTargets(stage, field, blasts, ours, lost = () => {}, deliver) {
   const pool = createPool(), fire = createPool(), builds = openBuilds();
   let numbers = [], armed = true;
   stage.track(pool, fire);
@@ -40,8 +40,7 @@ export function createTargets(stage, field, ours, lost = () => {}, deliver) {
     pool.remove(t);
     for (const [id, n] of Object.entries(t.hold ?? {})) for (let left = n; left > 0; left -= 3) field.toss(id, Math.min(3, left), t, { x: t.x + between(-1, 1), y: t.y + between(-1, 1) });   // what it has mined stays there
     if (mine) lost();
-    const scale = Math.max(0.8, t.r / 16);
-    if (t.boss) { stage.particles.play('explosion', t.x, t.y, { scale }); stage.sfx.play('explosion-large', { x: t.x, y: t.y }); if (stage.camera.sees(t.x, t.y, t.r)) stage.camera.shake(0.7); } else stage.fx.play('explosion', t.x, t.y, { scale });
+    blasts.play(t, { kick: t.boss ? 0.9 : 0.25 });
   }
   const number = (damage, x, y, color) => numbers.push({ x: x + (Math.random() - 0.5) * 10, y: y - 6, left: NUMBER, text: String(Math.round(damage * 10) / 10), color });
   const nearest = t => ours().reduce((best, o) => { const d = o.dead || o.hidden ? Infinity : Math.hypot(o.body.x - t.x, o.body.y - t.y); return d < best[0] ? [d, o.body] : best; }, [Infinity, null])[1];

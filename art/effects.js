@@ -1,6 +1,6 @@
 // Effects of the player's ship with their sounds. Ids: `trail…` belong to the flames of engines, `fire-<part>` to weapons, see ships/weapons.js.
 // Format of the parts in engine/2d/particles.js, all of it can be changed in the Sprites view, tab Effects
-const FIRE = ['#fff0c0', '#ffb35c', '#ff7a3c', '#8a3424'], ION = ['#ffffff', '#8ae0ff', '#3c9cff', '#2440a0'], GREEN = ['#f0fff4', '#7af0a4', '#3fdc78', '#1f7a3c'], RED = ['#fff0e8', '#ff9a80', '#ff4d40', '#8a1f1a'], SMOKE = ['#5a6660', '#3a4540', '#252d2a'];
+const FIRE = ['#fff0c0', '#ffb35c', '#ff7a3c', '#8a3424'], ION = ['#ffffff', '#8ae0ff', '#3c9cff', '#2440a0'], GREEN = ['#f0fff4', '#7af0a4', '#3fdc78', '#1f7a3c'], RED = ['#fff0e8', '#ff9a80', '#ff4d40', '#8a1f1a'], SMOKE = ['#5a6660', '#3a4540', '#252d2a'], RIFT = ['#ffffff', '#d8b8ff', '#a070ff', '#5a2ce0'], BENT = ['#ffffff', '#b4fff0', '#3cdcc8', '#1c7a7a'];
 const still = { speed: [0, 0], drag: 0, inherit: 1 };   // stays with the ship
 const flash = (color, size, life = 0.08) => ({ shape: 'glow', n: 1, ...still, life: [life, life], size: [size, size * 0.4], colors: [color], alpha: [0.9, 0], add: 1 });
 const sparks = (colors, n, o) => ({ shape: 'line', n, speed: [60, 170], spread: 50, life: [0.06, 0.16], size: [4, 1], colors, add: 1, drag: 5, inherit: 1, ...o });
@@ -74,6 +74,40 @@ export default [
     { shape: 'dot', n: 12, speed: [15, 80], life: [0.6, 1.4], size: [2, 1], colors: ['#ffb35c', '#4a5650', '#2c3632'], drag: 1, inherit: 0.6, area: 5 },
     smoke(8, { at: 0.1, spread: 360, speed: [6, 30], life: [0.6, 1.2], size: [3, 7], area: 8, alpha: [0.5, 0] })
   ] },
+  // How ships are destroyed (ships/blast.js), the ship itself breaks into pieces there
+  { id: 'blast', name: 'Ship explodes, main blast', folder: 'Explosions', sound: 'explosion-ship', vol: 0.95, parts: [
+    flash('#fff4dc', 58, 0.12), flash('#ff8a3c', 74, 0.42),
+    { shape: 'disc', n: 8, speed: [10, 70], life: [0.16, 0.34], size: [10, 2], colors: ['#ffffff', '#fff0c0', '#ffb35c'], area: 5, drag: 4, inherit: 0.6 },
+    { shape: 'disc', n: 14, at: 0.05, speed: [14, 80], life: [0.3, 0.7], size: [7, 1], colors: FIRE, area: 10, drag: 3, inherit: 0.6 },
+    { shape: 'ring', n: 1, ...still, inherit: 0.6, life: [0.42, 0.42], size: [5, 58], width: 2, colors: ['#ffffff', '#fff0c0', '#ffb35c', '#ff7a3c'], alpha: [1, 0], add: 1 },
+    sparks(FIRE, 26, { spread: 360, speed: [110, 340], life: [0.2, 0.65], size: [10, 2], drag: 3, inherit: 0.6 }),
+    { shape: 'dot', n: 22, speed: [15, 120], life: [0.6, 1.8], size: [2, 1], colors: ['#fff0c0', '#ffb35c', '#c2502c', '#4a5650', '#2c3632'], drag: 1, inherit: 0.6, area: 7 },
+    smoke(12, { at: 0.16, spread: 360, speed: [6, 34], life: [0.8, 1.7], size: [4, 10], area: 11, alpha: [0.5, 0], inherit: 0.6 })
+  ] },
+  { id: 'blast-pop', name: 'Small explosion on the hull', folder: 'Explosions', sound: 'explosion-small', vol: 0.7, parts: [
+    flash('#ffc478', 24, 0.16), { shape: 'disc', n: 5, speed: [8, 40], life: [0.14, 0.34], size: [5, 1], colors: ['#ffffff', ...FIRE], area: 3, drag: 3, inherit: 0.8 },
+    sparks(FIRE, 8, { spread: 360, speed: [70, 210], life: [0.12, 0.4], size: [6, 1], drag: 3, inherit: 0.8 }), smoke(3, { at: 0.08, spread: 360, speed: [5, 22], life: [0.4, 0.9], size: [2, 5], area: 3, alpha: [0.5, 0], inherit: 0.6 })
+  ] },
+  { id: 'blast-core', name: 'Reactor explodes', folder: 'Explosions', sound: 'explosion-core', vol: 1, parts: [
+    flash('#ffffff', 92, 0.22), flash('#ffb35c', 120, 0.6),
+    { shape: 'ring', n: 1, ...still, inherit: 0.6, life: [0.7, 0.7], size: [4, 128], width: 3, colors: ['#ffffff', '#fff0c0', '#ffb35c', '#ff7a3c'], alpha: [1, 0], add: 1 },
+    { shape: 'ring', n: 1, at: 0.1, ...still, inherit: 0.6, life: [0.6, 0.6], size: [4, 78], colors: FIRE, alpha: [0.8, 0], add: 1 },
+    sparks(['#ffffff', '#fff0c0', '#ffb35c'], 40, { spread: 360, speed: [180, 480], life: [0.2, 0.6], size: [16, 3], drag: 2.5, inherit: 0.6 }),
+    { shape: 'disc', n: 10, speed: [20, 110], life: [0.2, 0.5], size: [9, 1], colors: ['#ffffff', ...FIRE], area: 6, drag: 4, inherit: 0.6 },
+    smoke(8, { at: 0.3, spread: 360, speed: [10, 46], life: [0.8, 1.6], size: [3, 9], area: 16, alpha: [0.35, 0], inherit: 0.6 })
+  ] },
+  { id: 'blast-dust', name: 'Rest of a ship falls to dust', folder: 'Explosions', sound: '', parts: [
+    flash('#ffffff', 34, 0.22), { shape: 'ring', n: 1, ...still, inherit: 0.6, life: [0.5, 0.5], size: [3, 40], colors: ['#ffffff', '#c8d8e0', '#6a8494'], alpha: [0.8, 0], add: 1 },
+    { shape: 'dot', n: 16, speed: [20, 90], life: [0.4, 1.1], size: [1, 1], colors: ['#ffffff', '#c8d8e0', '#6a8494'], alpha: [1, 0], add: 1, drag: 2, area: 5, inherit: 0.6 }
+  ] },
+  { id: 'blast-snap', name: 'Hull cracks', folder: 'Explosions', sound: 'explosion-small', vol: 0.8, parts: [
+    flash('#fff4dc', 40, 0.14), sparks(FIRE, 14, { spread: 24, speed: [120, 320], life: [0.15, 0.45], size: [9, 2], inherit: 0.8 }), sparks(FIRE, 14, { dir: 180, spread: 24, speed: [120, 320], life: [0.15, 0.45], size: [9, 2], inherit: 0.8 }),
+    { shape: 'disc', n: 7, speed: [10, 60], life: [0.15, 0.4], size: [5, 1], colors: ['#ffffff', ...FIRE], area: 4, drag: 3, inherit: 0.8 }, smoke(6, { at: 0.1, spread: 360, life: [0.5, 1.1], size: [2, 6], area: 5, alpha: [0.5, 0], inherit: 0.6 })
+  ] },
+  { id: 'blast-fire', name: 'Burning piece of a ship', folder: 'Explosions', lasting: true, parts: [
+    { shape: 'disc', rate: 34, speed: [2, 16], life: [0.12, 0.34], size: [2.6, 0.6], colors: FIRE, area: 2, drag: 2, inherit: 0.4 }, { shape: 'dot', rate: 12, speed: [10, 45], life: [0.2, 0.6], size: [1, 1], colors: FIRE.slice(1), add: 1, drag: 2, inherit: 0.4 },
+    smoke(1, { rate: 13, spread: 360, speed: [2, 12], life: [0.5, 1.1], size: [1.5, 4.5], area: 2, alpha: [0.45, 0], inherit: 0.15 })
+  ] },
   { id: 'base-weld', name: 'Welding of the base', folder: 'Base', parts: [
     flash('#7af0a4', 10, 0.12), sparks(['#ffffff', '#c8ffd8', '#3fdc78'], 6, { spread: 360, speed: [30, 120], life: [0.1, 0.35], size: [4, 1] }),
     { shape: 'dot', n: 3, speed: [8, 40], life: [0.4, 0.9], size: [1, 1], colors: GREEN, drag: 1.5, add: 1 }
@@ -98,7 +132,7 @@ export default [
     { shape: 'ring', n: 1, speed: [0, 0], life: [0.5, 0.5], size: [6, 34], colors: ['#c8e4ff', '#6a94b8'], alpha: [0.7, 0], add: 1, inherit: 0.4 },
     { shape: 'dot', n: 22, speed: [40, 130], life: [0.3, 0.6], size: [2, 1], colors: ION, alpha: [1, 0.2], add: 1, drag: 3, area: 8 }
   ] },
-  // Light speed (ships/light.js), allies have it too
+  // Light speed, a start and an arrival for each look (data/jumps.js), allies have it too
   { id: 'light-jump', name: 'Light speed', folder: 'Abilities', sound: 'jump', vol: 1, parts: [
     flash('#8ae0ff', 90, 0.3), { shape: 'ring', n: 1, speed: [0, 0], life: [0.5, 0.5], size: [6, 80], width: 3, colors: ION, alpha: [1, 0], add: 1 },
     { shape: 'line', n: 26, speed: [500, 1100], dir: 0, spread: 5, life: [0.15, 0.4], size: [40, 8], colors: ION, alpha: [1, 0], add: 1, area: 10 },
@@ -108,6 +142,39 @@ export default [
     flash('#c8e4ff', 70, 0.3), { shape: 'ring', n: 1, ...still, life: [0.45, 0.45], size: [70, 8], width: 2, colors: ION, alpha: [0.2, 1], add: 1 }, { shape: 'ring', n: 1, ...still, life: [0.6, 0.6], size: [6, 95], width: 2, colors: ION, alpha: [0.9, 0], add: 1 },
     { shape: 'line', n: 22, speed: [200, 620], dir: 0, spread: 26, life: [0.15, 0.45], size: [18, 2], colors: ION, alpha: [1, 0], add: 1, drag: 4, area: 8 },
     { shape: 'dot', n: 30, speed: [20, 120], life: [0.4, 1.1], size: [2, 1], colors: ION, alpha: [1, 0], add: 1, drag: 2, area: 10, inherit: 1 }
+  ] },
+  { id: 'light-jump-tunnel', name: 'Light speed, wormhole', folder: 'Abilities', sound: 'jump', vol: 1, parts: [
+    flash('#b48aff', 96, 0.35), ...[[0, 74], [0.07, 52], [0.14, 32]].map(([at, size]) => ({ shape: 'ring', n: 1, at, ...still, life: [0.45, 0.45], size: [size, 4], width: 2, colors: RIFT, alpha: [0, 1], add: 1 })),
+    { shape: 'line', n: 30, speed: [300, 800], dir: 0, spread: 14, life: [0.15, 0.4], size: [30, 6], colors: RIFT, alpha: [1, 0], add: 1, area: 16 }, { shape: 'dot', n: 30, speed: [40, 170], life: [0.4, 1], size: [2, 1], colors: RIFT, alpha: [1, 0], add: 1, drag: 2, area: 14 }
+  ] },
+  { id: 'light-arrive-tunnel', name: 'Light speed ends, wormhole', folder: 'Abilities', sound: 'jump-arrive', vol: 0.9, parts: [
+    flash('#c8a0ff', 74, 0.35), ...[[0, 84], [0.09, 58], [0.18, 36]].map(([at, size]) => ({ shape: 'ring', n: 1, at, ...still, life: [0.55, 0.55], size: [6, size], width: 2, colors: RIFT, alpha: [1, 0], add: 1 })),
+    { shape: 'dot', n: 36, speed: [30, 140], life: [0.4, 1.2], size: [2, 1], colors: RIFT, alpha: [1, 0], add: 1, drag: 2, area: 12, inherit: 1 }
+  ] },
+  { id: 'light-jump-bubble', name: 'Light speed, bent space', folder: 'Abilities', sound: 'jump', vol: 1, parts: [
+    flash('#8affe8', 80, 0.3), { shape: 'ring', n: 1, ...still, life: [0.3, 0.3], size: [90, 40], width: 2, colors: BENT, alpha: [0.2, 1], add: 1 }, { shape: 'ring', n: 1, at: 0.1, speed: [0, 0], life: [0.7, 0.7], size: [40, 140], width: 4, colors: BENT, alpha: [0.8, 0], add: 1 },
+    { shape: 'line', n: 20, speed: [260, 620], dir: 180, spread: 40, life: [0.15, 0.45], size: [20, 3], colors: BENT, alpha: [1, 0], add: 1, area: 22 }
+  ] },
+  { id: 'light-arrive-bubble', name: 'Light speed ends, bent space', folder: 'Abilities', sound: 'jump-arrive', vol: 0.9, parts: [
+    flash('#8affe8', 60, 0.3), { shape: 'ring', n: 1, ...still, life: [0.8, 0.8], size: [40, 120], width: 3, colors: BENT, alpha: [1, 0], add: 1 }, { shape: 'ring', n: 1, at: 0.08, ...still, life: [0.7, 0.7], size: [40, 78], colors: BENT, alpha: [0.8, 0], add: 1 },
+    { shape: 'dot', n: 40, speed: [90, 190], life: [0.3, 0.9], size: [2, 1], colors: BENT, alpha: [1, 0], add: 1, drag: 3, area: 34, inherit: 1 }
+  ] },
+  { id: 'light-jump-grid', name: 'Light speed, grid', folder: 'Abilities', sound: 'jump', vol: 1, parts: [
+    flash('#7af0a4', 80, 0.3), ...[0, 90, 180, 270].map(dir => ({ shape: 'line', n: 7, speed: [240, 700], dir, spread: 1, life: [0.2, 0.45], size: [34, 6], width: 2, colors: GREEN, alpha: [1, 0], add: 1, area: 16 })),
+    { shape: 'dot', n: 40, speed: [30, 150], life: [0.3, 0.9], size: [3, 2], colors: GREEN, alpha: [1, 0], add: 1, drag: 2, area: 18 }
+  ] },
+  { id: 'light-arrive-grid', name: 'Light speed ends, grid', folder: 'Abilities', sound: 'jump-arrive', vol: 0.9, parts: [
+    flash('#7af0a4', 60, 0.3), ...[0, 90, 180, 270].map(dir => ({ shape: 'line', n: 5, speed: [120, 420], dir, spread: 1, life: [0.2, 0.5], size: [18, 2], width: 2, colors: GREEN, alpha: [1, 0], add: 1, drag: 3, area: 16, inherit: 1 })),
+    { shape: 'dot', n: 46, speed: [10, 70], life: [0.4, 1.3], size: [3, 2], colors: GREEN, alpha: [1, 0], add: 1, drag: 2, area: 24, inherit: 1 }
+  ] },
+  { id: 'light-jump-comet', name: 'Light speed, comet', folder: 'Abilities', sound: 'jump', vol: 1, parts: [
+    flash('#ffb35c', 100, 0.35), { shape: 'ring', n: 1, speed: [0, 0], life: [0.5, 0.5], size: [6, 84], width: 4, colors: FIRE, alpha: [1, 0], add: 1 },
+    { shape: 'disc', n: 16, speed: [40, 200], dir: 180, spread: 70, life: [0.25, 0.6], size: [8, 1], colors: FIRE, drag: 3, area: 6 }, sparks(FIRE, 34, { dir: 180, spread: 80, speed: [140, 460], life: [0.2, 0.6], size: [11, 2], inherit: 0 }), smoke(8, { at: 0.15, life: [0.6, 1.3], size: [3, 8] })
+  ] },
+  { id: 'light-arrive-comet', name: 'Light speed ends, comet', folder: 'Abilities', sound: 'jump-arrive', vol: 0.9, parts: [
+    flash('#ffc478', 74, 0.35), { shape: 'ring', n: 1, ...still, life: [0.6, 0.6], size: [6, 80], width: 2, colors: FIRE, alpha: [0.9, 0], add: 1 },
+    { shape: 'disc', n: 12, speed: [60, 220], dir: 0, spread: 46, life: [0.2, 0.5], size: [6, 1], colors: FIRE, drag: 4, area: 6 }, sparks(FIRE, 26, { spread: 60, speed: [160, 480], life: [0.15, 0.5], size: [12, 2], drag: 4, inherit: 0.4 }),
+    { shape: 'dot', n: 30, speed: [15, 100], life: [0.5, 1.5], size: [2, 1], colors: FIRE, alpha: [1, 0], add: 1, drag: 2, area: 12, inherit: 1 }
   ] },
   { id: 'shockwave', name: 'Shockwave', folder: 'Abilities', sound: 'shockwave', vol: 0.9, parts: [
     flash('#3fdc78', 46, 0.3),
