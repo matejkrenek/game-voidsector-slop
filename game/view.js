@@ -232,7 +232,7 @@ export function createGameView(root) {
       radio = createRadio(stage);
       allies = createAllies(stage, pilot.body, field, radio);
       execution = createExecution(stage, { allies, pilot, radio, tune: stage.tune, after() { pilot.watch(); targets.arm(); if (stage.ui.screen === 'hud') { mourning = QUIET; stage.music.linger(RINGS); tune(); } } });
-      rescue = createRescue(stage, { pilot, field, base, radio, arrived: unload });
+      rescue = createRescue(stage, { pilot, field, base, arrived: unload });
       opening = createOpening(stage, { radio, after: () => stage.show('core') });
       talk = createTalk(stage, { allies, player, watch: pilot.watch, radio, song: () => execution.song, execute: execution.begin });
       targets = createTargets(stage, () => [player, ...allies.foes]);

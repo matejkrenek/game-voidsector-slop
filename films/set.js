@@ -30,7 +30,7 @@ export function createSet(stage) {
   const talk = createTalk(stage, { allies, radio, player: { dead: false }, watch: pilot.watch, song: () => execution.song, execute() {} });
   let docked = false, inside = false, ally = null;   // inside: is the base in this film
   const base = createBase(stage, pilot, field, { name: 'film-home', onTow() {}, onDock(yes) { docked = yes; if (yes) camera.zoomTo(rowOf('films', 'dock').zoom); else { pilot.watch(false); camera.zoomTo(1); } } });
-  const rescue = createRescue(stage, { pilot, field, base, radio });
+  const rescue = createRescue(stage, { pilot, field, base });
   stage.gfx.background = background.color;
 
   const song = SCREENS.find(s => s.id === 'hud').music, core = () => rowsOf('blocks').find(r => r.part === 'block-home');
@@ -96,7 +96,7 @@ export function createSet(stage) {
     },
     {
       id: 'rescue', name: 'Rescue without fuel', song: rescue.song, options: [],
-      parts: [part('rescue', 'alone', 'Alone'), part('rescue', 'arrive', 'They arrive'), part('rescue', 'robots', 'Robots'), part('rescue', 'tow', 'Towing'), part('rescue', 'home', 'To the base'), part('dock', 'land', 'Landing'), part('dock', 'turn', 'Turning'), { name: 'Docked', time: 1.6 }],
+      parts: [part('rescue', 'alone', 'Alone'), part('rescue', 'robots', 'Robots'), part('rescue', 'tow', 'Towing'), part('rescue', 'home', 'To the base'), part('dock', 'land', 'Landing'), part('dock', 'turn', 'Turning'), { name: 'Docked', time: 1.6 }],
       moments: rescueTimes,
       begin() { withBase(); base.stand(HOME.x, HOME.y); pilot.enter(-900, 620); ship.rot = ship.prot = 0.7; stage.show('rescue'); rescue.begin(); },
       update(dt) { if (docked && rescue.on) rescue.end(); if (rescue.on) rescue.update(dt); else { fly(dt); base.update(dt, true); } }
