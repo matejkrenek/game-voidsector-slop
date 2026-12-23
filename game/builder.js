@@ -6,17 +6,18 @@ import { canvasOf, picture, rowOf, rowsOf, spriteOf } from 'engine';
 import { nameOf } from '../data/names.js';
 import { createDemolition } from './demolish.js';
 import { canPay, costOf } from './price.js';
+import { wholeBlock } from './turrets.js';
 
 const GREEN = '#3fdc78', LIGHT = '#7af0a4', BLOCKED = '#ff4d40';
-const ORDER = ['corridor', 'storage', 'hangar', 'armory', 'multi'], REPEATED = ['corridor', 'storage', 'multi'];   // roles from the left, those that can be built more times
+const ORDER = ['corridor', 'storage', 'hangar', 'armory', 'sensor', 'multi'], REPEATED = ['corridor', 'storage', 'multi', 'turret'];   // roles from the left, those that can be built more times
 const PAN = 420, ZOOM = [0.45, 2], AROUND = 1300, HOME = 520, EDGE = 80;   // px/s, limits of the zoom, how far from the ship and from the base the camera gets, free space around the whole base
 const ICON = 30, CELL = 16;
 const far = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 
 export function createBuilder(stage, pilot, { base, sites, dock }) {
   const { data, camera, input, sfx } = stage, ship = pilot.body, icons = new Map();
-  let on = false, docked = false, list = [], picked = '', first = null, tap = null, done = null, want = null, spot = null, key = '', wait = 0, zoom = 1, drag = null;
-  // picked: id of an item. first: the square where a corridor begins. tap: where a finger has pointed, a mouse is read all the time. done: where something was just put down. want: what would be built at spot, as base.js and sites.js return it
+  let on = false, docked = false, inside = false, list = [], picked = '', first = null, tap = null, done = null, want = null, spot = null, key = '', wait = 0, zoom = 1, drag = null;
+  // inside: kinds of turrets are offered instead of everything, they have one icon together. picked: id of an item. first: the square where a corridor begins. tap: where a finger has pointed, a mouse is read all the time. done: where something was just put down. want: what would be built at spot, as base.js and sites.js return it
   const eye = { x: 0, y: 0 }, demolition = createDemolition(stage, pilot, { base, sites, dock });
 
   // --- What is offered
@@ -41,12 +42,22 @@ export function createBuilder(stage, pilot, { base, sites, dock }) {
     for (let i = 0; i < 20; i++) for (const x of [i + 4, 23 - i]) for (const [color, w, dy] of [['#5c1712', 4, 1], [BLOCKED, 3, 0]]) { g.globalCompositeOperation = color === BLOCKED ? 'source-over' : 'destination-over'; g.fillStyle = color; g.fillRect(x, i + 5 + dy, w, 1); }
     return c;
   }
+  // An arrow to the left
+  function arrow() {
+    const c = canvasOf(ICON, ICON), g = c.getContext('2d');
+    g.fillStyle = GREEN; g.fillRect(8, 14, 17, 3);
+    for (let i = 0; i < 8; i++) for (const y of [15 - i, 15 + i]) g.fillRect(6 + i, y - 1, 3, 3);
+    return c;
+  }
   function offer() {
     const rows = rowsOf('blocks'), core = rows.find(r => r.part === 'block-home'), rooms = rows.filter(r => r.role && spriteOf(r.part) && costOf(r, data).length).sort((a, b) => (ORDER.indexOf(a.role) + 99) % 99 - (ORDER.indexOf(b.role) + 99) % 99);
     const item = (id, kind, row, icon, off = '') => { const cost = costOf(row, data); return { id, kind, row, name: nameOf(kind === 'ring' || kind === 'outpost' ? 'sites' : 'blocks', row), icon, cost, can: !off && canPay(cost), off }; }, locked = base.at ? '' : 'CHCE JÁDRO', { roles } = base;
+    const room = r => item(r.id, r.role === 'corridor' ? 'corridor' : 'room', r, r.role === 'corridor' ? icons.get('tube') ?? icons.set('tube', tubes()).get('tube') : iconOf(r.id, picture(spriteOf(wholeBlock(r)))), locked || (!REPEATED.includes(r.role) && roles.includes(r.role) ? 'HOTOVO' : '')), towers = rooms.filter(r => r.role === 'turret');
+    if (inside) { list = data.build.items = [{ id: 'back', kind: 'back', name: 'Zpět', icon: icons.get('arrow') ?? icons.set('arrow', arrow()).get('arrow'), cost: [], can: true, off: '' }, ...towers.map(room)]; return; }
     list = [
       ...(base.at ? [] : [item('core', 'core', core, iconOf('core', picture(spriteOf(core.part))))]),
-      ...rooms.map(r => item(r.id, r.role === 'corridor' ? 'corridor' : 'room', r, r.role === 'corridor' ? icons.get('tube') ?? icons.set('tube', tubes()).get('tube') : iconOf(r.id, picture(spriteOf(r.part))), locked || (!REPEATED.includes(r.role) && roles.includes(r.role) ? 'HOTOVO' : ''))),
+      ...rooms.filter(r => r.role !== 'turret').map(room),
+      ...(towers.length ? [{ id: 'turrets', kind: 'group', name: 'Turety', icon: iconOf(towers[0].id, picture(spriteOf(wholeBlock(towers[0])))), cost: [], can: true, off: locked }] : []),
       item('ring', 'ring', rowOf('sites', 'ring'), iconOf('ring', picture(spriteOf('ring-icon'))), locked), item('outpost', 'outpost', rowOf('sites', 'outpost'), iconOf('outpost', sites.icon), locked),
       ...(base.at ? [{ id: 'demolish', kind: 'demolish', name: 'Zbourat', icon: icons.get('cross') ?? icons.set('cross', cross()).get('cross'), cost: [], can: true, off: '' }] : [])
     ];
@@ -58,7 +69,7 @@ export function createBuilder(stage, pilot, { base, sites, dock }) {
     if (!item) return [];
     if (item.kind === 'room') return dock.adds(item.row);
     if (item.kind === 'core') return [{ id: 'cargo', name: '+' + (item.row.storage ?? 0) }, { id: 'base', name: 'Dokování' }];
-    if (item.kind === 'corridor') return [];
+    if (['corridor', 'group', 'back'].includes(item.kind)) return [];
     if (item.kind === 'demolish') return item.id === picked && want?.ok ? want.back.map(({ id, n }) => ({ id, name: '+' + n })) : [];
     const mix = item.id === picked && want?.mix;
     return mix && Object.keys(mix).length ? Object.entries(mix).map(([id, part]) => ({ id, name: Math.round(item.row.rate * part * 10) / 10 + '/min' })) : [{ id: item.id, name: item.row.rate + '/min' }];
@@ -68,6 +79,7 @@ export function createBuilder(stage, pilot, { base, sites, dock }) {
   function choose(i) {
     const item = list[i];
     if (!item || item.off) { sfx.play('error'); return; }
+    if (item.kind === 'group' || item.kind === 'back') { enter(item.kind === 'group'); sfx.play('upgrade-offer', { vol: 0.4 }); return; }
     if (picked === item.id) { pick(''); return; }
     pick(item.id);
     sfx.play('upgrade-offer', { vol: 0.4 });
@@ -81,6 +93,7 @@ export function createBuilder(stage, pilot, { base, sites, dock }) {
       if (planet && !camera.sees(planet.x, planet.y, -planet.r)) { eye.x = planet.x; eye.y = planet.y; }
     }
   }
+  function enter(yes) { inside = yes; pick(''); data.build.over = -1; offer(); }
   function pick(id) { picked = id; first = tap = want = done = null; key = ''; show(); }
   function show() { const kind = now()?.kind; base.show(want && ['core', 'room', 'corridor'].includes(kind) ? want : null); sites.show(want && ['ring', 'outpost'].includes(kind) ? want : null); demolition.show(kind === 'demolish' ? want : null); }
   // What would be built where the pointer is. A room next to a planet or a mine has no place there, only the base knows about the rest
@@ -122,7 +135,7 @@ export function createBuilder(stage, pilot, { base, sites, dock }) {
     show();
   }
   function back() {
-    if (first) { first = tap = want = null; key = ''; show(); } else if (picked) pick(''); else close();
+    if (first) { first = tap = want = null; key = ''; show(); } else if (picked) pick(''); else if (inside) enter(false); else close();
   }
   function say() {
     const item = now();
@@ -158,7 +171,7 @@ export function createBuilder(stage, pilot, { base, sites, dock }) {
     if (on) return;
     on = true; docked = stage.ui.screen === 'dock';
     if (docked) dock.close();
-    pick(''); data.build.over = -1; zoom = 1;
+    inside = false; pick(''); data.build.over = -1; zoom = 1;
     offer();
     if (docked) { const { frame } = base; eye.x = frame.x; eye.y = frame.y + EDGE / 4; zoom = Math.max(ZOOM[0], Math.min(1, camera.w / (frame.w + EDGE * 2), camera.h / (frame.h + EDGE * 2.5))); } else { eye.x = ship.x; eye.y = ship.y; }
     camera.follow(eye, { smooth: 9, now: false });
@@ -182,7 +195,7 @@ export function createBuilder(stage, pilot, { base, sites, dock }) {
       const { move } = input, x = eye.x, y = eye.y;
       wait -= dt;
       if (input.hit('build')) return close();
-      if (input.hit('Mouse2')) { if (picked) back(); }
+      if (input.hit('Mouse2')) { if (picked || inside) back(); }
       for (let i = 0; i < list.length; i++) if (input.hit('Digit' + (i + 1))) choose(i);
       if (input.wheel) zoom = Math.max(ZOOM[0], Math.min(ZOOM[1], zoom * 0.85 ** input.wheel));
       eye.x += move.x * PAN * dt / zoom; eye.y += move.y * PAN * dt / zoom;
@@ -200,6 +213,8 @@ export function createBuilder(stage, pilot, { base, sites, dock }) {
       const { square, box, block, free } = base.under(spot.x, spot.y), { x: hx, y: hy } = base.at;
       g.layer('build-marks', { z: 540 });
       for (let u = -5; u <= 6; u++) for (let v = -5; v <= 6; v++) { const d = Math.hypot(u - 0.5, v - 0.5); if (d < 6) g.rect(hx + (square.x + u) * CELL - 8.5, hy + (square.y + v) * CELL - 8.5, 1, 1, LIGHT, { alpha: 0.45 * (1 - d / 6) }); }
+      // How far a turret or a sensor would reach
+      if (item.row.reach && want?.x !== undefined) { const n = Math.min(240, Math.round(item.row.reach / 6)); for (let i = 0; i < n; i++) { const a = i / n * Math.PI * 2 + stage.time * 0.03; g.rect(want.x + Math.cos(a) * item.row.reach - 1, want.y + Math.sin(a) * item.row.reach - 1, 2, 2, want.ok ? GREEN : BLOCKED, { alpha: 0.55 }); } }
       if (item.kind !== 'corridor') return;
       const mark = (b, color) => { const w = b.w / 2, h = b.h / 2, k = Math.min(7, w); for (const s of [-1, 1]) for (const t of [-1, 1]) { g.line(b.x + s * w, b.y + t * h, b.x + s * (w - k), b.y + t * h, color, { width: 1.5 }); g.line(b.x + s * w, b.y + t * h, b.x + s * w, b.y + t * (h - k), color, { width: 1.5 }); } };
       if (first) mark(base.under(hx + first.x * CELL, hy + first.y * CELL).box, GREEN);

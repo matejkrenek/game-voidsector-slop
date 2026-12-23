@@ -18,6 +18,11 @@ const SIGNS = {
   corridor: g => { g.moveTo(0.6, 3); g.lineTo(9.4, 3); g.moveTo(0.6, 7); g.lineTo(9.4, 7); g.moveTo(5, 3); g.lineTo(5, 7); },
   build: g => { g.rect(0.8, 0.8, 8.4, 8.4); g.moveTo(5, 3); g.lineTo(5, 7); g.moveTo(3, 5); g.lineTo(7, 5); },
   wrench: g => { g.moveTo(1.2, 8.8); g.lineTo(5.6, 4.4); g.moveTo(9.2, 2.6); g.arc(6.8, 3.2, 2.5, -0.25, 4.5, false); },
+  // The base: a turret, its strength, a sensor and how far something reaches
+  turret: g => { g.moveTo(3.4, 5.2); g.lineTo(3.4, 0.6); g.moveTo(6.6, 5.2); g.lineTo(6.6, 0.6); g.moveTo(8.6, 7); g.arc(5, 7, 3, -0.6, 6.9 - 0.6 - 0.62); },
+  damage: g => { for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4, r = i % 2 ? 3.4 : 4.9; g.moveTo(5 + Math.cos(a) * 1.5, 5 + Math.sin(a) * 1.5); g.lineTo(5 + Math.cos(a) * r, 5 + Math.sin(a) * r); } },
+  sensor: g => { g.moveTo(1.4, 1.8); g.arc(5.4, 3.4, 4.3, 3.5, 0.95, true); g.moveTo(4, 5.4); g.lineTo(7.4, 1.4); g.moveTo(5, 7.6); g.lineTo(3.4, 9.6); g.moveTo(5, 7.6); g.lineTo(6.8, 9.6); },
+  range: g => { g.moveTo(5.9, 5); g.arc(5, 5, 0.9, 0, 7); for (const a of [-0.7, 2.44]) { g.moveTo(5 + Math.cos(a) * 4.4, 5 + Math.sin(a) * 4.4); g.arc(5, 5, 4.4, a, a + 1.4); } },
   wing: g => { g.moveTo(5, 0.8); g.lineTo(9.2, 7.6); g.lineTo(5, 5.8); g.lineTo(0.8, 7.6); g.closePath(); g.moveTo(3.6, 9.2); g.lineTo(6.4, 9.2); },
   // Merchants and their decorations
   bauble: g => { g.arc(5, 6, 3.4, 0, 7); g.moveTo(5, 2.6); g.lineTo(5, 0.4); g.moveTo(1.8, 5.4); g.lineTo(8.2, 5.4); },

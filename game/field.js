@@ -25,8 +25,9 @@ const toughness = (r, id) => (0.35 + r * 0.07) * materialOf(id).hard;   // secon
 export function createField(stage, pilot, { crash = () => null, onOre } = {}) {
   const { fx, sfx, camera, particles, data } = stage, ship = pilot.body, ores = createPool(), shapes = new Map(), pieces = new Map(), made = new Set(), whole = new Map(), grid = createGrid(96);
   let seed = 1, cells = new Map(), left = new Map(), changed = new Set(), rocks = [], planets = [], beam = null, target = null, tick = 0, told = false, biomes = null, scatter = null, alone = null;   // alone: a biome shown on its own in the Biomes view
+  const guessed = new Map();   // what is in cells where nobody has been, for the sensor
   stage.track(ores);
-  onTable(() => { shapes.clear(); whole.clear(); pieces.clear(); made.clear(); if (biomes && !alone) lay(); });
+  onTable(() => { guessed.clear(); shapes.clear(); whole.clear(); pieces.clear(); made.clear(); if (biomes && !alone) lay(); });
 
   // --- What is where
   const rock = (cell, row, look, x, y, more) => ({ cell, row, look, x, y, px: x, py: y, vx: 0, vy: 0, rot: 0, prot: 0, spin: 0, r: row.size * 0.55, keep: null, stones: null, sprite: '', lit: 0, ...more });
@@ -129,6 +130,13 @@ export function createField(stage, pilot, { crash = () => null, onOre } = {}) {
   const partsOf = o => o.spots ? o.spots.filter(s => s.health > 0) : o.stones?.filter(s => has(o, s.i)) ?? [];
   // Is there ore on it? What has not been seen yet is judged by its row
   const rich = o => o.stones || o.spots ? partsOf(o).some(s => s.material) : Object.values(o.row.materials ?? {}).some(n => n > 0);
+  // Is a material on it? Every material of a kind has a stone, unless there are fewer stones than materials
+  function holds(o, id) {
+    if (!(o.row.materials?.[id] > 0)) return false;
+    if (o.spots || o.stones) return partsOf(o).some(s => s.material === id);
+    if (!o.keep && Math.round(o.row.stones) >= Object.values(o.row.materials).filter(n => n > 0).length) return true;
+    return kindOf(o).stones.some((s, i) => has(o, i) && s.material === id);
+  }
   const isGone = ({ o, s }) => s.health <= 0 || (o.spots ? !planets.includes(o) : !rocks.includes(o) || !has(o, s.i));
   // The nearest thing to mine, rather in front of the ship and rather with ore. The one being mined is held until it is out of reach
   function aim(reach) {
@@ -319,7 +327,7 @@ export function createField(stage, pilot, { crash = () => null, onOre } = {}) {
     // only = a row of Biomes, then there is nothing but one patch of it at 0, 0.
     // A new game: other asteroids and planets, empty hold. A saved one has its state
     enter({ seed: next = Math.floor(Math.random() * 1e9), changes = {}, only = null } = {}) {
-      seed = next; alone = only; lay(); cells.clear(); left.clear(); changed.clear(); change(changes); rocks = []; planets = []; beam = target = null;
+      seed = next; alone = only; lay(); cells.clear(); left.clear(); changed.clear(); guessed.clear(); change(changes); rocks = []; planets = []; beam = target = null;
       ores.clear();
       for (const m of rowsOf('materials')) data[m.id] = 0;
       const tool = rowOf('tools', 'beam');
@@ -343,6 +351,18 @@ export function createField(stage, pilot, { crash = () => null, onOre } = {}) {
     get planets() { return planets; },
     // Asteroids with ore nearer than r to a place
     ores: (x, y, r) => rocks.filter(o => Math.hypot(o.x - x, o.y - y) < r && rich(o)),
+    // Places with a material within r, also where the player has not been yet, for the sensor (sensor.js): asteroids and planets
+    find(id, x, y, r) {
+      const all = [...rocks, ...planets], c = v => Math.round(v / CELL);
+      for (let cy = c(y - r); cy <= c(y + r); cy++) for (let cx = c(x - r); cx <= c(x + r); cx++) {
+        const key = cx + ',' + cy;
+        if (cells.has(key)) continue;
+        if (!left.has(key) && !guessed.has(key)) guessed.set(key, fill(cx, cy));
+        const list = left.get(key) ?? guessed.get(key);
+        all.push(...list.rocks, ...list.planets);
+      }
+      return all.filter(o => Math.hypot(o.x - x, o.y - y) < r && holds(o, id));
+    },
     // --- For allies who roam (roam.js)
     get reach() { return rowOf('tools', 'beam').reach; },
     // How much more the player's ship can carry
