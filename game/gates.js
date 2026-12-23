@@ -28,6 +28,9 @@ export function lacks(zone, build) {
   return { missing: [...told.values()], danger: last ? DANGERS[last.danger] ?? '' : '', hurts: Math.max(0, ...unmet.map(z => Number(z.hurts) || 0)) };
 }
 
+// The same for a list of ids of needs: names of those the ship does not meet, of one kind only the last one
+export const without = (needs, build) => [...new Map(needs.filter(id => NEEDS[id] && !NEEDS[id].has(build)).map(id => [NEEDS[id].kind, NEEDS[id].name().toUpperCase()])).values()];
+
 // safe() = nothing can happen to the ship now, home() = where it goes for fuel { x, y }
 export function createGates(stage, pilot, player, { safe, home }) {
   const { data, sfx, fx } = stage, ship = pilot.body;

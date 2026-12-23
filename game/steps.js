@@ -67,7 +67,8 @@ export function createSteps({ data }, { base, blueprints, owned, pilot, robots, 
   function hunting(stage, n) {
     const { next } = home.shards, zone = rowOf('zones', String(stage.zone)), place = nameOf('zones', zone).toUpperCase();
     if (next?.loose) return step('shard', `SEBER ${n}. STŘEP: ${place}`);
-    return ready(zone) ?? known('sensor', 'SENZOR') ?? room('sensor') ?? (base.modules.some(m => m.row.role === 'sensor' && m.block.seeks === SHARD) ? null : step('sensor', 'NASTAV SENZOR NA DALŠÍ STŘEP')) ?? step('shard', next?.boss ? `${n}. STŘEP MÁ ${next.boss.toUpperCase()}: ${place}` : `${n}. STŘEP DRŽÍ HLAVNÍ BÁZE: ${place}`);
+    const boss = next?.boss && rowsOf('guardians').find(g => g.zone === String(stage.zone));   // it lets in only a ship with a part of its own (lairs.js)
+    return ready(zone) ?? (boss ? READY[boss.needs]?.() : null) ?? known('sensor', 'SENZOR') ?? room('sensor') ?? (base.modules.some(m => m.row.role === 'sensor' && m.block.seeks === SHARD) ? null : step('sensor', 'NASTAV SENZOR NA DALŠÍ STŘEP')) ?? step('shard', next?.boss ? `${n}. STŘEP MÁ ${next.boss.toUpperCase()}: ${place}` : `${n}. STŘEP DRŽÍ HLAVNÍ BÁZE: ${place}`);
   }
   function drive() {
     const { module, built, next, whole } = home.drive, n = built + 1;

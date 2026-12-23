@@ -25,7 +25,9 @@ export default {
     planet('dead-star', 'Dead star', 92, 'swirl', '#12262b', '#3fb8a4', { cover: 0.3, ring: true, ringColor: '#6fffe0', materials: { heart: 1, dark: 2 }, deposits: 8, rarity: 'legendary', from: 16000 }),
     // Only in the Galactic garden
     planet('coral', 'Coral', 58, 'bands', '#c25878', '#f0a08a', { ring: true, ringColor: '#f0c0b0', materials: { plasma: 1 }, common: 0, rarity: 'rare' }), planet('lagoon', 'Lagoon', 48, 'land', '#2a7fa8', '#58d0a8', { materials: { crystal: 2, iron: 1 }, common: 0, rarity: 'rare' }),
-    planet('amethyst', 'Amethyst', 72, 'swirl', '#6a3fa8', '#b878e8', { cover: 0.4, materials: { crystal: 1, dark: 1 }, deposits: 7, common: 0, rarity: 'rare' }), planet('honey', 'Honey', 38, 'swirl', '#c88a30', '#f0cc68', { materials: { gold: 1, iron: 2 }, deposits: 4, common: 0, rarity: 'rare' }), planet('mint', 'Mint', 34, 'caps', '#4aa890', '#c8f0dc', { materials: { crystal: 1 }, deposits: 4, common: 0, rarity: 'rare' })
+    planet('amethyst', 'Amethyst', 72, 'swirl', '#6a3fa8', '#b878e8', { cover: 0.4, materials: { crystal: 1, dark: 1 }, deposits: 7, common: 0, rarity: 'rare' }), planet('honey', 'Honey', 38, 'swirl', '#c88a30', '#f0cc68', { materials: { gold: 1, iron: 2 }, deposits: 4, common: 0, rarity: 'rare' }), planet('mint', 'Mint', 34, 'caps', '#4aa890', '#c8f0dc', { materials: { crystal: 1 }, deposits: 4, common: 0, rarity: 'rare' }),
+    // Of guardians (guardians.js), there is only one of each
+    planet('hive-world', 'Hive world', 72, 'cracks', '#4a3626', '#e08f24', { cover: 0.35, craters: 6, materials: { crystal: 1, plasma: 1 }, deposits: 0, common: 0, rarity: 'legendary' })
   ],
   look: planetSprite
 };

@@ -16,7 +16,8 @@ const FIERCE = 1.2, CALLS = 320;   // how much more than others small ones like 
 const SHIELD = '#8ae0ff', HEALTH = '#ff4d40', INK = '#ffe0d8', OURS = '#ffb52e';   // OURS: damage of the player and allies
 
 // blasts = how they are destroyed (ships/blast.js). ours(): whom they shoot at, each { body, hurt(damage, x, y), evades (shots pass it now), hidden (nobody looks for it), dead }
-// lost() = the player has destroyed one, deliver(t) = one with a home has brought ore there (strongholds.js)
+// A boss with `mind` { update(dt), draw(g) } lives by it (arena.js) instead of only turning and shooting, `guarded` = nothing hurts it now.
+// lost(t) = the player has destroyed one, deliver(t) = one with a home has brought ore there (strongholds.js)
 export function createTargets(stage, field, blasts, ours, lost = () => {}, deliver) {
   const pool = createPool(), fire = createPool(), builds = openBuilds();
   let numbers = [], armed = true;
@@ -31,6 +32,7 @@ export function createTargets(stage, field, blasts, ours, lost = () => {}, deliv
   }
   function hurt(t, damage, x, y, mine = true) {
     if (t.dead || !(damage > 0)) return;
+    if (t.guarded) { stage.particles.play('scrape', x, y, { angle: Math.random() * 7 }); if (stage.time > (t.rang ?? 0)) { t.rang = stage.time + 0.12; stage.sfx.play('hit-shield', { x, y, vol: 0.5, rate: 0.7 }); } return; }
     const shielded = Math.min(t.shield, damage);
     t.shield -= shielded; t.health -= damage - shielded; if (t.lit < 0.1) t.lit = 0.6;
     number(damage, x, y, shielded ? SHIELD : INK);
@@ -39,7 +41,7 @@ export function createTargets(stage, field, blasts, ours, lost = () => {}, deliv
     if (t.health > 0) return;
     pool.remove(t);
     for (const [id, n] of Object.entries(spoils(t))) for (let left = n; left > 0; left -= 3) field.toss(id, Math.min(3, left), t, { x: t.x + between(-1, 1), y: t.y + between(-1, 1) });   // what it has mined stays there, and pieces of the ship itself
-    if (mine) lost();
+    if (mine) lost(t);
     blasts.play(t, { kick: t.boss ? 0.9 : 0.25 });
   }
   // What is left of one: its hold, and `amount` of what is in `drops`, more from a stronger one
@@ -117,7 +119,7 @@ export function createTargets(stage, field, blasts, ours, lost = () => {}, deliv
         }
       }
       const foes = ours().map(prey).filter(o => !o.dead), small = pool.list.filter(t => t.moves && !t.dead), others = [...pool, ...ours().filter(o => !o.dead).map(o => o.body)];
-      for (const t of pool) if (!t.dead) { if (t.moves) live(t, dt, foes, small, others, pools); else if (armed) attack(t, dt); }
+      for (const t of pool) if (!t.dead) { if (t.moves) live(t, dt, foes, small, others, pools); else if (t.mind) t.mind.update(dt); else if (armed) attack(t, dt); }
       for (const s of fire) {
         moveShot(s, dt, stage.fx.stream);
         let at = null;
@@ -137,10 +139,11 @@ export function createTargets(stage, field, blasts, ours, lost = () => {}, deliv
         t.moves?.drawTrails(g, alpha);
         if (g.camera.sees(t.x, t.y, t.reach)) drawCraft(g, t, alpha, stage.time, undefined, t.moves?.pose(alpha));
       }
+      for (const t of pool) t.mind?.draw(g, alpha);
       g.layer('shots'); for (const s of fire) g.object(s, alpha);
       if (film) return;
       g.layer('target-marks', { z: 1000 });
-      for (const t of pool) drawHealth(g, t, HEALTH, { ink: INK, shield: SHIELD });
+      for (const t of pool) if (!t.mind) drawHealth(g, t, HEALTH, { ink: INK, shield: SHIELD });
       for (const n of numbers) g.text(n.text, n.x, n.y, { font: 'small', color: n.color, edge: 'none', alpha: Math.min(1, n.left * 3) });
     }
   };

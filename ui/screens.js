@@ -154,6 +154,7 @@ export const screens = () => [
       ['h-menu', 'button', { name: 'Menu', text: 'MENU', look: 'none', key: 'Esc', action: 'go:pause', ...at('rb', 0, 0, 0, 0), snd: { press: 'back' } }],
       ['h-archive', 'button', { name: 'Archive', text: 'DATABÁZE', look: 'none', key: 'I', action: 'go:archive', ...at('rb', 0, 0, 0, 0), snd: { press: 'click' } }],
       ['h-scan', 'scan', { show: 'powered', name: 'Scanning', lock: true }],
+      ['h-boss', 'boss', { show: 'powered', name: 'Health of a guardian', ...at('ct', 0, 10, 200, 32) }],
       ['h-notice', 'notice', { name: 'Notice of a blueprint', ...at('ct', 0, 34, 240, 30) }],
       fps('h-fps'),
       crt('h-crt')

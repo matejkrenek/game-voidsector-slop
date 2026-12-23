@@ -21,6 +21,7 @@ import services from './services.js';
 import sites from './sites.js';
 import drive from './drive.js';
 import zones from './zones.js';
+import guardians from './guardians.js';
 import blueprints from './blueprints.js';
 import strongholds from './strongholds.js';
 import decorations from './decorations.js';
@@ -37,4 +38,4 @@ import nebulae from './nebulae.js';
 import stars from './stars.js';
 import skies from './skies.js';
 
-export const tables = [materials, goods, rarities, weapons, ships, sizes, parts, upgrades, supplies, abilities, jumps, tools, moves, blasts, impacts, enemies, blocks, strongholds, robots, services, sites, zones, blueprints, drive, decorations, films, suns, biomes, modules, asteroids, planets, skies, auroras, galaxies, nebulae, stars];
+export const tables = [materials, goods, rarities, weapons, ships, sizes, parts, upgrades, supplies, abilities, jumps, tools, moves, blasts, impacts, enemies, blocks, strongholds, robots, services, sites, zones, guardians, blueprints, drive, decorations, films, suns, biomes, modules, asteroids, planets, skies, auroras, galaxies, nebulae, stars];

@@ -1,7 +1,8 @@
 // Visiting a planet, an experiment: near one the HUD offers it (N), a short film dives into its air, and the ship then flies over a map made by chance from the looks of the planet (space/ground.js), which goes round. The same key flies back up.
 // There are two heights over it: high, where the planet is a ball, and low, where the ground is flat, larger and has more to see (X or the wheel). The low map is LOW times larger, so is everything the ship measures there.
 // Mining rings of the player (sites.js) go round the whole world: lasers burn trenches into the ground and robots carry the ore up.
-// The rest of the world waits meanwhile, nothing can happen to the ship there and it burns no fuel. The film is on the screen Visit, how long its parts take is in the table Cutscenes (visit, leave). Everything in it is given by its time.
+// A planet of a guardian (lairs.js) is an arena closed in by cliffs: flat, only high, and the ship is let in when it has what it needs. Its fight is in arena.js, on other planets there are deposits and fragments (lodes.js).
+// The rest of the world waits meanwhile, nothing else can happen to the ship over a planet and it burns no fuel. The film is on the screen Visit, how long its parts take is in the table Cutscenes (visit, leave). Everything in it is given by its time.
 // The HUD reads data.visit and data.depth: '' or what their keys do now, data.surface = the ship is over a planet
 import { createGround, makeSprite, noise, random, rowOf, spriteOf, viewOf } from 'engine';
 import { LOW, groundOf } from '../space/ground.js';
@@ -16,6 +17,7 @@ const CLOUDS = 640, OVER = 0.22, DRIFT = 9;   // cells of clouds over the ground
 const ROUND = 0.5, FLAT = 0.45, SKY = '#05060c';   // the planet as a ball: its radius against the longer side of the picture, how much flatter it is under the clouds, space behind it
 const SINK = 1.5, FALL = 110;   // between the two heights: seconds, how fast the ship flies meanwhile (px/s of the picture)
 const DRILLS = 128, SLIDE = 9, LIFT = [0.1, 0.62], RING = [2, 4], BEAM = '#7af0a4';   // of a mining ring: px of the high map between its lasers, how fast it turns (px/s), how much nearer than the ground and how large it looks from high and from low
+const ENTRY = 0.72;   // how far from the middle of an arena the ship comes out, in parts of its radius
 const BESIDE = 34;   // how far from its trench a ring hangs, so that the lasers and the trench are seen (px of the high map)
 const PUFFS = 4, FLYING = (() => { const rnd = random('visit'); return Array.from({ length: 52 }, (_, i) => ({ i, a: rnd() * Math.PI * 2, at: (i + rnd()) / 52 })); })(), HOT = ['#fff0c0', '#ffb35c', '#ff7a3c', '#c4502a'];
 
@@ -32,12 +34,13 @@ function cloud(i) {
 }
 
 // begun() = the film begins, landed() = the player has the ship over the ground, leaves() = the way back begins, back() = the ship is in space again, mined(planet) = { rings, mix } of its mining rings or null
-export function createVisit(stage, pilot, field, { begun = () => {}, landed = () => {}, leaves = () => {}, back = () => {}, mined = () => null } = {}) {
+// gate(planet) = null | { text: what the key says, shut: the ship is not let in }, arena(planet) = null | { r } of a guardian, steer() = controls of the ship instead of the usual ones or null, wild() = is there a fight, so that leaving is running away
+export function createVisit(stage, pilot, field, { begun = () => {}, landed = () => {}, leaves = () => {}, back = () => {}, mined = () => null, gate = () => null, arena = () => null, steer = () => null, wild = () => false } = {}) {
   const { camera, data, fx, sfx, input } = stage, ship = pilot.body, ground = createGround({ keep: 64 }), close = createGround({ keep: 40 });   // close: the low map
-  let phase = '', t = 0, last = 0, held = 0, clock = 0, planet = null, map = null, from = null, film = null, near = null, told = new Set(), low = false, going = false, dig = null;   // phase: '', 'down', 'ground', 'up', and 'sink', 'rise' between the heights. low = the ship measures by the low map, going = it leaves the planet once it is high, dig = what mines it. t = seconds of the film, last = its last step, from = where the ship was in space
+  let phase = '', t = 0, last = 0, held = 0, clock = 0, planet = null, map = null, from = null, film = null, near = null, told = new Set(), low = false, going = false, dig = null, ring = null;   // phase: '', 'down', 'ground', 'up', and 'sink', 'rise' between the heights. low = the ship measures by the low map, going = it leaves the planet once it is high, dig = what mines it, ring = the arena there. t = seconds of the film, last = its last step, from = where the ship was in space
   data.visit = data.depth = ''; data.surface = false;
-  // Over the ground there is neither light speed nor mining
-  const hands = Object.create(input, { hit: { value: a => a !== 'light' && input.hit(a) }, down: { value: a => a !== 'mine' && input.down(a) } });
+  // Over the ground there is no light speed
+  const handsOf = from => Object.create(from, { hit: { value: a => a !== 'light' && from.hit(a) } }), hands = handsOf(input);
   const row = id => rowOf('films', id), polar = ([x, y], a, d) => [x + Math.cos(a) * d, y + Math.sin(a) * d];
   const cover = () => Math.max(2, Math.hypot(camera.w, camera.h) / 2 / planet.r * 1.05);   // the zoom at which the planet fills the picture
 
@@ -55,8 +58,8 @@ export function createVisit(stage, pilot, field, { begun = () => {}, landed = ()
   function up(t) {
     const { climb, clouds, out } = row('leave'), { start, end } = film, s = t - climb - clouds;
     if (s >= 0) return { ...space(1 - clamp(s / out), end), rot: end.rot, heat: 0 };
-    const [x, y] = polar([start.x, start.y], start.rot, start.speed * t + 70 * t * t), k = clamp(t / climb), c = part(k, 0, 0.5);
-    return { x, y, rot: start.rot, zoom: mix(1, HIGH, ease(k)), size: mix(1, SMALL, ease(k)) / mix(1, HIGH, ease(k)), eye: [mix(start.eye[0], x, c), mix(start.eye[1], y, c)], haze: part(k, 0.4, 1), heat: 0, high: ease(k) };
+    const [x, y] = polar([start.x, start.y], start.rot, start.speed * t + 70 * t * t), k = clamp(t / climb), c = part(k, 0, 0.5), zoom = mix(start.zoom, HIGH, ease(k));
+    return { x, y, rot: start.rot, zoom, size: mix(start.zoom, SMALL, ease(k)) / zoom, eye: [mix(start.eye[0], x, c), mix(start.eye[1], y, c)], haze: part(k, 0.4, 1), heat: 0, high: ease(k) };
   }
   // Between the heights, measured by the low map: k = 0 high, 1 low
   function sink(t) {
@@ -67,7 +70,7 @@ export function createVisit(stage, pilot, field, { begun = () => {}, landed = ()
   const once = (id, at, fn) => { if (t >= at && !told.has(id)) { told.add(id); fn(); } };
   // The ground is a ball, flat in the clouds, so that it bends as they open
   function bend({ haze = 0, high = 0 } = {}) {
-    const k = (1 - haze) * (1 - FLAT * high);
+    const k = (1 - haze) * (ring ? high * (1 - FLAT) : 1 - FLAT * high);   // an arena is flat once the ship is in it
     camera.globe = k > 0.02 ? { r: Math.max(camera.w, camera.h) * ROUND / k, rim: map.air ? map.haze : null, sky: SKY } : null;
   }
   function go(to) {
@@ -90,7 +93,7 @@ export function createVisit(stage, pilot, field, { begun = () => {}, landed = ()
     phase = 'ground'; low = false; words();
     landed();
   }
-  function words() { data.surface = true; data.visit = 'ODLETĚT'; data.depth = low ? 'VÝŠ' : 'NÍŽ'; }
+  function words() { data.surface = true; data.visit = wild() ? 'UTÉCT' : 'ODLETĚT'; data.depth = ring ? '' : low ? 'VÝŠ' : 'NÍŽ'; }
   // Down to the low map or back
   function change(to) {
     const { rot } = ship, dir = to === 'sink' ? 1 : -1, k = low ? 1 : LOW, path = [[ship.x * k, ship.y * k]], steps = Math.round(SINK * 60);
@@ -119,7 +122,7 @@ export function createVisit(stage, pilot, field, { begun = () => {}, landed = ()
     back();
   }
 
-  function leaveMaps() { ground.leave(); close.leave(); low = going = false; dig = null; }
+  function leaveMaps() { ground.leave(); close.leave(); low = going = false; dig = ring = null; }
 
   const api = {
     // The whole time from the beginning of the film to the end of the way back
@@ -135,36 +138,46 @@ export function createVisit(stage, pilot, field, { begun = () => {}, landed = ()
     look(can) {
       const was = near;
       near = can ? field.planets.filter(o => o.sprite && Math.hypot(o.x - ship.x, o.y - ship.y) < o.r + ship.r + NEAR).sort((a, b) => Math.hypot(a.x - ship.x, a.y - ship.y) - a.r - Math.hypot(b.x - ship.x, b.y - ship.y) + b.r)[0] ?? null : null;
-      data.visit = near ? 'NAVŠTÍVIT' : '';
+      data.visit = near ? gate(near)?.text ?? 'NAVŠTÍVIT' : '';
       if (near && !was) { for (let i = 0; i < PUFFS; i++) stage.gfx.prepare([cloud(i)]); sfx.prepare(['planet-dive', 'planet-break', 'planet-leave', 'planet-wind']); stage.music.prepare(['dock']); }
     },
     // The key: down to the planet nearby, or back up
-    ask() { if (phase === 'ground') { if (low) { going = true; change('rise'); } else api.leave(); } else if (!phase && near) api.begin(near); },
+    ask() { if (phase === 'ground') { if (low) { going = true; change('rise'); } else api.leave(); } else if (!phase && near) { if (gate(near)?.shut) sfx.play('weapon-empty', { vol: 0.7 }); else api.begin(near); } },
     // The other key: lower or higher
-    depth() { if (phase === 'ground') change(low ? 'rise' : 'sink'); },
+    depth() { if (phase === 'ground' && !ring) change(low ? 'rise' : 'sink'); },
     begin(o) {
       const d = Math.hypot(o.x - ship.x, o.y - ship.y);
       planet = o; near = null;
       from = { x: ship.x, y: ship.y, rot: ship.rot, eye: [camera.x, camera.y] };
       film = { way: d > o.r * 0.35 ? Math.atan2(o.y - ship.y, o.x - ship.x) : ship.rot };
       dig = mined(o);
-      map = groundOf(o.row, [o.look, Math.round(o.x), Math.round(o.y)], dig);
+      ring = arena(o);
+      map = groundOf(o.row, [o.look, Math.round(o.x), Math.round(o.y)], dig, ring);
       ground.enter(map.high); close.enter(map.low);
       if (dig) sfx.prepare(['beam-loop']);
       const { air, land } = row('visit');
-      film.at = map.pits.length ? polar([0, map.pits[0] + 52], film.way, -SPEED * (air + land)) : [0, 0];   // it comes out of the clouds by the first trench
+      film.at = ring ? polar([0, 0], film.way, -SPEED * (air + land) - ring.r * ENTRY) : map.pits.length ? polar([0, map.pits[0] + 52], film.way, -SPEED * (air + land)) : [0, 0];   // it comes out of the clouds by the first trench, or stops at the edge of an arena
       go('down');
       begun();
     },
     leave() {
       const d = Math.hypot(from.x - planet.x, from.y - planet.y), a = d > 1 ? Math.atan2(from.y - planet.y, from.x - planet.x) : ship.rot, [x, y] = polar([planet.x, planet.y], a, Math.max(d, planet.r + ship.r + AWAY));
-      film = { start: { x: ship.x, y: ship.y, rot: ship.rot, speed: Math.hypot(ship.vx, ship.vy), eye: [camera.x, camera.y] }, end: { x, y, rot: a, eye: [x, y] } };
+      film = { start: { x: ship.x, y: ship.y, rot: ship.rot, speed: Math.hypot(ship.vx, ship.vy), eye: [camera.x, camera.y], zoom: camera.zoom }, end: { x, y, rot: a, eye: [x, y] } };
       go('up');
       leaves();
     },
     skip() { if (phase === 'down') land(); else if (phase === 'up') home(); else if (api.between) settle(); },
     // Where the trenches of mining rings lie (y on the high map)
     get pits() { return map?.pits ?? []; },
+    get planet() { return planet; },
+    // The direction in which the ship comes in
+    get way() { return film?.way ?? 0; },
+    // The size of the map (px of the high one), does the ship fly over the low one, the arena { r } or null
+    get size() { return map?.size ?? 0; },
+    get low() { return low; },
+    get ring() { return ring; },
+    // A fight is over, so its keys say something else
+    tell() { if (phase === 'ground') words(); },
     // On the way between the two heights?
     get between() { return phase === 'sink' || phase === 'rise'; },
     // The game was left, the place of the ship is up to it
@@ -173,12 +186,13 @@ export function createVisit(stage, pilot, field, { begun = () => {}, landed = ()
       clock += dt;
       if (phase === 'ground') {
         const { fuel } = data;
-        pilot.update(dt, { ...stage, time: stage.time, input: hands });
+        const other = steer();
+        pilot.update(dt, { ...stage, time: stage.time, input: other ? handsOf(other) : hands });
         data.fuel = fuel;
         if (map.air) fx.hold('wind', 'planet-wind', { x: ship.x, y: ship.y, vol: (low ? 0.5 : 0.35) + 0.3 * Math.min(1, Math.hypot(ship.vx, ship.vy) / 300), anywhere: true });
         if (dig) hum();
         if (low) { close.update(camera, 5); if (!close.ready(camera)) ground.update(viewOf(camera, LOW), 2); } else ground.update(camera);
-        if (input.wheel && input.wheel < 0 !== low) change(low ? 'rise' : 'sink');
+        if (!ring && input.wheel && input.wheel < 0 !== low) change(low ? 'rise' : 'sink');
         return;
       }
       pilot.rest(dt);
@@ -233,7 +247,7 @@ export function createVisit(stage, pilot, field, { begun = () => {}, landed = ()
   };
   // Clouds between the ship and the ground and their shadows on it. From low there are only the shadows
   function skies(g, k) {
-    const U = low ? LOW : 1, zoom = camera.zoom * U, white = 0.3 * (1 - part(k, 0, 0.6)), eye = { x: camera.x / U, y: camera.y / U }, hw = camera.w * camera.wide / zoom / 2 + 190, hh = camera.h * camera.wide / zoom / 2 + 190, u = eye.x * (1 + OVER) - clock * DRIFT, v = eye.y * (1 + OVER), list = [];
+    const U = low ? LOW : 1, zoom = camera.zoom * U, white = ring ? 0 : 0.3 * (1 - part(k, 0, 0.6)), eye = { x: camera.x / U, y: camera.y / U }, hw = camera.w * camera.wide / zoom / 2 + 190, hh = camera.h * camera.wide / zoom / 2 + 190, u = eye.x * (1 + OVER) - clock * DRIFT, v = eye.y * (1 + OVER), list = [];
     for (let cy = Math.floor((v - hh) / CLOUDS); cy * CLOUDS < v + hh; cy++) for (let cx = Math.floor((u - hw) / CLOUDS); cx * CLOUDS < u + hw; cx++) {
       const rnd = random('sky', planet.x, cx, cy);
       for (let i = Math.floor(rnd() * 3 + 0.7); i > 0; i--) list.push({ x: ((cx + rnd()) * CLOUDS - u + eye.x) * U, y: ((cy + rnd()) * CLOUDS - v + eye.y) * U, id: cloud(Math.floor(rnd() * PUFFS)), scale: (0.8 + rnd() * 0.9) * U, flip: rnd() < 0.5 });

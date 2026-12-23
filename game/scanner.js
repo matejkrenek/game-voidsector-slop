@@ -47,7 +47,7 @@ export function createScanner(stage, pilot, field, blueprints, finds, readings, 
       health = data.hp; lost = Math.max(0, lost - dt); none = Math.max(0, none - dt);
       if (!pressed) spent = spent && touch && lost > 0;
       const all = finds.pieces(), piece = free ? all.filter(near).sort((a, b) => far(a, ship) - far(b, ship))[0] ?? null : null;
-      for (const p of all) if (!p.inside && far(p, ship) < 1500) field.keepOut(p.x, p.y, SIZE + 8);
+      for (const p of all) if (!p.inside && !p.ground && far(p, ship) < 1500) field.keepOut(p.x, p.y, SIZE + 8);
       const things = free && able() && (pressed && !spent || card || target?.of) ? readings.things() : [];
       // The one that is being read stays the chosen one
       if (target) target = (target.of ? things : all).find(p => same(p, target)) ?? null;
