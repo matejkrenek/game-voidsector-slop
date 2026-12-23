@@ -332,8 +332,8 @@ export function createField(stage, pilot, { crash = () => null, onOre } = {}) {
     if (!near.length) return;
     g.layer('field-mist', { z: -600 });
     for (const p of near) {
-      if (!mists.has(p)) { const rnd = random('mist', seed, Math.round(p.x), Math.round(p.y)); mists.set(p, Array.from({ length: MIST }, (_, i) => { const a = i * 2.4 + rnd(), d = Math.sqrt(i / MIST) * p.r * 0.75; return { x: p.x + Math.cos(a) * d, y: p.y + Math.sin(a) * d, r: p.r * (0.45 + rnd() * 0.3), k: 0.5 + rnd() * 0.5 }; })); }
-      for (const m of mists.get(p)) if (camera.sees(m.x, m.y, m.r)) g.glow(m.x, m.y, m.r, p.row.color, { alpha: p.row.mist * THICK * m.k });
+      if (!mists.has(p)) { const rnd = random('mist', seed, Math.round(p.x), Math.round(p.y)); mists.set(p, Array.from({ length: MIST }, (_, i) => { const a = i * 2.4 + rnd(), d = Math.sqrt(i / MIST) * p.r * 0.75; return { x: p.x + Math.cos(a) * d, y: p.y + Math.sin(a) * d, r: p.r * (0.45 + rnd() * 0.3), k: 0.5 + rnd() * 0.5, odd: i % 2 }; })); }
+      for (const m of mists.get(p)) if (camera.sees(m.x, m.y, m.r)) g.glow(m.x, m.y, m.r, m.odd ? p.row.color2 : p.row.color, { alpha: p.row.mist * THICK * m.k });
     }
   }
   // At light speed things only flash by as lines in the colours of their ore
@@ -371,6 +371,8 @@ export function createField(stage, pilot, { crash = () => null, onOre } = {}) {
     piece, placeOf, burn,
     // The nearest patch of a biome: { x, y, far: how far it reaches }, null = there is none around
     biome: id => biomes.find(id, ship.x, ship.y) ?? biomes.find(id, ship.x, ship.y, 18),   // some begin only far away
+    // Patches of biomes within r of the camera, for the background of space
+    patches: r => biomes?.near(camera.x, camera.y, r) ?? [],
     // Planets around the ship
     get planets() { return planets; },
     // Asteroids with ore nearer than r to a place

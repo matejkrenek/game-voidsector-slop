@@ -21,7 +21,10 @@ export default {
     planet('toxic', 'Toxic', 64, 'swirl', '#31481f', '#7fae2c', { cover: 0.4, materials: { uranium: 2, crystal: 1 }, deposits: 7, rarity: 'rare', from: 5000 }),
     planet('golden', 'Golden', 50, 'bands', '#7a5a1e', '#c9992f', { cover: 0.45, ring: true, ringColor: '#d8b45a', materials: { gold: 1 }, deposits: 6, rarity: 'rare', from: 7000 }),
     planet('shattered', 'Shattered', 76, 'plates', '#2b2024', '#e0392f', { cover: 0.75, craters: 4, materials: { amber: 2, plasma: 1 }, deposits: 8, rarity: 'epic', from: 11000 }),
-    planet('dead-star', 'Dead star', 92, 'swirl', '#12262b', '#3fb8a4', { cover: 0.3, ring: true, ringColor: '#6fffe0', materials: { heart: 1, dark: 2 }, deposits: 8, rarity: 'legendary', from: 16000 })
+    planet('dead-star', 'Dead star', 92, 'swirl', '#12262b', '#3fb8a4', { cover: 0.3, ring: true, ringColor: '#6fffe0', materials: { heart: 1, dark: 2 }, deposits: 8, rarity: 'legendary', from: 16000 }),
+    // Only in the Galactic garden
+    planet('coral', 'Coral', 58, 'bands', '#c25878', '#f0a08a', { ring: true, ringColor: '#f0c0b0', materials: { plasma: 1 }, common: 0, rarity: 'rare' }), planet('lagoon', 'Lagoon', 48, 'land', '#2a7fa8', '#58d0a8', { materials: { crystal: 2, iron: 1 }, common: 0, rarity: 'rare' }),
+    planet('amethyst', 'Amethyst', 72, 'swirl', '#6a3fa8', '#b878e8', { cover: 0.4, materials: { crystal: 1, dark: 1 }, deposits: 7, common: 0, rarity: 'rare' }), planet('honey', 'Honey', 38, 'swirl', '#c88a30', '#f0cc68', { materials: { gold: 1, iron: 2 }, deposits: 4, common: 0, rarity: 'rare' }), planet('mint', 'Mint', 34, 'caps', '#4aa890', '#c8f0dc', { materials: { crystal: 1 }, deposits: 4, common: 0, rarity: 'rare' })
   ],
   look: planetSprite
 };
