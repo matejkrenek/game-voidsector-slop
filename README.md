@@ -13,7 +13,7 @@ The game speaks Czech, that is its first language: menus, the HUD, the dock, tal
 `engine/` is a git submodule, its commit is the engine version the game runs on.
 
 ## Publish
-`npm run files` prints the files of the page, engine included, as `[{ as, path }]`. The page uses the artifact capabilities `db` and `downloads`.
+`npm run files` prints the files of the page as `[{ as, path }]`. The game has more files than an artifact can hold, so the engine is joined there into one script (`engine/tools/pack.mjs`). The page uses the artifact capabilities `db` and `downloads`.
 
 Players get the same page with the developer mode off: only the game, without the bar and editors (`start({ play: 'game' })`, see Developer mode in `engine/README.md`). Ctrl + Alt + D or `?dev` brings the editors back. The debug menu can be opened only with the developer mode on.
 
