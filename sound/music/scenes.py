@@ -134,11 +134,25 @@ def voyage():   # the main menu: the whole theme for brass, choir and war drums
     for i in range(32): s.hit(KIT, 'snare', 3, at=i * .5, vol=.05 + .012 * i)
     return s
 
+def blackout():   # the power of the ship is out (game/crash.js): it hits at once, because an outage may take two seconds. Racing low strings, brass that leans in, war drums
+    s = Score('blackout', 126, 'Am Am Fm Fm Am Am E7b9 E7b9 Am F Dm Bb Am F E7b9 E7b9'); first, full, ends = range(8), range(8, 16), (6, 7, 14, 15)
+    s.comp('pad', strings, 'x.......x.......', 50, first, vol=.09); s.comp('pad', strings, 'x.......x.......', 57, full, vol=.1); s.comp('pad', choir, 'x...............', 57, first, vol=.08); s.comp('pad', choir, 'x...............', 62, full, vol=.14)
+    s.line('bass', bow, '1.112.1.1.114.2.', 33, vol=.5); s.line('bass', reese, '1...............', 28, first, vol=.4); s.line('bass', reese, '1.....1.....1...', 28, full, vol=.42); s.line('bass', drone, '1...............', 21, vol=.24)
+    s.run('arp', bow, '0121012101210121', 57, first, vol=.24, times=1); s.run('arp', bow, '0123212301232123', 62, full, vol=.28, times=1); s.tune('arp', bell, 'a3/16 | r/16 | g#3/16 | r/16 | a3/16 | r/16 | b3/16 | r/16', vol=.2, times=1)
+    brass(s, 'lead', 'a3/12 bb3/4 | a3/16 | c4/12 b3/4 | ab3/16 | a3/12 c4/4 | e4/12 d#4/4 | f4/16 | e4/8 g#4/8', 0, .3)
+    brass(s, 'lead', 'a4/12 e4/4 | f4/8 c5/8 | d5/12 f5/4 | e5/8 d5/8 | c5/12 a4/4 | c5/8 f5/8 | f5/16 | e5/8 g#4/8', 8, .3); s.tune('lead', strings, 'a4/12 e4/4 | f4/8 c5/8 | d5/12 f5/4 | e5/8 d5/8 | c5/12 a4/4 | c5/8 f5/8 | f5/16 | e5/8 g#4/8', 8, vol=.14, times=2)
+    s.hit(KIT, 'hard', 0, 8, vol=1); s.hit(KIT, 'taiko', *range(0, 16, 2), vol=1.1); s.hit(KIT, 'crash', 0, 8, vol=.5)
+    s.groove(KIT, first, .85, taiko='x.....x...x.....', low='...x....x....x..', soft='x.x.....x.x.....'); s.groove(KIT, full, 1, taiko='x..x..x.x..x..x.', low='....x.......x.x.', big='....x.......x...')
+    for b in ends:
+        for i in range(16): s.hit(KIT, 'tom', b, at=i, vol=.2 + .02 * i + .2 * (b % 2))
+    return s
+
 LEVELS = {'betrayal': ({'pad': -27, 'bass': -25, 'arp': -29, 'lead': -22, 'drums': -27}, {'pad': (4.5, .5), 'arp': (4, .45), 'lead': (3.5, .4), 'bass': (2, .15), 'drums': (3, .35)}),
           'requiem': ({'pad': -26, 'bass': -26, 'arp': -29, 'lead': -23, 'drums': -27}, {'pad': (5, .55), 'arp': (4, .5), 'lead': (4.5, .5), 'bass': (2, .15), 'drums': (3.5, .4)}),
           'mercy': ({'pad': -27, 'bass': -26, 'arp': -27, 'lead': -23, 'drums': -28}, {'pad': (4, .45), 'arp': (2.6, .3), 'lead': (3.2, .4), 'bass': (1.2, .12), 'drums': (2.6, .3)}),
           'march': ({'pad': -27, 'bass': -26, 'arp': -29, 'lead': -23, 'drums': -25}, {'pad': (3.5, .4), 'arp': (4.5, .45), 'lead': (4, .45), 'bass': (1.5, .12), 'drums': (1.8, .25)}),
           'descent': ({'pad': -27, 'bass': -24, 'arp': -28, 'lead': -25, 'drums': -24}, {'pad': (3, .3), 'arp': (3, .4), 'lead': (3.5, .4), 'bass': (.6, .06), 'drums': (1.4, .2)}),
           'exile': ({'pad': -26, 'bass': -25, 'arp': -28, 'lead': -23, 'drums': -24}, {'pad': (4.5, .5), 'arp': (3, .3), 'lead': (3.8, .4), 'bass': (2, .15), 'drums': (3, .35)}),
-          'voyage': ({'pad': -26, 'bass': -25, 'arp': -28, 'lead': -23, 'drums': -24}, {'pad': (4.5, .5), 'arp': (3, .3), 'lead': (3.8, .4), 'bass': (2, .15), 'drums': (3, .35)})}
-if __name__ == '__main__': main([betrayal, requiem, mercy, march, descent, exile, voyage], LEVELS)
+          'voyage': ({'pad': -26, 'bass': -25, 'arp': -28, 'lead': -23, 'drums': -24}, {'pad': (4.5, .5), 'arp': (3, .3), 'lead': (3.8, .4), 'bass': (2, .15), 'drums': (3, .35)}),
+          'blackout': ({'pad': -27, 'bass': -23, 'arp': -26, 'lead': -23, 'drums': -22}, {'pad': (3.5, .4), 'arp': (1.6, .22), 'lead': (3, .35), 'bass': (.9, .1), 'drums': (1.8, .25)})}
+if __name__ == '__main__': main([betrayal, requiem, mercy, march, descent, exile, voyage, blackout], LEVELS)
