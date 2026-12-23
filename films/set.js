@@ -15,6 +15,7 @@ import { FILMS } from '../game/films.js';
 import { createOpening, openingTimes } from '../game/opening.js';
 import { createRadio } from '../game/radio.js';
 import { createRescue, rescueTimes } from '../game/rescue.js';
+import { createVisit } from '../game/visit.js';
 import { TOWS } from '../game/tows.js';
 import { createTalk } from '../game/talk.js';
 import { SPACE } from '../game/view.js';
@@ -29,9 +30,11 @@ export function createSet(stage) {
   const execution = createExecution(stage, { allies, pilot, radio, after() {} });
   const opening = createOpening(stage, { radio, after() {} });
   const talk = createTalk(stage, { allies, radio, player: { dead: false }, watch: pilot.watch, song: () => execution.song, execute() {} });
-  let docked = false, inside = false, ally = null;   // inside: is the base in this film
+  let docked = false, inside = false, ally = null, film = null;   // inside: is the base in this film
   const base = createBase(stage, pilot, field, { name: 'film-home', onTow() {}, onDock(yes) { docked = yes; if (yes) camera.zoomTo(rowOf('films', 'dock').zoom); else { pilot.watch(false); camera.zoomTo(1); } } });
   const rescue = createRescue(stage, { pilot, field, base });
+  const visit = createVisit(stage, pilot, field, { landed: () => stage.show(null), back: () => stage.show(null) }), WORLD = 'forest';
+  const near = () => { field.enter({ seed: 5 }); field.settle(WORLD); field.update(0, true); visit.look(true); };   // a planet in front of the ship
   stage.gfx.background = background.color;
 
   const song = SCREENS.find(s => s.id === 'hud').music, core = () => rowsOf('blocks').find(r => r.part === 'block-home');
@@ -103,6 +106,20 @@ export function createSet(stage) {
       update(dt) { if (docked && rescue.on) rescue.end(); if (rescue.on) rescue.update(dt); else { fly(dt); base.update(dt, true); } }
     })),
     {
+      id: 'visit', name: 'Visiting a planet', song: 'dock', options: [],
+      parts: [part('visit', 'dive', 'Down'), part('visit', 'air', 'In the clouds'), part('visit', 'land', 'To the ground'), { name: 'Over the ground', time: 2 }],
+      moments: ([, air, land]) => [[air, 'Into the clouds'], [land, 'Clouds open']],
+      begin() { near(); stage.show('visit'); visit.ask(); },
+      update(dt) { visit.update(dt); }
+    },
+    {
+      id: 'leave', name: 'Leaving a planet', song, options: [],
+      parts: [part('leave', 'climb', 'Climbing'), part('leave', 'clouds', 'In the clouds'), part('leave', 'out', 'Out to space'), { name: 'Back in space', time: 1 }],
+      moments: ([, clouds, out]) => [[clouds, 'Into the clouds'], [out, 'Out of the air']],
+      begin() { near(); visit.ask(); visit.skip(); stage.show('visit'); visit.ask(); },
+      update(dt) { if (visit.on) visit.update(dt); else fly(dt); }
+    },
+    {
       id: 'undock', name: 'Leaving the base', song, options: [],
       parts: [{ name: 'Docked', time: 0.8 }, part('undock', 'open', 'Roof opens'), { name: 'Out', until: () => !base.busy }, { name: 'Away', time: 1.2 }],
       moments: ([, open, out, away]) => [[open, 'Dock lets go'], [out, 'Pushed out'], [away, 'You fly']],
@@ -114,9 +131,11 @@ export function createSet(stage) {
     films,
     hulls: () => partsOf('hull'),
     // Everything as before the film, then its first moment
-    begin(film, options) {
+    begin(next, options) {
+      film = next;
       if (execution.on) execution.end();
       rescue.end();
+      visit.reset();
       opening.end();
       talk.closed(); talk.reset(); allies.clear(); stage.particles.clear(); stage.fx.clear();
       inside = docked = false; ally = null; stage.time = 100; stage.loop.speed = 1; data.store = {}; data.radio = null;
@@ -130,7 +149,11 @@ export function createSet(stage) {
     draw(g, alpha) {
       if (opening.on) { g.fade = opening.fade; if (opening.space) background.draw(g, stage.time, { light: 0.8 }); return opening.draw(g, alpha); }
       g.fade = rescue.fade ?? execution.fade;
+      visit.aim(alpha);
+      if (visit.on && !visit.space) { visit.draw(g, alpha); if (visit.ground) pilot.draw(g, alpha, stage); return; }
       background.draw(g, stage.time, { light: 0.6 });
+      if (visit.on || film?.id === 'leave') field.draw(g, alpha);
+      if (visit.on) return visit.draw(g, alpha);
       if (inside && (!rescue.on || rescue.home)) base.draw(g, alpha);
       if (rescue.on) rescue.draw(g, alpha);
       talk.draw();

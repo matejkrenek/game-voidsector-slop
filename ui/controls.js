@@ -7,7 +7,7 @@ const STEER = { mouse: [['Zatáčení', 'MYŠ'], ['Vpřed, brzda', 'W  S'], ['Ú
 const CONTROLS = {
   flight: [['Výpad, držet = turbo', 'SHIFT'], ['Výkrut', 'SHIFT + A / D'], ['Půlpřemet', 'SHIFT + S'], ['Rychlost světla', 'V'], ['Menu', 'ESC']],
   weapons: [['Kanóny', 'MEZERNÍK / LEVÉ TL.'], ['Rakety', 'F / PRAVÉ TL.'], ['Rázová vlna', 'Q'], ['Přebít', 'C']],
-  world: [['Těžit', 'R'], ['Stavět', 'B'], ['Odletět z doku', 'W'], ['Promluvit s pilotem, obchodníkem', 'F'], ['Rozchod nebo návrat spojenců', 'G']]
+  world: [['Těžit', 'R'], ['Stavět', 'B'], ['Navštívit planetu, odletět', 'N'], ['Odletět z doku', 'W'], ['Promluvit s pilotem, obchodníkem', 'F'], ['Rozchod nebo návrat spojenců', 'G']]
 };
 export const GROUPS = Object.keys(CONTROLS), ROW = 17;
 
