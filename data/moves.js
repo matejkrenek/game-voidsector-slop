@@ -1,4 +1,4 @@
-// Maneuvers of the player's ship. What each one does is in ships/moves.js, so a new row does nothing by itself
+// Maneuvers of the player's ship and of allies. What each one does is in ships/moves.js, so a new row does nothing by itself
 export default {
   id: 'moves', name: 'Maneuvers', one: 'Maneuver', note: 'The game knows only these three so far, a new maneuver does nothing yet.',
   fields: [

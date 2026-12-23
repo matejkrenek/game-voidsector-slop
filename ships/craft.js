@@ -1,4 +1,4 @@
-// Ships that fly by the numbers of the Database, shoot from their own muzzles and burn their engines. Shots are shared with the player's ship (flight.js), which flies with maneuvers on top (moves.js).
+// Ships that fly by the numbers of the Database, shoot from their own muzzles and burn their engines. Shots are shared with the player's ship (flight.js), maneuvers on top of the flight are in moves.js.
 // craft: { x, y, px, py, vx, vy, rot, prot, thrust 0 to 1, sprite, marks, ready: when each muzzle shoots again }
 import { makeSprite, spriteOf, wholeSprite } from 'engine';
 import { effectAt } from './weapons.js';
@@ -33,14 +33,14 @@ export function moveShot(s, dt, stream) {
   if (s.kind.trail) stream(s.kind.trail, s.x - c * s.half, s.y - n * s.half, dt, { angle: s.rot });
   s.life -= dt;
 }
-// Between its last two steps, o = more for g.sprite
-export function drawCraft(g, ship, alpha, time, o) {
-  const x = ship.px + (ship.x - ship.px) * alpha, y = ship.py + (ship.y - ship.py) * alpha, rot = ship.prot + (ship.rot - ship.prot) * alpha, c = Math.cos(rot), s = Math.sin(rot);
+// Between its last two steps, o = more for g.sprite. A ship with maneuvers gives its pose (moves.js), boost makes its flames longer
+export function drawCraft(g, ship, alpha, time, o, { look = [ship.sprite, 0], roll = 0, pitch = 0 } = {}) {
+  const x = ship.px + (ship.x - ship.px) * alpha, y = ship.py + (ship.y - ship.py) * alpha, rot = ship.prot + (ship.rot - ship.prot) * alpha, c = Math.cos(rot), s = Math.sin(rot), cu = Math.cos(pitch), cv = Math.cos(roll);
   if (ship.thrust > 0.05) for (const m of ship.marks) {   // flames are drawn tips down and hang on the engine by their joint
     const f = m.name !== 'muzzle' && spriteOf(m.name);
     if (!f) continue;
-    const k = 0.5 + 0.5 * ship.thrust, [jx, jy] = f.joint ?? [f.w >> 1, 0], u = m.x - (f.h / 2 - jy) * k, v = m.y - (f.w / 2 - 0.5 - jx) * k;
-    g.sprite(m.name, x + u * c - v * s, y + u * s + v * c, { rot: rot + Math.PI / 2, scale: k, t: time });
+    const k = (0.5 + 0.5 * ship.thrust + 0.7 * (ship.boost ?? 0)) * Math.abs(cu), [jx, jy] = f.joint ?? [f.w >> 1, 0], u = m.x * cu - (f.h / 2 - jy) * k * Math.sign(cu), v = m.y * cv - (f.w / 2 - 0.5 - jx) * k;
+    g.sprite(m.name, x + u * c - v * s, y + u * s + v * c, { rot: rot + Math.PI / 2 * (cu < 0 ? -1 : 1), scale: k, t: time });
   }
-  g.sprite(ship.sprite, x, y, { rot, flash: ship.lit * 0.8, ...o });
+  g.sprite(look[0], x, y, { rot, frame: look[1], flash: ship.lit * 0.8, ...o });
 }

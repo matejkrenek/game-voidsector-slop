@@ -1,4 +1,4 @@
-// Maneuvers of the player's ship: barrel roll to a side, dash forward, half loop (over the nose, then upright again, it ends flying back). Numbers are in the Database (data/moves.js)
+// Maneuvers of the player's ship and of allies: barrel roll to a side, dash forward, half loop (over the nose, then upright again, it ends flying back). Numbers are in the Database (data/moves.js)
 // The ship leans into turns too. Its pose: roll and pitch in radians. Its speed vx, vy is its own (bx, by) and that of the maneuver together
 import { createRibbon, effectOf, mainOf, makeSprite, picture, rowOf, spriteOf, tumbled, tumbleFrame } from 'engine';
 
@@ -7,7 +7,8 @@ const known = id => id && effectOf(id) ? id : null;
 export const MOVES = ['roll', 'dash', 'loop'];
 export const moveEffects = () => MOVES.flatMap(id => [rowOf('moves', id).effect, rowOf('moves', id).trail]).filter(known);
 
-export function createMoves(ship) {
+// shakes = whether its maneuvers shake the camera
+export function createMoves(ship, { shakes = true } = {}) {
   Object.assign(ship, { bx: 0, by: 0, roll: 0, proll: 0, pitch: 0, ppitch: 0, boost: 0, light: 1 });
   const tips = [1, -1].map(side => ({ side, ribbon: createRibbon({ life: 0.55, alpha: 0.8 }) }));
   let echoes = [], next = 0, now = null, wish = null, ready = {}, lean = 0, tip = [0, 10], tail = -10;
@@ -22,7 +23,7 @@ export function createMoves(ship) {
     next = 0;
     if (id === 'dash') { ship.bx = c * Math.max(ahead, 0); ship.by = s * Math.max(ahead, 0); }   // slipping aside stops
     if (known(m.effect)) { const [x, y] = id === 'roll' ? at(tip[0], -side * tip[1] * 0.6) : at(id === 'dash' ? tail : 0, 0); stage.fx.play(m.effect, x, y, { angle: ship.rot + (id === 'roll' ? side * PI / 2 : 0), ...moving }); }
-    if (m.kick) stage.camera.shake(m.kick);
+    if (shakes && m.kick) stage.camera.shake(m.kick);
   }
   return {
     get now() { return now?.id ?? null; },
