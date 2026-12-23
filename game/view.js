@@ -107,7 +107,7 @@ export function createGameView(root) {
       if (stage.data.goal?.tow && !towed) stage.music.prepare([rescue.song]);   // the film may come soon
       towed = !!stage.data.goal?.tow;
       if (hush !== (player.phase === 'dark')) setVolume();
-      if (mood !== music() && stage.ui.screen === 'hud') { stage.music.linger(crash.out ? 0 : feel.fade(mood, music())); tune(); }
+      if (mood !== music() && stage.ui.screen === 'hud') { stage.music.linger(crash.out ? 0 : feel.fade(mood, music())); if (music() === 'light') stage.music.from(feel.cue); tune(); }
       stage.data.abilities = pilot.abilities;
       stage.data.heading = pilot.body.rot + Math.PI / 2;
       if (stage.input.hit('build') && !stage.data.goal?.tow) plan();
@@ -215,7 +215,7 @@ export function createGameView(root) {
   function turn(id, was) {
     aside = id === 'pause' || aside && ['settings', 'controls'].includes(id);
     const game = aside || ['core', 'hud', 'talk', 'trade', 'execution', 'rescue', 'dock', 'build', 'over'].includes(id);
-    if (id === 'hud') { stage.music.linger(LEAVES); tune(); }
+    if (id === 'hud') { stage.music.linger(LEAVES); tune(); feel?.ready(); }
     if (!menu) return;
     if (aside) {
       stage.sfx.mute(false); stage.music.muffle(true);   // settings and controls are silent only over the main menu
@@ -250,7 +250,7 @@ export function createGameView(root) {
     pilot.enter(was?.ship.x ?? 0, was?.ship.y ?? 0);
     field.enter(was?.field);
     crash.prepare();
-    stage.music.prepare(['blackout', 'limbo']);
+    stage.music.prepare(['blackout', 'limbo', 'light', 'arrival']);
     decor.load(was?.decor);
     merchants.reset();
     base.reset();
@@ -300,7 +300,7 @@ export function createGameView(root) {
       crash = createCrash(stage, pilot, player, { targets, allies, safe: () => base.busy });
       waking = createWaking(stage, pilot, { allies });
       feel = createMood(stage, {
-        usual: USUAL, body: pilot.body, threats: wide => targets.after([player, ...allies.crew.map(a => a.foe)], wide),
+        usual: USUAL, body: pilot.body, light: pilot.light, threats: wide => targets.after([player, ...allies.crew.map(a => a.foe)], wide),
         company: far => { const { body } = pilot, { one } = merchants; return base.busy || !!talk.partner || base.near(body.x, body.y, far) || !!one && Math.hypot(one.x - body.x, one.y - body.y) < far; }
       });
       turn(stage.ui.screen);
