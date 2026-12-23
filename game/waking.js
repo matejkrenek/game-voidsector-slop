@@ -1,27 +1,31 @@
 // The ship wakes up after Continue in the main menu: it lies dark in space or in the dock, its engines turn a few times and catch, its lights and systems come on one after another and the HUD with them. How long it takes is in the Database, table Crashes, row Power outage. Any control of the ship skips it.
-// The UI reads data.boot = null | { lines: [{ name, value, low: it is a warning, t: seconds since it came }] }, drawn by ui/outage.js, and data.powered as in an outage (crash.js)
+// The UI reads data.boot = null | { at, r: the ship, lines: [{ id: of a sign, side: 1 on the right, dy, from: a place on the ship, name or value and part: 0 to 1, low: it is a warning, t: seconds since it came }] }, places in parts of the picture, drawn by ui/outage.js, and data.powered as in an outage (crash.js)
 import { rowOf } from 'engine';
 import { heldOf } from '../ships/supplies.js';
-import { isRocket } from '../ships/weapons.js';
+import { placeOn } from '../ships/craft.js';
+import { isRocket, weaponAt } from '../ships/weapons.js';
 
-const EYES = 0.24, CRANKS = [0.13, 0.22, 0.31], CATCH = 0.42, FIRST = 0.47, LAST = 0.8, HUD = 0.88, BACK = 0.7;   // when what happens, in parts of the whole: the picture is light, the engines turn, they catch, the first and the last system, the HUD, the camera goes back
-const CLOSE = 2.7, DARK = 0.85, LOW = 0.25, SKIP = 0.4;   // zoom at the start, how dark the ship is, supplies under this part are a warning, seconds before it can be skipped
+const EYES = 0.24, CRANKS = [0.13, 0.22, 0.31], CATCH = 0.42, FIRST = 0.45, LAST = 0.68, HUD = 0.9, BACK = 0.88;   // when what happens, in parts of the whole: the picture is light, the engines turn, they catch, the first and the last system, the HUD, the camera goes back
+const CLOSE = 2.7, DARK = 0.85, LOW = 0.25, SKIP = 0.4, ROW = 18, FASTEST = 400;   // zoom at the start, how dark the ship is, supplies under this part are a warning, seconds before it can be skipped, how far signs are from each other, the speed that fills the gauge
 const KEYS = ['fire', 'up', 'down', 'left', 'right', 'move', 'light', 'wave', 'mine'];
 const clamp = v => Math.max(0, Math.min(1, v)), ease = v => v * v * (3 - 2 * v), flicker = (time, chance) => Math.abs(Math.sin(Math.floor(time * 22) * 78.233) * 43758.5453) % 1 < chance;
 
 export function createWaking(stage, pilot, { allies }) {
   const { camera, data, fx, input, sfx } = stage, ship = pilot.body;
   let on = false, t = 0, last = 0, long = 1, lines = [], after = null;
-  const play = (id, o) => { if (id) sfx.play(id, { x: ship.x, y: ship.y, ...o }); }, part = k => { const v = clamp(k); return { value: Math.round(v * 100) + ' %', low: v < LOW }; };
-  // What the ship really has
+  const play = (id, o) => { if (id) sfx.play(id, { x: ship.x, y: ship.y, ...o }); }, gauge = (id, now, most) => { const part = clamp(now / Math.max(1, most)); return { id, side: 1, value: Math.ceil(now), part, low: part < LOW }; };
+  // What the ship really has. mark = the part it leads from, none = the middle of the ship
   function systems() {
-    const guns = ship.marks.filter(m => m.name === 'muzzle'), engines = ship.marks.length - guns.length, rockets = guns.filter(isRocket).length, all = [
-      { name: 'REACTOR', value: 'ONLINE' }, { name: 'ENGINES', value: engines ? String(engines) : 'NONE', low: !engines }, { name: 'HULL', ...part(data.hp / data.max_hp) }, { name: 'FUEL', ...part(data.fuel / data.max_fuel) },
-      { name: 'WEAPONS', value: guns.length ? [guns.length - rockets && guns.length - rockets + ' GUN', rockets && rockets + ' RKT'].filter(Boolean).join(' ') : 'NONE' }, { name: 'CARGO', value: heldOf(data) + '/' + data.max_cargo }
+    const guns = ship.marks.filter(m => m.name === 'muzzle'), engine = ship.marks.find(m => m.name !== 'muzzle'), weapons = new Map(guns.map(m => [weaponAt(m).id, { id: isRocket(m) ? 'rockets' : 'bullets', side: -1, name: weaponAt(m).name, mark: m }]));
+    const all = [
+      { ...gauge('nitro', pilot.top, FASTEST), low: !engine, mark: engine }, gauge('hp', data.hp, data.max_hp), gauge('fuel', data.fuel, data.max_fuel), { ...gauge('cargo', heldOf(data), data.max_cargo), low: false },
+      ...[...weapons.values()].slice(0, 5)
     ];
-    if (allies.crew.length) all.push({ name: 'WINGMEN', value: allies.crew.length + ' LINKED' });
+    if (allies.crew.length) all.push({ id: 'wing', side: -1, name: allies.crew.length + (allies.crew.length > 1 ? ' allies' : ' ally') });
+    for (const side of [-1, 1]) all.filter(l => l.side === side).forEach((l, i, { length }) => { l.dy = (i - (length - 1) / 2) * ROW; });
     return all.map((l, i) => ({ ...l, at: FIRST + (LAST - FIRST) * i / (all.length - 1), t: -1 }));
   }
+  const spot = ([x, y]) => { const p = camera.toScreen(x, y); return [p.x / camera.w, p.y / camera.h]; };
   function lights(yes, dim) { data.powered = yes; ship.dim = dim; }
   function reset() { if (!on) return; on = false; data.boot = null; ship.adrift = false; lights(true, 0); }
   function end() { const then = after; reset(); camera.zoomTo(1); then?.(); }
@@ -35,7 +39,7 @@ export function createWaking(stage, pilot, { allies }) {
       const row = rowOf('impacts', 'power');
       on = true; t = last = 0; long = row.boot; after = done; lines = systems();
       ship.adrift = true; lights(false, DARK);
-      data.boot = { lines: [] };
+      data.boot = null;
       camera.jump(ship.x, ship.y); camera.zoom = CLOSE; camera.zoomTo(CLOSE);
       sfx.prepare([row.crank, row.up, 'engine-start', 'slider-step', 'alarm-energy', 'radar-ping'].filter(Boolean));
     },
@@ -54,7 +58,8 @@ export function createWaking(stage, pilot, { allies }) {
       const cranks = CRANKS.some(at => u > at && u < at + 0.05);
       if (u > CATCH) ship.thrust = Math.max(ship.thrust, 0.9 * (1 - clamp((u - CATCH) / 0.2)));   // they flare up and calm down
       lights(u > HUD + 0.06 || u > HUD && flicker(stage.time, 0.6), u > CATCH ? DARK * (1 - clamp((u - CATCH) / 0.1)) * (flicker(stage.time, 0.4) ? 1 : 0.4) : cranks && flicker(stage.time, 0.5) ? DARK * 0.55 : DARK);
-      data.boot = { lines: lines.filter(l => l.t >= 0) };
-    }
+    },
+    // Before every picture, the lines stay on the ship
+    draw() { if (on) data.boot = { at: spot([ship.x, ship.y]), r: ship.r * camera.zoom / camera.h, lines: lines.filter(l => l.t >= 0).map(l => ({ ...l, from: spot(l.mark ? placeOn(ship, l.mark) : [ship.x, ship.y]) })) }; }
   };
 }

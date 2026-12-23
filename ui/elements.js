@@ -217,7 +217,7 @@ export const elements = {
   },
   goal: { name: 'Goal: the base', size: [120, 12], make: { action: 'do:build' }, props: [ACTION], draw: drawGoal },
   tow: { name: 'Out of fuel', size: [140, 14], make: { action: 'do:build' }, props: [ACTION], draw: drawTow },
-  boot: { name: 'Waking ship', size: [132, 98], make: {}, props: [], draw: drawBoot },
+  boot: { name: 'Waking ship', size: [60, 40], full: true, make: {}, props: [], draw: drawBoot },
   outage: { name: 'Power outage', size: [200, 50], make: {}, props: [], draw: drawOutage },
   // In the dock: modules, free places and mounts to point at, and the list of the chosen one
   yard: {
@@ -240,7 +240,7 @@ export const elements = {
   message: { name: 'Radio message', size: [300, 48], make: { font: 'small', back: 1 }, props: [FONT, { k: 'back', label: 'Dark behind it', type: 'num', min: 0, max: 1 }], draw: drawRadio },
   ally: { name: 'About an ally', size: [60, 40], full: true, make: {}, props: [], draw: drawAlly },
   bars: { name: 'Film bars', size: [60, 40], full: true, make: { top: 30, bottom: 84 }, props: [{ k: 'top', label: 'Top', type: 'num', min: 0, max: 180 }, { k: 'bottom', label: 'Bottom', type: 'num', min: 0, max: 180 }], draw: drawBars },
-  studio: { name: 'Logo of the studio', size: [640, 360], full: true, make: {}, props: [], draw(g, b, el, c) { drawStudio(g, b, c.live ? c.data.studio?.t ?? null : 2.6, c.time); } },
+  studio: { name: 'Logo of the studio', size: [640, 360], full: true, make: {}, props: [], draw(g, b, el, c) { drawStudio(g, b, c.live ? c.data.studio?.t ?? null : 4.4, c.time); } },
   logo: { name: 'Logo', size: [230, 104], make: {}, props: [], draw(g, b, el, c) { drawLogo(g, b, skinOf(c.skin).accent, c.live ? c.time : 3); } },
   crt: {
     name: 'CRT screen', size: [60, 40], full: true, make: {}, props: [],
