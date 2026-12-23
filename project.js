@@ -14,6 +14,7 @@ import * as data from './ui/data.js';
 import { soundFolders, uiSounds } from './sound/sounds.js';
 import { showcase } from './ships/pictures.js';
 import { SONGS, SITUATIONS } from './sound/music.js';
+import { makeLevels } from './ships/levels.js';
 
 extend({
   project: { hide: ['model', 'world'], empty: true, ui: 'smooth', ground: GREEN.back, showcase, sheet: { back: '#060d09', ink: GREEN.ink, main: GREEN.main, dim: GREEN.dim, line: GREEN.line, font: '"Voidsector Mono", monospace' } },
@@ -30,4 +31,5 @@ extend({
   fonts, skins, skin: 'phosphor', elements, screens, sounds: uiSounds,
   values: data.values, numbers: data.numbers, commands: data.commands, conditions: data.conditions, sample: data.sample
 });
+makeLevels();
 start({ first: 'game' });

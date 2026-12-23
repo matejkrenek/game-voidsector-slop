@@ -30,7 +30,8 @@ import MERCHANTS, { KINDS } from '../data/merchants.js';
 import { createMerchants } from './merchants.js';
 import { createMood } from './mood.js';
 import { createOwnScene } from './own-scene.js';
-import { ABILITIES, abilityName, createOwned } from './owned.js';
+import { ABILITIES, TOOLS, abilityName, createOwned } from './owned.js';
+import { TOP as HIGHEST, atPart, levelOf, lineOf } from '../ships/levels.js';
 import { createPlayer } from './player.js';
 import { createOpening } from './opening.js';
 import { createRadio } from './radio.js';
@@ -79,7 +80,7 @@ export function createGameView(root) {
   let grounded = false;   // the music of a planet plays
   let mood = '', hush = false;   // what played in the last step, was the world silent because the player lies in the dark
   let young = 0;   // what is left of YOUNG
-  const owned = createOwned(), robots = createRobots();
+  const owned = createOwned(() => pilot?.retune()), robots = createRobots();
   let radio = null, room = 1;   // the music is quieter while somebody speaks on the radio: 1 = as loud as set
   // What the debug menu changes on the ship. text(value) is written next to the slider
   const filled = (id, name) => ({ name, max: () => stage.data['max_' + id], get: () => stage.data[id], set: v => { stage.data[id] = v; }, text: v => `${Math.ceil(v)} / ${stage.data['max_' + id]}` });
@@ -100,6 +101,13 @@ export function createGameView(root) {
     blasts: () => named('blasts', blastRows()), blast(kind) { const { body } = pilot, d = body.r * 2 + 34, c = Math.cos(body.rot), s = Math.sin(body.rot); blasts.play({ sprite: body.sprite, r: body.r, rot: body.rot, x: body.x + c * d, y: body.y + s * d, vx: body.vx, vy: body.vy }, { kind, kick: 0.6 }); },
     looks: () => [{ id: '', name: 'Náhodně' }, ...named('jumps', lookRows())], look: () => pilot.light.look ?? '', setLook(id) { pilot.light.look = id; },
     abilities: () => ABILITIES.map(id => ({ id, name: abilityName(id), on: owned.has(id) })), ability(id) { if (!id) ABILITIES.forEach(owned.add); else if (owned.has(id)) owned.remove(id); else owned.add(id); },
+    // Everything on the ship and all it can do one level higher, after the highest one back to the first
+    levels() {
+      const { build } = pilot, now = owned.level('beam') % HIGHEST + 1;
+      for (const id of [...ABILITIES, ...TOOLS]) if (owned.has(id)) owned.set(id, now);
+      pilot.ship(hullOf(build.hull), Object.fromEntries(Object.entries(build.parts).map(([path, id]) => [path, lineOf(id) ? atPart(id, now) : id])), false);
+    },
+    level: () => owned.level('beam'),
     blueprints: () => rowsOf('blueprints').filter(b => !b.start).map(b => ({ id: b.id, name: blueprintName(b), on: blueprints.has(b.id) })), blueprint(id) { if (!id) for (const b of rowsOf('blueprints')) blueprints.learn(b.id); else if (blueprints.has(id)) blueprints.forget(id); else blueprints.learn(id); },
     grant: () => base.grant(), robots: () => robots.load((robots.level + 1) % (TOP + 1)), crew: () => robots.level, outage: () => crash.outage(),
     situations: [{ id: '', name: 'Podle dění' }, ...named('music', SITUATIONS)], enemies: () => named('enemies', targets.known()), picture: id => targets.picture(id),
@@ -362,7 +370,7 @@ export function createGameView(root) {
     allies.clear();
     stage.camera.zoom = 1; stage.camera.zoomTo(1);
     pilot.watch();
-    owned.load(was ? was.abilities : []); young = was ? 0 : YOUNG; robots.load(was ? was.robots : 0); blueprints.load(was ? was.blueprints : { known: [] });
+    owned.load(was ? was.abilities : {}); young = was ? 0 : YOUNG; robots.load(was ? was.robots : 0); blueprints.load(was ? was.blueprints : { known: [] });
     if (was) pilot.ship(was.hull, was.ship.parts); else startShip(pilot);
     pilot.enter(was?.ship.x ?? 0, was?.ship.y ?? 0);
     if (!again) field.enter(was && { ...was.field, old: was.field.old ?? knownOf(was) });
@@ -397,14 +405,14 @@ export function createGameView(root) {
       background = createBackground(SPACE);
       stage.gfx.background = background.color;
       menu = createMenuScene(stage, background);
-      supplies = createSupplies(stage);
-      pilot = createPilot(stage, 'flown-ship-game', { supplies, can: owned.has, ahead: (...way) => !!ahead && !visiting.on && !waking.on && !crash.out && !base.busy && ahead(...way), onLight(what, look) { if (what === 'soon') allies.leap(look); else { allies.land(look); field.keepOut(pilot.body.x, pilot.body.y, pilot.body.r + 12); } }, onWave(x, y, row) { if (visiting.on) return; targets.wave(x, y, row); strongholds.wave(x, y, row); field.wave(x, y, row); } });
+      supplies = createSupplies(stage, owned.level);
+      pilot = createPilot(stage, 'flown-ship-game', { supplies, can: owned.has, level: owned.level, ahead: (...way) => !!ahead && !visiting.on && !waking.on && !crash.out && !base.busy && ahead(...way), onLight(what, look) { if (what === 'soon') allies.leap(look); else { allies.land(look); field.keepOut(pilot.body.x, pilot.body.y, pilot.body.r + 12); } }, onWave(x, y, row) { if (visiting.on) return; targets.wave(x, y, row); strongholds.wave(x, y, row); field.wave(x, y, row); } });
       decor = createDecor(stage);
       pilot.body.decor = decor.ship;
       blasts = createBlasts(stage);
       stage.track(...blasts.pools);
       stage.sfx.prepare(blastSounds());
-      field = createField(stage, pilot, { crash: () => crash, onOre: n => tally.add('ore', n), onOpen: (...at) => finds.free(...at) });
+      field = createField(stage, pilot, { crash: () => crash, onOre: n => tally.add('ore', n), level: () => owned.level('beam'), onOpen: (...at) => finds.free(...at) });
       visiting = createVisit(stage, pilot, field, {
         mined: planet => sites.on(planet),
         begun() { if (stage.data.radio) radio.stop(); Object.assign(stage.data, { scan: null, trader: null, sensor: null, trail: null, goal: null, needs: [], contacts: [] }); suns.leave(); grounded = true; stage.show('visit'); stage.music.linger(3); tune(); },
@@ -421,7 +429,7 @@ export function createGameView(root) {
       finds = createFinds(stage, pilot, field, blueprints, { taken: (x, y, r) => base.near(x, y, r) || sites.at(x, y, r) || strongholds.near(x, y, r), crash: () => crash });
       sensor = createSensor(stage, base, field, finds, pilot.body);
       scanner = createScanner(stage, pilot, field, blueprints, finds);
-      dock = createDock(stage, pilot, base, sites, decor, sensor, robots, blueprints);
+      dock = createDock(stage, pilot, base, sites, decor, sensor, robots, blueprints, owned);
       builder = createBuilder(stage, pilot, { base, sites, dock, robots, blueprints, finds });
       stage.paper.addEventListener('pointerdown', e => { if (builder.on) stage.input.way = e.pointerType === 'touch' ? 'touch' : 'mouse'; }, { capture: true });   // before the UI gets it
       radio = createRadio(stage);

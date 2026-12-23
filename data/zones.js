@@ -12,9 +12,9 @@ export default {
   ],
   rows: [
     //                               from   to  wreck station geode  a trail costs
-    zone(1, 'Home',                   320,  1100, 3, 2, 0, { plasma: 4 }),
-    zone(2, 'Asteroid fields',       1500,  4200, 3, 2, 1.5, { plasma: 8, dark: 3 }),
-    zone(3, 'Titanium belt',         4200,  7500, 3, 2, 1.5, { titanium: 12, dark: 4 }),
+    zone(1, 'Home',                   320,  1100, 3, 2, 0, { crystal: 10 }),
+    zone(2, 'Asteroid fields',       1500,  4200, 3, 2, 1.5, { iron: 30, crystal: 15 }),
+    zone(3, 'Titanium belt',         4200,  7500, 3, 2, 1.5, { titanium: 12, plasma: 8 }),
     zone(4, 'Radioactive cloud',     7500, 11000, 3, 2, 1.5, { titanium: 15, uranium: 8 }),
     zone(5, 'Graveyard of planets', 11000, 15000, 3, 2, 1.5, { uranium: 12, gold: 8 }),
     zone(6, 'Cradle of stars',      15000, 19000, 3, 2, 1.5, { gold: 12, amber: 8 })

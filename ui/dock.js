@@ -42,23 +42,23 @@ export function drawDock(g, b, el, c) {
   const list = listOf(el, c.data);
   if (list) drawPanel(g, b, list, c);
 }
-// What the chosen row would add, around the ship: a sign, how much there is now, in green what is added and in red what is lost
+// What the chosen row would add, around the ship: a sign, how much there is now, in green what is better and in red what is worse (`less` = the smaller the better)
 export function drawGain(g, b, el, c) {
   const gain = c.data.dock?.gain, m = c.memory, wide = 44;
   if (!gain) { m.key = ''; return; }
   if (m.key !== gain.key) { m.key = gain.key; m.t = 0; }
   m.t = c.live ? m.t + c.dt * 1.6 : 9;
   const lead = leadsOf(g, b, gain, m.t), n = gain.list.length;
-  gain.list.forEach(({ id, name, now, next, most, unit = '' }, i) => lead(gain.from, 1, (i - (n - 1) / 2) * 15, (x, y) => {
-    const by = next - now, text = name ?? (by > 0 ? '+' : '') + Math.round(by * 10) / 10 + unit, at = name ? x + 13 : x + wide + 18;
+  gain.list.forEach(({ id, name, now, next, most, unit = '', less }, i) => lead(gain.from, 1, (i - (n - 1) / 2) * 15, (x, y) => {
+    const by = next - now, better = less ? by < 0 : by > 0, text = name ?? (by > 0 ? '+' : '') + Math.round(by * 10) / 10 + unit, at = name ? x + 13 : x + wide + 18;
     g.fillStyle = GREEN.back + 'c8'; g.fillRect(x - 3, y - 6, at - x + measure(text, 'micro') + 7, 12);
     const color = GAUGES[id] ?? rowOf('materials', id)?.color ?? GAUGES.ink;
     sign(g, id, x, y - 4, 8, color);
-    write(g, text, at, y - 6, 80, 12, { font: 'micro', color: name ? GAUGES.ink : by > 0 ? GREEN.main : by < 0 ? GAUGES.low : GAUGES.dim });
+    write(g, text, at, y - 6, 80, 12, { font: 'micro', color: name ? GAUGES.ink : !by ? GAUGES.dim : better ? GREEN.main : GAUGES.low });
     if (name) return;
     const part = v => wide * Math.min(1, v / Math.max(1, most));
     g.fillStyle = GAUGES.track; g.fillRect(x + 13, y - 1.5, wide, 3);
     g.fillStyle = color; g.fillRect(x + 13, y - 1.5, part(Math.min(now, next)), 3);
-    if (by) { g.fillStyle = by > 0 ? GREEN.main : GAUGES.low; g.fillRect(x + 13 + part(Math.min(now, next)), y - 1.5, part(Math.abs(by)), 3); }
+    if (by) { g.fillStyle = better ? GREEN.main : GAUGES.low; g.fillRect(x + 13 + part(Math.min(now, next)), y - 1.5, part(Math.abs(by)), 3); }
   }));
 }

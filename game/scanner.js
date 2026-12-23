@@ -2,6 +2,7 @@
 // Numbers and sounds are in the Database, table Tools.
 // The HUD reads data.scan: null | { x, y: over the fragment in parts of the picture, part: 0 to 1, able: is there a scanner, inside: it is in an asteroid that has to be broken first, lost: it has just been interrupted }, drawn by ui/scan.js
 import { rowOf, spriteOf } from 'engine';
+import { levelOf, tuned } from '../ships/levels.js';
 import FRAGMENTS, { GLOW } from '../art/fragments.js';
 
 const SIZE = 9;   // of a fragment
@@ -9,9 +10,9 @@ const LOST = 1.2, DRIFT = 2;   // seconds for which it says that it was interrup
 const far = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 
 export function createScanner(stage, pilot, field, blueprints, finds) {
-  const { data, camera, fx, sfx } = stage, ship = pilot.body, tool = () => rowOf('tools', 'scanner'), play = (id, at, vol = 0.8) => { if (id) sfx.play(id, { x: at.x, y: at.y, vol }); };
+  const { data, camera, fx, sfx } = stage, ship = pilot.body, tool = () => tuned('scanner', levelOf(fitted())), play = (id, at, vol = 0.8) => { if (id) sfx.play(id, { x: at.x, y: at.y, vol }); };
   let target = null, t = 0, lost = 0, health = 0, spent = false;   // target: one of finds.pieces(). t: seconds of reading, health: of the ship in the last step, spent: the key has to be pressed again
-  const able = () => Object.values(pilot.build.parts).some(id => spriteOf(id)?.part === 'scanner'), same = (a, b) => a && b && a.id === b.id && a.i === b.i && a.inside === b.inside && far(a, b) < 20;
+  const fitted = () => Object.values(pilot.build.parts).find(id => spriteOf(id)?.part === 'scanner'), able = () => !!fitted(), same = (a, b) => a && b && a.id === b.id && a.i === b.i && a.inside === b.inside && far(a, b) < 20;
   function stop(why) {
     if (t > 0) play(tool().off, ship);
     if (why && t > 0) { lost = LOST; spent = true; }

@@ -8,12 +8,13 @@ const CLEAR = 0.12, LONGER = 1.4;   // seconds the way has to be free before it 
 export const guardRow = () => rowOf('abilities', 'guard');
 export const guardEffects = () => [guardRow().effect, guardRow().jets].filter(id => id && effectOf(id));
 
+// rowNow() = its row, with the numbers of its level
 // noseAt() = where the retro thrusters are
-export function createGuard(ship, stage, { ahead, noseAt }) {
+export function createGuard(ship, stage, { ahead, noseAt, rowNow = guardRow }) {
   const { camera, fx, particles } = stage;
   let on = false, t = 0, free = 0, from = 0, reach = 0, ready = 0;   // from = the speed it began with, reach = how far it saw then
   const limit = row => row.slow + (from - row.slow) * Math.exp(-RATE * t);
-  function end() { if (!on) return; on = false; ready = stage.time + guardRow().every; }
+  function end() { if (!on) return; on = false; ready = stage.time + rowNow().every; }
   function start(row, speed) {
     on = true; t = free = 0; from = speed;
     const [x, y] = noseAt(), moving = { vx: ship.vx * 0.5, vy: ship.vy * 0.5 };
@@ -24,13 +25,13 @@ export function createGuard(ship, stage, { ahead, noseAt }) {
   return {
     get on() { return on; },
     // For the HUD
-    get state() { return { on, wait: on ? 0 : Math.max(0, Math.min(1, (ready - stage.time) / guardRow().every)) }; },
+    get state() { return { on, wait: on ? 0 : Math.max(0, Math.min(1, (ready - stage.time) / rowNow().every)) }; },
     end,
     reset() { on = false; ready = 0; },
     // Before the ship moves. can = nothing stops it from helping now. Returns true when it has just begun, a dash is over then
     watch(can) {
       if (!can) { end(); return false; }
-      const row = guardRow(), speed = Math.hypot(ship.vx, ship.vy);
+      const row = rowNow(), speed = Math.hypot(ship.vx, ship.vy);
       if (on || stage.time < ready || speed <= row.slow) return false;
       reach = (speed - row.slow) / RATE + row.slow * row.react;
       if (!ahead(reach, speed)) return false;
@@ -40,7 +41,7 @@ export function createGuard(ship, stage, { ahead, noseAt }) {
     // Once the ship has its new speed
     hold(dt) {
       if (!on) return;
-      const row = guardRow(), speed = Math.hypot(ship.bx, ship.by), most = limit(row);
+      const row = rowNow(), speed = Math.hypot(ship.bx, ship.by), most = limit(row);
       t += dt;
       if (speed > most) { ship.bx *= most / speed; ship.by *= most / speed; }
       if (effectOf(row.jets) && most > row.slow * 1.15) fx.stream(row.jets, ...noseAt(), dt, { angle: ship.rot, vx: ship.vx, vy: ship.vy });

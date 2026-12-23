@@ -41,7 +41,7 @@ function ammoLine(g, k, end, y, c) {
   if (empty && spare) write(g, '[C]', at - 16, y, 60, h, { font: 'micro', color: GAUGES.low });
   if (busy) { g.fillStyle = GAUGES.track; g.fillRect(at, y + h - 1, 52, 1); g.fillStyle = GAUGES[k]; g.fillRect(at, y + h - 1, 52 * busy, 1); }
 }
-function abilitySign(g, id, x, y, r, { on, wait = 0, off }, m, dt) {
+function abilitySign(g, id, x, y, r, { on, wait = 0, off, uses }, m, dt) {
   const color = off ? GAUGES.low : GAUGES[id], size = r * 1.1;
   m.on = on ? 1 : Math.max(0, (m.on ?? 0) - dt * 6);
   const ring = (color, part) => { g.beginPath(); g.arc(x, y, r, -Math.PI / 2, Math.PI * (2 * part - 0.5)); g.strokeStyle = color; g.lineWidth = 1.5; g.stroke(); };
@@ -52,6 +52,8 @@ function abilitySign(g, id, x, y, r, { on, wait = 0, off }, m, dt) {
   if (!off) ring(color, 1 - wait);
   if (!m.on && (wait || off)) g.globalAlpha *= 0.45;
   sign(g, id, x - size / 2, y - size / 2, size, m.on > 0.5 ? '#030a05' : color);
+  // Dots under it: how many times in a row it can be used
+  if (uses?.[1] > 1) for (let i = 0; i < uses[1]; i++) { g.beginPath(); g.arc(x + (i - (uses[1] - 1) / 2) * 5, y + r + 4, 1.5, 0, 7); g.fillStyle = i < uses[0] ? color : GAUGES.track; g.fill(); }
   g.restore();
 }
 
