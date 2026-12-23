@@ -26,9 +26,9 @@ const blink = c => !c.live || Math.floor(c.time * 4) % 2 > 0;
 const ABILITIES = ['nitro', 'light', 'pulse', 'cannon', 'rockets'], AMMO = [['bullets', 'cannon'], ['rockets', 'rockets']];   // ammo and the ability that uses it
 // Switches of the settings: is it on, null = it cannot be used here
 const SWITCHES = {
-  fullscreen: ['Fullscreen', () => document.fullscreenEnabled ? !!document.fullscreenElement : null],
-  fps: ['Show FPS', () => settings.fps > 0],
-  mouse: ['Steer with the mouse', () => settings.mouse > 0]
+  fullscreen: ['Celá obrazovka', () => document.fullscreenEnabled ? !!document.fullscreenElement : null],
+  fps: ['Ukazovat FPS', () => settings.fps > 0],
+  mouse: ['Řízení myší', () => settings.mouse > 0]
 };
 
 function ammoLine(g, k, end, y, c) {
@@ -127,7 +127,7 @@ export const elements = {
     draw(g, b, el, c) {
       const s = skinOf(c.skin), [name, state] = SWITCHES[el.value ?? 'fullscreen'], on = state(), lit = ease(c.memory, !!c.state, c.dt) > 0.4, color = on === null ? s.dim : lit ? s.accent : s.ink;
       write(g, name.toUpperCase(), b.x, b.y, b.w, b.h, { font: 'tiny', color });
-      right(g, on === null ? 'NOT AVAILABLE' : on ? '[ON]' : '[OFF]', b.x, b.y, b.w, b.h, { font: 'tiny', color });
+      right(g, on === null ? 'NEDOSTUPNÉ' : on ? '[ZAP]' : '[VYP]', b.x, b.y, b.w, b.h, { font: 'tiny', color });
     }
   },
   // Seen only when it is on in the settings, always in the editor

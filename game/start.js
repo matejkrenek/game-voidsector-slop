@@ -1,6 +1,7 @@
 // The start of a new game: the player chooses the core ship, a random one is offered first. The core flies with its engines and nothing else, everything else is yet to come.
 // The ship already hangs in space where the game begins, the screen Core (ui/screens.js) lies over it. data.core = { list: [{ id, name, hp, cargo, fuel, nitro: 0 to 1 of the best }], at, turn(by) }
 import { partsOf, spriteOf } from 'engine';
+import { nameOf } from '../data/names.js';
 import { startOf } from '../ships/build.js';
 import { flightWith, lightness, statsOf } from '../ships/stats.js';
 
@@ -12,7 +13,7 @@ export function createStart(stage, pilot) {
   let hulls = [], on = false;
   function numbers(hull) {
     const stats = statsOf(hull.id, kitOf(hull)), fly = flightWith(hull.id, lightness(stats));
-    return { id: hull.id, name: hull.name, hp: stats.health, cargo: stats.cargo, fuel: stats.fuel, nitro: fly.push / Math.max(0.2, fly.drag) };
+    return { id: hull.id, name: nameOf('ships', hull), hp: stats.health, cargo: stats.cargo, fuel: stats.fuel, nitro: fly.push / Math.max(0.2, fly.drag) };
   }
   function pick(at) {
     data.core.at = (at + hulls.length) % hulls.length;

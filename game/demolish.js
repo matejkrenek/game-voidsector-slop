@@ -2,13 +2,14 @@
 // The core goes the last, after all modules and sites. The armoury stays while the ship has guns or rockets, the hangar while it has what is sold there, a storage while its materials have nowhere else to be, and a module or a corridor while it is the only way to another.
 // A part of the price comes back (column `back` of Building blocks and Mining sites), as much of it as fits into the storage, or into the ship after the core
 import { rowsOf, spriteOf } from 'engine';
+import { nameOf } from '../data/names.js';
 import { heldOf } from '../ships/supplies.js';
 import { SOLD } from './dock.js';
 import { kitOf } from './start.js';
 import { hullOf } from '../ships/build.js';
 
 const BACK = 50;   // % for rows saved without it
-const MANY = { gun: 'GUNS', rocket: 'ROCKETS', wing: 'WINGS', engine: 'NEW ENGINES', extra: 'EQUIPMENT' };
+const MANY = { gun: 'KANÓNY', rocket: 'RAKETY', wing: 'KŘÍDLA', engine: 'NOVÉ MOTORY', extra: 'VYBAVENÍ' };
 
 export function createDemolition(stage, pilot, { base, sites, dock }) {
   const { data } = stage, space = () => Math.max(0, Math.floor(data.max_cargo - heldOf(data)));
@@ -19,10 +20,10 @@ export function createDemolition(stage, pilot, { base, sites, dock }) {
   }
   // Why a block of the base has to stay, '' = it can go. left = how much more the storage takes without it
   function holds({ row, core, others, ordered, cut }, left) {
-    if (ordered) return 'STILL BEING BUILT';
-    if (core) return others ? 'OTHER MODULES NEED THE CORE' : sites.count ? 'MINING SITES NEED THE CORE' : base.busy ? 'THE SHIP IS INSIDE' : left < 0 ? 'STORED MATERIALS DO NOT FIT IN THE SHIP' : '';
+    if (ordered) return 'JEŠTĚ SE STAVÍ';
+    if (core) return others ? 'JÁDRO POTŘEBUJÍ OSTATNÍ MODULY' : sites.count ? 'JÁDRO POTŘEBUJÍ TĚŽEBNÍ STAVBY' : base.busy ? 'UVNITŘ JE LOĎ' : left < 0 ? 'MATERIÁL ZE SKLADU SE NEVEJDE DO LODI' : '';
     const kinds = base.roles.filter(role => role === row?.role).length > 1 ? [] : worn(row?.role), lost = cut.find(r => r.role !== 'corridor') ?? cut[0];
-    return kinds.length ? 'THE SHIP HAS ' + kinds.map(k => MANY[k]).join(' AND ') : left < 0 ? 'STORED MATERIALS WOULD NOT FIT' : lost ? lost.name.toUpperCase() + ' WOULD BE CUT OFF' : '';
+    return kinds.length ? 'LOĎ MÁ ' + kinds.map(k => MANY[k]).join(' A ') : left < 0 ? 'MATERIÁL ZE SKLADU BY SE NEVEŠEL' : lost ? 'ODŘÍZLO BY SE: ' + nameOf('blocks', lost).toUpperCase() : '';
   }
   // What comes back: [{ id, n }] in whole pieces, at most `left` together, and whether that is all of it
   function refund(row, times, left) {
@@ -35,8 +36,8 @@ export function createDemolition(stage, pilot, { base, sites, dock }) {
     look(x, y) {
       const block = base.pick(x, y), site = block ? null : sites.pick(x, y), what = block ?? site;
       if (!what) return null;
-      const room = dock.room, left = block?.core ? space() - Math.ceil(data.stored) : room - (block?.row?.storage ?? 0), why = block ? holds(block, left) : site.ordered ? 'STILL BEING BUILT' : '', { back, whole } = refund(what.row, block?.squares ?? 1, left), name = (what.row?.name ?? 'Module').toUpperCase();
-      return { block, site, ok: !why, why, back, text: whole ? name : name + ', NOT ALL MATERIALS FIT ' + (block?.core ? 'IN THE SHIP' : 'IN THE STORAGE') };
+      const room = dock.room, left = block?.core ? space() - Math.ceil(data.stored) : room - (block?.row?.storage ?? 0), why = block ? holds(block, left) : site.ordered ? 'JEŠTĚ SE STAVÍ' : '', { back, whole } = refund(what.row, block?.squares ?? 1, left), name = (what.row ? nameOf(block ? 'blocks' : 'sites', what.row) : 'Modul').toUpperCase();
+      return { block, site, ok: !why, why, back, text: whole ? name : name + ', NĚCO SE NEVEJDE DO ' + (block?.core ? 'LODI' : 'SKLADU') };
     },
     show(want) { base.doom(want?.block ?? null, want?.ok); sites.doom(want?.site ?? null, want?.ok); },
     run({ ok, block, site, back }) {

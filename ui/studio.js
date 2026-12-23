@@ -11,7 +11,7 @@ export function closeStudio() { scene?.close(); scene = null; }
 // t = seconds, null = it waits for a key
 export function drawStudio(g, b, t, time) {
   g.fillStyle = BACK; g.fillRect(b.x - 2, b.y - 2, b.w + 4, b.h + 4);
-  if (t === null) { const text = 'PRESS ANY KEY'; if (Math.floor(time * 1.6) % 2 === 0) drawText(g, text, b.x + (b.w - measure(text, 'small')) / 2, b.y + b.h / 2 - 7, 300, 14, { font: 'small', edge: 'none', color: PALE }); return; }
+  if (t === null) { const text = 'STISKNI LIBOVOLNOU KLÁVESU'; if (Math.floor(time * 1.6) % 2 === 0) drawText(g, text, b.x + (b.w - measure(text, 'small')) / 2, b.y + b.h / 2 - 7, 300, 14, { font: 'small', edge: 'none', color: PALE }); return; }
   if (t >= LONG) return;   // it is over, the scene is gone
   prepareStudio();
   const { a, d } = g.getTransform();

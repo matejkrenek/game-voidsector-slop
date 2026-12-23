@@ -1,6 +1,7 @@
 // The ship wakes up after Continue in the main menu: it lies dark in space or in the dock, its engines turn a few times and catch, its lights and systems come on one after another and the HUD with them. How long it takes is in the Database, table Crashes, row Power outage. Any control of the ship skips it.
 // The UI reads data.boot = null | { at, r: the ship, lines: [{ id: of a sign, side: 1 on the right, dy, from: a place on the ship, name or value and part: 0 to 1, low: it is a warning, t: seconds since it came }] }, places in parts of the picture, drawn by ui/outage.js, and data.powered as in an outage (crash.js)
 import { rowOf } from 'engine';
+import { nameOf } from '../data/names.js';
 import { heldOf } from '../ships/supplies.js';
 import { placeOn } from '../ships/craft.js';
 import { isRocket, weaponAt } from '../ships/weapons.js';
@@ -16,7 +17,7 @@ export function createWaking(stage, pilot, { allies }) {
   const play = (id, o) => { if (id) sfx.play(id, { x: ship.x, y: ship.y, ...o }); }, gauge = (id, now, most) => { const part = clamp(now / Math.max(1, most)); return { id, side: 1, value: Math.ceil(now), part, low: part < LOW }; };
   // What the ship really has. mark = the part it leads from, none = the middle of the ship
   function systems() {
-    const guns = ship.marks.filter(m => m.name === 'muzzle'), engine = ship.marks.find(m => m.name !== 'muzzle'), weapons = new Map(guns.map(m => [weaponAt(m).id, { id: isRocket(m) ? 'rockets' : 'bullets', side: -1, name: weaponAt(m).name, mark: m }]));
+    const guns = ship.marks.filter(m => m.name === 'muzzle'), engine = ship.marks.find(m => m.name !== 'muzzle'), weapons = new Map(guns.map(m => [weaponAt(m).id, { id: isRocket(m) ? 'rockets' : 'bullets', side: -1, name: nameOf('weapons', weaponAt(m)), mark: m }]));
     const all = [
       { ...gauge('nitro', pilot.top, FASTEST), low: !engine, mark: engine }, gauge('hp', data.hp, data.max_hp), gauge('fuel', data.fuel, data.max_fuel), { ...gauge('cargo', heldOf(data), data.max_cargo), low: false },
       ...[...weapons.values()].slice(0, 5)

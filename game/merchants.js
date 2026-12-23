@@ -9,7 +9,7 @@ const FIRST = [50, 90], PAUSE = [100, 220], STAYS = [150, 220];   // seconds bef
 const AWAY = [430, 720], BACK = 900, LOST = 2600;   // how far from the player they appear, from where they drift back, how far they are given up
 const ROOM = 70, TALK = 170, WAIT = 330;   // free space around one, from how far they can be talked to and from how far they stop for the player
 const FLY = { turn: 0.7, push: 26, drag: 0.6, brake: 1 }, PATIENCE = 12;   // a slow ship. PATIENCE: they do not leave so soon after a talk (s)
-const WINDS = ['east', 'south-east', 'south', 'south-west', 'west', 'north-west', 'north', 'north-east'];
+const WINDS = ['na východ', 'na jihovýchod', 'na jih', 'na jihozápad', 'na západ', 'na severozápad', 'na sever', 'na severovýchod'];
 const between = ([a, b]) => a + Math.random() * (b - a), turnTo = (from, to) => Math.atan2(Math.sin(to - from), Math.cos(to - from));
 // The way from one place to another as people say it, and how far as the HUD says it
 export const wayTo = (from, to) => ({ where: WINDS[(Math.round(Math.atan2(to.y - from.y, to.x - from.x) / (Math.PI / 4)) + 8) % 8], far: String(Math.round(Math.hypot(to.x - from.x, to.y - from.y) / 10)) });

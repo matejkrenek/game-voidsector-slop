@@ -3,6 +3,7 @@
 // Meanwhile the ship and everybody else wait, only robots build and mines work. The camera is moved by the keys of flight, by dragging and by the wheel, the right button and Esc go a step back.
 // The UI reads data.build: { items: [{ id, name, icon, cost, can, off: why it is not offered }], at: the picked one, over: the one pointed at, adds: signs of what it brings, say: { text, bad } or null, cost: with corridors, choose(i), hover(i), press(u, v), drag(u, v), back() }, u, v = place in the picture 0 to 1
 import { canvasOf, picture, rowOf, rowsOf, spriteOf } from 'engine';
+import { nameOf } from '../data/names.js';
 import { createDemolition } from './demolish.js';
 import { canPay, costOf } from './price.js';
 
@@ -42,12 +43,12 @@ export function createBuilder(stage, pilot, { base, sites, dock }) {
   }
   function offer() {
     const rows = rowsOf('blocks'), core = rows.find(r => r.part === 'block-home'), rooms = rows.filter(r => r.role && spriteOf(r.part) && costOf(r, data).length).sort((a, b) => (ORDER.indexOf(a.role) + 99) % 99 - (ORDER.indexOf(b.role) + 99) % 99);
-    const item = (id, kind, row, icon, off = '') => { const cost = costOf(row, data); return { id, kind, row, name: row.name, icon, cost, can: !off && canPay(cost), off }; }, locked = base.at ? '' : 'BASE FIRST', { roles } = base;
+    const item = (id, kind, row, icon, off = '') => { const cost = costOf(row, data); return { id, kind, row, name: nameOf(kind === 'ring' || kind === 'outpost' ? 'sites' : 'blocks', row), icon, cost, can: !off && canPay(cost), off }; }, locked = base.at ? '' : 'CHCE JÁDRO', { roles } = base;
     list = [
       ...(base.at ? [] : [item('core', 'core', core, iconOf('core', picture(spriteOf(core.part))))]),
-      ...rooms.map(r => item(r.id, r.role === 'corridor' ? 'corridor' : 'room', r, r.role === 'corridor' ? icons.get('tube') ?? icons.set('tube', tubes()).get('tube') : iconOf(r.id, picture(spriteOf(r.part))), locked || (!REPEATED.includes(r.role) && roles.includes(r.role) ? 'BUILT' : ''))),
+      ...rooms.map(r => item(r.id, r.role === 'corridor' ? 'corridor' : 'room', r, r.role === 'corridor' ? icons.get('tube') ?? icons.set('tube', tubes()).get('tube') : iconOf(r.id, picture(spriteOf(r.part))), locked || (!REPEATED.includes(r.role) && roles.includes(r.role) ? 'HOTOVO' : ''))),
       item('ring', 'ring', rowOf('sites', 'ring'), iconOf('ring', picture(spriteOf('ring-icon'))), locked), item('outpost', 'outpost', rowOf('sites', 'outpost'), iconOf('outpost', sites.icon), locked),
-      ...(base.at ? [{ id: 'demolish', kind: 'demolish', name: 'Demolish', icon: icons.get('cross') ?? icons.set('cross', cross()).get('cross'), cost: [], can: true, off: '' }] : [])
+      ...(base.at ? [{ id: 'demolish', kind: 'demolish', name: 'Zbourat', icon: icons.get('cross') ?? icons.set('cross', cross()).get('cross'), cost: [], can: true, off: '' }] : [])
     ];
     data.build.items = list;
   }
@@ -56,7 +57,7 @@ export function createBuilder(stage, pilot, { base, sites, dock }) {
   function adds(item) {
     if (!item) return [];
     if (item.kind === 'room') return dock.adds(item.row);
-    if (item.kind === 'core') return [{ id: 'cargo', name: '+' + (item.row.storage ?? 0) }, { id: 'base', name: 'Docking' }];
+    if (item.kind === 'core') return [{ id: 'cargo', name: '+' + (item.row.storage ?? 0) }, { id: 'base', name: 'Dokování' }];
     if (item.kind === 'corridor') return [];
     if (item.kind === 'demolish') return item.id === picked && want?.ok ? want.back.map(({ id, n }) => ({ id, name: '+' + n })) : [];
     const mix = item.id === picked && want?.mix;
@@ -89,7 +90,7 @@ export function createBuilder(stage, pilot, { base, sites, dock }) {
     if (item.kind === 'ring' || item.kind === 'outpost') return sites.look(item.kind, x, y);
     if (item.kind === 'corridor') return first ? base.corridor(first, base.under(x, y).square) : null;
     const place = base.room(item.row, x, y), taken = place.ok && (sites.near(place.x, place.y, place.r) || !docked && Math.abs(ship.x - place.x) < place.r + ship.r && Math.abs(ship.y - place.y) < place.r + ship.r);
-    return taken ? { ...place, ok: false, why: 'SOMETHING IS IN THE WAY' } : place;
+    return taken ? { ...place, ok: false, why: 'NĚCO TU PŘEKÁŽÍ' } : place;
   }
   function aim() {
     const item = now(), touch = input.way === 'touch';
@@ -127,10 +128,10 @@ export function createBuilder(stage, pilot, { base, sites, dock }) {
     const item = now();
     if (!item) return null;
     if (want && !want.ok) return { text: want.why, bad: true };
-    if (item.kind === 'demolish') return { text: want?.text ?? 'PICK WHAT TO DEMOLISH' };
-    if (want && !canPay(want.cost)) return { text: 'NOT ENOUGH MATERIALS', bad: true };
-    if (item.kind === 'corridor') return { text: first ? 'POINT B' : 'POINT A' };
-    return { text: item.kind === 'ring' ? 'PICK A PLANET' : item.kind === 'outpost' ? 'NEAR ASTEROIDS WITH ORE' : 'PICK A PLACE' };
+    if (item.kind === 'demolish') return { text: want?.text ?? 'VYBER, CO ZBOURAT' };
+    if (want && !canPay(want.cost)) return { text: 'NEDOSTATEK MATERIÁLU', bad: true };
+    if (item.kind === 'corridor') return { text: first ? 'BOD B' : 'BOD A' };
+    return { text: item.kind === 'ring' ? 'VYBER PLANETU' : item.kind === 'outpost' ? 'K ASTEROIDŮM S RUDOU' : 'VYBER MÍSTO' };
   }
   const world = (u, v) => camera.toWorld(u * camera.w, v * camera.h);
   data.build = {

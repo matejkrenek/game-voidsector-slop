@@ -13,7 +13,7 @@ export function createTally() {
     // Lines of the element `tally`, more = further ones
     lines(more = []) {
       const { time, way, kills, ore } = sum, min = Math.floor(time / 60);
-      return [['Time', `${Math.floor(min / 60)}:${pad(min % 60)}:${pad(Math.floor(time % 60))}`], ['Distance', (way / SCALE / 1000).toFixed(1) + ' km'], ['Enemies destroyed', kills], ['Ore collected', ore], ...more];
+      return [['Čas', `${Math.floor(min / 60)}:${pad(min % 60)}:${pad(Math.floor(time % 60))}`], ['Vzdálenost', (way / SCALE / 1000).toFixed(1).replace('.', ',') + ' km'], ['Zničení nepřátelé', kills], ['Vytěžená ruda', ore], ...more];
     }
   };
 }
