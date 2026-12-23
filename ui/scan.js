@@ -10,7 +10,7 @@ export function drawScan(g, b, el, c) {
   const s = c.data.scan;
   if (!s) return;
   const x = b.x + s.x * b.w, y = b.y + s.y * b.h - 32;
-  if (!s.able || s.lost) return centred(g, s.lost ? 'SKENOVÁNÍ PŘERUŠENO' : 'CHCE SKENER, VYROBÍŠ HO V SÍDLE', x, y, 12, { font: 'micro', color: s.lost ? GAUGES.low : GREEN.warn });
+  if (!s.able || s.lost || s.inside) return centred(g, s.lost ? 'SKENOVÁNÍ PŘERUŠENO' : s.inside ? 'ÚLOMEK JE UVNITŘ, ROZTĚŽ KÁMEN' : 'CHCE SKENER, VYROBÍŠ HO V SÍDLE', x, y, 12, { font: 'micro', color: s.lost ? GAUGES.low : GREEN.warn });
   if (!s.part) {
     const text = 'SKENOVAT', key = '[T]', wide = measure(key, 'tiny') + 5 + measure(text, 'micro');
     write(g, key, x - wide / 2, y, 40, 12, { font: 'tiny', color: COLOR });

@@ -23,8 +23,9 @@ const total = load => Object.values(load).reduce((n, v) => n + v, 0), far = (a, 
 const middle = b => { const [w, h] = cellsOf(spriteOf(b.part), b.turn); return { x: (b.x + w / 2) * CELL - 8, y: (b.y + h / 2) * CELL - 8, w: w * CELL, h: h * CELL }; };
 const rowFor = part => rowsOf('blocks').find(r => r.part === part), known = (table, mix) => Object.entries(mix ?? {}).filter(([id, n]) => n > 0 && rowOf(table, id));
 
+// onFall(site row, x, y, r) = one was destroyed.
 // foes() = whom they shoot at, as in targets.js. own(x, y, r) = is something of the player so near.
-export function createStrongholds(stage, pilot, field, targets, { foes, own, crash = () => null }) {
+export function createStrongholds(stage, pilot, field, targets, { foes, own, onFall = () => {}, crash = () => null }) {
   const { fx, sfx, particles, camera } = stage, ship = pilot.body, girth = () => Math.min(24, ship.r * 0.75);   // girth: its size against walls
   let seed = 1, age = 0, sites = new Map(), parts = new Set(), slots = [], blasts = [], beat = 0, made = 0, words = [];
   const rowAt = s => rowOf('strongholds', s.kind), living = () => [...sites.values()].filter(s => !s.dead), awake = () => living().filter(s => s.awake), baseOf = s => { const b = sites.get(s.of); return b && !b.dead ? b : null; };
@@ -222,6 +223,7 @@ export function createStrongholds(stage, pilot, field, targets, { foes, own, cra
     for (const [id, v] of mix) load[id] = (load[id] ?? 0) + Math.round(n * v / sum);
     s.blocks.map((b, i) => a.at[i]).sort((p, q) => Math.hypot(q.x, q.y) - Math.hypot(p.x, p.y)).forEach((m, i, all) => blast(s.x + m.x, s.y + m.y, m.w, Math.min(1.6, i * BLAST) * (all.length > 1 ? 1 : 0), i === all.length - 1));
     spill(load, s.x, s.y, a.r * 0.5);
+    onFall(row, s.x, s.y, a.r * 0.5);
     for (const t of targets.pool) if (t.home === s) { t.home = null; t.errand = false; }   // they live on without a home
     for (const m of a.marks.values()) m.dead = true;
     slots[a.slot] = null;

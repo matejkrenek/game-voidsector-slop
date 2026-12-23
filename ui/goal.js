@@ -1,4 +1,4 @@
-// Signs of the way in the HUD: the first goal, building the base (game/base.js), the way back to it, merchants and what the sensor has found
+// Signs of the way in the HUD: the first goal, building the base (game/base.js), the way back to it, merchants, what the sensor has found and fragments of blueprints
 import { drawText, measure, rowOf } from 'engine';
 import { GAUGES, GREEN } from './look.js';
 import { sign } from './signs.js';
@@ -40,17 +40,27 @@ export function drawTrader(g, b, el, c) {
   g.restore();
   write(g, Math.round(t.far / 10), b.x + 29, b.y, 60, b.h, { font: 'micro', color: GAUGES.dim });
 }
-// The sensor of the base looks for a material (game/sensor.js): its sign and the way to the nearest place with it
+const SCAN = '#5ad1ff';   // blueprints
+const arrow = (g, x, y, angle, color) => { g.save(); g.translate(x, y); g.rotate(angle); g.beginPath(); g.moveTo(5, 0); g.lineTo(-3.5, 3.6); g.lineTo(-1.8, 0); g.lineTo(-3.5, -3.6); g.closePath(); g.fillStyle = color; g.fill(); g.restore(); };
+// The sensor of the base looks for a material (game/sensor.js): its sign and the way to the nearest place with it. Of a signal of a blueprint it knows only about where it is
 export function drawSensor(g, b, el, c) {
   const s = c.data.sensor, mid = b.y + b.h / 2;
   if (!s) return;
-  const color = rowOf('materials', s.material)?.color ?? GAUGES.ink;
-  sign(g, s.material, b.x, mid - 4, 8, color);
-  if (!s.found) return write(g, 'V DOSAHU NENÍ', b.x + 15, b.y, 90, b.h, { font: 'micro', color: GAUGES.dim });
-  g.save(); g.translate(b.x + 19, mid); g.rotate(s.angle);
-  g.beginPath(); g.moveTo(5, 0); g.lineTo(-3.5, 3.6); g.lineTo(-1.8, 0); g.lineTo(-3.5, -3.6); g.closePath(); g.fillStyle = color; g.fill();
-  g.restore();
-  write(g, Math.round(s.far / 10), b.x + 29, b.y, 60, b.h, { font: 'micro', color: GAUGES.dim });
+  const signal = s.material === 'signal', color = signal ? SCAN : rowOf('materials', s.material)?.color ?? GAUGES.ink;
+  sign(g, signal ? 'scan' : s.material, b.x, mid - 4, 8, color);
+  if (!s.found || s.near) return write(g, s.near ? 'SIGNÁL JE BLÍZKO' : signal ? 'ŽÁDNÝ SIGNÁL' : 'V DOSAHU NENÍ', b.x + 15, b.y, 90, b.h, { font: 'micro', color: s.near ? color : GAUGES.dim });
+  arrow(g, b.x + 19, mid, s.angle, color);
+  write(g, (signal ? '~' : '') + Math.round(s.far / 10), b.x + 29, b.y, 60, b.h, { font: 'micro', color: GAUGES.dim });
+}
+// The way to a fragment that a merchant has told of (game/finds.js), and what it is of
+export function drawTrail(g, b, el, c) {
+  const t = c.data.trail, mid = b.y + b.h / 2;
+  if (!t) return;
+  const away = String(Math.round(t.far / 10));
+  sign(g, 'scan', b.x, mid - 4, 8, SCAN);
+  arrow(g, b.x + 19, mid, t.angle, SCAN);
+  write(g, away, b.x + 29, b.y, 60, b.h, { font: 'micro', color: GAUGES.dim });
+  write(g, t.name.toUpperCase(), b.x + 35 + measure(away, 'micro'), b.y, 120, b.h, { font: 'micro', color: GAUGES.ink });
 }
 // Over every outline that is built by hand, and over parts of the ship in the dock: how much of what is missing. What the ship has in the hold is lit. data.needs: [{ x, y: parts of the picture, cost: [{ id, need, held }] }]
 export function drawNeeds(g, b, el, c) {
