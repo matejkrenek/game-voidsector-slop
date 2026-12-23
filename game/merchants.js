@@ -35,7 +35,7 @@ export function createMerchants(stage, player, field, radio, { danger, away }) {
     for (let i = 0; i < 40; i++) {
       const a = Math.random() * Math.PI * 2, d = near ? 200 + i * 6 : between(AWAY);
       x = player.x + Math.cos(a) * d; y = player.y + Math.sin(a) * d;
-      if (!field.crowded(x, y, ROOM)) break;
+      if (!field.crowded(x, y, ROOM) && !field.cosmos.hot(x, y)) break;
     }
     const s = craftSprite('merchant-now', spriteOf(m.sprite), {}), rot = Math.random() * Math.PI * 2;
     stage.gfx.prepare([s.id]);

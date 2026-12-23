@@ -1,12 +1,12 @@
-// Where biomes lie in the game and what they are. engine/2d/biomes.js knows the shape of patches, here is chosen what is in them: by the rarity of a biome (the tables Biomes and Rarities) and by the distance from the start.
+// What biomes are in the game. engine/2d/biomes.js knows the shape of patches, cosmos.js lays them on orbits around suns, here is chosen what is in them: by the rarity of a biome (the tables Biomes and Rarities) and by the distance from the start.
 // A modular biome is put together for every patch from the table Modules: a look, a ground and riches. So there are hundreds of them and a new module gives many more
 import { createBiomes, onTable, rowOf, rowsOf } from 'engine';
 import { KINDS } from '../data/modules.js';
 
-const SQUARE = 8000, SHARE = 0.25;   // one patch lies in every square of this size (px), how many of them a common biome takes
-const UNEVEN = 1.24, SIZES = [0.8, 1.2];   // how far the edge of a patch can reach against its radius, sizes against that of the row
+const SQUARE = 8000, SHARE = 0.25;   // without suns one patch lies in every square of this size (px), how many of them a common biome takes
+export const UNEVEN = 1.24, SIZES = [0.8, 1.2];   // how far the edge of a patch can reach against its radius, sizes against that of the row
 const oddsOf = r => rowOf('rarities', r.rarity)?.odds ?? 1;
-const full = row => ({ ...row, size: row.radius });
+export const full = row => ({ ...row, size: row.radius });
 const mixed = (...parts) => {   // [[mix, how much of the whole]] => one mix
   const all = {};
   for (const [mix, k] of parts) { const list = Object.entries(mix ?? {}).filter(([, n]) => n > 0), sum = list.reduce((s, [, n]) => s + n, 0); for (const [id, n] of list) all[id] = (all[id] ?? 0) + n / sum * k; }
@@ -27,14 +27,17 @@ export function compose(rnd, base, far = Infinity, given = {}) {
   });
 }
 
-// The biome of a place: { row, r }, null = ordinary space
-export function chooseBiome(rnd, x, y) {
-  const far = Math.hypot(x, y), size = SIZES[0] + rnd() * (SIZES[1] - SIZES[0]), all = rowsOf('biomes').filter(row => far - (row.radius ?? 0) * size * UNEVEN >= (row.from ?? 0)).map(row => [row, (row.often ?? 1) * oddsOf(row) * SHARE]);
+// The widest a patch can be, from edge to edge
+export const widest = () => Math.max(1500, ...rowsOf('biomes').map(b => b.modular ? 0 : b.radius), ...rowsOf('modules').map(m => m.kind === 'ground' ? m.radius : 0)) * SIZES[1] * UNEVEN * 2;
+
+// The biome of a place: { row, r }, null = ordinary space. mine = { id: weight } biomes at home around a sun, no matter how rare they are elsewhere
+export function chooseBiome(rnd, x, y, mine = {}) {
+  const far = Math.hypot(x, y), size = SIZES[0] + rnd() * (SIZES[1] - SIZES[0]), all = rowsOf('biomes').filter(row => far - (row.radius ?? 0) * size * UNEVEN >= (row.from ?? 0)).map(row => [row, (mine[row.id] > 0 ? mine[row.id] : (row.often ?? 1) * oddsOf(row)) * SHARE]);
   const one = rnd.weighted([...all, [null, Math.max(0.01, 1 - all.reduce((s, [, n]) => s + n, 0))]]);
   if (!one) return null;
   const row = one.modular ? compose(rnd, one, far) : full(one);
   return { row, r: row.radius * size };
 }
 
-// only = a row: the whole world is one patch of it, for the Biomes view
-export const createBiomeMap = ({ seed, only = null }) => createBiomes({ seed, square: SQUARE, rows: () => rowsOf('biomes').map(full), only: only && full(only), choose: chooseBiome });
+// Space without suns, as it was in games saved before there were any
+export const createBiomeMap = ({ seed }) => createBiomes({ seed, square: SQUARE, rows: () => rowsOf('biomes').map(full), choose: chooseBiome });

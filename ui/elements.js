@@ -8,6 +8,7 @@ import { drawRadar } from './radar.js';
 import { drawAlly, drawBars, drawRadio } from './radio.js';
 import { drawCores, drawGoal, drawSensor, drawTow, drawTrader, sizeAt } from './goal.js';
 import { GROUPS, ROW, drawControls, drawTally } from './controls.js';
+import { drawBurning, drawHeat, drawSunName, drawSunWay } from './sun.js';
 import { drawBoot, drawOutage } from './outage.js';
 import { drawBuilder, tileAt } from './builder.js';
 import { drawDock, drawGain, drawYard, listOf, markAt } from './dock.js';
@@ -221,6 +222,10 @@ export const elements = {
   goal: { name: 'Goal: the base', size: [120, 12], make: {}, props: [], draw: drawGoal },
   trader: { name: 'Merchant nearby', size: [120, 12], make: {}, props: [], draw: drawTrader },
   sensor: { name: 'What the sensor has found', size: [120, 12], make: {}, props: [], draw: drawSensor },
+  sun: { name: 'The nearest sun', size: [120, 12], make: {}, props: [], draw: drawSunWay },
+  sunname: { name: 'Name of a sun', size: [300, 30], make: {}, props: [], draw: drawSunName },
+  heat: { name: 'Heat of the hull', size: [104, 9], make: {}, props: [], draw: drawHeat },
+  burning: { name: 'The hull burns', size: [160, 16], make: {}, props: [], draw: drawBurning },
   tow: { name: 'Out of fuel', size: [140, 14], make: { action: 'do:build' }, props: [ACTION], draw: drawTow },
   boot: { name: 'Waking ship', size: [60, 40], full: true, make: {}, props: [], draw: drawBoot },
   outage: { name: 'Power outage', size: [200, 50], make: {}, props: [], draw: drawOutage },
