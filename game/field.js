@@ -16,6 +16,7 @@ const REGION = 3, REACH = 3;   // how many cells wide a region is, how many cell
 const REGIONS = [['void', 0.5], ['loose', 0.32], ['belt', 0.18]], ROCKS = { void: [0, 0, 0, 1], loose: [0, 1, 1, 2], belt: [2, 3, 4, 5] }, PLANETS = 0.05, LOST = 0.004, OUTER = [['void', 0.6], ['loose', 0.4]], CLEAR = 130;   // kinds of regions, how many asteroids are in a cell of each, how often a cell has a planet: before there were suns, and without a sun around. Regions between orbits, free space around a planet on an orbit
 const LOOKS = 8, SCALE = 1.5, NEAR = 160, GLIDE = 4;   // shapes of each kind, planets against their size in the table, how far outside of the picture things are drawn ahead, pixels in a step by which asteroids are pushed out of a place
 const MOVING = 2, BOUNCE = 0.35, SOFT = 0.25, TIGHT = 0.88;   // asteroids slower than this (px/s) push nobody, how much they bounce off each other, the part of an overlap that goes away in a step, their size when they touch: they are not quite round
+const FREE = 30;   // room around a ship that is put into a biome (px)
 const EDGE = 7;   // the higher, the thinner is the sparse edge of a crowded biome
 const MIST = 11, THICK = 0.22;   // glows in the mist of a biome, how strong the strongest one is
 const ALLY = 260;   // farther than this an ally loses the ore they have mined
@@ -111,6 +112,19 @@ export function createField(stage, pilot, { crash = () => null, onOre } = {}) {
       if (changed.has(key)) left.set(key, { rocks: rocks.filter(mine), planets: planets.filter(mine) });
       rocks = rocks.filter(o => !mine(o)); planets = planets.filter(o => !mine(o)); cells.delete(key);
     }
+  }
+
+  // Asteroids and planets in all cells within r, also where nobody has been
+  function inside(x, y, r) {
+    const all = [...rocks, ...planets], c = v => Math.round(v / CELL);
+    for (let cy = c(y - r); cy <= c(y + r); cy++) for (let cx = c(x - r); cx <= c(x + r); cx++) {
+      const key = cx + ',' + cy;
+      if (cells.has(key)) continue;
+      if (!left.has(key) && !guessed.has(key)) guessed.set(key, fill(cx, cy));
+      const list = left.get(key) ?? guessed.get(key);
+      all.push(...list.rocks, ...list.planets);
+    }
+    return all;
   }
 
   // --- Pictures. They are made one in a step before they are seen, because a large one takes a while
@@ -382,9 +396,22 @@ export function createField(stage, pilot, { crash = () => null, onOre } = {}) {
     piece, placeOf, burn, stonesOf: partsOf,
     // The nearest patch of a biome: { x, y, far: how far it reaches, row }, null = there is none around. Of the modular ones another each time, because they differ
     biome(id) {
-      const fits = p => p.row.id === id || p.row.of === id && !visited.has(p.x + ',' + p.y), p = biomes.find(fits, ship.x, ship.y) ?? biomes.find(fits, ship.x, ship.y, 18);   // some begin only far away
+      const fits = p => p.row.id === id || p.row.of === id && !visited.has(p.x + ',' + p.y), p = [6, 18, 150, 300, 600].reduce((found, rings) => found ?? biomes.find(fits, ship.x, ship.y, rings), null);   // a rare one may lie only around another sun
       if (p?.row.of) visited.add(p.x + ',' + p.y);
       return p;
+    },
+    // A free place for a ship of radius r near the middle of a patch: not in the heat of a sun, nor where bad(x, y) says. The nearest one to the middle, or else that with the most room
+    landing(p, r, bad = () => false) {
+      const wide = p.r * 0.5, things = inside(p.x, p.y, wide + CELL), room = (x, y) => Math.min(...things.map(o => Math.hypot(o.x - x, o.y - y) - o.r), 1e4) - r;
+      let best = p, most = -Infinity;
+      for (let i = 0; i < 400; i++) {
+        const a = i * 2.4, d = Math.sqrt(i / 400) * wide, x = p.x + Math.cos(a) * d, y = p.y + Math.sin(a) * d;
+        if (biomes.at(x, y)?.patch.row.id !== p.row.id || biomes.hot(x, y, r) || bad(x, y)) continue;
+        const free = room(x, y);
+        if (free > most) { most = free; best = { x, y }; }
+        if (free > FREE) break;
+      }
+      return { x: best.x, y: best.y };
     },
     // Patches of biomes within r of the camera, for the background of space
     patches: r => biomes?.near(camera.x, camera.y, r) ?? [],
@@ -401,17 +428,7 @@ export function createField(stage, pilot, { crash = () => null, onOre } = {}) {
     // Asteroids with ore nearer than r to a place
     ores: (x, y, r) => rocks.filter(o => Math.hypot(o.x - x, o.y - y) < r && rich(o)),
     // Places with a material within r, also where the player has not been yet, for the sensor (sensor.js): asteroids and planets
-    find(id, x, y, r) {
-      const all = [...rocks, ...planets], c = v => Math.round(v / CELL);
-      for (let cy = c(y - r); cy <= c(y + r); cy++) for (let cx = c(x - r); cx <= c(x + r); cx++) {
-        const key = cx + ',' + cy;
-        if (cells.has(key)) continue;
-        if (!left.has(key) && !guessed.has(key)) guessed.set(key, fill(cx, cy));
-        const list = left.get(key) ?? guessed.get(key);
-        all.push(...list.rocks, ...list.planets);
-      }
-      return all.filter(o => Math.hypot(o.x - x, o.y - y) < r && holds(o, id));
-    },
+    find: (id, x, y, r) => inside(x, y, r).filter(o => Math.hypot(o.x - x, o.y - y) < r && holds(o, id)),
     // --- For allies who roam (roam.js)
     get reach() { return rowOf('tools', 'beam').reach; },
     // How much more the player's ship can carry
