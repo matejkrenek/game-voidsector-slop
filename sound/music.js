@@ -5,7 +5,7 @@ const ALL = STEMS.map(s => s.id);
 // names: what a stem is called in this song, when it is another instrument
 const song = (id, name, title, bpm, stems, names = {}) => ({ id, dir: DIR, file: id + '-', name, title, bpm, credit: 'original music', stems: STEMS.filter(s => stems.includes(s.id)).map(s => ({ ...s, name: names[s.id] ?? s.name })) });
 export const SONGS = [
-  song('home', 'Lights of the Station', 'Menu and map', 84, ['pad', 'bass', 'arp', 'lead']),
+  song('home', 'Lights of the Station', 'Map', 84, ['pad', 'bass', 'arp', 'lead']),
   song('void', 'Eight Jumps', 'Flight', 112, ['pad', 'bass', 'arp', 'lead', 'drums']),
   song('shop', 'Going Up', 'Shop', 124, ALL, { pad: 'Electric piano', arp: 'Guitar', lead: 'Vibraphone and flute' }),
   song('docked', 'Berth Twelve', 'In the dock', 92, ALL),
@@ -22,11 +22,14 @@ export const SONGS = [
   { ...song('requiem', 'Closing In', 'Execution: the circle', 54, ALL, { pad: 'Choir and organ', bass: 'Organ pedal', arp: 'Music box and bells', lead: 'Far voice and strings', drums: 'War drums' }), fresh: true },
   { ...song('mercy', 'You Can Go', 'Execution: let go', 144, ALL, { pad: 'Strings', bass: 'Low strings', arp: 'Guitar and piano', lead: 'Flute and cello', drums: 'Running heart' }), fresh: true },
   { ...song('march', 'Between the Rows', 'Execution: two rows', 72, ALL, { pad: 'Strings and brass', bass: 'Basses', arp: 'Tolling bells', lead: 'Lone trumpet', drums: 'Field drums' }), fresh: true },
-  { ...song('descent', 'No Way Home', 'Execution: the dive', 144, ALL, { pad: 'Strings and guitars', bass: 'Machine bass', lead: 'Far voice and solo guitar' }), fresh: true }
+  { ...song('descent', 'No Way Home', 'Execution: the dive', 144, ALL, { pad: 'Strings and guitars', bass: 'Machine bass', lead: 'Far voice and solo guitar' }), fresh: true },
+  { ...song('exile', 'Two of Everyone', 'Opening', 80, ALL, { pad: 'Strings and choir', bass: 'Low strings and drone', arp: 'Running strings and piano', lead: 'Horns and cello', drums: 'War drums' }), fresh: true },   // game/opening.js is cut to it
+  { ...song('voyage', 'The Long Way Home', 'Main menu', 88, ALL, { pad: 'Strings and choir', bass: 'Low strings', arp: 'Running strings and bells', lead: 'Horns and strings', drums: 'War drums' }), fresh: true }
 ];
 const mix = (song, m) => ({ song, pad: 0, bass: 0, arp: 0, lead: 0, drums: 0, tone: 18000, pixel: 0, ...m });
 export const SITUATIONS = [
-  { id: 'menu', name: 'Menu', mix: mix('home', { pad: 0.8, bass: 0.5, arp: 0.5, lead: 0.6, tone: 12000 }) },
+  { id: 'menu', name: 'Menu', mix: mix('voyage', { pad: 0.75, bass: 0.7, arp: 0.65, lead: 0.9, drums: 0.8 }) },
+  { id: 'exile', name: 'Opening', mix: mix('exile', { pad: 0.8, bass: 0.75, arp: 0.75, lead: 0.95, drums: 0.9 }) },
   { id: 'dock', name: 'Map', mix: mix('home', { pad: 0.7, bass: 0.6, arp: 0.35, tone: 5000 }) },
   { id: 'drift', name: 'Exploring', mix: mix('void', { pad: 0.75, arp: 0.35, bass: 0.3, tone: 5000 }) },
   { id: 'fight', name: 'Fight', mix: mix('void', { pad: 0.5, arp: 0.5, bass: 0.75, drums: 0.7, tone: 14000 }) },

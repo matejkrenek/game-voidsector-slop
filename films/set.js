@@ -12,6 +12,7 @@ import { IDLE, createBase } from '../game/base.js';
 import { createExecution, executionTimes } from '../game/execution.js';
 import { createField } from '../game/field.js';
 import { FILMS } from '../game/films.js';
+import { createOpening, openingTimes } from '../game/opening.js';
 import { createRadio } from '../game/radio.js';
 import { createTalk } from '../game/talk.js';
 import { SPACE } from '../game/view.js';
@@ -24,6 +25,7 @@ export function createSet(stage) {
   const { camera, data } = stage, background = createBackground(SPACE), pilot = createPilot(stage, 'flown-ship-film'), ship = pilot.body, field = createField(stage, pilot), radio = createRadio(stage), builds = openBuilds(), nobody = createPool();
   const allies = createAllies(stage, ship, field, radio);
   const execution = createExecution(stage, { allies, pilot, radio, after() {} });
+  const opening = createOpening(stage, { radio, after() {} });
   const talk = createTalk(stage, { allies, radio, player: { dead: false }, watch: pilot.watch, song: () => execution.song, execute() {} });
   let docked = false, inside = false, ally = null;   // inside: is the base in this film
   const base = createBase(stage, pilot, field, { name: 'film-home', onTow() {}, onDock(yes) { docked = yes; if (yes) camera.zoomTo(rowOf('films', 'dock').zoom); else { pilot.watch(false); camera.zoomTo(1); } } });
@@ -38,6 +40,13 @@ export function createSet(stage) {
   function withBase() { inside = true; base.reset(); }
 
   const films = [
+    {
+      id: 'opening', name: 'Opening', song: opening.song, options: [],
+      parts: [part('opening', 'squad', 'The squad'), part('opening', 'hole', 'Black hole'), part('opening', 'jump', 'Jump'), part('opening', 'alone', 'Alone'), part('opening', 'doubles', 'The doubles'), part('opening', 'home', 'Way home'), part('opening', 'title', 'Title')],
+      moments: openingTimes,
+      begin({ hull }) { stage.show('opening'); opening.begin({ hull }); },
+      update(dt) { opening.update(dt); }
+    },
     // The game draws one of them, all have the lengths of the same row
     ...FILMS.map(({ id, name, song }) => ({
       id: 'execution-' + id, name: 'Execution: ' + name, row: 'execution', song, options: ['who', 'crew', 'take'],
@@ -97,6 +106,7 @@ export function createSet(stage) {
     // Everything as before the film, then its first moment
     begin(film, options) {
       if (execution.on) execution.end();
+      opening.end();
       talk.closed(); talk.reset(); allies.clear(); stage.particles.clear(); stage.fx.clear();
       inside = docked = false; ally = null; stage.time = 100; stage.loop.speed = 1; data.store = {}; data.radio = null;
       for (const m of rowsOf('materials')) data[m.id] = 0;
@@ -107,6 +117,7 @@ export function createSet(stage) {
       film.begin(options);
     },
     draw(g, alpha) {
+      if (opening.on) { g.fade = opening.fade; if (opening.space) background.draw(g, stage.time, { light: 0.8 }); return opening.draw(g, alpha); }
       g.fade = execution.fade;
       background.draw(g, stage.time, { light: 0.6 });
       if (inside) base.draw(g, alpha);

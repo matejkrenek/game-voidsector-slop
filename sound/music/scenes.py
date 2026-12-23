@@ -94,9 +94,51 @@ def descent():   # the dive: cold machines and a far voice, then guitars at half
     s.groove(KIT, range(5, 11), .9, hard='x.........x.............x.......', big='................x...............', hat='x...5...'); s.hit(KIT, 'hard', 11, vol=.9); s.hit(KIT, 'taiko', 5, 9, vol=.9); s.hit(KIT, 'crash', 5, 7, 9, vol=.7)
     return s
 
+# The opening (game/opening.js) and the main menu have one theme: the scouts and their way home
+THEME = 'd4/6 e4/2 f4/4 a4/4 | c5/10 bb4/2 a4/4 | g4/6 a4/2 bb4/4 d5/4 | a4/12 r/4'
+CALL = 'f5/6 g5/2 a5/8 | d5/8 f5/4 bb5/4 | a5/12 g5/2 f5/2 | g5/10 e5/4 c5/2'
+HOME = 'bb5/8 a5/4 g5/4 | f5/8 a5/4 d5/4 | bb4/4 d5/4 f5/4 g5/4 | a5/12 r/4'
+def brass(s, stem, text, start, vol): s.tune(stem, horn, text, start, vol=vol, times=2, keep=.2); s.tune(stem, horn, text, start, vol=vol * .7, pan=-.35, shift=-12, times=1)
+
+def exile():   # the opening, 18 bars of 3 s: a squad on its way, the black hole, the jump that tears it apart, silence, the red doubles, the decision, the title
+    s = Score('exile', 80, 'Dm F Gm Am Bb Gm A7 Dm Bb A7 Dm Dm Eb A7 Bb C D D'); squad, hole, jump, late = range(4), range(4, 7), range(7, 10), range(14, 16)
+    s.comp('pad', strings, 'x...............', 50, squad, vol=.07); s.comp('pad', strings, 'x...............', 50, hole, vol=.09); s.comp('pad', choir, 'x...............', 60, hole, vol=.06); s.comp('pad', choir, 'x...............', 62, jump, vol=.14); s.comp('pad', strings, 'x.......x.......', 62, jump, vol=.1)
+    s.tune('pad', ghost, 'a4/16 | r/4 f4/12', 10, vol=.1, times=2); s.comp('pad', choir, 'x...............', 50, range(12, 14), vol=.1); s.comp('pad', strings, 'x...............', 57, late, vol=.12); s.comp('pad', choir, 'x...............', 62, late, vol=.13)
+    s.tune('pad', strings, 'd4/16 | d4/8 r/8', 16, vol=.12, times=1); s.tune('pad', strings, 'f#4/16 | f#4/8 r/8', 16, vol=.1, times=1); s.tune('pad', choir, 'a4/16 | a4/8 r/8', 16, vol=.16, times=1); s.tune('pad', choir, 'd5/16 | d5/8 r/8', 16, vol=.14, times=1)
+    s.tune('bass', drone, 'd2/16 | f1/16 | g1/16 | a1/16 | bb1/16 | g1/16 | a1/14 r/2', vol=.26, times=1); s.line('bass', upright, '1...............', 26, squad, vol=.4)
+    s.line('bass', bow, '1.1.1.1.1.1.1.1.', 38, [4], vol=.4); s.line('bass', bow, '1.115.1.1.115.8.', 38, [5], vol=.5); s.line('bass', bow, '1111111111111111', 33, [6], vol=.5); s.line('bass', bow, '1.115.118.115.11', 33, jump, vol=.6); s.line('bass', reese, '1...............', 26, jump, vol=.35)
+    s.tune('bass', drone, 'd1/16 | d1/14 r/2 | eb1/16 | a1/14 r/2', 10, vol=.34, times=1); s.line('bass', reese, '1.......1.......', 26, range(12, 14), vol=.3); s.line('bass', bow, '1.115.1.1.115.8.', 38, late, vol=.6); s.line('bass', upright, '1.......1.......', 26, late, vol=.5); s.tune('bass', horn, 'd2/16 | d2/8 r/8', 16, vol=.45, times=1); s.tune('bass', drone, 'd1/16 | d1/10 r/6', 16, vol=.4, times=1)
+    s.run('arp', felt, '0...1...2...1...', 62, squad, vol=.13, long=6, times=2); s.run('arp', bow, '0.1.2.1.0.1.2.1.', 57, [4], vol=.16, times=1); s.run('arp', bow, '0121012101210121', 57, [5], vol=.2, times=1); s.run('arp', bow, '0121232101212321', 57, [6], vol=.25, times=1); s.run('arp', bow, '0123212301232123', 62, jump, vol=.3, times=1)
+    s.tune('arp', felt, 'r/8 d5/8 | a4/8 f4/8', 10, vol=.3, times=4, gap=4, keep=.5); s.run('arp', bell, '0.......1.......', 50, range(12, 14), vol=.16, long=6, times=1); s.run('arp', bow, '0121232101212321', 62, late, vol=.26, times=1); s.tune('arp', bell, 'd4/16 | r/16', 16, vol=.3, times=1)
+    s.tune('lead', horn, THEME, vol=.2, times=3, keep=.25); s.tune('lead', horn, 'd5/6 c5/2 bb4/8 | bb4/6 a4/2 g4/8 | c#5/6 e5/4 g5/6', 4, vol=.2, times=2); s.tune('lead', horn, 'bb2/16 | g2/16 | a2/16', 4, vol=.3, times=1)
+    brass(s, 'lead', 'f5/6 g5/2 a5/8 | d5/8 f5/4 bb5/4 | a5/4 g5/4 e5/4 c#5/4', 7, .3); s.tune('lead', strings, 'f5/6 g5/2 a5/8 | d5/8 f5/4 bb5/4 | a5/4 g5/4 e5/4 c#5/4', 7, vol=.16, times=2)
+    s.tune('lead', cello, 'r/16 | d4/6 e4/2 f4/8', 10, vol=.32, times=3, keep=.2); s.tune('lead', horn, 'eb3/6 eb3/2 g3/8 | a2/6 a2/2 c#3/8', 12, vol=.36, times=1); s.tune('lead', horn, 'bb2/16 | e3/16', 12, vol=.26, pan=.3, times=1)
+    brass(s, 'lead', 'd4/6 e4/2 f4/4 bb4/4 | c5/6 d5/2 e5/4 g5/4 | f#5/16 | f#5/8 r/8', 14, .32); s.tune('lead', strings, 'd5/6 e5/2 f5/4 bb5/4 | c6/6 d6/2 e6/4 g6/4 | f#6/16 | f#6/8 r/8', 14, vol=.12, times=2)
+    s.hit(KIT, 'taiko', 0, 2, vol=.35); s.hit(KIT, 'taiko', 4, vol=.7); s.hit(KIT, 'low', 4, at=8, vol=.5); s.groove(KIT, [5], .8, taiko='x.....x.x...x...'); s.groove(KIT, [6], .8, taiko='x...x...x.x.x.xx', low='..x...x...x...x.')
+    for i in range(32): s.hit(KIT, 'snare', 6, at=i * .5, vol=.06 + .012 * i)
+    s.groove(KIT, jump, 1, taiko='x..x..x.x..x..x.', low='....x.......x.x.', snare='x..4x.4.x..4x445'); s.hit(KIT, 'crash', 7, 8, 9, vol=.7)
+    s.hit(KIT, 'hard', 10, vol=1); s.hit(KIT, 'taiko', 10, vol=1.1); s.hit(KIT, 'crash', 10, vol=.9)   # torn apart, then nothing
+    for b in (12, 13):
+        for at, v in ((0, 1), (1.7, .6), (8, 1), (9.7, .6)): s.hit(KIT, 'taiko', b, at=at, vol=.7 * v)
+    for i in range(16): s.hit(KIT, 'snare', 13, at=8 + i * .5, vol=.1 + .03 * i)
+    s.groove(KIT, late, 1, taiko='x..x..x.x..x..x.', low='....x.......x.x.', snare='x..4x.4.x..4x445'); s.hit(KIT, 'crash', 14, 15, 16, vol=.8); s.hit(KIT, 'taiko', 16, vol=1.1); s.hit(KIT, 'hard', 16, vol=.9); s.hit(KIT, 'low', 16, at=8, vol=.5)
+    return s
+
+def voyage():   # the main menu: the whole theme for brass, choir and war drums
+    s = Score('voyage', 88, 'Dm F Gm Am Dm Bb F C Gm Dm Bb A7 Dm F Gm A7'); first, full, last = range(4), range(4, 12), range(12, 16)
+    s.comp('pad', strings, 'x...............', 50, first, vol=.09); s.comp('pad', choir, 'x...............', 60, first, vol=.06); s.comp('pad', strings, 'x.......x.......', 57, full, vol=.1); s.comp('pad', choir, 'x...............', 62, full, vol=.13); s.comp('pad', strings, 'x...............', 50, last, vol=.09); s.comp('pad', choir, 'x...............', 57, last, vol=.09)
+    s.line('bass', bow, '1.1.1.1.1.1.1.1.', 38, first, vol=.35); s.line('bass', bow, '1.115.1.1.115.8.', 38, full, vol=.5); s.line('bass', bow, '1.1.1.1.1.1.5.1.', 38, last, vol=.4); s.line('bass', upright, '1.......1.......', 26, vol=.45); s.line('bass', drone, '1...............', 26, vol=.22)
+    s.run('arp', bow, '0.1.2.1.0.1.2.1.', 57, first, vol=.16, times=1); s.run('arp', bow, '0121232101212321', 62, full, vol=.24, times=1); s.run('arp', bow, '0.1.2.1.0.1.2.1.', 62, last, vol=.2, times=1); s.run('arp', bell, '0...............', 62, full, vol=.14, long=8, times=1)
+    brass(s, 'lead', THEME, 0, .26); brass(s, 'lead', CALL, 4, .3); brass(s, 'lead', HOME, 8, .3); s.tune('lead', strings, CALL, 4, vol=.15, times=2); s.tune('lead', strings, HOME, 8, vol=.15, times=2); s.tune('lead', cello, THEME.rsplit('|', 1)[0] + '| a4/8 e4/4 c#4/4', 12, vol=.34, times=2, keep=.2)
+    s.groove(KIT, first, .7, taiko='x.......x.....x.', low='......x.........'); s.groove(KIT, full, 1, taiko='x..x..x.x..x..x.', low='....x.......x.x.', snare='x..4x.4.x..4x445'); s.groove(KIT, last, .6, taiko='x.......x.......'); s.hit(KIT, 'crash', 0, 4, 8, 12, vol=.6)
+    for i in range(32): s.hit(KIT, 'snare', 3, at=i * .5, vol=.05 + .012 * i)
+    return s
+
 LEVELS = {'betrayal': ({'pad': -27, 'bass': -25, 'arp': -29, 'lead': -22, 'drums': -27}, {'pad': (4.5, .5), 'arp': (4, .45), 'lead': (3.5, .4), 'bass': (2, .15), 'drums': (3, .35)}),
           'requiem': ({'pad': -26, 'bass': -26, 'arp': -29, 'lead': -23, 'drums': -27}, {'pad': (5, .55), 'arp': (4, .5), 'lead': (4.5, .5), 'bass': (2, .15), 'drums': (3.5, .4)}),
           'mercy': ({'pad': -27, 'bass': -26, 'arp': -27, 'lead': -23, 'drums': -28}, {'pad': (4, .45), 'arp': (2.6, .3), 'lead': (3.2, .4), 'bass': (1.2, .12), 'drums': (2.6, .3)}),
           'march': ({'pad': -27, 'bass': -26, 'arp': -29, 'lead': -23, 'drums': -25}, {'pad': (3.5, .4), 'arp': (4.5, .45), 'lead': (4, .45), 'bass': (1.5, .12), 'drums': (1.8, .25)}),
-          'descent': ({'pad': -27, 'bass': -24, 'arp': -28, 'lead': -25, 'drums': -24}, {'pad': (3, .3), 'arp': (3, .4), 'lead': (3.5, .4), 'bass': (.6, .06), 'drums': (1.4, .2)})}
-if __name__ == '__main__': main([betrayal, requiem, mercy, march, descent], LEVELS)
+          'descent': ({'pad': -27, 'bass': -24, 'arp': -28, 'lead': -25, 'drums': -24}, {'pad': (3, .3), 'arp': (3, .4), 'lead': (3.5, .4), 'bass': (.6, .06), 'drums': (1.4, .2)}),
+          'exile': ({'pad': -26, 'bass': -25, 'arp': -28, 'lead': -23, 'drums': -24}, {'pad': (4.5, .5), 'arp': (3, .3), 'lead': (3.8, .4), 'bass': (2, .15), 'drums': (3, .35)}),
+          'voyage': ({'pad': -26, 'bass': -25, 'arp': -28, 'lead': -23, 'drums': -24}, {'pad': (4.5, .5), 'arp': (3, .3), 'lead': (3.8, .4), 'bass': (2, .15), 'drums': (3, .35)})}
+if __name__ == '__main__': main([betrayal, requiem, mercy, march, descent, exile, voyage], LEVELS)
