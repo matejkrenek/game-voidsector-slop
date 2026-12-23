@@ -1,0 +1,17 @@
+// Sounds of the game by folder of the Sounds view, all computed. Format in engine/sound/synth.js. Do not change ids, edits are stored by them
+import ui from './interface.js';
+import movement from './movement.js';
+import shooting from './shooting.js';
+import impacts from './impacts.js';
+import mining from './mining.js';
+import progress from './progress.js';
+import alerts from './alerts.js';
+
+export const soundFolders = { 'Interface': ui, 'Movement': movement, 'Shooting': shooting, 'Hits and explosions': impacts, 'Mining': mining, 'Progress': progress, 'Alerts': alerts };
+
+// Which sound the UI plays when. The Sounds tab of the UI view can change it
+export const uiSounds = {
+  common: { Buttons: { press: ['Press', 'click'], hover: ['Hover', 'hover'], tick: ['Slider step', 'slider-step'] }, Slots: { deny: ['Cannot be used', 'error'] }, 'In game': { hurt: ['Losing health', 'hit-hull'], low: ['Low health', 'alarm-hull'], level: ['New level', 'level-up'] } },
+  open: { menu: 'open-window', settings: 'open-window', hud: 'open-window' },
+  hover: ['slider', 'toggle']
+};
