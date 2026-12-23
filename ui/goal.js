@@ -1,0 +1,52 @@
+// The start of the game in the UI: choosing the core ship (game/start.js) and the first goal, the base (game/base.js)
+import { drawText, measure, rowOf, skinOf } from 'engine';
+import { GAUGES, GREEN } from './look.js';
+import { sign } from './signs.js';
+
+const write = (g, text, x, y, w, h, o) => drawText(g, String(text), x, y, w + 40, h, { edge: 'none', ...o });
+const STATS = [['hp', GAUGES.hp], ['nitro', GAUGES.nitro], ['cargo', GAUGES.ink], ['fuel', GAUGES.fuel]];
+
+// Arrows at the sides, under the ship its name and what it is good at against the other cores
+export function drawCores(g, b, el, c) {
+  const core = c.data.core, s = skinOf(c.skin), m = c.memory;
+  if (!core) return;
+  const now = core.list[core.at], mid = b.x + b.w / 2, y = b.y + b.h - 50, over = c.pointer && c.pointer[1] >= b.y && c.pointer[1] < b.y + b.h ? c.pointer[0] - mid : 0;
+  for (const side of [-1, 1]) {
+    const x = mid + side * (b.w / 2 - 22), lit = Math.sign(over) === side && Math.abs(over) > b.w / 2 - 50 && Math.abs(over) < b.w / 2, at = b.y + b.h / 2;
+    g.beginPath(); g.moveTo(x - side * 5, at - 11); g.lineTo(x + side * 6, at); g.lineTo(x - side * 5, at + 11);
+    g.strokeStyle = lit ? s.accent : s.dim; g.lineWidth = 2; g.stroke();
+  }
+  const name = now.name.toUpperCase();
+  write(g, name, mid - measure(name, 'big') / 2, y - 26, 200, 22, { font: 'big', color: s.ink });
+  STATS.forEach(([id, color], i) => {
+    const wide = 60, x = mid + (i % 2 ? 14 : -14 - wide - 13), v = y + 6 + Math.floor(i / 2) * 14, shown = m[id] = (m[id] ?? 0) + (now[id] - (m[id] ?? 0)) * (c.live ? Math.min(1, c.dt * 10) : 1);
+    sign(g, id, x, v - 4, 8, color);
+    g.fillStyle = GAUGES.track; g.fillRect(x + 13, v - 1.5, wide, 3);
+    g.fillStyle = color; g.fillRect(x + 13, v - 1.5, wide * shown, 3);
+  });
+  core.list.forEach((_, i) => { g.fillStyle = i === core.at ? s.accent : s.trim[1]; g.fillRect(mid + (i - (core.list.length - 1) / 2) * 10 - 2, y + 36, 4, 4); });
+}
+// The sign of the base and what it still needs, then the key that builds it. Once it stands there is only an arrow back to it, when it is out of sight, and in the dock the key that leaves
+export function drawGoal(g, b, el, c) {
+  const goal = c.data.goal, blink = !c.live || Math.floor(c.time * 3) % 2 > 0, mid = b.y + b.h / 2;
+  if (!goal) return;
+  if (goal.home) {
+    const { angle, far } = goal.home;
+    sign(g, 'base', b.x, mid - 4, 8, GREEN.main);
+    g.save(); g.translate(b.x + 19, mid); g.rotate(angle);
+    g.beginPath(); g.moveTo(5, 0); g.lineTo(-3.5, 3.6); g.lineTo(-1.8, 0); g.lineTo(-3.5, -3.6); g.closePath(); g.fillStyle = GREEN.main; g.fill();
+    g.restore();
+    write(g, Math.round(far / 10), b.x + 29, b.y, 60, b.h, { font: 'micro', color: GAUGES.dim });
+  }
+  if (goal.docked) { sign(g, 'base', b.x, mid - 4, 8, GREEN.main); write(g, '[W]', b.x + 15, b.y, 60, b.h, { font: 'micro', color: GAUGES.dim }); }
+  if (!goal.cost.length) return;
+  sign(g, 'base', b.x, mid - 4, 8, goal.placing && goal.blocked ? GAUGES.low : goal.ready ? GREEN.main : GAUGES.dim);
+  let x = b.x + 15;
+  if (goal.ready) { if (goal.placing || blink) write(g, goal.placing ? '[SPACE]' : '[B]', x, b.y, 80, b.h, { font: 'micro', color: goal.placing && goal.blocked ? GAUGES.low : GREEN.main }); return; }
+  for (const { id, have, need } of goal.cost) {
+    const text = Math.min(have, need) + '/' + need, done = have >= need;
+    sign(g, id, x, mid - 3.5, 7, rowOf('materials', id)?.color ?? GAUGES.ink);
+    write(g, text, x + 9, b.y, 60, b.h, { font: 'micro', color: done ? GREEN.main : GAUGES.ink });
+    x += measure(text, 'micro') + 17;
+  }
+}

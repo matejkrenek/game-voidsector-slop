@@ -8,6 +8,8 @@ const SIGNS = {
   nitro: g => { for (const y of [0.8, 4.8]) { g.moveTo(1.2, y + 4.4); g.lineTo(5, y); g.lineTo(8.8, y + 4.4); } },
   pulse: g => { g.arc(5, 5, 1, 0, 7); g.moveTo(9.4, 5); g.arc(5, 5, 4.4, 0, 7); },
   cannon: g => { g.arc(5, 5, 3, 0, 7); for (const [x, y] of [[1, 0], [0, 1], [-1, 0], [0, -1]]) { g.moveTo(5 + x * 1.6, 5 + y * 1.6); g.lineTo(5 + x * 5, 5 + y * 5); } },
+  // The base: a hangar with an open gate
+  base: g => { g.moveTo(0.8, 9.2); g.lineTo(0.8, 4); g.lineTo(5, 0.8); g.lineTo(9.2, 4); g.lineTo(9.2, 9.2); g.lineTo(6.8, 9.2); g.lineTo(6.8, 5.6); g.lineTo(3.2, 5.6); g.lineTo(3.2, 9.2); g.closePath(); },
   cargo: g => { g.rect(0.8, 1.5, 8.4, 7.5); g.moveTo(0.8, 4); g.lineTo(9.2, 4); g.moveTo(5, 4); g.lineTo(5, 6); }
 };
 export const SOLID = {
