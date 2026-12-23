@@ -16,6 +16,7 @@ const WALLS = [[-51, -53, 51, -27], [-53, -40, -31, 50], [31, -40, 53, 50]];   /
 const ROOM = 74, NEAR = 150;   // how much free space the core needs, from how far the roof opens
 const CARRY = 0.45;   // the part of building in which materials fly over
 const TUBE = 'tube', LINK = 'block-link';   // the row with the price of a square of a corridor, the joint between two blocks
+const GONE = { 'block-factory': { iron: 50, crystal: 20 } };   // rooms that are no longer built: a saved game gives back what was paid for them
 const REST = 0.3;   // seconds before the ship turns
 const BUILDERS = 8, FITTERS = 8, PIT = 1.7;   // robots on a block and on the ship, seconds of a pit stop
 const film = id => rowOf('films', id);   // docking and leaving: how long the roof, landing and turning take, the speed on the way out
@@ -60,8 +61,6 @@ export function createBase(stage, pilot, field, { onDock, onTow, crash = () => n
     return { x: canvas.width / 2 - x - 8, y: canvas.height / 2 - y - 8, plates: growth(stage, name + '-grows', canvas, way, block.part).map(p => ({ ...p, x: p.x - x - 8, y: p.y - y - 8 })) };
   }
   const wallsOf = blocks => [...WALLS, ...blocks.slice(1).map(middle).map(m => [m.x - m.w / 2 + 2, m.y - m.h / 2 + 2, m.x + m.w / 2 - 2, m.y + m.h / 2 - 2])];   // the first block is the core
-  // What a multi-purpose room does is chosen by the player, it is kept in its block as `use`. own = what the block itself is
-  const modeOf = b => { const row = rowAt(b.part), multi = row?.role === 'multi'; return row && { ...row, own: row.role, role: multi && b.use || row.role, storage: multi && b.use !== 'storage' ? 0 : row.storage }; };
   const rowAt = part => rowsOf('blocks').find(r => r.part === part) ?? (isTile({ part }) ? rowOf('blocks', TUBE) : undefined), price = () => costOf(rowAt(CORE), data), paid = () => canPay(price());
 
   // --- Building
@@ -204,10 +203,8 @@ export function createBase(stage, pilot, field, { onDock, onTow, crash = () => n
     stand(x, y) { home = { x, y, done: true, blocks: [FIRST] }; },
     // Does it stand? Then a lost ship can come back to it
     get built() { return !!home?.done; },
-    // The use of a multi-purpose room, i = its place in the plan
-    assign(i, use) { home.blocks[i] = { ...home.blocks[i], use }; },
-    // Rows of the blocks it has with what they do now, and { row, t } of the one being built
-    get blocks() { return home?.done ? home.blocks.map(modeOf).filter(Boolean) : []; },
+    // Rows of the blocks it has, and { row, t } of the one being built
+    get blocks() { return home?.done ? home.blocks.map(b => rowAt(b.part)).filter(Boolean) : []; },
     get job() { return job; },
     get at() { return home; },
     // Robots fit a new part on the docked ship, as in a pit stop. boxes: the part, in the world
@@ -219,10 +216,11 @@ export function createBase(stage, pilot, field, { onDock, onTow, crash = () => n
     get state() { return home && { x: home.x, y: home.y, done: home.done, blocks: home.blocks, orders: [...(job ? [{ ...job.entry, t: job.t }] : []), ...queue], docked: !!dock && dock.step !== 'out' }; },
     // was = games saved before there were orders had one block being built
     load({ x, y, done, blocks, job: was, orders = was ? [{ block: was.block, t: was.t }] : [] }) {
-      const known = blocks.filter(b => spriteOf(b.part));   // a block that is gone from the Sprites view is left out
+      const back = part => { for (const [id, n] of Object.entries(GONE[part] ?? {})) data.store[id] = (data.store[id] ?? 0) + n; return !GONE[part]; };
+      const known = blocks.filter(b => spriteOf(b.part) && back(b.part));   // a block that is gone from the Sprites view is left out
       home = { x, y, done, blocks: known };
       if (done) { draw(known); walls = wallsOf(known); }
-      queue = orders.filter(o => o.cells || spriteOf(o.block.part));
+      queue = orders.filter(o => o.cells || spriteOf(o.block.part) && back(o.block.part));
       if (queue.length) { const { t = 0, ...entry } = queue.shift(); work(entry, t); } else if (!done) home = null;
     },
     // Takes a ship that somebody has brought into the bay, as if it had flown in (rescue.js)
@@ -230,7 +228,7 @@ export function createBase(stage, pilot, field, { onDock, onTow, crash = () => n
     // The ship stands in the dock at once. quiet = without onDock
     recall(quiet) { pilot.enter(home.x, home.y + PAD); dock = {}; next('in'); hold(home.x, home.y + PAD, DOWN); roof = 0; opening = peek = false; if (!quiet) onDock(true); },
     // What stands in it: { row, x, y, w, h: middle from the middle of the core and size }
-    get modules() { return home?.done ? home.blocks.map((b, i) => ({ i, row: modeOf(b), ...middle(b) })).filter(m => m.row) : []; },
+    get modules() { return home?.done ? home.blocks.map((b, i) => ({ i, row: rowAt(b.part), ...middle(b) })).filter(m => m.row) : []; },
     reset() { home = dock = job = ghost = null; queue = []; crew.clear(); walls = WALLS; peek = asked = false; roof = 0; opening = false; loads = []; data.goal = null; prepare(); },
     // After the ship has moved. free = it can dock now
     update(dt, free) {

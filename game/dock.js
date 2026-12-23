@@ -1,5 +1,5 @@
-// What can be done in the dock of the base (base.js): the armoury sells ammo and weapons, the hangar repairs, refuels and sells wings, engines and equipment, the factory makes the chosen material all the time, also when the ship is away, until the storage is full, a storage makes room for more materials, and what a multi-purpose room does is chosen by the player. Everything is paid with materials from the hold and the storage of the base.
-// The core alone tops the ship up a little, for nothing. Materials are moved between the hold and the storage by hand, in the core or in a storage. Mining sites (sites.js) are looked at in the core. New rooms are put down in the build mode (builder.js). All numbers are in the Database: Building blocks (storage), Materials (how fast they are made), Base services, Ship parts (their prices).
+// What can be done in the dock of the base (base.js): the armoury sells ammo and weapons, the hangar repairs, refuels and sells wings, engines and equipment, a storage makes room for more materials. A multi-purpose room is only for looks, so it is not pointed at. Everything is paid with materials from the hold and the storage of the base.
+// The core alone tops the ship up a little, for nothing. Materials are moved between the hold and the storage by hand, in the core or in a storage. Mining sites (sites.js) are looked at in the core. New rooms are put down in the build mode (builder.js). All numbers are in the Database: Building blocks (storage), Base services, Ship parts (their prices).
 // Everything is done by pointing: at a module of the base, which opens what it does, and in the detail of the ship (from the hangar or the armoury) at a part or an empty mount.
 // The screen Dock (ui/screens.js) reads data.dock: { marks: [{ key, kind: 'block' | 'mount', name, sign, on: something is fitted, x, y, w, h: middle and size in parts of the picture }], lit: key of the chosen one, panel: is its list open,
 //   title, at, rows: [{ sign, name, cost, can, full: 0 to 1, count, note, fitted: true or a word, open, ship, base: amounts of a material, shift(way): moves it }], gain, look(key), pick(key), use(), hover(i), move(dx, dy), back(), leave() } and data.store, data.stored, data.max_store.
@@ -14,8 +14,7 @@ import { canPay, costOf, pay } from './price.js';
 
 const SERVICES = { armory: ['bullets', 'rockets'], hangar: ['repair', 'fuel'] }, SOLD = { armory: ['gun', 'rocket'], hangar: ['wing', 'engine', 'extra'] };
 const SELLER = kind => Object.keys(SOLD).find(role => SOLD[role].includes(kind));
-const SIGNS = { '': 'base', armory: 'cannon', hangar: 'wrench', corridor: 'corridor', multi: 'multi', factory: 'build', wing: 'wing', storage: 'cargo', engine: 'nitro', extra: 'build', repair: 'hp', gun: 'cannon', rocket: 'rockets' };
-const USES = ['armory', 'hangar', 'factory', 'storage'];   // what a multi-purpose room can be
+const SIGNS = { '': 'base', armory: 'cannon', hangar: 'wrench', corridor: 'corridor', wing: 'wing', storage: 'cargo', engine: 'nitro', extra: 'build', repair: 'hp', gun: 'cannon', rocket: 'rockets' };
 const FLOOR = '#04080a';   // under the ship in its detail, so that it stands out
 const TRIAL = 'dock-trial';
 const ASIDE = 68, EDGE = 26;   // how far beside the middle of the picture a module is while its list is open on the left, free space around the whole base
@@ -23,7 +22,7 @@ const ASIDE = 68, EDGE = 26;   // how far beside the middle of the picture a mod
 // decor = from decor.js: decorations are hung on the ship and on the base from here
 export function createDock(stage, pilot, base, sites, decor) {
   const { data, camera, particles, sfx } = stage, ship = pilot.body;
-  let on = false, dress = '', detail = false, open = '', sub = '', lit = '', marks = [], shade = 0, trial = null, at = 0, rows = [], wait = 0, gain = null, makes = '', made = 0, eye = { x: 0, y: 0 };   // detail: the ship is looked at instead of the base. open, lit: keys of marks, whose list is open and which is pointed at. sub: the list opened from that one, 'mining' or 'use'. trial: the ship as it would look with the chosen part, { key, box: of that part }. makes: the material of the factory, made: how much of the next piece is done. dress: what is being decorated, 'ship' or 'base'
+  let on = false, dress = '', detail = false, open = '', sub = '', lit = '', marks = [], shade = 0, trial = null, at = 0, rows = [], wait = 0, gain = null, eye = { x: 0, y: 0 };   // detail: the ship is looked at instead of the base. open, lit: keys of marks, whose list is open and which is pointed at. sub: the list opened from that one, 'mining'. trial: the ship as it would look with the chosen part, { key, box: of that part }. dress: what is being decorated, 'ship' or 'base'
 
   // --- Supplies of the ship: loaded and in reserve together
   const keysOf = id => id === 'repair' ? ['hp'] : AMMO.includes(id) ? [id, 'spare_' + id] : [id];
@@ -65,26 +64,11 @@ export function createDock(stage, pilot, base, sites, decor) {
     const was = abilityOf(build.hull, build.parts), will = abilityOf(build.hull, next);
     return { from: placeOn(ship, mount.at), list: Object.keys(was).filter(id => was[id] !== will[id]).map(id => ({ id, now: was[id], next: will[id], most: Math.max(was[id], will[id]), unit: id === 'boost' ? 's' : '' })) };
   }
-  // --- The factory
-  const factories = () => Math.max(1, base.blocks.filter(b => b.role === 'factory').length), madeOf = id => (rowOf('materials', id)?.made ?? 0) * factories(), products = () => rowsOf('materials').filter(m => m.made > 0);
-  function produce(dt) {
-    if (!base.blocks.some(b => b.role === 'factory')) return;
-    if (!madeOf(makes)) makes = products()[0]?.id ?? '';
-    measureStore();
-    if (!makes || data.stored >= data.max_store) return;
-    made += dt * madeOf(makes) / 60;
-    const n = Math.min(Math.floor(made), data.max_store - data.stored);
-    if (n > 0) { made %= 1; data.store[makes] = (data.store[makes] ?? 0) + n; }
-  }
-  const product = m => ({ sign: m.id, name: m.name, cost: [], can: true, full: m.id === makes ? data.stored >= data.max_store ? 1 : made : undefined,
-    gain: () => ({ list: m.id === makes ? [{ id: m.id, name: madeOf(m.id) + '/min' }] : [...new Set([madeOf(makes) ? makes : m.id, m.id])].map(id => ({ id, now: id === makes ? madeOf(id) : 0, next: id === m.id ? madeOf(id) : 0, most: Math.max(madeOf(m.id), madeOf(makes)), unit: '/min' })) }),
-    run() { if (m.id === makes) return false; makes = m.id; made = 0; sfx.play('part-install'); } });
   // What a room makes possible: supplies against what the core does alone, what is sold there, more storage
   function use(row) {
     const list = (SERVICES[row.role] ?? []).map(id => ({ id: SIGNS[id] ?? id, now: Math.round((rowOf('services', id).core ?? 0) * 100), next: 100, most: 100, unit: '%' }));
     for (const kind of SOLD[row.role] ?? []) list.push({ id: SIGNS[kind], name: KINDS[kind] });
-    if (row.role === 'multi') for (const role of USES) list.push({ id: SIGNS[role], name: roomOf(role)?.name ?? role });
-    if (row.role === 'factory') for (const m of products()) list.push({ id: m.id, name: m.made + '/min' });
+    if (row.role === 'multi') list.push({ id: 'star', name: 'Only for looks' });
     if (row.storage && row.role === 'storage') list.push({ id: 'cargo', now: data.max_store, next: data.max_store + row.storage, most: data.max_store + row.storage });
     return { list };
   }
@@ -96,7 +80,7 @@ export function createDock(stage, pilot, base, sites, decor) {
     if (detail) return mountsOf(pilot.build.hull, pilot.build.parts).filter(m => has('hangar') || m.kinds.some(k => has(SELLER(k)))).map(m => {
       return { key: m.path, kind: 'mount', mount: m, on: !!m.part, name: m.part ? spriteOf(m.part).name : m.name, ...boxOf(m) };
     });
-    return base.modules.filter(m => m.row.role !== 'corridor').map(m => ({ ...m, key: 'block' + m.x + ',' + m.y, kind: 'block', name: m.row.name, sign: SIGNS[m.row.role ?? ''] }));
+    return base.modules.filter(m => !['corridor', 'multi'].includes(m.row.role)).map(m => ({ ...m, key: 'block' + m.x + ',' + m.y, kind: 'block', name: m.row.name, sign: SIGNS[m.row.role ?? ''] }));
   }
   // --- Materials between the ship and the storage
   const step = () => Math.max(10, Math.round(data.max_cargo / 100) * 10), heldNow = () => Math.floor(heldOf(data));
@@ -125,11 +109,8 @@ export function createDock(stage, pilot, base, sites, decor) {
 
   // --- Mining sites that stand
   const mining = () => sites.list.slice(0, 10).map(s => ({ sign: s.kind, name: s.name, count: s.rings > 1 ? s.rings : 0, cost: [], can: true, fitted: s.building ? 'BUILDING' : Math.round(s.rate) + '/MIN', gain: s.rate ? () => ({ list: Object.entries(s.mix).map(([id, part]) => ({ id, name: Math.round(s.rate * part * 10) / 10 + '/min' })) }) : undefined, run: () => false }));
-  // What a multi-purpose room can be
-  const uses = ({ i, row }) => USES.map(role => ({ sign: SIGNS[role], name: roomOf(role)?.name ?? role, cost: [], can: true, fitted: row.role === role && 'IN USE', gain: () => use({ ...roomOf(role), role, storage: role === 'storage' && row.role !== role ? rowOf('blocks', row.id).storage : 0 }), run() { if (row.role === role) return false; base.assign(i, role); sub = ''; at = 0; sfx.play('part-install'); } }));
   const further = (id, sign, name) => ({ sign, name, cost: [], can: true, open: true, run() { sub = id; at = 0; } });
   function work(role) {
-    if (role === 'factory') return products().map(product);
     if (role === 'storage') return goods();
     if (!role) return [...goods(), ...(sites.list.length ? [further('mining', 'ring', 'Mining')] : []), adorning('base'), { sign: 'nitro', name: 'Fly out', cost: [], can: true, run: base.leave }];
     const services = (SERVICES[role] ?? []).flatMap(service), ship = { sign: role === 'armory' ? 'cannon' : 'wing', name: role === 'armory' ? 'Weapons' : 'Upgrade ship', cost: [], can: true, open: true, run: enter };
@@ -141,10 +122,7 @@ export function createDock(stage, pilot, base, sites, decor) {
       const { kinds } = mark.mount, away = [...new Set(kinds.map(SELLER))].filter(role => role && !has(role));
       return [...choices(mark.mount).filter(p => has(SELLER(p.part))).flatMap(p => fitting(mark.mount, p)), ...away.map(role => ({ sign: SIGNS[role], name: 'Needs ' + (roomOf(role)?.name ?? ''), cost: [], can: false, run: () => false }))];
     }
-    const { role, own } = mark.row;
-    if (sub === 'mining') return mining();
-    if (role === 'multi' || sub === 'use') return uses(mark);
-    return own === 'multi' ? [...work(role), further('use', 'multi', 'Change use')] : work(role);
+    return sub === 'mining' ? mining() : work(mark.row.role);
   }
   function list() {
     measureStore();
@@ -158,7 +136,7 @@ export function createDock(stage, pilot, base, sites, decor) {
     tryOn(row?.next ?? null);
     decor.look(dress, open, row?.hang ?? null);
     gain = g?.list.length ? { key: open + sub + at + g.list.map(l => l.next).join(), about: mark, ...g } : null;
-    Object.assign(data.dock, { title: sub ? { mining: 'Mining', use: 'Works as' }[sub] : mark?.name ?? '', panel: !!mark, lit, rows, at });
+    Object.assign(data.dock, { title: sub ? 'Mining' : mark?.name ?? '', panel: !!mark, lit, rows, at });
   }
   // The chosen part is seen on the ship before it is paid
   function tryOn(next) {
@@ -240,15 +218,11 @@ export function createDock(stage, pilot, base, sites, decor) {
     adds: row => use(row).list,
     // Is the ship drawn here with another part?
     get trying() { return !!trial; },
-    // Plain data of the factory for the saved game
-    get state() { return { makes, made }; },
-    load(was) { makes = was?.makes ?? ''; made = was?.made ?? 0; },
-    reset() { shut(); makes = ''; made = 0; data.store = {}; data.stored = data.max_store = 0; },
+    reset() { shut(); data.store = {}; data.stored = data.max_store = 0; },
     // The ship has come, or it is leaving
     open() { on = true; detail = false; dress = ''; close(); lit = ''; serve(); list(); aim(); camera.follow(eye, { smooth: 5, now: false }); },
     close: shut,
     update(dt) {
-      produce(dt);
       shade = Math.max(0, Math.min(1, shade + (detail ? dt : -dt) * 4));
       if (!on) return;
       if ((wait -= dt) <= 0) { wait = 0.1; list(); }
