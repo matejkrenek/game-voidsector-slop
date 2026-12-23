@@ -277,14 +277,6 @@ export function createField(stage, pilot) {
         g.glow(nx, ny, 7, tool.color, { alpha: 0.8 * k });
         g.glow(x, y, 15 + 3 * k, materialOf(target.s.material).color, { alpha: 0.8 * k });
       }
-      // What the beam takes: corners around it, and how much is left of it
-      g.layer('field-marks', { z: 800 });
-      if (target && !isGone(target)) {
-        const { o, s } = target, [x, y] = placeOf(o, s), r = Math.round(s.r + 3), m = materialOf(s.material), color = m.color, a = beam ? 0.9 : 0.5;
-        for (const u of [-1, 1]) for (const v of [-1, 1]) { const cx = Math.round(x) + u * r, cy = Math.round(y) + v * r; g.rect(u < 0 ? cx : cx - 3, cy, 4, 1, color, { alpha: a }); g.rect(cx, v < 0 ? cy : cy - 3, 1, 4, color, { alpha: a }); }
-        if (s.health < s.full) { g.rect(Math.round(x) - r, Math.round(y) + r + 3, r * 2 + 1, 1, '#12381c'); g.rect(Math.round(x) - r, Math.round(y) + r + 3, Math.max(1, Math.round((r * 2 + 1) * s.health / s.full)), 1, color); }
-        if (!beam && stage.input.way !== 'touch') g.text('R', x, y - r - 7, { font: 'tiny', color, edge: 'none' });
-      }
       g.layer('field-text', { z: 900 });
       particles.drawText(g);
     }
