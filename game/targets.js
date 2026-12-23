@@ -25,7 +25,7 @@ export function createTargets(stage, ours) {
     if (t.health > 0) return;
     pool.remove(t);
     const scale = Math.max(0.8, t.r / 16);
-    if (t.boss) { stage.particles.play('explosion', t.x, t.y, { scale }); stage.sfx.play('explosion-large', { x: t.x, y: t.y }); stage.camera.shake(0.7); } else stage.fx.play('explosion', t.x, t.y, { scale });
+    if (t.boss) { stage.particles.play('explosion', t.x, t.y, { scale }); stage.sfx.play('explosion-large', { x: t.x, y: t.y }); if (stage.camera.sees(t.x, t.y, t.r)) stage.camera.shake(0.7); } else stage.fx.play('explosion', t.x, t.y, { scale });
   }
   const number = (damage, x, y, color) => numbers.push({ x: x + (Math.random() - 0.5) * 10, y: y - 6, left: NUMBER, text: String(Math.round(damage * 10) / 10), color });
   const nearest = t => ours().reduce((best, o) => { const d = o.dead ? Infinity : Math.hypot(o.body.x - t.x, o.body.y - t.y); return d < best[0] ? [d, o.body] : best; }, [Infinity, null])[1];
@@ -80,7 +80,7 @@ export function createTargets(stage, ours) {
         let at = null;
         for (const o of ours()) if (!o.dead && !o.evades && (at = meets(o.body, s))) { fire.remove(s); o.hurt(s.damage, ...at); number(s.damage, ...at, OURS); break; }
         if (at) continue;
-        if (s.life <= 0 || !stage.camera.sees(s.x, s.y, 200)) fire.remove(s);
+        if (s.life <= 0) fire.remove(s);   // allies fight out of the picture too
       }
       for (const t of pool) t.lit = Math.max(0, t.lit - dt * 7);
       for (const n of numbers) { n.left -= dt; n.y -= 26 * dt; }

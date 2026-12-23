@@ -48,20 +48,21 @@ export function createGameView(root) {
     gauges, refill, unload() { for (const m of rowsOf('materials')) stage.data[m.id] = 0; stage.data.cargo = 0; }, grant: () => base.grant(),
     situations: SITUATIONS, enemies: () => targets.known(), picture: id => targets.picture(id),
     tune(id) { song = id; tune(); }, ship: anyShip, enemy: id => targets.add(id, pilot.body), clear: () => targets.clear(),
-    allies: () => allies.known(), allyPicture: id => allies.picture(id), ally: id => allies.add(id), dismiss: () => allies.clear(),
+    allies: () => allies.known(), allyPicture: id => allies.picture(id), ally: id => allies.add(id), dismiss: () => allies.clear(), roaming: () => allies.roaming, roam: () => allies.order(),
     armed: () => targets.armed, arm: () => targets.arm(!targets.armed),
     after: () => stage.paper.focus({ preventScroll: true })
   });
   const stage = createStage2d(root, {
-    height: 270, background: GREEN.back, bloom: 0.5, live: ['hud', 'talk', 'execution'], behind: ['menu', 'settings', 'core'], actions: { ...ACTIONS, talk: ['KeyF', 'Pad8'] }, hearing: { reach: 900 },
+    height: 270, background: GREEN.back, bloom: 0.5, live: ['hud', 'talk', 'execution'], behind: ['menu', 'settings', 'core'], actions: { ...ACTIONS, talk: ['KeyF', 'Pad8'], order: ['KeyG', 'Pad10'] }, hearing: { reach: 900 },
     update(dt, stage) {
       if (!menu) return;
       if (!playing) return menu.update(dt);
       if (start.on) { pilot.update(dt, { ...stage, time: stage.time, input: IDLE }); start.update(dt); return field.update(dt, true); }
       if (execution.on) return execution.update(dt);   // the rest of the world waits
       talk.update(dt, base.busy);
+      if (!talk.partner && stage.input.hit('order')) allies.order();
       if (!player.dead) { pilot.update(dt, { ...stage, time: stage.time, input: base.input ?? talk.input }); base.update(dt, !talk.partner); field.update(dt, base.busy); }
-      allies.update(dt, targets.pool, targets.fire);
+      allies.update(dt, targets.pool, targets.fire, talk.partner);
       targets.update(dt, pilot.shots, allies.shots);
       if (player.update(dt)) targets.arm();
       stage.data.abilities = pilot.abilities;
@@ -81,7 +82,7 @@ export function createGameView(root) {
       allies.draw(g, alpha, execution.on ? execution.seen : talk.partner && (a => a === talk.partner ? 1 : 0.2));
       pilot.draw(g, alpha, stage, player.dead);
     },
-    onUse(el, kind, id) { if (['next', 'recruit', 'execute'].includes(id)) { talk[id](); return false; } if (id === 'build') { base.ask(); return false; } },
+    onUse(el, kind, id) { if (['next', 'recruit', 'execute'].includes(id)) { talk[id](); return false; } if (id === 'order') { allies.order(talk.partner); return false; } if (id === 'build') { base.ask(); return false; } },
     onScreen: turn
   });
   // Really drawn frames, counted twice a second
@@ -136,8 +137,8 @@ export function createGameView(root) {
       player = createPlayer(stage, pilot, () => base.busy);
       base = createBase(stage, pilot, field, { onDock });
       start = createStart(stage, pilot);
-      allies = createAllies(stage, pilot.body);
       const radio = createRadio(stage);
+      allies = createAllies(stage, pilot.body, field, radio);
       execution = createExecution(stage, { allies, pilot, radio, after() { pilot.watch(); targets.arm(); } });
       talk = createTalk(stage, { allies, player, watch: pilot.watch, radio, execute: execution.begin });
       targets = createTargets(stage, () => [player, ...allies.foes]);

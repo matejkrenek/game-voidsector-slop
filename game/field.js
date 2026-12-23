@@ -10,6 +10,7 @@ import { heldOf } from '../ships/supplies.js';
 const CELL = 480, REGION = 3, REACH = 3;   // size of a cell, how many cells wide a region is, how many cells around the ship are known
 const REGIONS = [['void', 0.5], ['loose', 0.32], ['belt', 0.18]], ROCKS = { void: [0, 0, 0, 1], loose: [0, 1, 1, 2], belt: [2, 3, 4, 5] }, PLANETS = 0.05;   // kinds of regions, how many asteroids are in a cell of each, how often a cell has a planet
 const LOOKS = 8, SCALE = 1.5, NEAR = 160;   // shapes of each kind, planets against their size in the table, how far outside of the picture things are drawn ahead
+const ALLY = 260;   // farther than this an ally loses the ore they have mined
 const RANGE = 750, SHOT = 0.004, HEAVY = 500;   // range of the compass, how many seconds of the beam one point of damage is worth, mass of the ship
 const PLAIN = { hard: 0.7, color: '#6a7a74', hit: 'rock-hit', breaks: 'rock-break', hitEffect: 'rock-hit', breakEffect: 'rock-dust' };   // stone without ore
 const TAU = Math.PI * 2, between = (a, b) => a + Math.random() * (b - a), known = id => id && effectOf(id) ? id : null;
@@ -100,6 +101,8 @@ export function createField(stage, pilot) {
   // Where a stone of an asteroid or a place on a planet is in the world
   const placeOf = (o, s) => { if (o.spots) return [o.x + s.x, o.y + s.y]; const c = Math.cos(o.rot), n = Math.sin(o.rot); return [o.x + s.x * c - s.y * n, o.y + s.x * n + s.y * c]; };
   const partsOf = o => o.spots ? o.spots.filter(s => s.health > 0) : o.stones?.filter(s => has(o, s.i)) ?? [];
+  // Is there ore on it? What has not been seen yet is judged by its row
+  const rich = o => o.stones || o.spots ? partsOf(o).some(s => s.material) : Object.values(o.row.materials ?? {}).some(n => n > 0);
   const isGone = ({ o, s }) => s.health <= 0 || (o.spots ? !planets.includes(o) : !rocks.includes(o) || !has(o, s.i));
   // The nearest thing to mine, rather in front of the ship and rather with ore. The one being mined is held until it is out of reach
   function aim(reach) {
@@ -119,15 +122,16 @@ export function createField(stage, pilot) {
     }
     return best;
   }
-  function drop(o, s, x, y) {
+  function drop(o, s, x, y, by) {
     if (!s.material) return;
     const m = rowOf('materials', s.material), n = Math.max(1, Math.round(s.r * 0.5 * m.amount)), count = Math.min(n, 9);
     for (let i = 0; i < count; i++) {
       const a = Math.random() * TAU, v = between(15, 60);
-      ores.add({ x: x + Math.cos(a) * s.r * 0.4, y: y + Math.sin(a) * s.r * 0.4, vx: Math.cos(a) * v + (o.vx ?? 0), vy: Math.sin(a) * v + (o.vy ?? 0), rot: 0, r: 4, sprite: piece(m.id, i % 3 ? '-small' : ''), material: m.id, n: Math.floor(n / count) + (i < n % count), wait: 0.35, t: Math.random() * 9 });
+      ores.add({ x: x + Math.cos(a) * s.r * 0.4, y: y + Math.sin(a) * s.r * 0.4, vx: Math.cos(a) * v + (o.vx ?? 0), vy: Math.sin(a) * v + (o.vy ?? 0), rot: 0, r: 4, sprite: piece(m.id, i % 3 ? '-small' : ''), material: m.id, n: Math.floor(n / count) + (i < n % count), by, wait: 0.35, t: Math.random() * 9 });
     }
   }
-  function mine(o, s, power) {
+  // by = the ally who mines and gets the ore, nobody = the player
+  function mine(o, s, power, by = null) {
     const before = s.health, m = materialOf(s.material);
     changed.add(o.cell);
     s.health -= power;
@@ -137,7 +141,7 @@ export function createField(stage, pilot) {
     if (s.material) particles.play('rock-dust', x, y, moving);
     if (m.breaks) sfx.play(m.breaks, { x, y, vol: 0.8, rate: Math.max(0.75, Math.min(1.35, 1.4 - s.r * 0.022)) });
     if (Math.hypot(x - ship.x, y - ship.y) < 200) camera.shake(Math.min(0.35, s.r * 0.012));
-    drop(o, s, x, y);
+    drop(o, s, x, y, by);
     if (o.spots) return;
     const rest = o.stones.filter(t => t.i !== s.i && has(o, t.i)).map(t => t.i);
     if (s.i === 0 || !rest.length) {   // nothing holds the others together any more
@@ -155,14 +159,22 @@ export function createField(stage, pilot) {
     const on = !!(wants && target);
     if (on !== !!beam) { const id = on ? tool.on : tool.off; if (id) sfx.play(id, { x: ship.x, y: ship.y, vol: 0.8 }); beam = on ? { t: 0 } : null; tick = 0; }
     if (!on) return;
-    const { o, s } = target, m = materialOf(s.material), [x, y] = placeOf(o, s), [nx, ny] = pilot.noseAt(), a = Math.atan2(y - ny, x - nx);
-    beam.t += dt;
+    if ((tick -= dt) <= 0) { tick = 0.28; beam.sound = 0.3; }
+    burn(beam, pilot.noseAt(), target.o, target.s, dt);
+  }
+  // One step of the beam from the nose of a ship: { t, x, y, color, sound: how loud it is heard in this step }. power = against that of the tool
+  function burn(beam, [nx, ny], o, s, dt, power = 1, by) {
+    const tool = rowOf('tools', 'beam'), m = materialOf(s.material), [x, y] = placeOf(o, s), a = Math.atan2(y - ny, x - nx), before = beam.t;
+    beam.t += dt; beam.color = m.color;
+    if (by && Math.floor(before / 0.4) !== Math.floor(beam.t / 0.4)) beam.sound = 0.15;
     // It burns the near side of the stone and wanders over it
     const side = Math.sin(beam.t * 5.3) * s.r * 0.35, deep = Math.min(o.spots ? 0 : s.r * 0.55, Math.hypot(x - nx, y - ny));
     beam.x = x - Math.cos(a) * deep - Math.sin(a) * side; beam.y = y - Math.sin(a) * deep + Math.cos(a) * side;
-    if (known(tool.effect)) fx.stream(tool.effect, beam.x, beam.y, dt, { angle: a, tint: m.color, vx: o.vx ?? 0, vy: o.vy ?? 0 });
-    if ((tick -= dt) <= 0) { tick = 0.28; if (m.hit) sfx.play(m.hit, { x: beam.x, y: beam.y, vol: 0.3 }); }
-    mine(o, s, tool.power * dt);
+    if (known(tool.effect)) fx.stream(tool.effect, beam.x, beam.y, dt, { angle: a, tint: m.color, vx: o.vx ?? 0, vy: o.vy ?? 0, quiet: !!by });
+    if (beam.sound && m.hit) sfx.play(m.hit, { x: beam.x, y: beam.y, vol: beam.sound });
+    beam.sound = 0;
+    mine(o, s, tool.power * power * dt, by);
+    return beam;
   }
   // Shots stop at asteroids and chip them, but much slower than the beam. They fly over planets
   function shot(s) {
@@ -200,6 +212,18 @@ export function createField(stage, pilot) {
       p.wait -= dt; p.t += dt;
       const slow = Math.exp(-1.6 * dt);
       p.vx *= slow; p.vy *= slow;
+      if (p.by) {   // it belongs to an ally
+        const a = p.by, ax = a.x - p.x, ay = a.y - p.y, l = Math.hypot(ax, ay) || 1;
+        if (a.dead || a.room <= 0 || l > ALLY) { p.by = null; continue; }
+        if (p.wait <= 0) { const k = 1 - Math.exp(-dt * 7); p.vx += (ax / l * 200 + a.vx - p.vx) * k; p.vy += (ay / l * 200 + a.vy - p.vy) * k; }
+        p.x += p.vx * dt; p.y += p.vy * dt;
+        if (p.wait > 0 || l > a.r * 0.7 + 4) continue;
+        const n = Math.min(p.n, a.room), id = rowOf('materials', p.material)?.pickup;
+        a.hold[p.material] = (a.hold[p.material] ?? 0) + n; p.n -= n;
+        if (!p.n) ores.remove(p);
+        if (id) sfx.play(id, { x: p.x, y: p.y, vol: 0.35 });
+        continue;
+      }
       if (p.wait <= 0 && room <= 0 && !told && d < ship.r + 30) { told = true; sfx.play('cargo-full'); particles.say('CARGO FULL', ship.x, ship.y - ship.r - 8, { color: '#ffb52e', font: 'tiny', rise: 14, life: 1.4 }); }
       if (p.wait <= 0 && room > 0 && d < reach + ship.r) { const v = 90 + (1 - d / (reach + ship.r)) * 260, k = 1 - Math.exp(-dt * 7); p.vx += (dx / d * v + ship.vx - p.vx) * k; p.vy += (dy / d * v + ship.vy - p.vy) * k; }
       p.x += p.vx * dt; p.y += p.vy * dt;
@@ -213,7 +237,7 @@ export function createField(stage, pilot) {
       } else if (d > CELL * REACH) ores.remove(p);
     }
   }
-  return {
+  const api = {
     // A new game: other asteroids and planets, empty hold
     enter(next = Math.floor(Math.random() * 1e9)) {
       seed = next; cells.clear(); left.clear(); changed.clear(); rocks = []; planets = []; beam = target = null;
@@ -233,7 +257,44 @@ export function createField(stage, pilot) {
         changed.add(o.cell);
       }
     },
-    piece,
+    piece, placeOf, burn,
+    // --- For allies who roam (roam.js)
+    get reach() { return rowOf('tools', 'beam').reach; },
+    // How much more the player's ship can carry
+    room: () => data.max_cargo - heldOf(data),
+    has: o => (o.spots ? planets : rocks).includes(o),
+    // The nearest thing with ore for which ok(o) is true, or null
+    seek(from, reach, ok) {
+      let best = null, least = reach;
+      for (const o of [...rocks, ...planets]) {
+        const d = Math.hypot(o.x - from.x, o.y - from.y);
+        if (d < least && rich(o) && ok(o)) { least = d; best = o; }
+      }
+      return best;
+    },
+    // The nearest stone or place with ore on it, or null
+    ore(o, from) {
+      if (!o.sprite) show(o);
+      const far = s => { const [x, y] = placeOf(o, s); return Math.hypot(x - from.x, y - from.y); };
+      return partsOf(o).filter(s => s.material).sort((a, b) => far(a) - far(b))[0] ?? null;
+    },
+    // Asteroids nearer than r to a place
+    around: (x, y, r) => rocks.filter(o => Math.abs(o.x - x) < r + o.r && Math.abs(o.y - y) < r + o.r),
+    // A piece of ore thrown from one ship to the player's
+    toss(id, n, from, to) {
+      const a = Math.atan2(to.y - from.y, to.x - from.x) + between(-0.2, 0.2), v = Math.hypot(to.x - from.x, to.y - from.y) * 1.3 + between(40, 80);
+      ores.add({ x: from.x + Math.cos(a) * from.r * 0.6, y: from.y + Math.sin(a) * from.r * 0.6, vx: from.vx + Math.cos(a) * v, vy: from.vy + Math.sin(a) * v, rot: 0, r: 4, sprite: piece(id, ''), material: id, n, by: null, wait: 0.2, t: Math.random() * 9 });
+    },
+    // The beam from the nose of a ship
+    drawBeam(g, [nx, ny], { x, y, color }) {
+      const { time } = stage, tool = rowOf('tools', 'beam'), k = 0.75 + 0.25 * Math.sin(time * 47);
+      g.layer('field-beam', { z: -200 });
+      g.line(nx, ny, x, y, tool.color, { width: 5, alpha: 0.25 * k, add: 1 });
+      g.line(nx, ny, x, y, tool.color, { width: 3, alpha: 0.7 * k, add: 1 });
+      g.line(nx, ny, x, y, '#ffffff', { width: 1, alpha: 0.9, add: 1 });
+      g.glow(nx, ny, 7, tool.color, { alpha: 0.8 * k });
+      g.glow(x, y, 15 + 3 * k, color, { alpha: 0.8 * k });
+    },
     // Is there anything within r?
     crowded: (x, y, r) => [...rocks, ...planets].some(o => Math.hypot(o.x - x, o.y - y) < r + (o.r ?? o.row.size / 2)),
     // Asteroids do not get closer than r
@@ -268,7 +329,7 @@ export function createField(stage, pilot) {
     },
     // seen = how much of what floats around is seen, 0 to 1, a film needs a free view
     draw(g, alpha, seen = 1) {
-      const { time } = stage, tool = rowOf('tools', 'beam');
+      const { time } = stage;
       g.layer('field-planets', { z: -500 });
       for (const o of planets) {
         if (!o.sprite || !camera.sees(o.x, o.y, o.r * 1.9)) continue;
@@ -283,17 +344,10 @@ export function createField(stage, pilot) {
       for (const o of rocks) if (o.sprite) g.object(o, alpha, { sprite: o.sprite, t: time, flash: o.lit * 0.6, alpha: seen });
       g.layer('field-ores', { z: -300 });
       for (const p of ores) if (p.sprite && seen === 1) { g.glow(p.px + (p.x - p.px) * alpha, p.py + (p.y - p.py) * alpha, 7, materialOf(p.material).color, { alpha: 0.35 }); g.object(p, alpha); }
-      g.layer('field-beam', { z: -200 });
-      if (beam?.x !== undefined && target) {
-        const [nx, ny] = pilot.noseAt(), k = 0.75 + 0.25 * Math.sin(time * 47), x = beam.x, y = beam.y;
-        g.line(nx, ny, x, y, tool.color, { width: 5, alpha: 0.25 * k, add: 1 });
-        g.line(nx, ny, x, y, tool.color, { width: 3, alpha: 0.7 * k, add: 1 });
-        g.line(nx, ny, x, y, '#ffffff', { width: 1, alpha: 0.9, add: 1 });
-        g.glow(nx, ny, 7, tool.color, { alpha: 0.8 * k });
-        g.glow(x, y, 15 + 3 * k, materialOf(target.s.material).color, { alpha: 0.8 * k });
-      }
+      if (beam?.x !== undefined && target) api.drawBeam(g, pilot.noseAt(), beam);
       g.layer('field-text', { z: 900 });
       particles.drawText(g);
     }
   };
+  return api;
 }
