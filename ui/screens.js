@@ -1,5 +1,6 @@
 // Default screens of the game. They have no background, the space behind them is drawn by the game (game/view.js). The UI view edits them, an edited one wins over these
 import { createElement } from 'engine';
+import credits from '../data/credits.js';
 
 const make = list => list.map(([id, type, more]) => createElement(type, { id, ...more }));
 const at = (a, x, y, w, h, more) => ({ a, x, y, w, h, ...more });
@@ -16,6 +17,7 @@ export const screens = () => [
       ['m-play', 'button', { name: 'New game', text: 'NEW GAME', font: 'text', action: 'go:opening', ...at('lc', 44, 42, 146, 20), snd: { press: 'start-game' }, enter: 'fade' }],
       ['m-settings', 'button', { name: 'Settings', text: 'SETTINGS', font: 'text', action: 'go:settings', ...at('lc', 44, 66, 146, 20), enter: 'fade' }],
       ['m-controls', 'button', { name: 'Controls', text: 'CONTROLS', font: 'text', action: 'go:controls', ...at('lc', 44, 90, 146, 20), enter: 'fade' }],
+      ['m-credits', 'button', { name: 'Credits', text: 'CREDITS', font: 'text', action: 'go:credits', ...at('lc', 44, 114, 146, 20), enter: 'fade' }],
       fps('m-fps'),
       crt('m-crt')
     ])
@@ -47,6 +49,19 @@ export const screens = () => [
       ['k-back', 'button', { name: 'Back', text: 'BACK', font: 'small', look: 'solid', align: 0.5, key: 'Esc', action: 'go:menu', ...at('cc', -200, 110, 70, 20), snd: { press: 'back' } }],
       fps('k-fps'),
       crt('k-crt')
+    ])
+  },
+  // Who made the game, the lines are in data/credits.js
+  {
+    id: 'credits', name: 'Credits', els: make([
+      ['r-title', 'text', { name: 'Title', text: 'CREDITS', font: 'text', edge: 'none', align: 0.5, ...at('cc', 0, -112, 300, 24) }],
+      ...credits.flatMap(([what, who], i) => [
+        ['r-what-' + i, 'text', { name: what, text: what, font: 'tiny', tone: 'dim', edge: 'none', align: 0.5, ...at('cc', 0, -78 + i * 32, 300, 14) }],
+        ['r-who-' + i, 'text', { name: who, text: who, font: 'text', edge: 'none', align: 0.5, ...at('cc', 0, -64 + i * 32, 300, 16) }]
+      ]),
+      ['r-back', 'button', { name: 'Back', text: 'BACK', font: 'small', look: 'solid', align: 0.5, key: 'Esc', action: 'go:menu', ...at('cc', 0, 128, 70, 20), snd: { press: 'back' } }],
+      fps('r-fps'),
+      crt('r-crt')
     ])
   },
   // Over the game, which stands still. Its music goes on muffled
