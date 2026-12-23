@@ -141,7 +141,7 @@ export function createGameView(root) {
   function state() {
     if (!menu || !flying()) return null;
     const { body, build } = pilot;
-    return { ship: { ...build, x: body.x, y: body.y, rot: body.rot }, supplies: supplies.state, field: field.state, base: base.state, store: stage.data.store, allies: allies.state };
+    return { ship: { ...build, x: body.x, y: body.y, rot: body.rot }, supplies: supplies.state, field: field.state, base: base.state, dock: dock.state, store: stage.data.store, allies: allies.state };
   }
   const save = createSave(state, yes => { const first = yes && !stage.data.saved; stage.data.saved = yes; if (first && stage.ui.screen === 'menu') stage.ui.show('menu'); });
   // The saved game goes on where it was, in the dock if the ship stood there
@@ -187,7 +187,7 @@ export function createGameView(root) {
       const { body } = pilot;
       body.rot = body.prot = was.ship.rot;
       start.leave(); stage.camera.zoom = 1; stage.camera.zoomTo(1); pilot.watch();
-      supplies.load(was.supplies); Object.assign(stage.data.store, was.store);
+      supplies.load(was.supplies); Object.assign(stage.data.store, was.store); dock.load(was.dock);
       if (was.base) base.load(was.base);
       allies.load(was.allies);
     }
