@@ -35,6 +35,9 @@ const SIGNS = {
   snow: g => { for (let i = 0; i < 3; i++) { const a = i / 3 * Math.PI, x = Math.sin(a) * 4.6, y = Math.cos(a) * 4.6; g.moveTo(5 - x, 5 - y); g.lineTo(5 + x, 5 + y); } },
   star: g => { for (let i = 0; i < 10; i++) { const a = (i / 5 - 0.5) * Math.PI, r = i % 2 ? 2.1 : 4.9; g[i ? 'lineTo' : 'moveTo'](5 + Math.cos(a) * r, 5.3 + Math.sin(a) * r); } g.closePath(); },
   ask: g => { g.moveTo(2.4, 3.2); g.bezierCurveTo(2.6, -0.4, 8, 0, 7.6, 3.4); g.bezierCurveTo(7.4, 5, 5, 4.8, 5, 7); g.moveTo(5, 8.8); g.lineTo(5, 9.8); },
+  // How quickly a ship turns, and its mounts
+  turn: g => { g.arc(5, 5.4, 3.8, 3.4, 8.2); g.moveTo(0.2, 2.2); g.lineTo(1.4, 4.8); g.lineTo(4, 3.6); },
+  mounts: g => { g.rect(3.4, 3.4, 3.2, 3.2); for (const [x, y] of [[0.8, 0.8], [9.2, 0.8], [0.8, 9.2], [9.2, 9.2]]) { g.moveTo(x, y); g.lineTo(x < 5 ? 3.4 : 6.6, y < 5 ? 3.4 : 6.6); } },
   back: g => { g.moveTo(4.6, 1.4); g.lineTo(1, 5); g.lineTo(4.6, 8.6); g.moveTo(1, 5); g.lineTo(9.4, 5); },
   cargo: g => { g.rect(0.8, 1.5, 8.4, 7.5); g.moveTo(0.8, 4); g.lineTo(9.2, 4); g.moveTo(5, 4); g.lineTo(5, 6); }
 };

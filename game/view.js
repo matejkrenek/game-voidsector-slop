@@ -31,6 +31,7 @@ import { createSave } from './save.js';
 import { createSensor } from './sensor.js';
 import { createStart } from './start.js';
 import { createStudio } from './studio.js';
+import { createStrongholds } from './strongholds.js';
 import { createTalk } from './talk.js';
 import { createTally } from './tally.js';
 import { createTargets } from './targets.js';
@@ -56,7 +57,7 @@ const VEIL = 0.55;   // how dark the game is behind its menu
 const SPOKEN = 0.5;   // how loud the music is under a voice on the radio
 
 export function createGameView(root) {
-  let background = null, menu = null, pilot = null, field = null, targets = null, allies = null, talk = null, player = null, base = null, dock = null, sites = null, turrets = null, sensor = null, builder = null, start = null, execution = null, crash = null, waking = null, opening = null, rescue = null, supplies = null, decor = null, merchants = null, trade = null, playing = null;   // playing: is the game on, or the menu. null = neither yet
+  let background = null, menu = null, pilot = null, field = null, targets = null, strongholds = null, allies = null, talk = null, player = null, base = null, dock = null, sites = null, turrets = null, sensor = null, builder = null, start = null, execution = null, crash = null, waking = null, opening = null, rescue = null, supplies = null, decor = null, merchants = null, trade = null, playing = null;   // playing: is the game on, or the menu. null = neither yet
   let aside = false;   // the menu of the game is open, or what was opened from it
   let dark = 0, then = null, towed = false;   // black over the picture, then() runs once it is complete
   let song = '', feel = null;   // the situation of the music chosen in the debug menu, '' = by what happens (mood.js)
@@ -78,6 +79,8 @@ export function createGameView(root) {
     grant: () => base.grant(), outage: () => crash.outage(),
     situations: [{ id: '', name: 'Podle dění' }, ...named('music', SITUATIONS)], enemies: () => named('enemies', targets.known()), picture: id => targets.picture(id),
     tune(id) { song = id; tune(); }, ship: anyShip, enemy: id => targets.add(id, pilot.body), clear: () => targets.clear(),
+    outpost: () => strongholds.add('outpost'), stronghold: () => strongholds.add('base'), feed: () => strongholds.feed(), raze: () => strongholds.clear(),
+    visit() { const to = !base.busy && !player.dead && strongholds.visit; if (to) { pilot.enter(to.x, to.y); stage.camera.jump(to.x, to.y); } },
     allies: () => named('ships', allies.known()), allyPicture: id => allies.picture(id), ally: id => allies.add(id), dismiss: () => allies.clear(), merchants: named('merchants', KINDS), merchantPicture: kind => picture(spriteOf(MERCHANTS.find(m => m.kind === kind).sprite)), merchant: kind => merchants.call(kind), decorations: () => { for (const d of rowsOf('decorations')) decor.add(d.id); }, roaming: () => allies.roaming, roam: () => allies.order(),
     armed: () => targets.armed, arm: () => targets.arm(!targets.armed),
     after: () => stage.paper.focus({ preventScroll: true })
@@ -101,9 +104,10 @@ export function createGameView(root) {
       if (!talk.partner && !waking.on && stage.input.hit('order')) allies.order();
       if (moves) { pilot.update(dt, { ...stage, time: stage.time, input: waking.on ? IDLE : crash.input ?? base.input ?? talk.input }); base.update(dt, !talk.partner && !crash.out && !waking.on); sites.update(dt); dock.update(dt); field.update(dt, base.busy || crash.out || waking.on); }
       if (alive) { save.update(dt); tally.update(dt, pilot.body); }
-      allies.update(dt, targets.pool, targets.fire, talk.partner);
+      allies.update(dt, { list: [...targets.pool.list, ...strongholds.marks] }, targets.fire, talk.partner);
       turrets.update(dt);
       sensor.update(dt);
+      strongholds.update(dt, pilot.shots, allies.shots, turrets.shots);
       targets.update(dt, pilot.shots, allies.shots, turrets.shots);
       merchants.update(dt);
       crash.update(dt);
@@ -129,7 +133,7 @@ export function createGameView(root) {
       background.draw(g, stage.time, { light: start.on ? 0.3 : 0.6 - 0.35 * crash.dark, small: !pilot.light.blind });   // so that the HUD can be read and ships are seen
       field.draw(g, alpha, rescue.on ? rescue.clear : execution.clear);
       if (rescue.on) { if (rescue.home) base.draw(g, alpha); rescue.draw(g, alpha); return pilot.draw(g, alpha, stage); }
-      if (!execution.on) { sensor.draw(g); sites.draw(g, alpha); base.draw(g, alpha); turrets.draw(g, alpha); }
+      if (!execution.on) { sensor.draw(g); strongholds.draw(g, alpha); sites.draw(g, alpha); base.draw(g, alpha); turrets.draw(g, alpha); }
       targets.draw(g, alpha);
       if (!execution.on) { merchants.draw(g, alpha, talk.partner && talk.partner !== merchants.one ? 0.2 : 1); trade.draw(g); }
       talk.draw();
@@ -212,7 +216,7 @@ export function createGameView(root) {
   function state() {
     if (!menu || !flying()) return null;
     const { body, build } = pilot;
-    return { ship: { ...build, x: body.x, y: body.y, rot: body.rot }, supplies: supplies.state, field: field.state, base: base.state, sites: sites.state, store: stage.data.store, allies: allies.state, decor: decor.state, tally: tally.state };
+    return { ship: { ...build, x: body.x, y: body.y, rot: body.rot }, supplies: supplies.state, field: field.state, base: base.state, sites: sites.state, strongholds: strongholds.state, store: stage.data.store, allies: allies.state, decor: decor.state, grown: dock.grown, tally: tally.state };
   }
   const save = createSave(state, yes => { const first = yes && !stage.data.saved; stage.data.saved = yes; if (first && stage.ui.screen === 'menu') stage.ui.show('menu'); });
   // The saved game goes on where it was, in the dock if the ship stood there
@@ -273,11 +277,13 @@ export function createGameView(root) {
     sensor.reset();
     dock.reset();
     sites.reset();
+    strongholds.reset(was?.strongholds);
     tally.load(was?.tally);
     if (was) {
       const { body } = pilot;
       body.rot = body.prot = was.ship.rot;
       start.leave(); stage.camera.zoom = 1; stage.camera.zoomTo(1); pilot.watch();
+      dock.grown = was.grown ?? 0;
       supplies.load(was.supplies); Object.assign(stage.data.store, was.store);
       if (was.base) { base.load(was.base); sites.load(was.sites); }
       allies.load(was.allies);
@@ -291,7 +297,7 @@ export function createGameView(root) {
       stage.gfx.background = background.color;
       menu = createMenuScene(stage, background);
       supplies = createSupplies(stage);
-      pilot = createPilot(stage, 'flown-ship-game', { supplies, onLight(what) { if (what === 'soon') allies.leap(); else { allies.land(); field.keepOut(pilot.body.x, pilot.body.y, pilot.body.r + 12); } }, onWave(x, y, row) { targets.wave(x, y, row); field.wave(x, y, row); } });
+      pilot = createPilot(stage, 'flown-ship-game', { supplies, onLight(what) { if (what === 'soon') allies.leap(); else { allies.land(); field.keepOut(pilot.body.x, pilot.body.y, pilot.body.r + 12); } }, onWave(x, y, row) { targets.wave(x, y, row); strongholds.wave(x, y, row); field.wave(x, y, row); } });
       decor = createDecor(stage);
       pilot.body.decor = decor.ship;
       field = createField(stage, pilot, { crash: () => crash, onOre: n => tally.add('ore', n) });
@@ -310,16 +316,18 @@ export function createGameView(root) {
       rescue = createRescue(stage, { pilot, field, base, arrived: unload });
       opening = createOpening(stage, { radio, after: () => stage.show('core') });
       merchants = createMerchants(stage, pilot.body, field, radio, {
-        danger: () => targets.pool.list.some(e => !e.dead && Math.hypot(e.x - pilot.body.x, e.y - pilot.body.y) < 440 + e.r),
+        danger: () => strongholds.near(pilot.body.x, pilot.body.y, 300) || targets.pool.list.some(e => !e.dead && Math.hypot(e.x - pilot.body.x, e.y - pilot.body.y) < 440 + e.r),
         away: () => base.busy || player.dead || waking.on || crash.out || pilot.light.flying
       });
       trade = createTrade(stage, { player: pilot.body, field, base, decor, radio, close() { const { one } = merchants; stage.show('hud'); if (one) trade.bye(one); } });
       talk = createTalk(stage, { allies, merchants, trade, player, watch: pilot.watch, radio, song: () => execution.song, execute: execution.begin });
-      targets = createTargets(stage, field, () => [player, ...allies.foes], () => tally.add('kills'));
+      targets = createTargets(stage, field, () => [player, ...allies.foes], () => tally.add('kills'), t => strongholds.deliver(t));
+      strongholds = createStrongholds(stage, pilot, field, targets, { foes: () => [player, ...allies.foes], own: (x, y, r) => base.near(x, y, r) || sites.at(x, y, r), crash: () => crash });
+      field.foes = strongholds.near;
       crash = createCrash(stage, pilot, player, { targets, allies, safe: () => base.busy });
       waking = createWaking(stage, pilot, { allies });
       feel = createMood(stage, {
-        usual: USUAL, body: pilot.body, light: pilot.light, threats: wide => targets.after([player, ...allies.crew.map(a => a.foe)], wide),
+        usual: USUAL, body: pilot.body, light: pilot.light, threats: wide => [...targets.after([player, ...allies.crew.map(a => a.foe)], wide), ...strongholds.threats],
         company: far => { const { body } = pilot, { one } = merchants; return base.busy || !!talk.partner || base.near(body.x, body.y, far) || !!one && Math.hypot(one.x - body.x, one.y - body.y) < far; }
       });
       turn(stage.ui.screen);

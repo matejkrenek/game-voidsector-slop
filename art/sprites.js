@@ -13,6 +13,6 @@ import merchants from './merchants.js';
 import decorations from './decorations.js';
 import cosmic from './decorations-cosmic.js';
 import homie from './decorations-homie.js';
-import blocks, { HEADS, LINK, RING, ROOF } from './blocks.js';
+import blocks, { HEADS, LINK, RING, ROOFS } from './blocks.js';
 
-export default [...hulls, ...parts, ...enemyHulls, ...bosses, ...enemyParts, ...bossParts, ...flames, ...shots, ...ores, ...rescue, ...merchants, ...decorations, ...cosmic, ...homie, ...blocks, ...HEADS, LINK, ROOF, ...RING];
+export default [...hulls, ...parts, ...enemyHulls, ...bosses, ...enemyParts, ...bossParts, ...flames, ...shots, ...ores, ...rescue, ...merchants, ...decorations, ...cosmic, ...homie, ...blocks, ...HEADS, LINK, ...ROOFS, ...RING];

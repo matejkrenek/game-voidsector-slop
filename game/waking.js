@@ -41,7 +41,8 @@ export function createWaking(stage, pilot, { allies }) {
       on = true; t = last = 0; long = row.boot; after = done; lines = systems();
       ship.adrift = true; lights(false, DARK);
       data.boot = null;
-      camera.jump(ship.x, ship.y); camera.zoom = CLOSE; camera.zoomTo(CLOSE);
+      const near = Math.min(CLOSE, camera.h * 0.27 / ship.r);   // a large ship has to fit in
+      camera.jump(ship.x, ship.y); camera.zoom = near; camera.zoomTo(near);
       sfx.prepare([row.crank, row.up, 'engine-start', 'slider-step', 'alarm-energy', 'radar-ping'].filter(Boolean));
     },
     reset,

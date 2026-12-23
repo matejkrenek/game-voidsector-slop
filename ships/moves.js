@@ -20,8 +20,8 @@ export function createMoves(ship, { shakes = true } = {}) {
   const at = (x, y) => { const c = Math.cos(ship.rot), s = Math.sin(ship.rot), u = x * Math.cos(ship.pitch), v = y * Math.cos(ship.roll); return [ship.x + u * c - v * s, ship.y + u * s + v * c]; };
 
   function begin({ id, side }, stage) {
-    const m = rowOf('moves', id), c = Math.cos(ship.rot), s = Math.sin(ship.rot), ahead = ship.bx * c + ship.by * s, moving = { vx: ship.bx, vy: ship.by }, speed = m.speed * ship.light;   // a heavy ship moves less
-    now = { id, side, m, speed, t: 0, time: m.time + (id === 'dash' ? ship.burst ?? 0 : 0), c, s, from: ship.roll, ahead: Math.max(ahead, speed) };
+    const m = rowOf('moves', id), c = Math.cos(ship.rot), s = Math.sin(ship.rot), ahead = ship.bx * c + ship.by * s, moving = { vx: ship.bx, vy: ship.by }, agile = ship.agile ?? 1, speed = m.speed * ship.light * agile;   // a heavy ship moves less
+    now = { id, side, m, speed, t: 0, time: id === 'dash' ? m.time + (ship.burst ?? 0) : m.time / agile, c, s, from: ship.roll, ahead: Math.max(ahead, speed) };
     ready[id] = stage.time + Math.max(m.every, m.time) + now.time - m.time;
     next = 0;
     if (id === 'dash') { ship.bx = c * Math.max(ahead, 0); ship.by = s * Math.max(ahead, 0); }   // slipping aside stops

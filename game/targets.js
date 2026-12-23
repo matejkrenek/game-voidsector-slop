@@ -16,13 +16,13 @@ const FIERCE = 1.2, CALLS = 320;   // how much more than others small ones like 
 const SHIELD = '#8ae0ff', HEALTH = '#ff4d40', INK = '#ffe0d8', OURS = '#ffb52e';   // OURS: damage of the player and allies
 
 // ours(): whom they shoot at, each { body, hurt(damage, x, y), evades (shots pass it now), hidden (nobody looks for it), dead }
-// lost() = the player has destroyed one
-export function createTargets(stage, field, ours, lost = () => {}) {
+// lost() = the player has destroyed one, deliver(t) = one with a home has brought ore there (strongholds.js)
+export function createTargets(stage, field, ours, lost = () => {}, deliver) {
   const pool = createPool(), fire = createPool(), builds = openBuilds();
   let numbers = [], armed = true;
   stage.track(pool, fire);
   const known = () => rowsOf('enemies').filter(e => hullOf(e.hull));
-  const helm = createHelm(stage, field), hunt = createHunt(stage, helm, fire), roam = createRoam(stage, null, field, { fly: helm.fly, ...hunt, tell() {} });
+  const helm = createHelm(stage, field), hunt = createHunt(stage, helm, fire), roam = createRoam(stage, null, field, { fly: helm.fly, ...hunt, tell() {}, deliver });
   // Whom they can attack, as something with a place and a speed
   const preys = new WeakMap();
   function prey(o) {
@@ -67,7 +67,7 @@ export function createTargets(stage, field, ours, lost = () => {}) {
     });
   }
   return {
-    pool, fire, hurt, known,
+    pool, fire, hurt, known, number,
     get armed() { return armed; },
     // Whether they live and shoot. Called again it gives the player a moment
     arm(yes = armed) { armed = yes; fire.clear(); for (const t of pool) t.calm = stage.time + WARMUP; },
@@ -79,20 +79,20 @@ export function createTargets(stage, field, ours, lost = () => {}) {
     },
     // The whole ship as a picture, nose up
     picture(id) { const hull = hullOf(rowOf('enemies', id).hull); return compose(hull, builds.get(hull).parts).canvas; },
-    // Puts an enemy in front of a ship, next to those who already stand there
-    add(id, ship) {
+    // Puts an enemy in front of a ship, next to those who already stand there, or to a place = { x, y, rot, den: around what it lives, home: its building }
+    add(id, ship, place) {
       const row = rowOf('enemies', id), hull = hullOf(row.hull), s = craftSprite('target-' + id, hull, builds.get(hull).parts), r = Math.max(s.w, s.h) / 2;
-      let x, y;
-      for (let i = 0; i < 60; i++) {   // in front, then to the sides, then farther
+      let { x, y } = place ?? {};
+      if (!place) for (let i = 0; i < 60; i++) {   // in front, then to the sides, then farther
         const angle = ship.rot + Math.ceil(i % 7 / 2) * (i % 2 ? 1 : -1) * 0.45, d = GAP + r + Math.floor(i / 7) * 45;
         x = ship.x + Math.cos(angle) * d; y = ship.y + Math.sin(angle) * d;
         if (pool.list.every(o => o.dead || Math.hypot(o.x - x, o.y - y) > o.r + r + 8)) break;
       }
-      const rot = Math.atan2(ship.y - y, ship.x - x);
+      const rot = place?.rot ?? Math.atan2(ship.y - y, ship.x - x);
       const t = createCraft({ x, y, rot, enemy: id, sprite: s.id, marks: s.marks, calm: stage.time + WARMUP, r, reach: Math.hypot(s.w, s.h) / 2, boss: row.kind === 'boss', health: row.health, most: row.health, shield: row.shield, cover: row.shield });
       if (t.boss) return pool.add(t);
       Object.assign(t, { r: Math.max(s.w, s.h) * 0.4, fly: row, jets: Math.min(95, row.push * 0.45), helm: 0, rest: 0, seen: new WeakSet(), nose: s.w / 2 - 1, armed: s.marks.some(m => m.name === 'muzzle'),
-        den: { x, y }, sight: row.sight, weak: 0, job: null, think: 0, hit: -9, done: new WeakSet(), beam: null, hold: {}, carries: row.cargo, ...taste(), ...fighter() });
+        den: place?.den ?? { x, y }, home: place?.home ?? null, errand: false, sight: row.sight, weak: 0, job: null, think: 0, hit: -9, done: new WeakSet(), beam: null, hold: {}, carries: row.cargo, ...taste(), ...fighter() });
       t.fierce += FIERCE;
       t.moves = createMoves(t, { shakes: false });
       t.moves.look(s); t.moves.paint(hull);

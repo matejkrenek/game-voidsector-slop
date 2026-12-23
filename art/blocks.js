@@ -17,9 +17,19 @@ const ribs = (n, at = 0) => (u, v, d) => d > 2 && every(n, at)(u) ? 'M' : null; 
 
 export const LINK = { id: 'block-link', name: 'Joint', folder: 'Corridors', ...shaped(8, 16, false, ({ piece, fill }) => { piece(box(0, -7, 3, 7), '#KJ'); fill('M', box(0, -4, 2, -4), box(0, 4, 2, 4)); }) };
 
-// One leaf of the glass roof over the bay of the Home core, four of them slide over each other (game/base.js)
-export const ROOF = { id: 'home-roof', name: 'Roof of the bay', folder: 'Building cores', ...shaped(15, 73, false, ({ piece, fill }) => { piece(box(0, -36, 7, 36), '#J'); for (let v = -33; v < 33; v += 11) fill('G', box(0, v, 4, v + 8)); }) };
-ROOF.colors = { ...COLORS, G: '#4c8a6424' };
+// The Home core has a bay for every size of the ship (ships/sizes.js), all in the same squares: the larger the ship, the thinner the walls. In pixels from its middle: half = half of the width, top and bottom = where it begins and ends, pad = where the ship stands.
+// The game draws the one that the ship needs (game/base.js), plans only know the first one. leaves = of the glass roof on one side, they slide over each other
+export const BAYS = {
+  small: { part: 'block-home', roof: 'home-roof', half: 30, top: -26, bottom: 46, pad: 8, leaves: 2 },
+  middle: { part: 'block-home-middle', roof: 'home-roof-middle', half: 38, top: -32, bottom: 46, pad: 8, leaves: 2 },
+  large: { part: 'block-home-large', roof: 'home-roof-large', half: 47, top: -40, bottom: 46, pad: 8, leaves: 3 }
+};
+const roof = ({ roof: id, half, top, bottom, leaves }, name) => {
+  const w = Math.ceil(half / leaves), h = bottom - top + 1, u = (w - 1) >> 1, v = h >> 1;
+  return { id, name, folder: 'Building cores', ...shaped(w, h, false, ({ piece, fill }) => { piece(box(0, -v, u, v), '#J'); for (let y = 3 - v; y < v - 3; y += 11) fill('G', box(0, y, u - 3, Math.min(y + 8, v - 3))); }) };
+};
+export const ROOFS = [roof(BAYS.small, 'Roof of the bay'), roof(BAYS.middle, 'Roof of the wide bay'), roof(BAYS.large, 'Roof of the largest bay')];
+for (const r of ROOFS) r.colors = { ...COLORS, G: '#4c8a6424' };
 
 // Pieces of a mining ring around a planet, laid side by side along it, the planet is below them (game/sites.js)
 export const RING = [
@@ -54,6 +64,27 @@ export default [
     piece(disc(42, 40, 5), '#KM');
     fill('P', disc(0, -40, 4), box(40, -23, 44, -22), box(30, -20, 30, -12), box(30, 36, 30, 48), disc(42, 40, 1.4));
     dot('P', [22, -40], [23, -40], [26, -40], [27, -40], [51, 0], [51, 1], [51, 22], [51, 23]);
+  }, { ports: 'new' }),
+  // The same core with thinner walls, for larger ships
+  block('core', 'home-middle', 'Home core, wide bay', 7, 7, ({ piece, fill, dot }) => {
+    piece(box(0, -33, 39, 48), 'KKKJ', (u, v, d) => d > 2 && (every(12, 8)(v) || every(13)(u)) ? 'K' : null);
+    piece(ring(0, 8, 28, 30), 'M');
+    piece(box(0, -53, 50, -33, 10), '#KKMJJL', (u, v, d) => d > 4 && every(8, 4)(u) ? 'M' : null);
+    piece(box(38, -44, 53, 50, 5), '#KKMJL', (u, v, d) => d > 3 && every(9, 8)(v) ? 'M' : null);
+    piece(disc(0, -43, 8), '#KMJ');
+    for (const v of [-30, -10, 10]) piece(box(42, v, 49, v + 14, 2), '#KJ', seams(4, v + 2));
+    piece(disc(46, 40, 4), '#KM');
+    fill('P', disc(0, -43, 3), box(44, -23, 47, -22), box(38, -26, 38, -16), box(38, 36, 38, 48), disc(46, 40, 1.2));
+    dot('P', [18, -43], [19, -43], [22, -43], [23, -43], [51, 0], [51, 1], [51, 22], [51, 23]);
+  }, { ports: 'new' }),
+  block('core', 'home-large', 'Home core, largest bay', 7, 7, ({ piece, fill, dot }) => {
+    piece(box(0, -41, 48, 48), 'KKKJ', (u, v, d) => d > 2 && (every(12, 8)(v) || every(16)(u)) ? 'K' : null);
+    piece(ring(0, 8, 36, 38), 'M');
+    piece(box(0, -53, 51, -41, 5), '#KMJL', (u, v, d) => d > 3 && every(8, 4)(u) ? 'M' : null);
+    piece(box(47, -48, 53, 50, 2), '#KMJ', (u, v, d) => d > 1 && every(9, 8)(v) ? 'M' : null);
+    piece(box(0, -50, 7, -44, 2), '#KJ');
+    fill('P', box(0, -48, 4, -46), box(47, -34, 47, -20), box(47, 34, 47, 48));
+    dot('P', [16, -47], [17, -47], [20, -47], [21, -47], [51, 0], [51, 1], [51, 22], [51, 23]);
   }, { ports: 'new' }),
   // --- Cores
   block('core', 'core', 'Command core', 3, 3, ({ piece, fill, dot }) => {
