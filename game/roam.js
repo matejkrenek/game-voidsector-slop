@@ -1,5 +1,5 @@
 // The mind of a pilot who roams, an ally told to do so, somebody not recruited yet or a small enemy (targets.js): every pilot looks around and chooses what to do by what is near and what they like. They mine ore into their own hold, attack enemies, bring the ore to the player and never go too far. Who is not recruited lives like that around the place where they were met (a.den) and takes the ore away for themselves.
-// Enemies live around their place like strangers, but notice others only as far as they see (a.sight), look for whoever has hit them, and fight to the end (a.weak = 0).
+// Enemies live around their place like strangers, but notice others only as far as they see (a.sight), look for whoever has hit them, and fight to the end (a.weak = 0). Those with a home (strongholds.js) take their ore there, one with a.errand does nothing else.
 // a.job: { kind: 'fight' (foe) | 'mine' (o) | 'bring' | 'haul' (x, y: takes its own ore away) | 'back' | 'wander' (x, y) , until }
 const LEASH = 1000, HOME = 420, SIGHT = 750, RANGE = 800;   // how far from the player they may be, how near they come back then, how far they see, how far from their place strangers go
 const WEAK = 0.35, HURT = 4;   // with less health than this part they do not fight; how long a hit is remembered (s)
@@ -12,18 +12,19 @@ const between = (a, b) => a + Math.random() * (b - a), far = (a, b) => Math.hypo
 export const taste = () => ({ fierce: between(0.6, 1.3), greedy: between(0.6, 1.3) });
 export const heldBy = a => Object.values(a.hold).reduce((sum, n) => sum + n, 0);
 
-// fly, attack, shoot = how an ally does it (allies.js), tell(a, what) = says something about it on the radio
-export function createRoam(stage, leader, field, { fly, attack, shoot, tell }) {
+// fly, attack, shoot = how an ally does it (allies.js), tell(a, what) = says something about it on the radio, deliver(a) = an enemy has brought ore to its building (a.home, strongholds.js)
+export function createRoam(stage, leader, field, { fly, attack, shoot, tell, deliver }) {
   const center = a => a.ours ? leader : a.den, leash = a => a.ours ? LEASH : RANGE;
   const around = (a, least, most) => { const angle = between(0, Math.PI * 2), d = between(least, most), { x, y } = center(a); return { x: x + Math.cos(angle) * d, y: y + Math.sin(angle) * d, face: between(-Math.PI, Math.PI) }; };
   const worn = a => a.health < a.most * (a.weak ?? WEAK), sees = (a, mine, hit) => !a.sight ? SIGHT : hit ? ANGRY : a.sight * (mine ? CHASE : 1);
   const safe = (a, foes) => !worn(a) || !foes.some(e => far(e, a) < e.r + 260);
   const good = { fight: j => !j.foe.dead, mine: (j, a) => a.room > 0 && field.has(j.o), bring: (j, a) => heldBy(a) > 0 && field.room() > 0, haul: () => true, back: (j, a) => far(a, center(a)) > HOME, wander: () => true };
   function choose(a, foes, crew) {
+    if (a.errand && a.home) return a.job?.kind === 'haul' && stage.time < a.job.until ? a.job : { kind: 'haul', x: a.home.x, y: a.home.y, face: a.rot };   // it only brings ore to the base
     const old = a.job && good[a.job.kind](a.job, a) && stage.time < a.job.until ? a.job : null, weak = worn(a), hit = stage.time < a.hit + HURT;
     if (far(a, center(a)) > leash(a) * (a.sight ? CHASE : 1) || old?.kind === 'back' || weak && hit) return old?.kind === 'back' ? old : { kind: 'back' };
     const busy = a.sight && foes.some(foe => far(foe, a) < sees(a, false, hit) + foe.r && far(foe, center(a)) <= leash(a));   // enemies do not fly away with their ore from a fight
-    if (!a.ours && !busy && (old?.kind === 'haul' || a.room <= 0 && heldBy(a) > 0)) return old?.kind === 'haul' ? old : { kind: 'haul', ...around(a, RANGE * 0.6, RANGE * 0.9) };
+    if (!a.ours && !busy && (old?.kind === 'haul' || a.room <= 0 && heldBy(a) > 0)) return old?.kind === 'haul' ? old : { kind: 'haul', ...a.home ? { x: a.home.x, y: a.home.y, face: a.rot } : around(a, RANGE * 0.6, RANGE * 0.9) };
     if (a.ours && field.room() > 0 && (a.room <= 0 || heldBy(a) > 0 && far(a, leader) < 180 && old?.kind !== 'mine')) return old?.kind === 'bring' ? old : { kind: 'bring' };
     let best = { kind: 'wander' }, most = 0.05;
     const offer = (job, value) => { if (value > most) { most = value; best = job; } };
@@ -71,7 +72,7 @@ export function createRoam(stage, leader, field, { fly, attack, shoot, tell }) {
       return fly(a, dt, { x: leader.x + (a.x - leader.x) / d * 60, y: leader.y + (a.y - leader.y) / d * 60, vx: leader.vx, vy: leader.vy, loose: 14, face: Math.atan2(leader.y - a.y, leader.x - a.x) });
     },
     haul(a, job, dt) {
-      if (Math.hypot(job.x - a.x, job.y - a.y) < 50) { a.hold = {}; job.until = 0; }
+      if (Math.hypot(job.x - a.x, job.y - a.y) < 50) { if (a.home) deliver(a); else a.hold = {}; job.until = 0; }
       return fly(a, dt, { x: job.x, y: job.y, loose: 30, pace: 170, face: job.face });
     },
     back: (a, job, dt) => fly(a, dt, { ...at(center(a)), loose: HOME * 0.8, face: a.rot }),
