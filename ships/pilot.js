@@ -10,12 +10,14 @@ import { effectAt, effectsOf, isRocket, weaponAt } from './weapons.js';
 // For createStage2d
 export const ACTIONS = { fire: ['Space', 'Mouse0', 'Pad7', 'Pad0'], rocket: ['KeyF', 'Mouse2', 'Pad6', 'Pad2'], wave: ['KeyQ', 'Pad3'], mine: ['KeyR', 'Pad4'], reload: ['KeyC', 'Pad11'], move: ['ShiftLeft', 'ShiftRight', 'KeyE', 'Pad5', 'Pad1'] };
 
+const SLOW = 0.4;   // guns that wait at least this long between shots show it in the HUD, the waiting of faster ones would only flicker
+
 // id = of its sprite, every pilot has one of its own. onWave(x, y, row of the ability) = the shockwave went off.
 // supplies = from supplies.js, the ship then burns fuel and uses up ammo. Without them it has no end of both
 // A stage calls update and draw, the ship has to be chosen first
 export function createPilot(stage, id = 'flown-ship', { onWave, supplies } = {}) {
   const ship = { x: 0, y: 0, px: 0, py: 0, vx: 0, vy: 0, rot: -Math.PI / 2, prot: -Math.PI / 2, sprite: id, thrust: 0, lit: 0, hurt: 0 }, shots = createPool();
-  let marks = [], nose = 0, hull = null, fly = null, shock = null, ready = new Map(), wave = 0, asked = new Set(), parts = {}, stats = null, extra = 0;   // extra: weight added in the debug menu
+  let marks = [], nose = 0, hull = null, fly = null, shock = null, ready = new Map(), wave = 0, shot = -1, asked = new Set(), parts = {}, stats = null, extra = 0;   // extra: weight added in the debug menu
   const moves = createMoves(ship), engine = createEngineSound(ship), place = ({ x, y }) => moves.at(x, y);
   stage.track(shots);
   stage.sfx.prepare(engineSounds);   // long ones, ready before the first flight
@@ -37,6 +39,7 @@ export function createPilot(stage, id = 'flown-ship', { onWave, supplies } = {})
     for (const { m, i, w, uses } of all) if (time >= (ready.get(m.path + '/' + i) ?? 0) && (!supplies || supplies.take(kind, uses))) shoot(m, i, w, fx, camera);
   }
   function shoot(m, i, w, fx, camera) {
+    if (!isRocket(m)) shot = stage.time;
     ready.set(m.path + '/' + i, stage.time + w.every);
     shootFrom(ship, m, w, shots, fx.play, {}, place(m));
     if (w.kick) camera.shake(w.kick);
@@ -46,6 +49,16 @@ export function createPilot(stage, id = 'flown-ship', { onWave, supplies } = {})
     // Where the tip of its nose is in the world: [x, y]
     noseAt: () => place({ x: nose, y: 0 }),
     get move() { return moves.now; },
+    // For the HUD, the dash, the shockwave and guns: { on: in use now, wait: 1 to 0 until it can be used again, off: it cannot be used }
+    get abilities() {
+      const time = stage.time, reload = supplies ? stage.data.reload_bullets : 0, guns = marks.filter(m => m.name === 'muzzle' && !isRocket(m));
+      const slow = guns.length ? Math.min(...marks.map((m, i) => { if (!guns.includes(m)) return 1; const { every } = weaponAt(m); return every < SLOW ? 0 : Math.max(0, ((ready.get(m.path + '/' + i) ?? 0) - time) / every); })) : 0;
+      return {
+        nitro: { on: moves.now === 'dash', wait: moves.wait('dash', time), off: !!supplies && !supplies.hasFuel },
+        pulse: { on: ship.lit > 0, wait: Math.max(0, Math.min(1, (wave - time) / shock.every)), off: false },
+        cannon: { on: time - shot < 0.15, wait: reload ? 1 - reload : slow, off: !guns.length || !!supplies && !reload && !guns.some(m => supplies.has('bullets', weaponAt(m).uses ?? 1)) }
+      };
+    },
     // Its weight in tons, which can be set until the ship changes, and the speed it reaches by itself
     get weight() { return (stats?.mass ?? 0) + extra; },
     set weight(t) { extra = t - (stats?.mass ?? 0); weigh(); },

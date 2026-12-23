@@ -26,6 +26,8 @@ export function createMoves(ship) {
   }
   return {
     get now() { return now?.id ?? null; },
+    // How much of the time until it can be used again is left: 1 to 0
+    wait(id, time) { const m = rowOf('moves', id); return Math.max(0, Math.min(1, ((ready[id] ?? 0) - time) / Math.max(m.every, m.time))); },
     // How much the ship obeys the keys that turn it
     get steer() { return !now ? 1 : now.id === 'dash' ? 0.5 : 0; },
     at,

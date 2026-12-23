@@ -20,6 +20,9 @@ const SIGNS = {
   plasma: g => { g.arc(5, 5, 4.2, 0, 7); g.moveTo(6.6, 5); g.arc(5, 5, 1.6, 0, 7); },
   dark: g => { g.rect(1, 1, 8, 8); g.moveTo(1, 1); g.lineTo(9, 9); g.moveTo(9, 1); g.lineTo(1, 9); },
   other: g => { g.rect(2, 2, 6, 6); },
+  nitro: g => { for (const y of [0.8, 4.8]) { g.moveTo(1.2, y + 4.4); g.lineTo(5, y); g.lineTo(8.8, y + 4.4); } },
+  pulse: g => { g.arc(5, 5, 1, 0, 7); g.moveTo(9.4, 5); g.arc(5, 5, 4.4, 0, 7); },
+  cannon: g => { g.arc(5, 5, 3, 0, 7); for (const [x, y] of [[1, 0], [0, 1], [-1, 0], [0, -1]]) { g.moveTo(5 + x * 1.6, 5 + y * 1.6); g.lineTo(5 + x * 5, 5 + y * 5); } },
   cargo: g => { g.rect(0.8, 1.5, 8.4, 7.5); g.moveTo(0.8, 4); g.lineTo(9.2, 4); g.moveTo(5, 4); g.lineTo(5, 6); }
 };
 const SOLID = {
@@ -36,6 +39,7 @@ function sign(g, id, x, y, size, color) {
 }
 const blink = c => !c.live || Math.floor(c.time * 4) % 2 > 0;
 
+const ABILITIES = { nitro: 'Nitro', pulse: 'Pulse', cannon: 'Cannon' };
 const STOCKS = { bullets: 'Guns', rockets: 'Rockets' };
 // Switches of the settings: is it on, null = it cannot be used here
 const SWITCHES = {
@@ -182,6 +186,23 @@ export const elements = {
       if (!empty || blink(c)) sign(g, k, at, b.y + (b.h - 8) / 2, 8, empty ? GAUGES.low : GAUGES[k]);
       if (empty && spare) write(g, '[C]', at - 16, b.y, b.w, b.h, { font: 'micro', color: GAUGES.low });
       if (busy) { g.fillStyle = GAUGES.track; g.fillRect(at, b.y + b.h - 1, 52, 1); g.fillStyle = GAUGES[k]; g.fillRect(at, b.y + b.h - 1, 52 * busy, 1); }
+    }
+  },
+  // A round sign of what the ship can do: full of light while it is used, a ring closes around it until it can be used again, red when it cannot
+  ability: {
+    name: 'Ability', size: [18, 18], make: { value: 'nitro' }, props: [{ k: 'value', label: 'Shows', type: 'select', options: Object.entries(ABILITIES) }],
+    draw(g, b, el, c) {
+      const { on, wait = 0, off } = c.data.abilities?.[el.value] ?? {}, m = c.memory, color = off ? GAUGES.low : GAUGES[el.value], x = b.x + b.w / 2, y = b.y + b.h / 2, r = Math.min(b.w, b.h) / 2 - 1, size = r * 1.1;
+      m.on = on ? 1 : Math.max(0, (m.on ?? 0) - c.dt * 6);
+      const ring = (color, part) => { g.beginPath(); g.arc(x, y, r, -Math.PI / 2, Math.PI * (2 * part - 0.5)); g.strokeStyle = color; g.lineWidth = 1.5; g.stroke(); };
+      g.save();
+      g.beginPath(); g.arc(x, y, r, 0, 7); g.fillStyle = '#030a0599'; g.fill();
+      if (m.on) { g.globalAlpha *= m.on * 0.85; g.fillStyle = color; g.fill(); g.globalAlpha /= m.on * 0.85; }
+      ring(GAUGES.track, 1);
+      if (!off) ring(color, 1 - wait);
+      if (!m.on && (wait || off)) g.globalAlpha *= 0.45;
+      sign(g, el.value, x - size / 2, y - size / 2, size, m.on > 0.5 ? '#030a05' : color);
+      g.restore();
     }
   },
   radar: {
