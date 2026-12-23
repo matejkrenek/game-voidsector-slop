@@ -21,6 +21,8 @@ const SIGNS = {
   dark: g => { g.rect(1, 1, 8, 8); g.moveTo(1, 1); g.lineTo(9, 9); g.moveTo(9, 1); g.lineTo(1, 9); }
 };
 
+const STOCKS = { bullets: 'Guns', rockets: 'Rockets', cargo: 'Cargo' };
+
 // Dark text on a lit button would drown in the glow, so it is drawn once more after it
 const late = [];
 // Slider: where the track is. The label is above it, the value on the right
@@ -100,15 +102,15 @@ export const elements = {
   },
   bar: {
     name: 'Gauge', size: [170, 36], make: { value: 'hp', label: 'HULL', parts: 20 },
-    props: [{ k: 'value', label: 'Shows', type: 'select', options: [['hp', 'Hull'], ['xp', 'Experience']] }, { k: 'label', label: 'Label', type: 'text' }, { k: 'parts', label: 'Segments', type: 'num', min: 0, max: 40 }],
-    // Segments, 0 of them = a thin line. Under 28 high everything is smaller. Low hull turns amber and blinks
+    props: [{ k: 'value', label: 'Shows', type: 'select', options: [['hp', 'Hull'], ['fuel', 'Fuel'], ['xp', 'Experience']] }, { k: 'label', label: 'Label', type: 'text' }, { k: 'parts', label: 'Segments', type: 'num', min: 0, max: 40 }],
+    // Segments, 0 of them = a thin line. Under 28 high everything is smaller. Low hull or fuel turns amber and blinks
     draw(g, b, el, c) {
-      const m = c.memory, s = skinOf(c.skin), v = ratio(c.data, el.value), low = el.value === 'hp' && v < 0.3, main = low ? GREEN.warn : s.accent;
+      const m = c.memory, s = skinOf(c.skin), v = ratio(c.data, el.value), low = v < (el.value === 'hp' ? 0.3 : el.value === 'fuel' ? c.data.warn_fuel ?? 0.25 : 0), label = low && el.value === 'fuel' ? v > 0 ? 'LOW FUEL' : 'NO FUEL' : el.label, main = low ? GREEN.warn : s.accent;
       if (m.last > v + 0.001) m.hit = 1;
       m.last = v; m.hit = Math.max(0, (m.hit ?? 0) - c.dt * 3);
       m.ghost = m.hit > 0 ? m.ghost ?? v : v;
       const small = b.h < 28, font = small ? 'tiny' : 'text', gap = small ? 1 : 2, up = small ? 13 : 20, h = el.parts ? small ? 6 : 12 : 3, y = b.y + b.h - h, shown = !low || Math.floor(c.time * 4) % 2 || !c.live;
-      if (el.label) { write(g, fill(el.label, c.data, c.nameOf), b.x, y - up, b.w, up - 2, { font, color: low ? main : s.ink }); if (el.parts) right(g, Math.round(v * 100) + '%', b.x, y - up, b.w, up - 2, { font, color: low ? main : s.ink }); }
+      if (label) { write(g, fill(label, c.data, c.nameOf), b.x, y - up, b.w, up - 2, { font, color: low ? main : s.ink }); if (el.parts) right(g, Math.ceil(v * 100) + '%', b.x, y - up, b.w, up - 2, { font, color: low ? main : s.ink }); }
       if (!el.parts) { g.fillStyle = s.trim[0]; g.fillRect(b.x, y, b.w, h); g.fillStyle = main; g.fillRect(b.x, y, b.w * v, h); return; }
       const n = el.parts, one = (b.w + gap) / n, full = Math.ceil(v * n - 0.02), old = Math.ceil(m.ghost * n - 0.02);
       for (let i = 0; i < n; i++) { g.fillStyle = i < full && shown ? main : i < old && i >= full ? s.ink : s.trim[0]; g.fillRect(b.x + i * one, y, one - gap, h); }
@@ -123,6 +125,18 @@ export const elements = {
       g.save(); g.translate(b.x, y); g.scale(0.8, 0.8); g.beginPath(); SIGNS[el.value](g); g.strokeStyle = material.color; g.lineWidth = 1.5; g.stroke(); g.restore();
       write(g, material.name.toUpperCase(), b.x + 14, b.y, b.w, b.h, { font: 'tiny', color: s.dim });
       right(g, n, b.x, b.y, b.w, b.h, { font: 'small', color: m.up ? '#ffffff' : s.ink });
+    }
+  },
+  // What is loaded / in reserve, or how full the cargo space is. A ship without rockets shows none of them
+  stock: {
+    name: 'Ammo or cargo', size: [112, 15], make: { value: 'bullets' }, props: [{ k: 'value', label: 'Shows', type: 'select', options: Object.entries(STOCKS) }],
+    draw(g, b, el, c) {
+      const s = skinOf(c.skin), k = el.value, n = Math.floor(c.data[k] ?? 0), most = c.data['max_' + k] ?? 0, spare = Math.floor(c.data['spare_' + k] ?? 0), busy = c.data['reload_' + k] ?? 0, cargo = k === 'cargo';
+      if (!most && !cargo) return;
+      const warn = cargo ? n >= most : !n && !busy, label = busy ? 'RELOADING' : cargo || n ? STOCKS[k].toUpperCase() : spare ? 'RELOAD [C]' : 'NO AMMO', color = warn ? GREEN.warn : null;
+      write(g, label, b.x, b.y, b.w, b.h, { font: 'tiny', color: color ?? s.dim });
+      right(g, n + '/' + (cargo ? most : spare), b.x, b.y, b.w, b.h, { font: 'small', color: color ?? s.ink });
+      if (busy) { g.fillStyle = s.trim[0]; g.fillRect(b.x, b.y + b.h - 1, b.w, 1); g.fillStyle = s.accent; g.fillRect(b.x, b.y + b.h - 1, b.w * busy, 1); }
     }
   },
   radar: {

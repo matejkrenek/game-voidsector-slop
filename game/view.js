@@ -1,10 +1,11 @@
 // The Game view: the menu and settings with a fight behind them, and the game. So far the game is flying through endless space with a random ship and mining what is there (field.js). The debug menu adds enemies.
-// Hull, level and experience in the HUD are samples, the rest is real
-import { SCREENS, SITUATIONS, createStage2d, openTables, partsOf } from 'engine';
+// Level and experience in the HUD are samples, the rest is real. Nothing hurts the ship yet but the debug menu
+import { SCREENS, SITUATIONS, createStage2d, openTables, partsOf, rowsOf } from 'engine';
 import { GREEN } from '../ui/look.js';
 import { effectsVolume, musicVolume, onSetting, uiVolume } from '../ui/data.js';
 import { randomBuild } from '../ships/build.js';
 import { ACTIONS, createPilot } from '../ships/pilot.js';
+import { AMMO, createSupplies } from '../ships/supplies.js';
 import { createBackground } from '../space/background.js';
 import { createDebug } from './debug.js';
 import { createMenuScene } from './menu-scene.js';
@@ -27,7 +28,17 @@ const SPACE = {
 export function createGameView(root) {
   let background = null, menu = null, pilot = null, field = null, targets = null, playing = null;   // playing: is the game on, or the menu. null = neither yet
   let song = SCREENS.find(s => s.id === 'hud').music;   // the situation that plays in the game, chosen in the debug menu
+  // What the debug menu changes on the ship. text(value) is written next to the slider
+  const filled = (id, name) => ({ name, max: () => stage.data['max_' + id], get: () => stage.data[id], set: v => { stage.data[id] = v; }, text: v => `${Math.ceil(v)} / ${stage.data['max_' + id]}` });
+  const ammo = (id, name) => ({ name, max: () => stage.data['max_' + id] + stage.data['max_spare_' + id], get: () => stage.data[id] + stage.data['spare_' + id], set: v => { const n = Math.min(v, stage.data['max_' + id]); stage.data[id] = n; stage.data['spare_' + id] = v - n; }, text: v => `${v} / ${stage.data['max_' + id] + stage.data['max_spare_' + id]}` });
+  const gauges = [
+    filled('hp', 'Health'), filled('fuel', 'Fuel'), ammo('bullets', 'Gun ammo'), ammo('rockets', 'Rockets'),
+    { name: 'Weight', min: 1, max: () => Math.max(200, pilot.weight), get: () => pilot.weight, set: v => { pilot.weight = v; }, text: v => `${Math.round(v * 10) / 10} t, speed ${Math.round(pilot.top)}` },
+    { name: 'Cargo space', max: () => Math.max(1000, stage.data.max_cargo), get: () => stage.data.max_cargo, set: v => { stage.data.max_cargo = v; }, text: v => `${stage.data.cargo} / ${v}` }
+  ];
+  function refill() { for (const k of ['hp', 'fuel', ...AMMO.flatMap(k => [k, 'spare_' + k])]) stage.data[k] = stage.data['max_' + k]; }
   const debug = createDebug(root, {
+    gauges, refill, unload() { for (const m of rowsOf('materials')) stage.data[m.id] = 0; stage.data.cargo = 0; },
     situations: SITUATIONS, enemies: () => targets.known(), picture: id => targets.picture(id),
     tune(id) { song = id; tune(); }, ship: anyShip, enemy: id => targets.add(id, pilot.body), clear: () => targets.clear(),
     after: () => stage.paper.focus({ preventScroll: true })
@@ -62,6 +73,7 @@ export function createGameView(root) {
     if (time < 500) return;
     if (time < 2000) stage.data.fps = Math.round(frames * 1000 / time);   // longer = the view was closed
     frames = 0; since = now;
+    debug.refresh();
   }
   function tune() { stage.tune(song); debug.playing(song); }
   function anyShip() {
@@ -89,7 +101,7 @@ export function createGameView(root) {
       background = createBackground(SPACE);
       stage.gfx.background = background.color;
       menu = createMenuScene(stage, background);
-      pilot = createPilot(stage, 'flown-ship-game', { onWave(x, y, row) { targets.wave(x, y, row); field.wave(x, y, row); } });
+      pilot = createPilot(stage, 'flown-ship-game', { supplies: createSupplies(stage), onWave(x, y, row) { targets.wave(x, y, row); field.wave(x, y, row); } });
       field = createField(stage, pilot);
       targets = createTargets(stage);
       turn(stage.ui.screen);

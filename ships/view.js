@@ -1,10 +1,11 @@
 // Ships view: pick a hull, click its sockets and fit parts. Hulls and parts are sprites, so those drawn in the Sprites view show up here too.
 // Every hull remembers its own build (collection `ships`). Fly tries the ship out with its effects and sounds.
 // Building has sounds too, the slider in the corner is the volume of effects from the settings of the game
-import { compose, createDownload, createEffects, drawSheet, effectOf, enlarged, fileName, frameCount, onSprite, openArt, openStore, picture, pngOf, project, row, spriteIcon, spriteOf, twin, wholeSprite, zip } from 'engine';
+import { compose, createDownload, createEffects, drawSheet, effectOf, enlarged, fileName, frameCount, onSprite, onTable, openArt, openStore, openTables, picture, pngOf, project, row, spriteIcon, spriteOf, twin, wholeSprite, zip } from 'engine';
 import { KINDS } from '../art/parts.js';
 import { effectsVolume, onSetting, setEffectsVolume } from '../ui/data.js';
 import { choices, fit, flightOf, hullGroups, hullOf, hulls, isBuild, randomBuild, startOf, starter } from './build.js';
+import { lightness, partRow, statsOf } from './stats.js';
 import { createFlight } from './flight.js';
 import { allShips, shipPicture, showcase } from './pictures.js';
 import { effectsOf, isRocket, weaponAt } from './weapons.js';
@@ -32,6 +33,8 @@ export function createShipsView(root, onHash) {
   loud.addEventListener('input', () => setEffectsVolume(+loud.value));
   loud.addEventListener('change', () => { if (flying) toShip(); else sounds.play('click'); });
   openArt();
+  openTables();
+  onTable(() => { if (active) drawParts(); });
   // A sprite was changed or drawn: the ship is put together again
   onSprite(id => { if (!id?.startsWith?.('flown-ship') && active && !stale) stale = requestAnimationFrame(() => { stale = 0; open(hull.id); }); });
   const store = openStore(all => { saved = new Map(all.map(b => [b.id, b])); if (active && JSON.stringify(saved.get(hull.id)?.parts ?? startOf(hull)) !== JSON.stringify(build.parts)) open(hull.id); }, s => { state.textContent = s; }, 'ships', isBuild);
@@ -103,15 +106,20 @@ export function createShipsView(root, onHash) {
     r.append(el('i', { textContent: e.sound ? sounds.nameOf(e.sound) : 'No sound' }));
     return r;
   }
+  // Numbers of the whole ship, or what one part adds to it. Ships of enemies have none
+  const NAMES = [['mass', 'Weight', v => v + ' t'], ['health', 'Health'], ['fuel', 'Fuel'], ['bullets', 'Gun ammo loaded'], ['rockets', 'Rockets loaded'], ['cargo', 'Cargo space']];
+  const listed = (stats, more = []) => el('dl', {}, ...[...NAMES.filter(([k]) => stats[k]).map(([k, name, text = String]) => [name, text(stats[k])]), ...more].flatMap(([name, text]) => [el('dt', { textContent: name }), el('dd', { textContent: text })]));
+  function shipNumbers() { const stats = statsOf(hull.id, build.parts); return stats ? [el('h2', { textContent: 'With all its parts' }), listed(stats, [['Speed', Math.round(lightness(stats) * 100) + ' %']])] : []; }
+  function partNumbers(id) { const r = statsOf(hull.id, {}) && partRow(id); return r ? [el('h2', { textContent: nameOf(id) + ' adds' }), listed(r), numbers('parts', r, 'Edit part')] : []; }
   function drawParts() {
     const s = picked && socket(picked);
-    if (!s) { title.textContent = hull.name; return props.replaceChildren(...(flying ? [] : [el('p', { textContent: 'Click a socket on the ship.' })]), edit(hull.id), numbers(...flightOf(hull.id), 'Edit flight'), el('h2', { textContent: 'Effects and sounds' }), ...effectsOf(ship.marks).map(fxRow)); }
+    if (!s) { title.textContent = hull.name; return props.replaceChildren(...(flying ? [] : [el('p', { textContent: 'Click a socket on the ship.' })]), edit(hull.id), numbers(...flightOf(hull.id), 'Edit flight'), ...shipNumbers(), el('h2', { textContent: 'Effects and sounds' }), ...effectsOf(ship.marks).map(fxRow)); }
     title.textContent = s.name;
     const muzzle = ship.marks.find(m => m.name === 'muzzle' && m.path === picked);
     const card = (part, name) => { const b = button('', () => { if ((part?.id ?? null) !== s.part) change(fit(build, picked, part?.id ?? null, both), part ? 'part-install' : 'part-remove'); }); b.append(part ? iconOf(part.id) : el('b', { textContent: '×' }), el('span', { textContent: name })); b.setAttribute('aria-pressed', (part?.id ?? null) === s.part); return b; };
     const mirror = el('input', { type: 'checkbox', checked: both }), all = choices(s);
     mirror.addEventListener('change', () => { both = mirror.checked; });
-    props.replaceChildren(...(twin(picked) ? [el('label', {}, mirror, 'Both sides')] : []), ...s.kinds.flatMap(kind => [el('h2', { textContent: KINDS[kind] ?? kind }), el('div', { className: 'grid' }, ...all.filter(p => p.part === kind).map(p => card(p, p.name ?? p.id)))]), el('div', { className: 'grid none' }, card(null, 'Empty')), ...(s.part ? [edit(s.part)] : []), ...(muzzle ? [numbers('weapons', weaponAt(muzzle), 'Edit weapon')] : []));
+    props.replaceChildren(...(twin(picked) ? [el('label', {}, mirror, 'Both sides')] : []), ...s.kinds.flatMap(kind => [el('h2', { textContent: KINDS[kind] ?? kind }), el('div', { className: 'grid' }, ...all.filter(p => p.part === kind).map(p => card(p, p.name ?? p.id)))]), el('div', { className: 'grid none' }, card(null, 'Empty')), ...(s.part ? [...partNumbers(s.part), edit(s.part)] : []), ...(muzzle ? [numbers('weapons', weaponAt(muzzle), 'Edit weapon')] : []));
   }
 
   // --- The stage: the ship large with its sockets, and how it looks in the game in the corner
