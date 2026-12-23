@@ -42,12 +42,13 @@ export function drawGain(g, b, el, c) {
   gain.list.forEach(({ id, name, now, next, most, unit = '' }, i) => lead(gain.from, 1, (i - (n - 1) / 2) * 15, (x, y) => {
     const by = next - now, text = name ?? (by > 0 ? '+' : '') + Math.round(by * 10) / 10 + unit, at = name ? x + 13 : x + wide + 18;
     g.fillStyle = GREEN.back + 'c8'; g.fillRect(x - 3, y - 6, at - x + measure(text, 'micro') + 7, 12);
-    sign(g, id, x, y - 4, 8, GAUGES[id] ?? GAUGES.ink);
+    const color = GAUGES[id] ?? rowOf('materials', id)?.color ?? GAUGES.ink;
+    sign(g, id, x, y - 4, 8, color);
     write(g, text, at, y - 6, 80, 12, { font: 'micro', color: name ? GAUGES.ink : by > 0 ? GREEN.main : by < 0 ? GAUGES.low : GAUGES.dim });
     if (name) return;
     const part = v => wide * Math.min(1, v / Math.max(1, most));
     g.fillStyle = GAUGES.track; g.fillRect(x + 13, y - 1.5, wide, 3);
-    g.fillStyle = GAUGES[id] ?? GAUGES.ink; g.fillRect(x + 13, y - 1.5, part(Math.min(now, next)), 3);
+    g.fillStyle = color; g.fillRect(x + 13, y - 1.5, part(Math.min(now, next)), 3);
     if (by) { g.fillStyle = by > 0 ? GREEN.main : GAUGES.low; g.fillRect(x + 13 + part(Math.min(now, next)), y - 1.5, part(Math.abs(by)), 3); }
   }));
 }

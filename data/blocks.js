@@ -4,7 +4,7 @@ import weapons from './weapons.js';
 
 const block = (id, name, health, weapon = '') => ({ id, name, part: 'block-' + id, health, weapon });
 // What a block does in the player's base (game/dock.js)
-export const ROLES = [['', 'Nothing yet'], ['armory', 'Armoury'], ['garage', 'Garage'], ['hangar', 'Hangar, sells parts of the ship'], ['storage', 'Storage, can be built more times']];
+export const ROLES = [['', 'Nothing yet'], ['armory', 'Armoury'], ['garage', 'Garage'], ['hangar', 'Hangar, sells parts of the ship'], ['factory', 'Factory, makes materials'], ['storage', 'Storage, can be built more times']];
 export default {
   id: 'blocks', name: 'Building blocks', one: 'Block',
   fields: [
@@ -19,7 +19,7 @@ export default {
     { ...block('armory', 'Armoury', 900), role: 'armory', time: 4, cost_iron: 25, cost_crystal: 5 }, { ...block('garage', 'Garage', 900), role: 'garage', time: 4, cost_iron: 20, cost_crystal: 10 },
     block('core', 'Command core', 2000), block('fortress', 'Fortress core', 5000), block('ring', 'Ring core', 6000), block('nexus', 'Nexus', 15000),
     block('corridor', 'Corridor', 150), block('hall', 'Long corridor', 300), block('truss', 'Truss', 200), block('plaza', 'Crossing', 600),
-    block('habitat', 'Quarters', 500), block('dome', 'Dome', 300), block('tank', 'Tank', 350), { ...block('store', 'Storage', 400), role: 'storage', time: 3, storage: 100, cost_iron: 30 }, block('reactor', 'Reactor', 900), block('factory', 'Factory', 1400), { ...block('hangar', 'Hangar', 1600), role: 'hangar', time: 5, cost_iron: 40, cost_crystal: 15 }, block('dock', 'Dock', 700), block('solar', 'Solar panels', 150), block('dish', 'Antenna', 300),
+    block('habitat', 'Quarters', 500), block('dome', 'Dome', 300), block('tank', 'Tank', 350), { ...block('store', 'Storage', 400), role: 'storage', time: 3, storage: 100, cost_iron: 30 }, block('reactor', 'Reactor', 900), { ...block('factory', 'Factory', 1400), role: 'factory', time: 6, cost_iron: 50, cost_crystal: 20 }, { ...block('hangar', 'Hangar', 1600), role: 'hangar', time: 5, cost_iron: 40, cost_crystal: 15 }, block('dock', 'Dock', 700), block('solar', 'Solar panels', 150), block('dish', 'Antenna', 300),
     block('wall', 'Armour', 1500), block('bastion', 'Bastion', 2000), block('turret', 'Small turret', 300, 'turret'), block('cannon', 'Heavy cannon', 1200, 'rail'), block('missiles', 'Missile battery', 700, 'missile'), block('shield', 'Shield generator', 900)
   ]
 };
