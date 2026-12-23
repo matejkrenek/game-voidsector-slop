@@ -1,8 +1,8 @@
-// The radio of allies: now and then one of them says a line from data/chatter.js, typed on the screen with a mumbling voice. Nothing answers them.
+// The radio of allies: now and then one of them says a line, typed on the screen with a mumbling voice. Nothing answers them.
+// What they say is in data/dialogues/allies.js and can be changed in the Story view
 // What is on the air is stage.data.radio = { name, text, shown (how many letters are there), on (is somebody speaking) } or null, drawn by ui/radio.js
 // Without power it only crackles, with scraps of voices that nobody can understand
-import LINES from '../data/chatter.js';
-import ORDERS from '../data/orders.js';
+import { lineOf } from 'engine';
 import { effectsVolume } from '../ui/data.js';
 import { createSignOffs } from './sign-offs.js';
 
@@ -16,14 +16,9 @@ const SIGNS = 0.25, ANSWERS = 0.45, BREATH = 0.12;   // how often a message ends
 const between = ([a, b]) => a + Math.random() * (b - a);
 
 export function createRadio({ data, fx, sfx }) {
-  let deck = [], who = null, left = 0, next = between(FIRST), voice = 0, quiet = 0, scrap = null, sign = 0;   // sign: seconds until the word at the end, 0 = none. quiet: until news can be told again, scrap = { t: until its next sound, left: syllables, pitch } while there is no power
+  let who = null, left = 0, next = between(FIRST), voice = 0, quiet = 0, scrap = null, sign = 0;   // sign: seconds until the word at the end, 0 = none. quiet: until news can be told again, scrap = { t: until its next sound, left: syllables, pitch } while there is no power
   const words = createSignOffs(effectsVolume);
   data.radio = null;
-  // Every line is heard before any is repeated
-  function line() {
-    if (!deck.length) { deck = [...LINES]; for (let i = deck.length; i > 1;) { const j = Math.floor(Math.random() * i--); [deck[i], deck[j]] = [deck[j], deck[i]]; } }
-    return deck.pop();
-  }
   function crackle(dt) {
     if (!scrap) { words.stop(); data.radio = who = null; scrap = { t: 0.5, left: 0, pitch: 1 }; }
     fx.hold('radio', 'radio-static', { vol: 0.5, anywhere: true });
@@ -40,20 +35,19 @@ export function createRadio({ data, fx, sfx }) {
   const api = {
     // Is a voice heard now? Music makes room for it (view.js)
     get speaking() { return !!data.radio?.on || sign > 0 || words.speaking || scrap?.left > 0; },
-    // speaker: { name, voice (its pitch, 1 = as recorded; `pitch` of a ship is how it is tilted), dead, idle(): a line of their own }. Without text it is the next line. Nobody is heard without power. signs = how often it ends with a word such as "roger", 0 to 1
-    say(speaker, text = speaker.idle?.() ?? line(), signs = speaker.trader ? 0 : SIGNS) {
-      if (scrap) return;
+    // speaker: { name, voice (its pitch, 1 = as recorded; `pitch` of a ship is how it is tilted), dead, idle(): a line of their own }. Without text it is the next line. Nobody is heard without power. signs = how often it ends with a word such as "roger", 0 to 1. An empty text is not said
+    say(speaker, text = speaker.idle?.() ?? lineOf('ally-chatter'), signs = speaker.trader ? 0 : SIGNS) {
+      if (scrap || !text) return;
       words.stop();
       who = speaker; voice = 0; sign = Math.random() < signs ? BREATH : 0; left = READ + text.length * LETTER;
       data.radio = { name: speaker.name, text, shown: 0, on: true };
       sfx.play('radio-on', { vol: 0.6 });
     },
-    // About an order or their work: a key of data/orders.js. An answer is heard at once, news only when the air is free and not too often
+    // About an order or their work: free, form, fight, mine or bring. An answer is heard at once, news only when the air is free and not too often
     tell(speaker, about, news) {
-      const all = ORDERS[about];
-      if (!all || news && (data.radio || quiet > 0)) return;
+      if (news && (data.radio || quiet > 0)) return;
       quiet = NEWS;
-      api.say(speaker, all[Math.floor(Math.random() * all.length)], ANSWERS);
+      api.say(speaker, lineOf('ally-' + about), ANSWERS);
     },
     // Shows the whole line at once. Returns false if it was already there
     finish() { const r = data.radio; if (!r?.on) return false; r.shown = r.text.length; r.on = false; sign = 0; return true; },

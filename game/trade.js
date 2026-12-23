@@ -1,7 +1,6 @@
 // What can be done with a merchant (merchants.js) while talking: buying decorations for the ship and the base, and asking. Paid with materials from the hold and the storage of the base (price.js), what is bought waits in the dock (decor.js).
 // The screen Trade reads data.trade, a list of the same shape as data.dock (dock.js): { title, rows, at, use(), hover(i), move(dx, dy), back() }
-import { rowOf, rowsOf, spriteOf } from 'engine';
-import { nodeOf, oneOf } from './lines.js';
+import { dialogueOf, lineOf, rowOf, rowsOf, spriteOf } from 'engine';
 import { wayTo } from './merchants.js';
 import { canPay, costOf, pay } from './price.js';
 
@@ -12,7 +11,7 @@ const SHOPS = [['ship', 'For the ship', 'wing'], ['base', 'For the base', 'base'
 export function createTrade(stage, { player, field, base, decor, radio, close }) {
   const { data, sfx } = stage;
   let who = null, shop = '', at = 0, rows = [], node = null, asks = [], asked = new Set();   // shop: '' = the first list, node: whose questions are offered
-  const say = (id, fill) => { radio.finish(); radio.say(who, oneOf(id, fill), 0); };
+  const say = (id, fill) => { radio.finish(); radio.say(who, lineOf(id, fill), 0); };
   // What the game knows for a question, null = it cannot be asked now
   function facts(id) {
     if (id === who.id + '-home') return base.built ? wayTo(player, base.at) : null;
@@ -22,7 +21,7 @@ export function createTrade(stage, { player, field, base, decor, radio, close })
   }
   function offer(n) {
     node = n;
-    const all = (n.asks ?? []).filter(a => facts(a.id));
+    const all = (n?.asks ?? []).filter(a => a.ask.trim() && facts(a.id));
     for (let i = all.length; i > 1;) { const j = Math.floor(Math.random() * i--); [all[i], all[j]] = [all[j], all[i]]; }
     asks = all.sort((a, b) => asked.has(a.id) - asked.has(b.id)).slice(0, ASKED);
   }
@@ -33,9 +32,9 @@ export function createTrade(stage, { player, field, base, decor, radio, close })
     say(a.id, known);
     if (a.do === 'shop') shop = 'ship';
     // Questions that follow from the answer, or another one instead of this
-    if (a.asks?.length) offer(a);
-    else if (node.id !== who.id + '-talk') offer(nodeOf(who.id + '-talk'));
-    else { const fresh = (node.asks ?? []).filter(o => !asked.has(o.id) && !asks.includes(o) && facts(o.id)); asks = asks.flatMap(o => o !== a ? [o] : fresh.length ? [fresh[Math.floor(Math.random() * fresh.length)]] : []); }
+    if (a.asks.some(q => q.ask.trim())) offer(a);
+    else if (node.id !== who.id + '-talk') offer(dialogueOf(who.id + '-talk'));
+    else { const fresh = node.asks.filter(o => o.ask.trim() && !asked.has(o.id) && !asks.includes(o) && facts(o.id)); asks = asks.flatMap(o => o !== a ? [o] : fresh.length ? [fresh[Math.floor(Math.random() * fresh.length)]] : []); }
   }
   const goods = side => rowsOf('decorations').filter(r => decor.sideOf(r) === side && (r.make !== 'sprite' || spriteOf(r.sprite))).map(r => {
     const cost = costOf(r, data), can = canPay(cost);
@@ -66,7 +65,7 @@ export function createTrade(stage, { player, field, base, decor, radio, close })
       who = merchant; shop = ''; at = 0; asked = new Set();
       data.stored = Object.values(data.store ?? {}).reduce((n, v) => n + v, 0);
       data.max_store = base.blocks.reduce((n, b) => n + (b.storage ?? 0), 0);
-      offer(nodeOf(who.id + '-talk'));
+      offer(dialogueOf(who.id + '-talk'));
       list();
     },
     // What is chosen, shown large beside the merchant
@@ -82,8 +81,8 @@ export function createTrade(stage, { player, field, base, decor, radio, close })
         g.glow(u, v, 7, color, { alpha: 0.6 * on }); g.rect(u - 1, v - 1, 2, 2, color, { alpha: on });
       }
     },
-    hello: m => oneOf(m.id + '-talk'),
-    bye(m) { radio.finish(); radio.say(m, oneOf(m.id + '-bye'), 0); },
+    hello: m => lineOf(m.id + '-talk'),
+    bye(m) { radio.finish(); radio.say(m, lineOf(m.id + '-bye'), 0); },
     close() { who = null; shop = ''; },
     update() { list(); }   // prices and what the player has change meanwhile
   };

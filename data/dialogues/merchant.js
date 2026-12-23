@@ -3,7 +3,7 @@
 // The game fills in {where} (north-east…), {far} (as in the HUD) and {what} (a material). <id>-ore is offered only with something to mine nearby and <id>-home only when the base stands
 export default { id: 'merchant', name: 'Merchants', kids: [
   { id: 'osso', name: 'Osso', kids: [
-    { id: 'osso-hail', name: 'Arriving', lines: [
+    { id: 'osso-hail', name: 'Arriving', note: 'Heard when they come out of light speed. {where} = the direction, such as north-east', lines: [
       'Osso\'s Caravan, passing {where} of you. Everything festive, nothing stolen. Mostly.',
       'Hello, small ship! Big ship here, {where}. Come closer and hail me, I have baubles.',
       'Trader Osso, {where} of you. I brake for customers.'
@@ -38,8 +38,8 @@ export default { id: 'merchant', name: 'Merchants', kids: [
       'Welcome, welcome! Touch anything. If it falls off, it was already loose.',
       'You again? Or somebody who looks like you. In this galaxy one never knows. Discount for both!'
     ], asks: [
-      { id: 'osso-ore', ask: 'Seen any good ore?', lines: ['{what}, {where} of here, {far} or so. I would dig it myself, but look at these hands.', 'My scale twitched when I passed {where}. {what}, distance {far}. No charge. This time.'] },
-      { id: 'osso-home', ask: 'Which way is my base?', lines: ['That little lamp {where}, {far} away? Yours, I think. It could use a garland.', '{where}, {far}. I nearly parked on it.'] },
+      { id: 'osso-ore', ask: 'Seen any good ore?', note: 'Offered with something to mine nearby. {what} = the material, {where} = the direction, {far} = how far', lines: ['{what}, {where} of here, {far} or so. I would dig it myself, but look at these hands.', 'My scale twitched when I passed {where}. {what}, distance {far}. No charge. This time.'] },
+      { id: 'osso-home', ask: 'Which way is my base?', note: 'Offered when the base stands. {where} = the direction, {far} = how far', lines: ['That little lamp {where}, {far} away? Yours, I think. It could use a garland.', '{where}, {far}. I nearly parked on it.'] },
       { id: 'osso-from', ask: 'Where are you from?', lines: ['Port Lanterna. Two moons, one market, no parking. You will not find it on these maps. I tried.', 'From the other side of the hole. Same as you, I think. You have the same tired eyes.'] },
       { id: 'osso-back', ask: 'Is there a way home?', lines: ['If there was a road back, I would be charging toll on it.', 'The hole takes, friend. I have never seen it give change.'] },
       { id: 'osso-doubles', ask: 'Have you met my double?', lines: ['Met him last week. Better manners, worse ship. He did not buy anything.', 'There is one of everybody here. Mine sells umbrellas. In space! The shame.'] },
@@ -51,7 +51,7 @@ export default { id: 'merchant', name: 'Merchants', kids: [
     ] }
   ] },
   { id: 'quill', name: 'Auntie Quill', kids: [
-    { id: 'quill-hail', name: 'Arriving', lines: [
+    { id: 'quill-hail', name: 'Arriving', note: 'Heard when they come out of light speed. {where} = the direction, such as north-east', lines: [
       'Kettle is on, dear. I am {where} of you, the round one with the dome.',
       'Auntie Quill here, {where} of you. You look cold. Come and see something nice.',
       'Yoo-hoo! {where}, dear. Do not shoot, I have just dusted.'
@@ -86,8 +86,8 @@ export default { id: 'merchant', name: 'Merchants', kids: [
       'Oh, look at your poor bare ship. Let us find it something to wear.',
       'Hello, dear. Mind the step, there is no step.'
     ], asks: [
-      { id: 'quill-ore', ask: 'Seen any good ore?', lines: ['There is something shiny {where}, dear. {what}, about {far}. I go around it, it snags the wool.', '{what}, I believe. {where}, {far} away. Do wear gloves.'] },
-      { id: 'quill-home', ask: 'Which way is my base?', lines: ['{where}, dear, {far}. I waved, but nobody was in.', 'Yours is the one {where}, {far} from here. Sweet little thing. It needs a tree.'] },
+      { id: 'quill-ore', ask: 'Seen any good ore?', note: 'Offered with something to mine nearby. {what} = the material, {where} = the direction, {far} = how far', lines: ['There is something shiny {where}, dear. {what}, about {far}. I go around it, it snags the wool.', '{what}, I believe. {where}, {far} away. Do wear gloves.'] },
+      { id: 'quill-home', ask: 'Which way is my base?', note: 'Offered when the base stands. {where} = the direction, {far} = how far', lines: ['{where}, dear, {far}. I waved, but nobody was in.', 'Yours is the one {where}, {far} from here. Sweet little thing. It needs a tree.'] },
       { id: 'quill-from', ask: 'Where are you from?', lines: ['A town with a clock that was always late. I left on time and here I am.', 'Oh, from the old side of the sky. One day I flew round a corner and there was no corner.'] },
       { id: 'quill-back', ask: 'Is there a way home?', lines: ['I looked for it for years, dear. Then I put up curtains.', 'Perhaps. But one should always leave a light on, in case the way finds you.'] },
       { id: 'quill-doubles', ask: 'Have you met my double?', lines: ['I met mine. She takes sugar. We do not speak.', 'A young thing just like you, but frowning. I gave them a bell. It did not help.'] },
@@ -99,7 +99,7 @@ export default { id: 'merchant', name: 'Merchants', kids: [
     ] }
   ] },
   { id: 'tamm', name: 'Brother Tamm', kids: [
-    { id: 'tamm-hail', name: 'Arriving', lines: [
+    { id: 'tamm-hail', name: 'Arriving', note: 'Heard when they come out of light speed. {where} = the direction, such as north-east', lines: [
       'Peace, traveller. The Pilgrim drifts {where} of you, with lights for the dark.',
       'I am {where} of you. I am in no hurry. I have never been in a hurry.',
       'Brother Tamm, {where}. I carry candles, bells and a very old joke.'
@@ -134,8 +134,8 @@ export default { id: 'merchant', name: 'Merchants', kids: [
       'You came. Or I came. It is hard to say, with everything moving.',
       'Welcome. I sell small joys at a fair price.'
     ], asks: [
-      { id: 'tamm-ore', ask: 'Seen any good ore?', lines: ['Something waits in the rock {where}, {far} from us. {what}. It has waited longer than you.', 'I heard {what} sing {where}. {far}. Listen for it.'] },
-      { id: 'tamm-home', ask: 'Which way is my base?', lines: ['{where}, {far}. You knew this. You wanted to hear somebody say it.', 'Your light is {where}, {far} away. It is a good light. Small, but on.'] },
+      { id: 'tamm-ore', ask: 'Seen any good ore?', note: 'Offered with something to mine nearby. {what} = the material, {where} = the direction, {far} = how far', lines: ['Something waits in the rock {where}, {far} from us. {what}. It has waited longer than you.', 'I heard {what} sing {where}. {far}. Listen for it.'] },
+      { id: 'tamm-home', ask: 'Which way is my base?', note: 'Offered when the base stands. {where} = the direction, {far} = how far', lines: ['{where}, {far}. You knew this. You wanted to hear somebody say it.', 'Your light is {where}, {far} away. It is a good light. Small, but on.'] },
       { id: 'tamm-from', ask: 'Where are you from?', lines: ['From a quiet world. It became too loud when I started to snore.', 'I was sent out to find silence. I found this place. It is close enough.'] },
       { id: 'tamm-back', ask: 'Is there a way home?', lines: ['Every way is a way home, if one is stubborn. Yours may need a very large engine.', 'The hole split what fell in. Perhaps what is split can be joined. I only sell candles.'] },
       { id: 'tamm-doubles', ask: 'Have you met my double?', lines: ['Yes. They asked me the same question about you.', 'I met myself. We sat for a day and said nothing. It was the best talk I ever had.'] },
