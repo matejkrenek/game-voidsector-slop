@@ -13,10 +13,10 @@ export default {
   ],
   rows: [
     //                  rated mass health cargo fuel bullets burn
-    ship('arrow', 'Arrow',   20, 10, 100,  60, 150, 20),
-    ship('dart', 'Dart',     20, 14, 120,  80, 170, 20),
-    ship('claw', 'Claw',     20, 15, 140,  80, 170, 30),
-    ship('medium', 'Medium', 40, 26, 240, 160, 260, 40, 1.4),
+    ship('arrow', 'Arrow',   26, 10, 100,  60, 150, 20),
+    ship('dart', 'Dart',     26, 14, 120,  80, 170, 20),
+    ship('claw', 'Claw',     26, 15, 140,  80, 170, 30),
+    ship('medium', 'Medium', 48, 26, 240, 160, 260, 40, 1.4),
     ship('hauler', 'Hauler', 90, 60, 420, 500, 400, 40, 2)
   ]
 };
