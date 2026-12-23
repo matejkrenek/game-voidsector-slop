@@ -1,4 +1,5 @@
-# Original soundtrack: notes and synthesizers in one file, no samples. Run: python3 soundtrack.py <folder> (needs numpy, scipy and ffmpeg)
+# Original soundtrack: notes and synthesizers, no samples. Run: python3 soundtrack.py <folder> (needs numpy, scipy and ffmpeg)
+# Here are the menu, the flight and the first boss, places.py and bosses.py add the rest with the instruments from band.py
 # A song is a seamless loop of equally long stems <song>-<stem>.ogg: everything wraps around the end of the loop
 import os, subprocess, sys
 import numpy as np
@@ -81,23 +82,28 @@ def room(x, sec, wet):
         out[:, c] += wet * np.fft.irfft(np.fft.rfft(x[:, c]) * np.fft.rfft(ir), len(x))
     return out
 
-home = Song('home', 84, '45m 41M 48M 43s 45m 41M 38m 40m')
-pads(home, 57, 1300); bass(home, '1.......5.......', 500, .42); arp(home, '0.2.1.3.4.2.3.1.', 64, .13, .55, .5)
-lead(home, [(0, 0, 3, 76), (0, 3, 1, 74), (1, 0, 3, 72), (2, 0, 2, 67), (2, 2, 2, 72), (3, 0, 4, 74), (4, 0, 3, 76), (4, 3, 1, 79), (5, 0, 3, 81), (5, 3, 1, 79), (6, 0, 2, 77), (6, 2, 2, 74), (7, 0, 3.5, 71)], .16)
-void = Song('void', 112, '45m 45m 41M 41M 48M 48M 43s 43s 45m 45m 41M 41M 38m 38m 40m 40s')
-pads(void, 57, 1700, .085); bass(void, '1.111.1.1.111.8.', 1100, .42); arp(void, '0123421304213424', 69, .13, .4)
-lead(void, [(0, 0, 1.5, 69), (0, 1.5, 1.5, 72), (0, 3, 3, 76), (2, 0, 1.5, 77), (2, 1.5, 1.5, 76), (2, 3, 3, 72), (4, 0, 1.5, 79), (4, 1.5, 1.5, 76), (4, 3, 3, 72), (6, 0, 2, 74), (6, 2, 5, 79), (8, 0, 1.5, 81), (8, 1.5, 1.5, 79), (8, 3, 3, 76), (10, 0, 1.5, 77), (10, 1.5, 1.5, 81), (10, 3, 3, 84), (12, 0, 2, 81), (12, 2, 2, 77), (13, 0, 3, 74), (14, 0, 3, 76), (15, 0, 3.5, 71)], .15)
-drums(void, 'x...x...x...x.x.', '....x.......x...', '3.5.3.5.3.5.3.55'); duck(void, ['pad', 'arp'])
-boss = Song('boss', 140, '40m 40m 41M 40m 40m 43M 41M 38m 40m 40m 41M 40m 45m 43M 41M 47m')
-pads(boss, 52, 1100, .1); bass(boss, '1.11.11.1.11.185', 1500, .46); arp(boss, '0.3.4.3.0.3.5.4.', 64, .14, .35, .125)
-drums(boss, 'x.x...x.x.x..xx.', '....x.......x..x', '5555555555555555'); duck(boss, ['pad'], .35)
-
 LEVEL = {'pad': -25, 'bass': -23, 'arp': -27, 'lead': -25, 'drums': -22}
-out = sys.argv[1] if len(sys.argv) > 1 else '.'
-for s in (home, void, boss):
+WET = {'pad': (3, .35), 'lead': (2.6, .35), 'arp': (2.2, .3), 'bass': (.4, .04), 'drums': (.7, .12)}   # seconds of the room, its amount
+def render(s, out, levels={}, wet={}):
     for k, x in s.stems.items():
-        x = room(x, {'pad': 3, 'lead': 2.6, 'arp': 2.2, 'bass': .4, 'drums': .7}[k], {'pad': .35, 'lead': .35, 'arp': .3, 'bass': .04, 'drums': .12}[k])
-        x *= 10 ** (LEVEL[k] / 20) / np.sqrt((x ** 2).mean()); x = np.tanh(x * 1.1) / 1.1
+        x = room(x, *{**WET, **wet}[k])
+        x *= 10 ** ({**LEVEL, **levels}[k] / 20) / np.sqrt((x ** 2).mean()); x = np.tanh(x * 1.1) / 1.1
         path = os.path.join(out, f'{s.id}-{k}.ogg')
         subprocess.run(['ffmpeg', '-v', 'error', '-y', '-f', 'f32le', '-ar', str(SR), '-ac', '2', '-i', '-', '-c:a', 'libvorbis', '-q:a', '3', path], input=x.astype('<f4').tobytes(), check=True)
         print(path, round(len(x) / SR, 2), 's', os.path.getsize(path) // 1000, 'kB', 'peak', round(float(abs(x).max()), 2))
+
+def compose():
+    home = Song('home', 84, '45m 41M 48M 43s 45m 41M 38m 40m')
+    pads(home, 57, 1300); bass(home, '1.......5.......', 500, .42); arp(home, '0.2.1.3.4.2.3.1.', 64, .13, .55, .5)
+    lead(home, [(0, 0, 3, 76), (0, 3, 1, 74), (1, 0, 3, 72), (2, 0, 2, 67), (2, 2, 2, 72), (3, 0, 4, 74), (4, 0, 3, 76), (4, 3, 1, 79), (5, 0, 3, 81), (5, 3, 1, 79), (6, 0, 2, 77), (6, 2, 2, 74), (7, 0, 3.5, 71)], .16)
+    void = Song('void', 112, '45m 45m 41M 41M 48M 48M 43s 43s 45m 45m 41M 41M 38m 38m 40m 40s')
+    pads(void, 57, 1700, .085); bass(void, '1.111.1.1.111.8.', 1100, .42); arp(void, '0123421304213424', 69, .13, .4)
+    lead(void, [(0, 0, 1.5, 69), (0, 1.5, 1.5, 72), (0, 3, 3, 76), (2, 0, 1.5, 77), (2, 1.5, 1.5, 76), (2, 3, 3, 72), (4, 0, 1.5, 79), (4, 1.5, 1.5, 76), (4, 3, 3, 72), (6, 0, 2, 74), (6, 2, 5, 79), (8, 0, 1.5, 81), (8, 1.5, 1.5, 79), (8, 3, 3, 76), (10, 0, 1.5, 77), (10, 1.5, 1.5, 81), (10, 3, 3, 84), (12, 0, 2, 81), (12, 2, 2, 77), (13, 0, 3, 74), (14, 0, 3, 76), (15, 0, 3.5, 71)], .15)
+    drums(void, 'x...x...x...x.x.', '....x.......x...', '3.5.3.5.3.5.3.55'); duck(void, ['pad', 'arp'])
+    boss = Song('boss', 140, '40m 40m 41M 40m 40m 43M 41M 38m 40m 40m 41M 40m 45m 43M 41M 47m')
+    pads(boss, 52, 1100, .1); bass(boss, '1.11.11.1.11.185', 1500, .46); arp(boss, '0.3.4.3.0.3.5.4.', 64, .14, .35, .125)
+    drums(boss, 'x.x...x.x.x..xx.', '....x.......x..x', '5555555555555555'); duck(boss, ['pad'], .35)
+    return home, void, boss
+
+if __name__ == '__main__':
+    for s in compose(): render(s, sys.argv[1] if len(sys.argv) > 1 else '.')

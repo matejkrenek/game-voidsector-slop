@@ -1,18 +1,40 @@
-// Original music of the game, written and computed by music/soundtrack.py. Format in engine/sound/music.js
+// Original music of the game, written and computed by music/soundtrack.py, places.py and bosses.py. Format in engine/sound/music.js
 const DIR = new URL('./music/', import.meta.url).href;
 const STEMS = [{ id: 'pad', name: 'Pads', color: '#5fd0c5' }, { id: 'bass', name: 'Bass', color: '#ff9d5c' }, { id: 'arp', name: 'Arpeggio', color: '#b58cff' }, { id: 'lead', name: 'Lead', color: '#4ea1ff' }, { id: 'drums', name: 'Drums', color: '#ff6464' }];
-const song = (id, name, title, bpm, stems) => ({ id, dir: DIR, file: id + '-', name, title, bpm, credit: 'original music', stems: STEMS.filter(s => stems.includes(s.id)) });
+const ALL = STEMS.map(s => s.id);
+// names: what a stem is called in this song, when it is another instrument
+const song = (id, name, title, bpm, stems, names = {}) => ({ id, dir: DIR, file: id + '-', name, title, bpm, credit: 'original music', stems: STEMS.filter(s => stems.includes(s.id)).map(s => ({ ...s, name: names[s.id] ?? s.name })) });
 export const SONGS = [
-  song('home', 'Lights of the Station', 'Menu and dock', 84, ['pad', 'bass', 'arp', 'lead']),
+  song('home', 'Lights of the Station', 'Menu and map', 84, ['pad', 'bass', 'arp', 'lead']),
   song('void', 'Eight Jumps', 'Flight', 112, ['pad', 'bass', 'arp', 'lead', 'drums']),
-  song('boss', 'Something Huge', 'Bosses', 140, ['pad', 'bass', 'arp', 'drums'])
+  song('shop', 'Going Up', 'Shop', 124, ALL, { pad: 'Electric piano', arp: 'Guitar', lead: 'Vibraphone and flute' }),
+  song('docked', 'Berth Twelve', 'In the dock', 92, ALL),
+  song('upgrade', 'Sparks and Solder', 'Upgrades', 108, ALL, { arp: 'Clavinet', drums: 'Drums and tools' }),
+  song('deep', 'Nobody for Light Years', 'Deep space', 60, ['pad', 'bass', 'arp', 'lead'], { pad: 'Cold pads and wind', bass: 'Drone and heartbeat', arp: 'Sonar and hull', lead: 'Far voice' }),
+  song('boss', 'Something Huge', 'Bosses', 140, ['pad', 'bass', 'arp', 'drums']),
+  song('hive', 'Hive Queen', 'Boss: drum and bass', 172, ALL),
+  song('leviathan', 'Leviathan', 'Boss: slow and heavy', 80, ALL, { pad: 'Choir', arp: 'Brass and bells', lead: 'Horn', drums: 'War drums' }),
+  song('foundry', 'Foundry Zero', 'Boss: industrial techno', 132, ALL, { bass: 'Acid bass', lead: 'Siren' }),
+  song('cathedral', 'The Cathedral', 'Boss: gothic waltz', 150, ALL, { pad: 'Choir and organ', arp: 'Organ and bells', lead: 'Strings' }),
+  song('twin', 'Glitch Twin', 'Boss: chip tune in seven', 168, ALL),
+  song('star', 'Last Star Standing', 'Boss: the last fight', 150, ALL, { pad: 'Strings and choir', arp: 'Guitars', lead: 'Solo guitar' })
 ];
 const mix = (song, m) => ({ song, pad: 0, bass: 0, arp: 0, lead: 0, drums: 0, tone: 18000, pixel: 0, ...m });
 export const SITUATIONS = [
   { id: 'menu', name: 'Menu', mix: mix('home', { pad: 0.8, bass: 0.5, arp: 0.5, lead: 0.6, tone: 12000 }) },
-  { id: 'dock', name: 'Dock and map', mix: mix('home', { pad: 0.7, bass: 0.6, arp: 0.35, tone: 5000 }) },
+  { id: 'dock', name: 'Map', mix: mix('home', { pad: 0.7, bass: 0.6, arp: 0.35, tone: 5000 }) },
   { id: 'drift', name: 'Exploring', mix: mix('void', { pad: 0.75, arp: 0.35, bass: 0.3, tone: 5000 }) },
   { id: 'fight', name: 'Fight', mix: mix('void', { pad: 0.5, arp: 0.5, bass: 0.75, drums: 0.7, tone: 14000 }) },
   { id: 'storm', name: 'Charging the drive', mix: mix('void', { pad: 0.45, arp: 0.6, bass: 0.8, lead: 0.7, drums: 0.9, pixel: 0.12 }) },
-  { id: 'boss', name: 'Boss', mix: mix('boss', { pad: 0.6, bass: 0.85, arp: 0.5, drums: 0.95, pixel: 0.12 }) }
+  { id: 'boss', name: 'Boss', mix: mix('boss', { pad: 0.6, bass: 0.85, arp: 0.5, drums: 0.95, pixel: 0.12 }) },
+  { id: 'shop', name: 'Shop', mix: mix('shop', { pad: 0.6, bass: 0.6, arp: 0.6, lead: 0.7, drums: 0.5, tone: 9000 }) },
+  { id: 'docked', name: 'In the dock', mix: mix('docked', { pad: 0.7, bass: 0.6, arp: 0.35, lead: 0.55, drums: 0.45, tone: 9000 }) },
+  { id: 'upgrade', name: 'Upgrades', mix: mix('upgrade', { pad: 0.45, bass: 0.7, arp: 0.55, lead: 0.55, drums: 0.6, tone: 12000 }) },
+  { id: 'deep', name: 'Deep space', mix: mix('deep', { pad: 0.5, bass: 0.55, arp: 0.6, lead: 0.5, tone: 7000 }) },
+  { id: 'boss-hive', name: 'Hive Queen', mix: mix('hive', { pad: 0.5, bass: 0.85, arp: 0.5, lead: 0.6, drums: 0.95 }) },
+  { id: 'boss-leviathan', name: 'Leviathan', mix: mix('leviathan', { pad: 0.7, bass: 0.9, arp: 0.55, lead: 0.8, drums: 1 }) },
+  { id: 'boss-foundry', name: 'Foundry Zero', mix: mix('foundry', { pad: 0.45, bass: 0.85, arp: 0.5, lead: 0.55, drums: 1 }) },
+  { id: 'boss-cathedral', name: 'The Cathedral', mix: mix('cathedral', { pad: 0.7, bass: 0.7, arp: 0.6, lead: 0.75, drums: 0.8 }) },
+  { id: 'boss-twin', name: 'Glitch Twin', mix: mix('twin', { pad: 0.45, bass: 0.8, arp: 0.5, lead: 0.65, drums: 0.9, pixel: 0.12 }) },
+  { id: 'boss-star', name: 'Last Star Standing', mix: mix('star', { pad: 0.6, bass: 0.75, arp: 0.75, lead: 0.75, drums: 0.95 }) }
 ];
