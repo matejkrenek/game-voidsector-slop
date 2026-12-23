@@ -1,4 +1,5 @@
 // Talking to an ally: the camera flies to the ship, the screen Talk shows its hull, engine and weapons around it, and the pilot rambles on the radio until it is closed. Whoever does not fly with the player yet can be recruited, everybody can be executed (execution.js). The game goes on meanwhile, the player's ship brakes.
+// A merchant (merchants.js) is talked to the same way, only the screen is Trade (trade.js) and nobody recruits or executes them. When both are near, the merchant is meant.
 // Opened by the key of the action `talk` when an ally is near and nobody fights, otherwise the same key shoots rockets
 import { lineOf, rowOf } from 'engine';
 import { placeOn } from '../ships/craft.js';
@@ -6,10 +7,11 @@ import { IDLE } from './base.js';
 import { isRocket, weaponAt } from '../ships/weapons.js';
 
 const FASTEST = 400;   // FASTEST: the speed that fills the gauge
+const SHOP_ZOOM = 2.2;   // merchants have large ships
 const ROCKETS = ['Mouse2', 'Pad6', 'Pad2'];   // these always shoot rockets
 
 // song() = the music that an execution would start with, it is loaded meanwhile
-export function createTalk(stage, { allies, radio, player, watch, song, execute }) {
+export function createTalk(stage, { allies, merchants = { speakers: [], near: () => null }, trade, radio, player, watch, song, execute }) {
   const { data, camera, input } = stage;
   let partner = null, near = null, felt = 0;   // felt = health of the player in the last step
   data.ally = null;
@@ -29,8 +31,15 @@ export function createTalk(stage, { allies, radio, player, watch, song, execute 
     open(ally) {
       partner = ally; near = null;
       radio.finish();
-      radio.say(ally);
       felt = data.hp;
+      if (ally.trader) {
+        merchants.talk(true); trade.open(ally);
+        radio.say(ally, trade.hello(ally));
+        camera.follow(ally.eye, { smooth: 4, now: false });
+        camera.zoomTo(SHOP_ZOOM);
+        return stage.show('trade');
+      }
+      radio.say(ally);
       data.ally = about();   // the screen asks at once what to show
       stage.music.prepare([song()]);
       camera.follow(ally, { smooth: 4, now: false });
@@ -40,15 +49,16 @@ export function createTalk(stage, { allies, radio, player, watch, song, execute 
     // The rest of the line, or another one
     next() { if (partner && !radio.finish()) radio.say(partner); },
     recruit() {
-      if (!partner || partner.ours) return;
+      if (!partner || partner.ours || partner.trader) return;
       allies.recruit(partner);
       stage.sfx.play('level-up', { vol: 0.5 });
       radio.say(partner, lineOf('ally-joins'));
     },
-    execute() { if (partner) execute(partner); },
-    // Called when the screen Talk is left, however that happened
+    execute() { if (partner && !partner.trader) execute(partner); },
+    // Called when the screen Talk or Trade is left, however that happened
     closed() {
       if (!partner) return;
+      if (partner.trader) { merchants.talk(false); trade.close(); }
       partner = null;
       radio.stop();
       camera.zoomTo(1);
@@ -56,19 +66,19 @@ export function createTalk(stage, { allies, radio, player, watch, song, execute 
     },
     reset() { partner = near = null; camera.zoom = 1; camera.wantZoom = null; radio.reset(); },
     // Before every picture
-    draw() { data.ally = partner && about(); if (partner) data.order = partner.wants ? 'FORM UP' : 'ROAM FREE'; },
+    draw() { const ally = partner && !partner.trader; data.ally = ally ? about() : null; if (ally) data.order = partner.wants ? 'FORM UP' : 'ROAM FREE'; },
     // Whom the player talks to
     get partner() { return partner; },
     // busy = the ship is docking, it cannot begin now. broken = the ship has no power, the radio only crackles
     update(dt, busy, broken) {
       if (partner) {
         if (partner.dead || player.dead || data.hp < felt) stage.show('hud');   // no time for talking
-        else { felt = data.hp; if (input.hit('Pad1')) stage.show('hud'); else if (input.hit('Pad8')) api.next(); else if (input.hit('Pad2')) api.recruit(); else if (input.hit('Pad3')) api.execute(); }
+        else { felt = data.hp; if (partner.trader) trade.update(); if (input.hit('Pad1')) partner.trader ? data.trade.back() : stage.show('hud'); else if (input.hit('Pad8')) api.next(); else if (input.hit('Pad2')) api.recruit(); else if (input.hit('Pad3')) api.execute(); }
       } else {
-        near = player.dead || busy ? null : allies.near(near);
+        near = player.dead || busy ? null : merchants.near() ?? allies.near(near);
         if (near && input.hit('talk')) api.open(near);
       }
-      if (broken || !player.dead) radio.update(dt, allies.pilots, partner, broken);
+      if (broken || !player.dead) radio.update(dt, [...allies.pilots, ...merchants.speakers], partner, broken);
     }
   };
   return api;

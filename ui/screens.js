@@ -107,6 +107,7 @@ export const screens = () => [
       ['h-xp', 'bar', { show: 'powered', name: 'Experience', hide: true, value: 'xp', parts: 0, ...at('lt', 18, 33, 90, 3) }],
       ['h-goal', 'goal', { show: 'powered', name: 'Goal: the base', action: 'do:build', ...at('lt', 18, 13, 120, 12) }],
       ['h-tow', 'tow', { show: 'powered', name: 'Out of fuel, back to the base', action: 'do:build', ...at('cc', 0, 52, 140, 14) }],
+      ['h-trader', 'trader', { show: 'powered', name: 'Merchant nearby', ...at('lt', 18, 29, 120, 12) }],
       ['h-hold', 'hold', { show: 'powered', name: 'Materials and cargo', ...at('rt', -18, 13, 200, 11) }],
       // Fuel over the hull on the left, ammo on the right, under it what the ship can do
       ['h-hull', 'bar', { show: 'powered', name: 'Hull', value: 'hp', parts: 0, ...at('lb', 18, -14, 104, 9) }],
@@ -159,6 +160,19 @@ export const screens = () => [
       ['t-next', 'button', { name: 'Next', text: 'NEXT', look: 'hint', key: 'F', action: 'do:next', ...at('rt', -84, 8, 52, 15) }],
       ['t-close', 'button', { name: 'Close', text: 'CLOSE', look: 'hint', key: 'Esc', action: 'go:hud', ...at('rt', -12, 8, 68, 15), snd: { press: 'back' } }],
       crt('t-crt')
+    ])
+  },
+  // Talking to a merchant (game/trade.js): what they sell and what can be asked
+  {
+    id: 'trade', name: 'Trade', music: 'shop', els: make([
+      ['v-bars', 'bars', { name: 'Film bars', lock: true }],
+      ['v-list', 'dock', { name: 'List', of: 'trade', action: 'do:trade', ...at('lt', 18, 40, 232, 230) }],
+      ['v-store', 'hold', { name: 'Storage of the base', of: 'base', show: 'stored', ...at('rt', -18, 48, 200, 11) }],
+      ['v-hold', 'hold', { name: 'Materials and cargo', ...at('rt', -18, 34, 200, 11) }],
+      ['v-radio', 'message', { name: 'What it says', font: 'text', back: 0, ...at('cb', 0, -14, 440, 58) }],
+      ['v-back', 'button', { name: 'Back', text: 'BACK', look: 'hint', key: 'Esc', action: 'do:tradeBack', ...at('lt', 18, 8, 62, 15), snd: { press: 'back' } }],
+      ['v-next', 'button', { name: 'Next', text: 'NEXT', look: 'hint', key: 'F', action: 'do:next', ...at('rt', -12, 8, 52, 15) }],
+      crt('v-crt')
     ])
   },
   // The way home without fuel (game/rescue.js), it starts its music itself

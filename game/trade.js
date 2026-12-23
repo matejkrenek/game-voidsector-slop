@@ -1,0 +1,89 @@
+// What can be done with a merchant (merchants.js) while talking: buying decorations for the ship and the base, and asking. Paid with materials from the hold and the storage of the base (price.js), what is bought waits in the dock (decor.js).
+// The screen Trade reads data.trade, a list of the same shape as data.dock (dock.js): { title, rows, at, use(), hover(i), move(dx, dy), back() }
+import { dialogueOf, lineOf, rowOf, rowsOf, spriteOf } from 'engine';
+import { wayTo } from './merchants.js';
+import { canPay, costOf, pay } from './price.js';
+
+const ASKED = 4, SEEK = 1500;   // how many questions are offered at a time, how far they know about ore
+const SHOPS = [['ship', 'For the ship', 'wing'], ['base', 'For the base', 'base']];
+
+// close() = the talk ends
+export function createTrade(stage, { player, field, base, decor, radio, close }) {
+  const { data, sfx } = stage;
+  let who = null, shop = '', at = 0, rows = [], node = null, asks = [], asked = new Set();   // shop: '' = the first list, node: whose questions are offered
+  const say = (id, fill) => { radio.finish(); radio.say(who, lineOf(id, fill), 0); };
+  // What the game knows for a question, null = it cannot be asked now
+  function facts(id) {
+    if (id === who.id + '-home') return base.built ? wayTo(player, base.at) : null;
+    if (id !== who.id + '-ore') return {};
+    const o = field.seek(player, SEEK, () => true), s = o && field.ore(o, player);
+    return s ? { ...wayTo(player, o), what: rowOf('materials', s.material)?.name ?? '' } : null;
+  }
+  function offer(n) {
+    node = n;
+    const all = (n?.asks ?? []).filter(a => a.ask.trim() && facts(a.id));
+    for (let i = all.length; i > 1;) { const j = Math.floor(Math.random() * i--); [all[i], all[j]] = [all[j], all[i]]; }
+    asks = all.sort((a, b) => asked.has(a.id) - asked.has(b.id)).slice(0, ASKED);
+  }
+  function ask(a) {
+    const known = facts(a.id);
+    asked.add(a.id);
+    if (!known) return false;
+    say(a.id, known);
+    if (a.do === 'shop') shop = 'ship';
+    // Questions that follow from the answer, or another one instead of this
+    if (a.asks.some(q => q.ask.trim())) offer(a);
+    else if (node.id !== who.id + '-talk') offer(dialogueOf(who.id + '-talk'));
+    else { const fresh = node.asks.filter(o => o.ask.trim() && !asked.has(o.id) && !asks.includes(o) && facts(o.id)); asks = asks.flatMap(o => o !== a ? [o] : fresh.length ? [fresh[Math.floor(Math.random() * fresh.length)]] : []); }
+  }
+  const goods = side => rowsOf('decorations').filter(r => decor.sideOf(r) === side && (r.make !== 'sprite' || spriteOf(r.sprite))).map(r => {
+    const cost = costOf(r, data), can = canPay(cost);
+    return { icon: r.sprite, sign: r.make === 'snow' ? 'snow' : 'lamps', name: r.name, cost, can, count: decor.owned(r.id), good: r, run() {
+      if (!canPay(costOf(r, data))) { say(who.id + '-poor'); return false; }
+      pay(cost, data); decor.add(r.id); sfx.play('merchant-sale'); say(who.id + '-thanks');
+    } };
+  });
+  function list() {
+    if (!who) return;
+    rows = shop ? goods(shop) : [
+      ...SHOPS.map(([id, name, sign]) => ({ sign, name, cost: [], can: true, open: true, run() { shop = id; at = 0; } })),
+      ...asks.map(a => ({ sign: 'ask', name: a.ask, cost: [], can: true, run: () => ask(a) })),
+      { sign: 'back', name: 'Goodbye', cost: [], can: true, run: close }
+    ];
+    at = Math.max(0, Math.min(at, rows.length - 1));
+    Object.assign(data.trade, { title: shop ? SHOPS.find(s => s[0] === shop)[1] : who.name, rows, at });
+  }
+  data.trade = {
+    title: '', rows: [], at: 0,
+    use() { const ok = rows[at]?.run() !== false; list(); return ok; },
+    hover(i) { if (rows[i] && i !== at) { at = i; list(); } },
+    move(dx, dy) { if (dy && rows.length) { at = (at + dy + rows.length) % rows.length; list(); } },
+    back() { if (!shop) return close(); at = SHOPS.findIndex(s => s[0] === shop); shop = ''; list(); }
+  };
+  return {
+    open(merchant) {
+      who = merchant; shop = ''; at = 0; asked = new Set();
+      data.stored = Object.values(data.store ?? {}).reduce((n, v) => n + v, 0);
+      data.max_store = base.blocks.reduce((n, b) => n + (b.storage ?? 0), 0);
+      offer(dialogueOf(who.id + '-talk'));
+      list();
+    },
+    // What is chosen, shown large beside the merchant
+    draw(g) {
+      const r = who && shop ? rows[at]?.good : null;
+      if (!r) return;
+      const s = spriteOf(r.sprite), x = who.x + who.r + 26, y = who.y - 6, { time } = stage, float = Math.sin(time * 2) * 1.5;
+      g.layer('merchant-good', { z: 1000 });
+      g.glow(x, y, 34, r.color1 ?? '#ffb84d', { alpha: 0.35 });
+      if (r.make === 'sprite' && s) return g.sprite(r.sprite, x, y + float, { scale: Math.max(s.w, s.h) > 13 ? 1 : 2 });
+      for (let i = 0; i < 12; i++) {
+        const a = i / 12 * Math.PI * 2 + time * 0.3, u = x + Math.cos(a) * 15, v = y + Math.sin(a) * 15, color = r.make === 'snow' ? '#ffffff' : r['color' + (i % 4 + 1)], on = r.make === 'snow' || Math.sin(time * 2.6 - i * 1.9) > -0.2 ? 1 : 0.4;
+        g.glow(u, v, 7, color, { alpha: 0.6 * on }); g.rect(u - 1, v - 1, 2, 2, color, { alpha: on });
+      }
+    },
+    hello: m => lineOf(m.id + '-talk'),
+    bye(m) { radio.finish(); radio.say(m, lineOf(m.id + '-bye'), 0); },
+    close() { who = null; shop = ''; },
+    update() { list(); }   // prices and what the player has change meanwhile
+  };
+}

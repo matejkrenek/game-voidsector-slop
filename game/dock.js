@@ -20,9 +20,10 @@ const FLOOR = '#04080a';   // under the ship in its detail, so that it stands ou
 const TRIAL = 'dock-trial';
 const ASIDE = 68, EDGE = 26;   // how far beside the middle of the picture a module is while its list is open on the left, free space around the whole base
 
-export function createDock(stage, pilot, base, sites) {
+// decor = from decor.js: decorations are hung on the ship and on the base from here
+export function createDock(stage, pilot, base, sites, decor) {
   const { data, camera, particles, sfx } = stage, ship = pilot.body;
-  let on = false, detail = false, open = '', sub = '', lit = '', marks = [], shade = 0, trial = null, at = 0, rows = [], wait = 0, gain = null, makes = '', made = 0, eye = { x: 0, y: 0 };   // detail: the ship is looked at instead of the base. open, lit: keys of marks, whose list is open and which is pointed at. sub: the list opened from that one, 'mining' or 'use'. trial: the ship as it would look with the chosen part, { key, box: of that part }. makes: the material of the factory, made: how much of the next piece is done
+  let on = false, dress = '', detail = false, open = '', sub = '', lit = '', marks = [], shade = 0, trial = null, at = 0, rows = [], wait = 0, gain = null, makes = '', made = 0, eye = { x: 0, y: 0 };   // detail: the ship is looked at instead of the base. open, lit: keys of marks, whose list is open and which is pointed at. sub: the list opened from that one, 'mining' or 'use'. trial: the ship as it would look with the chosen part, { key, box: of that part }. makes: the material of the factory, made: how much of the next piece is done. dress: what is being decorated, 'ship' or 'base'
 
   // --- Supplies of the ship: loaded and in reserve together
   const keysOf = id => id === 'repair' ? ['hp'] : AMMO.includes(id) ? [id, 'spare_' + id] : [id];
@@ -97,6 +98,7 @@ export function createDock(stage, pilot, base, sites) {
   const has = role => base.blocks.some(b => b.role === role), priced = () => rowsOf('blocks').filter(r => r.role && spriteOf(r.part) && costOf(r, data).length), roomOf = role => priced().find(r => r.role === role), offered = () => priced().filter(r => REPEATED.includes(r.role) || !base.blocks.some(b => b.own === r.role));
   function boxOf({ box: { x, y, w, h } }) { const [u, v] = placeOn(ship, { x, y }), side = Math.abs(Math.cos(ship.rot)) > 0.7; return { x: u - base.at.x, y: v - base.at.y, w: side ? w : h, h: side ? h : w }; }
   function pointed() {
+    if (dress) return decor.places(dress, { ship: { x: ship.x - base.at.x, y: ship.y - base.at.y, rot: ship.rot, sprite: ship.sprite }, modules: base.modules.filter(m => m.row.role !== 'corridor') }).map(p => ({ ...p, kind: 'mount', place: true, on: decor.has(dress, p.key) }));
     if (detail) return mountsOf(pilot.build.hull, pilot.build.parts).filter(m => has('hangar') || m.kinds.some(k => has(SELLER(k)))).map(m => {
       return { key: m.path, kind: 'mount', mount: m, on: !!m.part, name: m.part ? spriteOf(m.part).name : m.name, ...boxOf(m) };
     });
@@ -123,6 +125,13 @@ export function createDock(stage, pilot, base, sites) {
     return [all, ...some.map(m => ({ sign: m.id, name: m.name, cost: [], can: true, ship: Math.floor(data[m.id] ?? 0), base: Math.floor(data.store[m.id] ?? 0), shift: way => carry(m.id, way), run: () => carry(m.id, -1) }))];
   }
 
+  // --- Decorations for the place that was pointed at. The one that hangs there comes off when chosen again
+  function hanging(mark) {
+    const all = decor.choices(dress, mark.key).map(({ row, count, fitted, use }) => ({ icon: row.sprite, sign: row.make === 'snow' ? 'snow' : 'lamps', name: row.name, cost: [], can: true, count, fitted, hang: row.id, run: use }));
+    return all.length ? all : [{ sign: 'bauble', name: 'Merchants sell them', cost: [], can: false, run: () => false }];
+  }
+  const adorning = side => ({ sign: 'star', name: 'Decorate ' + side, cost: [], can: true, open: true, run: () => adorn(side) });
+
   // --- Mining sites: those that stand, then planets around that can get a ring
   const yields = (mix, rate) => () => ({ list: Object.entries(mix).map(([id, part]) => ({ id, name: Math.round(rate * part * 10) / 10 + '/min' })) });
   function mining() {
@@ -139,11 +148,12 @@ export function createDock(stage, pilot, base, sites) {
   function work(role) {
     if (role === 'factory') return products().map(product);
     if (role === 'storage') return goods();
-    if (!role) return [...goods(), further('mining', 'ring', 'Mining'), { sign: 'nitro', name: 'Fly out', cost: [], can: true, run: base.leave }];
+    if (!role) return [...goods(), further('mining', 'ring', 'Mining'), adorning('base'), { sign: 'nitro', name: 'Fly out', cost: [], can: true, run: base.leave }];
     const services = (SERVICES[role] ?? []).flatMap(service), ship = { sign: role === 'armory' ? 'cannon' : 'wing', name: role === 'armory' ? 'Weapons' : 'Upgrade ship', cost: [], can: true, open: true, run: enter };
-    return role === 'armory' ? [...services, ship] : [ship, ...services];
+    return role === 'armory' ? [...services, ship] : [ship, adorning('ship'), ...services];
   }
   function rowsAt(mark) {
+    if (mark.place) return hanging(mark);
     if (mark.kind === 'free') return offered().flatMap(r => room(r, mark));
     if (mark.kind === 'mount') {
       const { kinds } = mark.mount, away = [...new Set(kinds.map(SELLER))].filter(role => role && !has(role));
@@ -165,6 +175,7 @@ export function createDock(stage, pilot, base, sites) {
     const row = rows[at], g = row?.gain?.();
     base.rooms.show(row?.place ?? null, row?.row);
     tryOn(row?.next ?? null);
+    decor.look(dress, open, row?.hang ?? null);
     gain = g?.list.length ? { key: open + sub + at + g.list.map(l => l.next).join(), about: row.place ?? mark, ...g } : null;
     Object.assign(data.dock, { title: mark?.kind === 'free' ? 'Build' : sub ? { mining: 'Mining', use: 'Works as' }[sub] : mark?.name ?? '', panel: !!mark, lit, rows, at });
   }
@@ -181,6 +192,7 @@ export function createDock(stage, pilot, base, sites) {
   function close() { open = sub = ''; at = 0; }
   // The detail of the ship and back
   function enter() { close(); detail = true; lit = ''; base.peek(true); }
+  function adorn(side) { close(); dress = side; detail = side === 'ship'; lit = ''; base.peek(detail); }
   function pick(key) {
     const mark = marks.find(m => m.key === key);
     if (!mark) { back(); return; }
@@ -189,7 +201,7 @@ export function createDock(stage, pilot, base, sites) {
     list();
   }
   function back() {
-    if (sub) { sub = ''; at = 0; } else if (open) close(); else if (detail) { detail = false; lit = ''; base.peek(false); } else return base.leave();
+    if (sub) { sub = ''; at = 0; } else if (open) close(); else if (detail || dress) { detail = false; dress = ''; lit = ''; base.peek(false); } else return base.leave();
     list();
   }
   // Arrows: rows of the open list, else the nearest mark that way
@@ -225,9 +237,9 @@ export function createDock(stage, pilot, base, sites) {
     const { x, y } = base.at;
     g.layer('dock-floor', { z: -200 });
     g.rect(x - 32, y - 28, 64, 78, FLOOR, { alpha: 0.92 * shade });
-    if (trial) { g.layer('ship'); g.sprite(TRIAL, ship.x, ship.y, { rot: ship.rot }); }
+    if (trial) { g.layer('ship'); g.sprite(TRIAL, ship.x, ship.y, { rot: ship.rot }); ship.decor?.(g, { sprite: TRIAL, x: ship.x, y: ship.y, rot: ship.rot, time: stage.time }); }
   }
-  function shut() { on = detail = false; shade = 0; trial = null; gain = null; close(); lit = ''; base.peek(false); base.rooms.show(null); }
+  function shut() { on = detail = false; dress = ''; decor.look('', '', null); shade = 0; trial = null; gain = null; close(); lit = ''; base.peek(false); base.rooms.show(null); }
   return {
     // Before every picture, the camera moves
     draw(g) {
@@ -236,7 +248,7 @@ export function createDock(stage, pilot, base, sites) {
       const { x, y } = base.at, about = gain && (detail ? { x: ship.x - x, y: ship.y - y, w: 2 * Math.max(...marks.map(m => (trial && m.key === open ? trial.box : m)).map(m => Math.abs(m.x + x - ship.x) + m.w / 2)), h: 0 } : gain.about), size = camera.zoom / camera.h;
       data.dock.marks = marks.map(all => {
         const m = trial && all.key === open ? { ...all, ...trial.box, on: true } : all, [u, v] = spot(x + m.x, y + m.y);
-        return { key: m.key, kind: m.kind, name: m.name, sign: m.sign, on: m.on, x: u, y: v, w: m.w * camera.zoom / camera.w, h: m.h * size };
+        return { key: m.key, kind: m.kind, apart: dress === 'base', name: m.name, sign: m.sign, on: m.on, x: u, y: v, w: m.w * camera.zoom / camera.w, h: m.h * size };
       });
       data.dock.gain = gain && { ...gain, at: spot(x + about.x, y + about.y), r: Math.max(about.w, about.h) / 2 * size, from: gain.from ? spot(...gain.from) : spot(x + about.x, y + about.y) };
     },
@@ -250,7 +262,7 @@ export function createDock(stage, pilot, base, sites) {
     load(was) { makes = was?.makes ?? ''; made = was?.made ?? 0; },
     reset() { shut(); makes = ''; made = 0; data.store = {}; data.stored = data.max_store = 0; },
     // The ship has come, or it is leaving
-    open() { on = true; detail = false; close(); lit = ''; serve(); list(); aim(); camera.follow(eye, { smooth: 5, now: false }); },
+    open() { on = true; detail = false; dress = ''; close(); lit = ''; serve(); list(); aim(); camera.follow(eye, { smooth: 5, now: false }); },
     close: shut,
     update(dt) {
       produce(dt);

@@ -32,6 +32,8 @@ export const sample = d => Object.assign(d, {
   core: { at: 0, turn() {}, list: [{ id: 'arrow', name: 'Arrow', hp: 0.3, cargo: 0.2, fuel: 0.4, nitro: 1 }, { id: 'dart', name: 'Dart', hp: 0.4, cargo: 0.3, fuel: 0.5, nitro: 0.9 }] },
   goal: { cost: [{ id: 'iron', have: 18, need: 30 }, { id: 'crystal', have: 10, need: 10 }], ready: false, home: null, tow: { cargo: 45 } },
   dock: { marks: [{ key: 'a', kind: 'block', name: 'Armoury', sign: 'cannon', x: 0.6, y: 0.5, w: 0.2, h: 0.36 }, { key: 'b', kind: 'free', name: 'Build', x: 0.8, y: 0.4, w: 0.04, h: 0.07 }], lit: 'a', panel: true, title: 'Armoury', at: 1, gain: { key: 'sample', at: [0.64, 0.5], r: 0.1, from: [0.66, 0.46], list: [{ id: 'nitro', now: 215, next: 208, most: 215 }, { id: 'bullets', now: 20, next: 120, most: 120 }, { id: 'cannon', now: 0, next: 59, most: 59 }] }, rows: [{ sign: 'bullets', name: 'Gun ammo', can: true, full: 0.4, cost: [{ id: 'iron', have: 30, need: 4 }] }, { sign: 'cannon', name: 'Twin cannon', can: true, note: 'Cannon', cost: [{ id: 'iron', have: 30, need: 20 }, { id: 'crystal', have: 9, need: 5 }] }] },
+  trader: { angle: 0.6, far: 480, near: false },
+  trade: { title: 'Osso', at: 1, rows: [{ sign: 'wing', name: 'For the ship', cost: [], can: true, open: true }, { sign: 'bauble', name: 'Baubles', can: true, count: 1, cost: [{ id: 'iron', have: 30, need: 8 }, { id: 'crystal', have: 9, need: 2 }] }, { sign: 'ask', name: 'Where are you from?', cost: [], can: true }] },
   tally: [['Time', '1:12:40'], ['Distance', '84.2 km'], ['Enemies destroyed', 17], ['Ore collected', 640], ['Allies', 2], ['Base modules', 4]],
   store: { iron: 30, crystal: 9 }, stored: 39, max_store: 100,
   saved: true, title: true, studio: { t: 4.4 },
@@ -45,7 +47,7 @@ export const sample = d => Object.assign(d, {
 });
 
 // When an element is visible
-export const conditions = { panel: ['The list in the dock is open', d => !!d.dock?.panel], saved: ['There is a saved game', d => !!d.saved], title: ['The title of the opening', d => !!d.title], stranger: ['Talking to a pilot not recruited yet', d => !d.ally?.ours], ours: ['Talking to a recruited pilot', d => !!d.ally?.ours], powered: ['The ship has power', d => d.powered !== false] };
+export const conditions = { panel: ['The list in the dock is open', d => !!d.dock?.panel], stored: ['There is something in the storage of the base', d => d.stored > 0], saved: ['There is a saved game', d => !!d.saved], title: ['The title of the opening', d => !!d.title], stranger: ['Talking to a pilot not recruited yet', d => !d.ally?.ours], ours: ['Talking to a recruited pilot', d => !!d.ally?.ours], powered: ['The ship has power', d => d.powered !== false] };
 
 export const commands = {
   continue: { name: 'Continue the saved game' },   // game/save.js
@@ -55,6 +57,7 @@ export const commands = {
   execute: { name: 'Execute the pilot' }, skip: { name: 'Skip the rescue' },   // game/execution.js
   build: { name: 'Build the base' },   // game/base.js
   dock: { name: 'Do what is chosen in the dock', run: d => d.dock?.use?.() }, back: { name: 'Back in the dock', run: d => { d.dock?.back?.(); } }, leave: { name: 'Leave the dock', run: d => { d.dock?.leave?.(); } },   // game/dock.js
+  trade: { name: 'Do what is chosen at a merchant', run: d => d.trade?.use?.() }, tradeBack: { name: 'Back at a merchant', run: d => { d.trade?.back?.(); } },   // game/trade.js
   prevCore: { name: 'Previous core ship', run: d => { d.core?.turn(-1); } }, nextCore: { name: 'Next core ship', run: d => { d.core?.turn(1); } },
   fps: { name: 'FPS on or off', run() { setSetting('fps', settings.fps ? 0 : 1); } },
   fullscreen: {
