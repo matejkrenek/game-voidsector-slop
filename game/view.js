@@ -10,6 +10,7 @@ import { createBackground } from '../space/background.js';
 import { createAllies } from './allies.js';
 import { IDLE, createBase } from './base.js';
 import { createDock } from './dock.js';
+import { createCrash } from './crash.js';
 import { createDebug } from './debug.js';
 import { createMenuScene } from './menu-scene.js';
 import { createExecution } from './execution.js';
@@ -37,7 +38,7 @@ export const SPACE = {
 };
 
 export function createGameView(root) {
-  let background = null, menu = null, pilot = null, field = null, targets = null, allies = null, talk = null, player = null, base = null, dock = null, start = null, execution = null, opening = null, supplies = null, playing = null;   // playing: is the game on, or the menu. null = neither yet
+  let background = null, menu = null, pilot = null, field = null, targets = null, allies = null, talk = null, player = null, base = null, dock = null, start = null, execution = null, crash = null, opening = null, supplies = null, playing = null;   // playing: is the game on, or the menu. null = neither yet
   let dark = 0, then = null;   // black over the picture, then() runs once it is complete
   let song = SCREENS.find(s => s.id === 'hud').music;   // the situation that plays in the game, chosen in the debug menu
   // What the debug menu changes on the ship. text(value) is written next to the slider
@@ -52,7 +53,7 @@ export function createGameView(root) {
   const debug = createDebug(root, {
     gauges, refill, unload() { for (const m of rowsOf('materials')) stage.data[m.id] = 0; stage.data.cargo = 0; }, materials: () => rowsOf('materials'), ore: m => picture(spriteOf(m.ore)),
     give(id, n) { const to = stage.ui.screen === 'dock' ? stage.data.store : stage.data; to[id] = (to[id] ?? 0) + n; },   // more than the hold can take is fine here
-    grant: () => base.grant(),
+    grant: () => base.grant(), outage: () => crash.outage(),
     situations: SITUATIONS, enemies: () => targets.known(), picture: id => targets.picture(id),
     tune(id) { song = id; tune(); }, ship: anyShip, enemy: id => targets.add(id, pilot.body), clear: () => targets.clear(),
     allies: () => allies.known(), allyPicture: id => allies.picture(id), ally: id => allies.add(id), dismiss: () => allies.clear(), roaming: () => allies.roaming, roam: () => allies.order(),
@@ -68,12 +69,13 @@ export function createGameView(root) {
       if (start.on) { pilot.update(dt, { ...stage, time: stage.time, input: IDLE }); start.update(dt); return field.update(dt, true); }
       if (execution.on) return execution.update(dt);   // the rest of the world waits
       if (then) { if ((dark += dt / 0.5) >= 1) { dark = 1; if (!player.dead) then(); then = null; } } else dark = Math.max(0, dark - dt / 0.8);
-      talk.update(dt, base.busy);
+      talk.update(dt, base.busy || crash.out);
       if (!talk.partner && stage.input.hit('order')) allies.order();
-      if (!player.dead) { pilot.update(dt, { ...stage, time: stage.time, input: base.input ?? talk.input }); base.update(dt, !talk.partner); dock.update(dt, stage.ui.screen === 'place'); field.update(dt, base.busy); }
+      if (!player.dead) { pilot.update(dt, { ...stage, time: stage.time, input: crash.input ?? base.input ?? talk.input }); base.update(dt, !talk.partner && !crash.out); dock.update(dt, stage.ui.screen === 'place'); field.update(dt, base.busy || crash.out); }
       if (!player.dead) save.update(dt);
       allies.update(dt, targets.pool, targets.fire, talk.partner);
       targets.update(dt, pilot.shots, allies.shots);
+      crash.update(dt);
       if (player.update(dt)) targets.arm();
       stage.data.abilities = pilot.abilities;
       stage.data.heading = pilot.body.rot + Math.PI / 2;
@@ -84,8 +86,8 @@ export function createGameView(root) {
       if (!menu) return;
       if (opening.on) { g.fade = opening.fade; if (opening.space) background.draw(g, stage.time, { light: 0.8 }); return opening.draw(g, alpha); }
       if (!playing) return menu.draw(g, alpha);
-      g.fade = dark ? ['#000000', dark] : start.on ? opening.fade : execution.fade;
-      background.draw(g, stage.time, { light: start.on ? 0.3 : 0.6 });   // so that the HUD can be read and ships are seen
+      g.fade = dark ? ['#000000', dark] : start.on ? opening.fade : crash.fade ?? execution.fade;
+      background.draw(g, stage.time, { light: start.on ? 0.3 : 0.6 - 0.35 * crash.dark });   // so that the HUD can be read and ships are seen
       field.draw(g, alpha, execution.clear);
       if (!execution.on) base.draw(g, alpha);
       targets.draw(g, alpha);
@@ -93,6 +95,7 @@ export function createGameView(root) {
       dock.draw();
       if (execution.on) execution.draw(g, alpha);
       allies.draw(g, alpha, execution.on ? execution.seen : talk.partner && (a => a === talk.partner ? 1 : 0.2));
+      if (!player.dead) crash.draw(g);
       pilot.draw(g, alpha, stage, player.dead);
     },
     onUse(el, kind, id) {
@@ -162,6 +165,7 @@ export function createGameView(root) {
     if (game === playing && id !== 'core' && id !== 'opening') return;   // after a lost game the choice of the core begins another one
     playing = id === 'opening' ? null : game;
     talk.reset();
+    crash.reset();
     stage.particles.clear();
     dark = 0; then = null;
     if (id === 'opening') return opening.begin({ wait: stage.music.prepare([opening.song]) });   // it is cut to its music
@@ -173,6 +177,7 @@ export function createGameView(root) {
     if (was) pilot.ship(was.hull, was.ship.parts); else start.open();
     pilot.enter(was?.ship.x ?? 0, was?.ship.y ?? 0);
     field.enter(was?.field);
+    crash.prepare();
     base.reset();
     dock.reset();
     if (was) {
@@ -193,9 +198,9 @@ export function createGameView(root) {
       menu = createMenuScene(stage, background);
       supplies = createSupplies(stage);
       pilot = createPilot(stage, 'flown-ship-game', { supplies, onWave(x, y, row) { targets.wave(x, y, row); field.wave(x, y, row); } });
-      field = createField(stage, pilot);
+      field = createField(stage, pilot, { crash: () => crash });
       player = createPlayer(stage, pilot, { safe: () => base.busy, back: comeBack });
-      base = createBase(stage, pilot, field, { onDock, onTow() { then ??= recall; } });
+      base = createBase(stage, pilot, field, { onDock, onTow() { then ??= recall; }, crash: () => crash });
       dock = createDock(stage, pilot, base);
       start = createStart(stage, pilot);
       const radio = createRadio(stage);
@@ -204,6 +209,7 @@ export function createGameView(root) {
       opening = createOpening(stage, { radio, after: () => stage.show('core') });
       talk = createTalk(stage, { allies, player, watch: pilot.watch, radio, song: () => execution.song, execute: execution.begin });
       targets = createTargets(stage, () => [player, ...allies.foes]);
+      crash = createCrash(stage, pilot, player, { targets, allies, safe: () => base.busy });
       turn(stage.ui.screen);
     }
     menu.refresh();

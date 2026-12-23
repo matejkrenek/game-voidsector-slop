@@ -28,6 +28,30 @@ export default [
   fire('fire-lance', 'Beam lance', 'shot-rail', [flash('#ff4d40', 44, 0.25), { shape: 'ring', n: 1, ...still, life: [0.3, 0.3], size: [4, 24], colors: RED, alpha: [1, 0], add: 1 }, sparks(RED, 18, { spread: 26, speed: [140, 380], life: [0.12, 0.35], size: [9, 2] })], 1),
   fire('fire-hammer', 'Siege hammer', 'launch-torpedo', [flash('#ff7a3c', 36, 0.2), smoke(16, { speed: [20, 90], spread: 200, life: [0.4, 1], size: [2, 8] }), sparks(FIRE, 10, { spread: 40, speed: [100, 260] })], 1),
   { id: 'hit', name: 'Hit', folder: 'Impacts', sound: 'hit-enemy', vol: 0.7, parts: [flash('#ffd08a', 9, 0.1), sparks(FIRE, 6, { spread: 360, speed: [40, 150], inherit: 0.3 })] },
+  // Crashes of the player's ship (game/crash.js), the angle is the way it was thrown
+  { id: 'scrape', name: 'Scrape', folder: 'Crashes', parts: [sparks(FIRE, 5, { spread: 150, speed: [40, 130], inherit: 0.4 })] },
+  { id: 'crash-light', name: 'Crash', folder: 'Crashes', sound: 'crash-light', vol: 0.9, parts: [
+    flash('#ffd08a', 22, 0.14), sparks(FIRE, 16, { spread: 170, speed: [70, 240], life: [0.12, 0.4], size: [6, 1], inherit: 0.4 }),
+    { shape: 'dot', n: 9, speed: [20, 95], spread: 220, life: [0.5, 1.2], size: [2, 1], colors: ['#6a7a74', '#3a4642', '#212c2a'], drag: 1.2, inherit: 0.5, area: 3 }
+  ] },
+  { id: 'crash', name: 'Hard crash', folder: 'Crashes', sound: 'crash', vol: 1, parts: [
+    flash('#fff0d8', 60, 0.2), { shape: 'ring', n: 1, ...still, inherit: 0.3, life: [0.45, 0.45], size: [5, 60], width: 3, colors: FIRE, alpha: [1, 0], add: 1 },
+    sparks(FIRE, 38, { spread: 210, speed: [90, 380], life: [0.2, 0.7], size: [10, 2], drag: 3.5, inherit: 0.4 }),
+    { shape: 'disc', n: 8, speed: [10, 60], spread: 260, life: [0.2, 0.5], size: [6, 1], colors: FIRE, drag: 3, area: 4, inherit: 0.4 },
+    { shape: 'dot', n: 26, speed: [20, 150], spread: 280, life: [0.8, 2.2], size: [3, 1], colors: ['#8a9a94', '#4a5650', '#2c3632'], drag: 0.8, inherit: 0.6, area: 6 },
+    smoke(12, { at: 0.06, spread: 360, speed: [8, 40], life: [0.7, 1.5], size: [3, 9], area: 8, alpha: [0.55, 0] })
+  ] },
+  { id: 'damaged', name: 'Ship without power', folder: 'Crashes', lasting: true, parts: [
+    { shape: 'line', rate: 16, speed: [40, 150], life: [0.06, 0.22], size: [5, 1], colors: ION, add: 1, drag: 4, area: 8, inherit: 1 },
+    { shape: 'glow', rate: 3, ...still, life: [0.05, 0.1], size: [13, 4], colors: ['#8ae0ff'], alpha: [0.9, 0], add: 1, area: 8 },
+    smoke(4, { rate: 11, spread: 360, speed: [4, 18], life: [0.7, 1.6], size: [2, 6], area: 5, alpha: [0.5, 0] })
+  ] },
+  { id: 'cough', name: 'Engine coughs', folder: 'Crashes', parts: [
+    flash('#ff7a3c', 12, 0.12), { shape: 'dot', n: 8, speed: [25, 90], dir: 180, spread: 40, life: [0.15, 0.4], size: [2, 1], colors: FIRE, add: 1, drag: 2.5, inherit: 1 }, smoke(3, { inherit: 0.8 })
+  ] },
+  { id: 'power-up', name: 'Power is back', folder: 'Crashes', parts: [
+    flash('#7af0a4', 34, 0.35), { shape: 'ring', n: 1, ...still, life: [0.4, 0.4], size: [4, 36], colors: GREEN, alpha: [0.9, 0], add: 1 }
+  ] },
   // The colour of the material is given by the game
   { id: 'rock-hit', name: 'Rock hit', folder: 'Mining', parts: [sparks(['#ffffff'], 4, { spread: 200, speed: [30, 110], inherit: 0.3 }), { shape: 'dot', n: 3, speed: [15, 60], spread: 240, life: [0.3, 0.7], size: [2, 1], colors: ['#44544f', '#2a3633'], drag: 2, inherit: 0.5 }] },
   { id: 'rock-break', name: 'Stone falls apart', folder: 'Mining', parts: [

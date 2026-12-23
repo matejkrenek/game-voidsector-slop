@@ -34,6 +34,7 @@ export const sample = d => Object.assign(d, {
   dock: { title: 'Armoury', at: 1, gain: { key: 'sample', at: [0.64, 0.5], r: 0.1, from: [0.66, 0.46], list: [{ id: 'nitro', now: 215, next: 208, most: 215 }, { id: 'bullets', now: 20, next: 120, most: 120 }, { id: 'cannon', now: 0, next: 59, most: 59 }] }, rows: [{ sign: 'bullets', name: 'Gun ammo', can: true, full: 0.4, cost: [{ id: 'iron', have: 30, need: 4 }] }, { sign: 'cannon', name: 'Twin cannon', can: true, note: 'Cannon', cost: [{ id: 'iron', have: 30, need: 20 }, { id: 'crystal', have: 9, need: 5 }] }, { sign: 'back', name: 'Back', can: true, cost: [] }] },
   store: { iron: 30, crystal: 9 }, stored: 39, max_store: 100,
   saved: true, title: true, studio: { t: 2.4 },
+  powered: true, outage: { done: 0.6, held: true, touch: false },
   heading: 0.7, fps: 60, abilities: { nitro: { on: true, wait: 0.7 }, pulse: { wait: 0.35 }, cannon: { wait: 0 }, rockets: { wait: 0.8 } },
   contacts: [
     { x: 0.32, y: -0.38, kind: 'rock' }, { x: 0.5, y: -0.24, kind: 'rock' }, { x: -0.62, y: 0.18, kind: 'rock' }, { x: -0.2, y: 0.55, kind: 'rock' },
@@ -42,7 +43,7 @@ export const sample = d => Object.assign(d, {
 });
 
 // When an element is visible
-export const conditions = { saved: ['There is a saved game', d => !!d.saved], title: ['The title of the opening', d => !!d.title], stranger: ['Talking to a pilot not recruited yet', d => !d.ally?.ours], ours: ['Talking to a recruited pilot', d => !!d.ally?.ours] };
+export const conditions = { saved: ['There is a saved game', d => !!d.saved], title: ['The title of the opening', d => !!d.title], stranger: ['Talking to a pilot not recruited yet', d => !d.ally?.ours], ours: ['Talking to a recruited pilot', d => !!d.ally?.ours], powered: ['The ship has power', d => d.powered !== false] };
 
 export const commands = {
   continue: { name: 'Continue the saved game' },   // game/save.js

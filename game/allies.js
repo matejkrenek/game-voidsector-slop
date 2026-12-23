@@ -17,6 +17,7 @@ const JETS = 95, HURRY = 1.5;   // acceleration of the small side thrusters (px/
 const HOLD = 0.3, MOST = 40;   // the part of the cargo space filled before they bring the ore, and at most
 const NOTICE = 420, REACH = 230, AIM = 0.2;   // enemies this near to the player are attacked, how far they shoot, how exactly they aim before that
 const DODGE = 0.6, CALM = [1.5, 3.5], SOON = 0.45;   // the chance that a pilot reacts to a shot, how long after a dodge they do not (s), how early they see it coming (s)
+const ASIDE = 90, BLOW = 0.5;   // when the player flies at them this fast (px/s) and would hit them this soon (s), they roll aside
 const BACKWARDS = 2.2, SHOW = [2.5, 5];   // turning by more than this, in radians, can be a half loop; how long they fly plainly between maneuvers of an attack (s)
 const TALK = 150;   // from how far they can be talked to
 const NAMES = ['Rook', 'Magpie', 'Dusty', 'Halo', 'Biscuit', 'Vega', 'Old Tom', 'Sprocket', 'Juno', 'Mole', 'Pepper', 'Echo', 'Nine', 'Turnip', 'Wren', 'Baron', 'Socks', 'Ember', 'Fidget', 'Moss', 'Captain Ruth', 'Lucky', 'Tin', 'Oslo'];
@@ -52,6 +53,15 @@ export function createAllies(stage, leader, field, radio) {
       a.rest = stage.time + between(...CALM);
       return;
     }
+  }
+  // Out of the way of the player
+  function giveWay(a) {
+    if (a.moves.now || stage.time < a.gave) return;
+    const x = leader.x - a.x, y = leader.y - a.y, d = Math.hypot(x, y) || 1, vx = leader.vx - a.vx, vy = leader.vy - a.vy, v = vx * vx + vy * vy, t = v ? -(x * vx + y * vy) / v : -1;
+    if (t < 0 || t > BLOW || -(leader.vx * x + leader.vy * y) / d < ASIDE || Math.hypot(x + vx * t, y + vy * t) > (a.r + leader.r) * 0.9) return;
+    a.gave = stage.time + 0.3;
+    const side = (y + vy * t) * Math.cos(a.rot) - (x + vx * t) * Math.sin(a.rot);
+    if (can(a, 'roll')) go(a, 'roll', Math.abs(side) > 1 ? -Math.sign(side) : 0);
   }
   // Flies like a ship: the nose goes first and the main engine does the work, small thrusters only correct it. Returns how much it turns
   // to: { x, y, vx, vy (the place moves), loose (near enough), pace (the most speed), face (where to look when it stands), look (looks there while moving too), past (a rock it does not avoid) }
@@ -177,7 +187,7 @@ export function createAllies(stage, leader, field, radio) {
         if (pool.list.every(o => o.dead || Math.hypot(o.x - x, o.y - y) > o.r + r + 14)) break;
       }
       const rot = leader.rot + between(-0.6, 0.6);
-      const a = createCraft({ ship: id, x, y, px: x, py: y, rot, prot: rot, ours: false, den: { x, y }, sprite: s.id, marks: s.marks, r, reach: Math.hypot(s.w, s.h) / 2, fly: flightWith(hull.id, lightness(stats)), health: stats.health, most: stats.health, away: 0, out: 0, rest: 0, plain: 0, seen: new WeakSet(),
+      const a = createCraft({ ship: id, x, y, px: x, py: y, rot, prot: rot, ours: false, den: { x, y }, sprite: s.id, marks: s.marks, r, reach: Math.hypot(s.w, s.h) / 2, fly: flightWith(hull.id, lightness(stats)), health: stats.health, most: stats.health, away: 0, out: 0, rest: 0, gave: 0, plain: 0, seen: new WeakSet(),
         place: 0, lag: 0, rests: false, helm: 0, phase: between(0, 6.3), askew: between(-0.12, 0.12), face: rot, alert: 0, nose: s.w / 2 - 1, armed: s.marks.some(m => m.name === 'muzzle'),
         free: true, wants: true, obeys: 0, job: null, think: 0, hit: -9, done: new WeakSet(), beam: null, hold: {}, carries: Math.max(12, Math.min(MOST, Math.round(stats.cargo * HOLD))), thrown: 0, ...taste(),
         name: name(), pitch: between(0.8, 1.3) });
@@ -208,6 +218,7 @@ export function createAllies(stage, leader, field, radio) {
         const before = a.beam?.t;
         if (!a.free) a.beam = null;
         dodge(a, fire);
+        giveWay(a);
         a.vx = a.bx; a.vy = a.by;   // steering changes only its own speed, that of a maneuver is added after it
         if (!foe && !a.free) a.away = 0;
         const turn = a === partner && a.free ? fly(a, dt, { x: a.x, y: a.y, loose: 1, face: Math.atan2(leader.y - a.y, leader.x - a.x), look: true }) : a.free ? roam.update(a, dt, foes, all) : foe ? attack(a, foe, dt) : follow(a, dt);

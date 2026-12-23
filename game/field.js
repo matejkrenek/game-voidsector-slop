@@ -6,20 +6,22 @@ import { collide, createPool, effectOf, frameCount, makeSprite, onTable, random,
 import { asteroidShape, asteroidSprite, oreFrame } from '../space/asteroid.js';
 import { planetSprite } from '../space/planet.js';
 import { heldOf } from '../ships/supplies.js';
+import { MASS } from './crash.js';
 
 const CELL = 480, REGION = 3, REACH = 3;   // size of a cell, how many cells wide a region is, how many cells around the ship are known
 const REGIONS = [['void', 0.5], ['loose', 0.32], ['belt', 0.18]], ROCKS = { void: [0, 0, 0, 1], loose: [0, 1, 1, 2], belt: [2, 3, 4, 5] }, PLANETS = 0.05;   // kinds of regions, how many asteroids are in a cell of each, how often a cell has a planet
 const LOOKS = 8, SCALE = 1.5, NEAR = 160;   // shapes of each kind, planets against their size in the table, how far outside of the picture things are drawn ahead
 const ALLY = 260;   // farther than this an ally loses the ore they have mined
-const RANGE = 750, SHOT = 0.004, HEAVY = 500;   // range of the compass, how many seconds of the beam one point of damage is worth, mass of the ship
+const RANGE = 750, SHOT = 0.004;   // range of the compass, how many seconds of the beam one point of damage is worth
 const PLAIN = { hard: 0.7, color: '#6a7a74', hit: 'rock-hit', breaks: 'rock-break', hitEffect: 'rock-hit', breakEffect: 'rock-dust' };   // stone without ore
 const TAU = Math.PI * 2, between = (a, b) => a + Math.random() * (b - a), known = id => id && effectOf(id) ? id : null;
 const materialOf = id => (id && rowOf('materials', id)) || PLAIN;
 const toughness = (r, id) => (0.35 + r * 0.07) * materialOf(id).hard;   // seconds of the beam
 
-export function createField(stage, pilot) {
+// crash = from crash.js, what a blow does to the ship. Without it asteroids only stop it
+export function createField(stage, pilot, { crash = () => null } = {}) {
   const { fx, sfx, camera, particles, data } = stage, ship = pilot.body, ores = createPool(), shapes = new Map(), pieces = new Map(), made = new Set();
-  let seed = 1, cells = new Map(), left = new Map(), changed = new Set(), rocks = [], planets = [], beam = null, target = null, tick = 0, bump = 0, told = false;
+  let seed = 1, cells = new Map(), left = new Map(), changed = new Set(), rocks = [], planets = [], beam = null, target = null, tick = 0, told = false;
   stage.track(ores);
   onTable(() => { shapes.clear(); pieces.clear(); made.clear(); });
 
@@ -196,12 +198,17 @@ export function createField(stage, pilot) {
   function touch(o) {
     if (Math.hypot(o.x - ship.x, o.y - ship.y) > o.r + ship.r) return;
     for (const t of partsOf(o)) {
-      const [x, y] = placeOf(o, t), a = { x: ship.x, y: ship.y, r: ship.r * 0.75, vx: ship.vx, vy: ship.vy, m: HEAVY }, b = { x, y, r: t.r * 0.9, vx: o.vx, vy: o.vy, m: o.r * o.r }, speed = collide(a, b, 0.3);
+      const [x, y] = placeOf(o, t), a = { x: ship.x, y: ship.y, r: ship.r * 0.75, vx: ship.vx, vy: ship.vy, m: MASS }, b = { x, y, r: t.r * 0.9, vx: o.vx, vy: o.vy, m: o.r * o.r }, speed = collide(a, b, 0.3);
       ship.x = a.x; ship.y = a.y; o.x += b.x - x; o.y += b.y - y;
       if (!speed) continue;
       ship.bx += a.vx - ship.vx; ship.by += a.vy - ship.vy; ship.vx = a.vx; ship.vy = a.vy;
       o.vx = b.vx; o.vy = b.vy; changed.add(o.cell);
-      if (speed > 25 && stage.time > bump) { bump = stage.time + 0.25; sfx.play('collision', { x, y, vol: Math.min(0.7, speed / 350) }); camera.shake(Math.min(0.4, speed / 700)); }
+      // A hard one breaks stones too
+      const d = Math.hypot(ship.x - b.x, ship.y - b.y) || 1, nx = (ship.x - b.x) / d, ny = (ship.y - b.y) / d, c = crash();
+      if (!c?.hit('rock', speed, o.r * o.r, b.x + nx * t.r, b.y + ny * t.r, nx, ny)) continue;
+      o.spin += between(-1, 1) * Math.min(2, 60 / o.r); o.lit = 1;
+      mine(o, t, c.chip(speed));
+      return;
     }
   }
   function collect(dt, reach) {
