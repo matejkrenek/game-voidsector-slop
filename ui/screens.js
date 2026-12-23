@@ -4,6 +4,7 @@ import { createElement } from 'engine';
 const make = list => list.map(([id, type, more]) => createElement(type, { id, ...more }));
 const at = (a, x, y, w, h, more) => ({ a, x, y, w, h, ...more });
 const crt = id => [id, 'crt', { name: 'CRT screen', lock: true }];
+const fps = id => [id, 'text', { name: 'Frames per second', text: '{fps} FPS', font: 'tiny', tone: 'dim', edge: 'none', align: 0.5, ...at('ct', 0, 8, 60, 12) }];
 
 export const screens = () => [
   {
@@ -11,6 +12,7 @@ export const screens = () => [
       ['m-logo', 'logo', { name: 'Logo', ...at('lc', 44, -43, 146, 66) }],
       ['m-play', 'button', { name: 'New game', text: 'NEW GAME', font: 'text', action: 'go:hud', ...at('lc', 44, 18, 146, 20), snd: { press: 'start-game' }, enter: 'fade' }],
       ['m-settings', 'button', { name: 'Settings', text: 'SETTINGS', font: 'text', action: 'go:settings', ...at('lc', 44, 42, 146, 20), enter: 'fade' }],
+      fps('m-fps'),
       crt('m-crt')
     ])
   },
@@ -23,6 +25,7 @@ export const screens = () => [
       ...['glow', 'scanlines'].map((value, i) => ['s-' + value, 'slider', { name: value[0].toUpperCase() + value.slice(1), value, ...at('cc', 115, -52 + i * 34, 200, 24) }]),
       ['s-full', 'toggle', { name: 'Fullscreen', ...at('cc', 115, 12, 200, 16) }],
       ['s-back', 'button', { name: 'Back', text: 'BACK', font: 'small', look: 'solid', align: 0.5, key: 'Esc', action: 'go:menu', ...at('cc', -180, 100, 70, 20), snd: { press: 'back' } }],
+      fps('s-fps'),
       crt('s-crt')
     ])
   },
@@ -34,6 +37,7 @@ export const screens = () => [
       ['h-hull', 'bar', { name: 'Hull', value: 'hp', label: 'HULL', parts: 20, ...at('lb', 18, -18, 180, 34) }],
       ['h-compass', 'compass', { name: 'Compass', ...at('cb', 0, -12, 80, 80) }],
       ['h-menu', 'button', { name: 'Back to menu', text: 'MENU', look: 'hint', key: 'Esc', action: 'go:menu', ...at('rb', -18, -16, 62, 18), snd: { press: 'back' } }],
+      fps('h-fps'),
       crt('h-crt')
     ])
   }
