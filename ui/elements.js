@@ -1,10 +1,11 @@
 // Kinds of UI elements in the look of a phosphor monitor. button, bar and panel replace those of the engine, the rest is new
-import { PROPS, drawText, fill, measure, ratio, skinOf } from 'engine';
-import { GREEN, MATERIAL_COLORS } from './look.js';
+import { PROPS, drawText, fill, measure, ratio, rowOf, skinOf } from 'engine';
+import { GREEN } from './look.js';
 import { drawLogo } from './logo.js';
 import { drawCompass } from './compass.js';
 import { drawRadar } from './radar.js';
-import { MATERIALS, SETTINGS, setSetting, settings, uiVolume } from './data.js';
+import materials from '../data/materials.js';
+import { SETTINGS, setSetting, settings, uiVolume } from './data.js';
 
 const { TEXT, KEY, ACTION, FONT, ALIGN } = PROPS;
 const ease = (m, on, dt) => m.lit = Math.max(0, Math.min(1, (m.lit ?? 0) + (on ? dt * 12 : -dt * 7)));
@@ -113,13 +114,13 @@ export const elements = {
     }
   },
   material: {
-    name: 'Material', size: [112, 15], make: { value: 'iron' }, props: [{ k: 'value', label: 'Shows', type: 'select', options: Object.entries(MATERIALS) }],
+    name: 'Material', size: [112, 15], make: { value: 'iron' }, props: [{ k: 'value', label: 'Shows', type: 'select', options: materials.rows.map(r => [r.id, r.name]) }],
     draw(g, b, el, c) {
-      const m = c.memory, s = skinOf(c.skin), n = Math.round(c.data[el.value] ?? 0), y = b.y + (b.h - 8) / 2;
+      const m = c.memory, s = skinOf(c.skin), material = rowOf('materials', el.value), n = Math.round(c.data[el.value] ?? 0), y = b.y + (b.h - 8) / 2;
       if (n > m.last) m.up = 1;
       m.last = n; m.up = Math.max(0, (m.up ?? 0) - c.dt * 2.5);
-      g.save(); g.translate(b.x, y); g.scale(0.8, 0.8); g.beginPath(); SIGNS[el.value](g); g.strokeStyle = MATERIAL_COLORS[el.value]; g.lineWidth = 1.5; g.stroke(); g.restore();
-      write(g, MATERIALS[el.value].toUpperCase(), b.x + 14, b.y, b.w, b.h, { font: 'tiny', color: s.dim });
+      g.save(); g.translate(b.x, y); g.scale(0.8, 0.8); g.beginPath(); SIGNS[el.value](g); g.strokeStyle = material.color; g.lineWidth = 1.5; g.stroke(); g.restore();
+      write(g, material.name.toUpperCase(), b.x + 14, b.y, b.w, b.h, { font: 'tiny', color: s.dim });
       right(g, n, b.x, b.y, b.w, b.h, { font: 'small', color: m.up ? '#ffffff' : s.ink });
     }
   },
@@ -128,7 +129,7 @@ export const elements = {
     props: [{ k: 'power', label: 'Brightness', type: 'range', min: 0, max: 1 }],
     draw: drawRadar
   },
-  compass: { name: 'Compass', size: [68, 68], make: {}, props: [], draw: drawCompass },
+  compass: { name: 'Compass', size: [80, 80], make: {}, props: [], draw: drawCompass },
   logo: { name: 'Logo', size: [230, 104], make: {}, props: [], draw(g, b, el, c) { drawLogo(g, b, skinOf(c.skin).accent, c.live ? c.time : 3); } },
   space: {
     name: 'Simple space', size: [60, 40], full: true, make: {}, props: [],

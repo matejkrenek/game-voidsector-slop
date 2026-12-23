@@ -3,6 +3,7 @@ import { start, extend } from 'engine';
 import sprites from './art/sprites.js';
 import effects from './art/effects.js';
 import { KINDS, MARKS } from './art/parts.js';
+import { tables } from './data/tables.js';
 import { GREEN, fonts, skins } from './ui/look.js';
 import { elements } from './ui/elements.js';
 import { screens } from './ui/screens.js';
@@ -18,7 +19,7 @@ extend({
     { id: 'ships', name: 'Ships', icon: 'pad', root: 'ships', load: () => import('./ships/view.js').then(m => m.createShipsView) }
   ],
   parts: { kinds: KINDS, marks: MARKS },
-  sprites, effects, soundFolders, songs: SONGS, situations: SITUATIONS,
+  tables, sprites, effects, soundFolders, songs: SONGS, situations: SITUATIONS,
   fonts, skins, skin: 'phosphor', elements, screens, sounds: uiSounds,
   values: data.values, numbers: data.numbers, commands: data.commands, sample: data.sample
 });

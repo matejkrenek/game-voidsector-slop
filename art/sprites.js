@@ -3,5 +3,6 @@ import hulls from './hulls.js';
 import parts from './parts.js';
 import flames from './flames.js';
 import shots from './shots.js';
+import ores from './ores.js';
 
-export default [...hulls, ...parts, ...flames, ...shots];
+export default [...hulls, ...parts, ...flames, ...shots, ...ores];
