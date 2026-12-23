@@ -5,7 +5,7 @@ const ARMS = ['gun', 'rocket'];
 // Sockets: [id, name, kinds, pixel, how: 'both' sides, 'under' the hull]
 const hull = (id, name, half, sockets, start) => ({ id, name, folder: 'Hulls', part: 'hull', start, ...drawing(mirrored(half)), sockets: sockets.map(([id, name, kinds, at, how]) => ({ id, name, kinds: [].concat(kinds), at, both: how.includes('both'), under: how.includes('under') })) });
 export default [
-  hull('fighter', 'Arrow', `
+  hull('arrow', 'Arrow', `
     ......#
     ......#
     .....##
