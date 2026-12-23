@@ -1,17 +1,18 @@
-// What can be done in the dock of the base (base.js): rooms are built to it, the armoury sells ammo and weapons, the garage repairs and refuels. Everything is paid with materials from the hold and the storage of the base.
-// The core alone unloads the cargo into the storage and tops the ship up a little, for nothing. All numbers are in the Database: Building blocks (rooms, storage), Base services, Ship parts (weapons).
+// What can be done in the dock of the base (base.js): rooms are built to it, the armoury sells ammo and weapons, the garage repairs and refuels, the hangar sells wings, engines and equipment, a storage makes room for more materials. Everything is paid with materials from the hold and the storage of the base.
+// The core alone unloads the cargo into the storage and tops the ship up a little, for nothing. All numbers are in the Database: Building blocks (rooms, storage), Base services, Ship parts (their prices).
 // The screens Dock and Place (ui/screens.js) read data.dock: { title, at, rows: [{ sign, name, cost, can, full: 0 to 1, count, note, open }], use(), hover(i), move(by), back(), leave(), place: { move(dx, dy), put() } } and data.store, data.stored, data.max_store
 import { assemble, partsOf, rowOf, rowsOf, twin } from 'engine';
 import { fit, hullOf } from '../ships/build.js';
 import { AMMO } from '../ships/supplies.js';
 import { canPay, costOf, pay } from './price.js';
 
-const SERVICES = { armory: ['bullets', 'rockets'], garage: ['repair', 'fuel'] }, SIGNS = { armory: 'cannon', garage: 'wrench', repair: 'hp', gun: 'cannon', rocket: 'rockets' };
+const SERVICES = { armory: ['bullets', 'rockets'], garage: ['repair', 'fuel'] }, SOLD = { armory: ['gun', 'rocket'], hangar: ['wing', 'engine', 'extra'] };
+const SIGNS = { armory: 'cannon', garage: 'wrench', hangar: 'wing', wing: 'wing', storage: 'cargo', engine: 'nitro', extra: 'build', repair: 'hp', gun: 'cannon', rocket: 'rockets' };
 const ASIDE = 34;   // how far beside the ship the camera looks, because the list is on the left
 
 export function createDock(stage, pilot, base) {
   const { data, camera, particles, sfx } = stage, ship = pilot.body;
-  let on = false, page = '', at = 0, rows = [], wait = 0;   // page: '' = the base, else the role of an open room
+  let on = false, page = '', at = 0, rows = [], wait = 0, eye = { x: 0, y: 0 };   // page: '' = the base, else the role of an open room
 
   // --- Supplies of the ship: loaded and in reserve together
   const keysOf = id => id === 'repair' ? ['hp'] : AMMO.includes(id) ? [id, 'spare_' + id] : [id];
@@ -34,28 +35,29 @@ export function createDock(stage, pilot, base) {
     const one = costOf(row, data), units = Math.max(1, Math.min(Math.ceil(missing / row.per), ...one.map(c => Math.floor(c.have / c.need)))), cost = missing > 0 ? costOf(row, data, units) : [], can = missing > 0 && canPay(cost);
     return [{ sign: SIGNS[id] ?? id, name: row.name, cost, can, full: amount(id) / full, run() { if (!can) return false; pay(cost, data); add(id, units * row.per); if (row.sound) sfx.play(row.sound); sparks(); } }];
   }
-  // A weapon goes on a free mount, on both sides if there are two, else it takes the place of another one
-  function weapon(part) {
-    const { build } = pilot, row = rowsOf('parts').find(r => r.part === part.id), mounts = assemble(hullOf(build.hull), build.parts).sockets.filter(s => s.kinds.includes(part.part) && !s.path.endsWith('-l'));
-    const partAt = s => build.parts[s.path] ?? build.parts[twin(s.path)], to = mounts.find(s => !partAt(s)) ?? mounts.find(s => partAt(s) !== part.id), old = to && partAt(to);
-    if (!row || !mounts.length) return [];
-    const cost = to ? costOf(row, data) : [], can = !!to && canPay(cost);
-    return [{ sign: SIGNS[part.part], name: row.name, cost, can, count: Object.values(build.parts).filter(id => id === part.id).length, note: old ? rowsOf('parts').find(r => r.part === old)?.name : '', run() {
+  // A part goes on a free mount, on both sides if there are two, else it takes the place of another one
+  function fitting(part) {
+    const { build } = pilot, row = rowsOf('parts').find(r => r.part === part.id), mounts = assemble(hullOf(build.hull), build.parts).sockets.filter(s => s.kinds.includes(part.part) && !/-l(\/|$)/.test(s.path));
+    const partAt = s => build.parts[s.path] ?? build.parts[twin(s.path)], to = mounts.find(s => !partAt(s)) ?? mounts.find(s => partAt(s) !== part.id), cost = costOf(row, data), can = !!to && canPay(cost);
+    if (!cost.length || !mounts.length) return [];
+    // What comes off, with other wings also weapons that have no mount there
+    const next = to ? fit(build, to.path, part.id, true).parts : build.parts, off = [...new Set(Object.entries(build.parts).filter(([path, id]) => next[path] !== id).map(([, id]) => rowsOf('parts').find(r => r.part === id)?.name ?? ''))];
+    return [{ sign: SIGNS[part.part], name: row.name, cost: to ? cost : [], can, count: Object.values(build.parts).filter(id => id === part.id).length, note: off.join(', '), run() {
       if (!can) return false;
       pay(cost, data);
-      pilot.ship(hullOf(build.hull), fit(build, to.path, part.id, true).parts, false);
+      pilot.ship(hullOf(build.hull), next, false);
       sfx.play('part-install'); sparks();
     } }];
   }
   function room(row) {
-    const { job } = base, stands = base.blocks.some(b => b.id === row.id);
-    if (stands) return { sign: SIGNS[row.role], name: row.name, cost: [], can: true, open: true, run() { turn(row.role); } };
+    const { job } = base, count = base.blocks.filter(b => b.id === row.id).length, many = row.role === 'storage';
+    if (count && !many) return { sign: SIGNS[row.role], name: row.name, cost: [], can: true, open: true, run() { turn(row.role); } };
     if (job?.row.id === row.id) return { sign: SIGNS[row.role], name: row.name, cost: [], can: false, full: job.t, run: () => false };
     const cost = costOf(row, data), can = !job && canPay(cost);
-    return { sign: 'build', name: row.name, cost, can, run() { if (!can || !base.rooms.start(row)) return false; stage.show('place'); } };
+    return { sign: 'build', name: row.name, cost, can, count, run() { if (!can || !base.rooms.start(row)) return false; stage.show('place'); } };
   }
   function list() {
-    rows = page ? [...SERVICES[page].flatMap(service), ...(page === 'armory' ? [...partsOf('gun'), ...partsOf('rocket')].flatMap(weapon) : []), { sign: 'back', name: 'Back', cost: [], can: true, run: back }]
+    rows = page ? [...(SERVICES[page] ?? []).flatMap(service), ...(SOLD[page] ?? []).flatMap(partsOf).flatMap(fitting), { sign: 'back', name: 'Back', cost: [], can: true, run: back }]
       : [...rowsOf('blocks').filter(r => r.role).map(room), { sign: 'back', name: 'Leave', cost: [], can: true, run: base.leave }];
     at = Math.min(at, rows.length - 1);
     measureStore();
@@ -72,12 +74,14 @@ export function createDock(stage, pilot, base) {
   return {
     reset() { on = false; page = ''; at = 0; base.peek(false); data.store = {}; data.stored = data.max_store = 0; },
     // The ship has come, or it is leaving
-    open() { on = true; page = ''; at = 0; serve(); list(); camera.follow({ x: base.at.x - ASIDE, y: base.at.y }, { smooth: 5, now: false }); },
+    open() { on = true; page = ''; at = 0; serve(); list(); eye = { x: base.at.x - ASIDE, y: base.at.y }; camera.follow(eye, { smooth: 5, now: false }); },
     close() { on = false; },
     // placing = the screen Place is open. Whatever is built is watched from further away
     update(dt, placing) {
       if (!on) return;
       if (!placing) base.rooms.stop();
+      const room = base.rooms.at;   // while a room is placed the camera looks between it and the ship
+      eye.x = base.at.x + (room ? room.x * 0.6 : -ASIDE); eye.y = base.at.y + (room ? room.y * 0.6 : 0);
       camera.zoomTo(placing || base.job ? 1 : rowOf('films', 'dock').zoom);
       if ((wait -= dt) <= 0) { wait = 0.1; list(); }
     }

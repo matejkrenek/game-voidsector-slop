@@ -200,6 +200,7 @@ export function createBase(stage, pilot, field, { onDock, onTow, name = 'home' }
     recall() { pilot.enter(home.x, home.y + PAD); dock = {}; next('in'); hold(home.x, home.y + PAD, DOWN); roof = 0; opening = peek = false; onDock(true); },
     // Placing a room from the dock: it jumps between the places where it can be, after the pointer or by arrows. put() = it is paid and being built
     rooms: {
+      get at() { return room; },   // its middle from the middle of the core, null = none
       start(row) { spots = free(row.part); if (!spots.length) return false; room = { row, ...nearest(100, 0) }; seen = input.x + ',' + input.y; return true; },
       move(dx, dy) { const list = spots.filter(s => (s.x - room.x) * dx + (s.y - room.y) * dy > Math.abs((s.x - room.x) * dy) + Math.abs((s.y - room.y) * dx)); if (list.length) Object.assign(room, nearest(room.x, room.y, list)); return !!list.length; },
       stop() { room = null; },

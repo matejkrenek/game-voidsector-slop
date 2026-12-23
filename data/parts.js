@@ -3,7 +3,7 @@
 import { prices } from './materials.js';
 
 const part = (id, name, mass, health, more) => ({ id, name, part: id, mass, health, cargo: 0, fuel: 0, bullets: 0, rockets: 0, ...more });
-// Prices are for the whole fitting in the armoury, also when it goes on both sides
+// Weapons are sold in the armoury, other parts in the hangar. A price is for both sides, a part without one is not sold
 const gun = (id, name, mass, bullets, price) => part(id, name, mass, 0, { bullets, ...price }), rocket = (id, name, mass, rockets, price) => part(id, name, mass, 0, { rockets, ...price });
 export const STATS = [
   { k: 'mass', label: 'Weight (t)', type: 'range', min: 0, max: 200, step: 0.1 }, { k: 'health', label: 'Health', type: 'range', min: 0, max: 2000, step: 5 }, { k: 'cargo', label: 'Cargo space', type: 'range', min: 0, max: 2000, step: 5 },
@@ -15,8 +15,8 @@ export default {
   rows: [
     gun('cannon', 'Cannon', 1, 30, { cost_iron: 15 }), gun('twin', 'Twin cannon', 1.6, 50, { cost_iron: 20, cost_crystal: 5 }), gun('gatling', 'Gatling', 2.5, 120, { cost_iron: 30, cost_crystal: 10 }), gun('rail', 'Railgun', 4, 24, { cost_crystal: 20, cost_plasma: 10 }),
     rocket('missile', 'Missile', 1.2, 3, { cost_iron: 10, cost_crystal: 10 }), rocket('pod', 'Rocket pod', 2, 10, { cost_iron: 20, cost_crystal: 10 }), rocket('torpedo', 'Torpedo', 3.5, 4, { cost_iron: 20, cost_plasma: 10 }),
-    part('swept', 'Swept wing', 2, 15), part('delta', 'Delta wing', 3.5, 25), part('forward', 'Forward wing', 3, 20), part('heavy', 'Gun wing', 5, 35),
-    part('cone', 'Cone engine', 1.5, 0, { fuel: 20 }), part('double', 'Double engine', 2.5, 0, { fuel: 35 }), part('booster', 'Booster', 5, 0, { fuel: 80 }), part('ion', 'Ion drive', 2, 0, { fuel: 50 }),
-    part('turret', 'Turret', 3, 0, { bullets: 40 }), part('shield', 'Shield core', 4, 60), part('radar', 'Radar', 1.5, 0), part('cargo', 'Cargo box', 3, 10, { cargo: 100 })
+    part('swept', 'Swept wing', 2, 15, { cost_iron: 20 }), part('delta', 'Delta wing', 3.5, 25, { cost_iron: 30, cost_crystal: 5 }), part('forward', 'Forward wing', 3, 20, { cost_iron: 25, cost_crystal: 5 }), part('heavy', 'Gun wing', 5, 35, { cost_iron: 45, cost_crystal: 10 }),
+    part('cone', 'Cone engine', 1.5, 0, { fuel: 20, cost_iron: 10 }), part('double', 'Double engine', 2.5, 0, { fuel: 35, cost_iron: 25, cost_crystal: 5 }), part('booster', 'Booster', 5, 0, { fuel: 80, cost_iron: 40, cost_crystal: 15 }), part('ion', 'Ion drive', 2, 0, { fuel: 50, cost_crystal: 20, cost_plasma: 10 }),
+    part('turret', 'Turret', 3, 0, { bullets: 40, cost_iron: 30, cost_crystal: 10 }), part('shield', 'Shield core', 4, 60, { cost_crystal: 25, cost_plasma: 5 }), part('radar', 'Radar', 1.5, 0), part('cargo', 'Cargo box', 3, 10, { cargo: 100, cost_iron: 35 })
   ]
 };

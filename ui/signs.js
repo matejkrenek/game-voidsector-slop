@@ -12,6 +12,7 @@ const SIGNS = {
   base: g => { g.moveTo(0.8, 9.2); g.lineTo(0.8, 4); g.lineTo(5, 0.8); g.lineTo(9.2, 4); g.lineTo(9.2, 9.2); g.lineTo(6.8, 9.2); g.lineTo(6.8, 5.6); g.lineTo(3.2, 5.6); g.lineTo(3.2, 9.2); g.closePath(); },
   build: g => { g.rect(0.8, 0.8, 8.4, 8.4); g.moveTo(5, 3); g.lineTo(5, 7); g.moveTo(3, 5); g.lineTo(7, 5); },
   wrench: g => { g.moveTo(1.2, 8.8); g.lineTo(5.6, 4.4); g.moveTo(9.2, 2.6); g.arc(6.8, 3.2, 2.5, -0.25, 4.5, false); },
+  wing: g => { g.moveTo(5, 0.8); g.lineTo(9.2, 7.6); g.lineTo(5, 5.8); g.lineTo(0.8, 7.6); g.closePath(); g.moveTo(3.6, 9.2); g.lineTo(6.4, 9.2); },
   back: g => { g.moveTo(4.6, 1.4); g.lineTo(1, 5); g.lineTo(4.6, 8.6); g.moveTo(1, 5); g.lineTo(9.4, 5); },
   cargo: g => { g.rect(0.8, 1.5, 8.4, 7.5); g.moveTo(0.8, 4); g.lineTo(9.2, 4); g.moveTo(5, 4); g.lineTo(5, 6); }
 };

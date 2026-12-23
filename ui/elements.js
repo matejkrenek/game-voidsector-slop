@@ -216,7 +216,7 @@ export const elements = {
   tow: { name: 'Out of fuel', size: [140, 14], make: { action: 'do:build' }, props: [ACTION], draw: drawTow },
   // In the dock: the list with its own controls, and placing a room, which the game draws itself
   dock: {
-    name: 'List in the dock', size: [232, 200], make: { action: 'do:dock' }, props: [ACTION],
+    name: 'List in the dock', size: [232, 230], make: { action: 'do:dock' }, props: [ACTION],
     at: (el, b, host, [, y]) => host.data.dock?.rows[rowAt(b, y)] ? { key: 'row' + rowAt(b, y), i: rowAt(b, y) } : null,
     press(el, b, host, { i }) { host.data.dock.hover?.(i); if (host.data.dock.use?.() === false) host.sound?.play('deny'); },
     step(el, host, dx, dy) { if (!dy) return true; host.data.dock?.move?.(dy); return true; },
