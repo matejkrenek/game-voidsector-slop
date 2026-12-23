@@ -1,6 +1,6 @@
 // Enemies. Small ones live a life of their own (roam.js) around the place where they appeared: they mine ore and take it away, fly around, and attack the player and allies whom they see, each kind in its own style (hunt.js), with the maneuvers of the player. Who is hit calls those nearby. Bosses only stand, turn to the nearest and shoot so far. The debug menu can stop all of them, then they are only something to shoot at. How much they endure is in the Database (data/enemies.js), what a shot takes in data/weapons.js.
 // The shield is taken first. Numbers of the damage fly off, below the ship is what is left
-import { compose, createPool, rowOf, rowsOf } from 'engine';
+import { compose, createPool, random, rowOf, rowsOf } from 'engine';
 import { hullOf, openBuilds } from '../ships/build.js';
 import { craftSprite, createCraft, drawCraft, moveShot, shootFrom } from '../ships/craft.js';
 import { createMoves } from '../ships/moves.js';
@@ -38,9 +38,15 @@ export function createTargets(stage, field, blasts, ours, lost = () => {}, deliv
     if (t.moves) for (const o of pool) if (o.moves && Math.hypot(o.x - t.x, o.y - t.y) < CALLS) { if (stage.time > o.hit + 1) o.think = 0; o.hit = stage.time; }
     if (t.health > 0) return;
     pool.remove(t);
-    for (const [id, n] of Object.entries(t.hold ?? {})) for (let left = n; left > 0; left -= 3) field.toss(id, Math.min(3, left), t, { x: t.x + between(-1, 1), y: t.y + between(-1, 1) });   // what it has mined stays there
+    for (const [id, n] of Object.entries(spoils(t))) for (let left = n; left > 0; left -= 3) field.toss(id, Math.min(3, left), t, { x: t.x + between(-1, 1), y: t.y + between(-1, 1) });   // what it has mined stays there, and pieces of the ship itself
     if (mine) lost();
     blasts.play(t, { kick: t.boss ? 0.9 : 0.25 });
+  }
+  // What is left of one: its hold, and `amount` of what is in `drops`, more from a stronger one
+  function spoils(t) {
+    const row = rowOf('enemies', t.enemy), load = { ...t.hold }, mix = Object.entries(row?.drops ?? {}).filter(([id, n]) => n > 0 && rowOf('materials', id)), rnd = random(Math.random());
+    for (let n = mix.length ? Math.round((row.amount ?? 0) * (t.tough ?? 1)) : 0; n > 0; n--) { const id = rnd.weighted(mix); load[id] = (load[id] ?? 0) + 1; }
+    return load;
   }
   const number = (damage, x, y, color) => numbers.push({ x: x + (Math.random() - 0.5) * 10, y: y - 6, left: NUMBER, text: String(Math.round(damage * 10) / 10), color });
   const nearest = t => ours().reduce((best, o) => { const d = o.dead || o.hidden ? Infinity : Math.hypot(o.body.x - t.x, o.body.y - t.y); return d < best[0] ? [d, o.body] : best; }, [Infinity, null])[1];
@@ -78,9 +84,9 @@ export function createTargets(stage, field, blasts, ours, lost = () => {}, deliv
     },
     // The whole ship as a picture, nose up
     picture(id) { const hull = hullOf(rowOf('enemies', id).hull); return compose(hull, builds.get(hull).parts).canvas; },
-    // Puts an enemy in front of a ship, next to those who already stand there, or to a place = { x, y, rot, den: around what it lives, home: its building }
+    // Puts an enemy in front of a ship, next to those who already stand there, or to a place = { x, y, rot, den: around what it lives, home: its building, tough, fierce: how many times more health and damage it has }
     add(id, ship, place) {
-      const row = rowOf('enemies', id), hull = hullOf(row.hull), s = craftSprite('target-' + id, hull, builds.get(hull).parts), r = Math.max(s.w, s.h) / 2;
+      const row = rowOf('enemies', id), hull = hullOf(row.hull), s = craftSprite('target-' + id, hull, builds.get(hull).parts), r = Math.max(s.w, s.h) / 2, tough = place?.tough ?? 1, health = Math.round(row.health * tough), shield = Math.round(row.shield * tough);
       let { x, y } = place ?? {};
       if (!place) for (let i = 0; i < 60; i++) {   // in front, then to the sides, then farther
         const angle = ship.rot + Math.ceil(i % 7 / 2) * (i % 2 ? 1 : -1) * 0.45, d = GAP + r + Math.floor(i / 7) * 45;
@@ -88,7 +94,7 @@ export function createTargets(stage, field, blasts, ours, lost = () => {}, deliv
         if (pool.list.every(o => o.dead || Math.hypot(o.x - x, o.y - y) > o.r + r + 8)) break;
       }
       const rot = place?.rot ?? Math.atan2(ship.y - y, ship.x - x);
-      const t = createCraft({ x, y, rot, enemy: id, sprite: s.id, marks: s.marks, calm: stage.time + WARMUP, r, reach: Math.hypot(s.w, s.h) / 2, boss: row.kind === 'boss', health: row.health, most: row.health, shield: row.shield, cover: row.shield });
+      const t = createCraft({ x, y, rot, enemy: id, sprite: s.id, marks: s.marks, calm: stage.time + WARMUP, r, reach: Math.hypot(s.w, s.h) / 2, boss: row.kind === 'boss', health, most: health, shield, cover: shield, tough, power: place?.fierce ?? 1 });
       if (t.boss) return pool.add(t);
       Object.assign(t, { r: Math.max(s.w, s.h) * 0.4, fly: row, jets: Math.min(95, row.push * 0.45), helm: 0, rest: 0, seen: new WeakSet(), nose: s.w / 2 - 1, armed: s.marks.some(m => m.name === 'muzzle'),
         den: place?.den ?? { x, y }, home: place?.home ?? null, errand: false, sight: row.sight, weak: 0, job: null, think: 0, hit: -9, done: new WeakSet(), beam: null, hold: {}, carries: row.cargo, ...taste(), ...fighter() });

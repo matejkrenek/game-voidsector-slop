@@ -92,7 +92,7 @@ export function createHunt(stage, { aim, can, control, fly, go }, fire) {
         if (m.name !== 'muzzle' || stage.time < (a.ready.get(i) ?? 0)) return;
         const w = weaponAt(m);
         a.ready.set(i, stage.time + w.every / row.firing * between(0.9, 1.15));
-        shootFrom(a, m, w, fire, stage.fx.play, { damage: (w.damage ?? 10) * row.damage }, a.moves.at(m.x, m.y));
+        shootFrom(a, m, w, fire, stage.fx.play, { damage: (w.damage ?? 10) * row.damage * (a.power ?? 1) }, a.moves.at(m.x, m.y));
         if (row.style === 'sniper') { a.steady = 0; a.side = Math.random() < 0.5 ? -1 : 1; }
       });
     }

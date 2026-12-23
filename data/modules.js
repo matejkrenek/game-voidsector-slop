@@ -11,7 +11,7 @@ const riches = (id, name, rarity, from, share, ores, planets) => ({ id: 'riches-
 export default {
   id: 'modules', name: 'Biome modules', one: 'Module', view: 'biomes',
   fields: [
-    { k: 'rarity', label: 'Rarity', type: 'select', options: RARITIES.map(r => [r.id, r.name]) }, { k: 'from', label: 'Never nearer to the start (px)', type: 'range', max: 30000, step: 100 },
+    { k: 'rarity', label: 'Rarity', type: 'select', options: RARITIES.map(r => [r.id, r.name]) }, { k: 'from', label: 'Around other suns: never nearer to the start (px)', type: 'range', max: 30000, step: 100 },
     { k: 'sky', label: 'Background, a row of Space in Sprites', type: 'select', options: SKIES.rows.map(r => [r.id, r.name]), when: of('look') }, { k: 'light', label: 'Brightness of the background', type: 'range', max: 2, when: of('look') },
     { k: 'balls', label: 'Planets in the background, on one screen', type: 'range', max: 4, when: of('look') },
     { k: 'mist', label: 'Mist', type: 'range', max: 1, when: of('look') }, { k: 'color', label: 'Colour of the mist', type: 'color', when: of('look') }, { k: 'color2', label: 'Second colour of the mist', type: 'color', when: of('look') },

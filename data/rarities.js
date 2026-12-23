@@ -4,7 +4,7 @@ export const RARITIES = [rarity('common', 'Common', '#9fb3aa', 1), rarity('uncom
 // Fields for tables with things that have a rarity
 export const RARE = [
   { k: 'rarity', label: 'Rarity', type: 'select', options: RARITIES.map(r => [r.id, r.name]) },
-  { k: 'from', label: 'Never nearer to the start (px), except in biomes', type: 'range', max: 30000, step: 100 }
+  { k: 'from', label: 'Around other suns: never nearer to the start (px)', type: 'range', max: 30000, step: 100 }
 ];
 export default {
   id: 'rarities', name: 'Rarities', one: 'Rarity', note: 'Materials and planets choose one of these five, a new one is not offered to them.',

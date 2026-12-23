@@ -2,12 +2,13 @@
 // Space is cut into cells and what is in a cell is given by its place and the seed. What the player has changed is remembered, so on the way back it is as they left it.
 // An asteroid is mined stone by stone (space/asteroid.js), without its largest stone it falls apart. A planet has places with ore on it. Both give pieces of ore that the ship draws in.
 // Where planets, belts and biomes lie is given by suns and their orbits (cosmos.js). Patches of space are biomes (the table Biomes, biomes.js), such as a field crowded with asteroids. Moving asteroids push others out of their way.
-// How often things are met, what is in them and how hard it is, is in the tables: Asteroids and Planets in the Sprites view, Materials, Rarities and Tools in the Database (chances.js)
+// How often things are met, what is in them and how hard it is, is in the tables: Asteroids and Planets in the Sprites view, Zones, Materials and Tools in the Database (chances.js)
 import { collide, createGrid, createPool, createScatter, effectOf, frameCount, makeSprite, onTable, random, rayCircle, rowOf, rowsOf, spriteOf } from 'engine';
 import { asteroidShape, asteroidSprite, oreFrame } from '../space/asteroid.js';
 import { planetSprite } from '../space/planet.js';
 import { heldOf } from '../ships/supplies.js';
 import { chances } from './chances.js';
+import { share, zoneAt } from './zones.js';
 import { createCosmos } from './cosmos.js';
 import { massOf } from './crash.js';
 import { wareOf, waresOf } from '../data/wares.js';
@@ -34,7 +35,7 @@ const toughness = (r, id) => (0.35 + r * 0.07) * materialOf(id).hard;   // secon
 // crash = from crash.js, what a blow does to the ship. Without it asteroids only stop it. onOpen(find, x, y) = an asteroid with something inside has fallen apart (plant)
 export function createField(stage, pilot, { crash = () => null, onOre, onOpen = () => {}, level = () => TOP } = {}) {
   const { fx, sfx, camera, particles, data } = stage, ship = pilot.body, ores = createPool(), shapes = new Map(), pieces = new Map(), made = new Set(), whole = new Map(), grid = createGrid(96);
-  let seed = 1, cells = new Map(), left = new Map(), changed = new Set(), rocks = [], planets = [], old = 0, beam = null, target = null, tick = 0, spoke = 0, told = false, biomes = null, scatter = null, alone = null, eye = null;   // eye: { x, y } the middle of what is known instead of the ship, alone: a biome shown on its own in the Biomes view
+  let seed = 1, cells = new Map(), left = new Map(), changed = new Set(), rocks = [], planets = [], old = 0, kept = 0, beam = null, target = null, tick = 0, spoke = 0, told = false, biomes = null, scatter = null, alone = null, eye = null;   // eye: { x, y } the middle of what is known instead of the ship, alone: a biome shown on its own in the Biomes view
   const visited = new Set(), planted = new Map(), guessed = new Map();   // planted: { row, look, x, y, find } by the cell they lie in, see plant(). guessed: what is in cells where nobody has been, for the sensor
   stage.track(ores);
   onTable(() => { guessed.clear(); shapes.clear(); whole.clear(); pieces.clear(); made.clear(); if (biomes && !alone) lay(); });
@@ -42,7 +43,7 @@ export function createField(stage, pilot, { crash = () => null, onOre, onOpen = 
   // --- What is where
   const rock = (cell, row, look, x, y, more) => ({ cell, row, look, x, y, px: x, py: y, vx: 0, vy: 0, rot: 0, prot: 0, spin: 0, r: row.size * 0.55, keep: null, stones: null, sprite: '', lit: 0, ...more });
   function lay() {
-    biomes = createCosmos({ seed, old, alone });
+    biomes = createCosmos({ seed, old, kept, alone });
     scatter = createScatter({
       seed, cell: CELL, gap: t => t.row.gap,
       things: (cx, cy, rnd) => biomes.near(cx * CELL, cy * CELL, CELL * 0.71).flatMap(({ row }) => {
@@ -71,11 +72,11 @@ export function createField(stage, pilot, { crash = () => null, onOre, onOpen = 
     list.rocks = [...list.rocks.filter(o => !biomes.at(o.x, o.y) && crowd.every(c => Math.hypot(c.x - o.x, c.y - o.y) > c.r + o.r)), ...crowd];
     return list;
   }
-  const worldsAt = (cx, cy) => biomes.at(cx * CELL, cy * CELL)?.row.worlds ?? (biomes.before(cx * CELL, cy * CELL) || alone ? PLANETS : biomes.suns(cx * CELL, cy * CELL).length ? 0 : LOST);
+  const worldsAt = (cx, cy) => biomes.at(cx * CELL, cy * CELL)?.row.worlds ?? (biomes.sunless(cx * CELL, cy * CELL) || alone ? PLANETS : biomes.ordered(cx * CELL, cy * CELL) ? 0 : LOST);
   // A planet somewhere in a cell. A biome can have kinds of its own, the rest is chosen from worlds: [[row, weight]]
   function world(list, cx, cy, rnd, worlds) {
     let row = worlds.length ? rnd.weighted(worlds) : null;
-    const x = (cx - 0.2 + rnd() * 0.4) * CELL, y = (cy - 0.2 + rnd() * 0.4) * CELL, own = Object.entries(biomes.at(x, y)?.row.planets ?? {}).map(([id, n]) => [rowOf('planets', id), n]).filter(([p, n]) => p && n > 0);
+    const x = (cx - 0.2 + rnd() * 0.4) * CELL, y = (cy - 0.2 + rnd() * 0.4) * CELL, zone = alone || biomes.isKept(x, y) ? null : zoneAt(Math.hypot(x, y)), own = Object.entries(biomes.at(x, y)?.row.planets ?? {}).map(([id, n]) => [rowOf('planets', id), n]).filter(([p, n]) => p && n > 0 && (!zone || share(zone, p.materials) > 0));
     if (own.length) row = rnd.weighted(own);
     if (row) planet(list, cx + ',' + cy, row, x, y, rnd);
   }
@@ -89,17 +90,17 @@ export function createField(stage, pilot, { crash = () => null, onOre, onOpen = 
     list.planets.push({ cell, row, look: 1 + Math.floor(rnd() * 3), x, y, r: R, spots, sprite: '' });
   }
   function usual(cx, cy) {
-    const key = cx + ',' + cy, rnd = random('field', seed, cx, cy), far = Math.hypot(cx, cy) * CELL, all = chances('asteroids', far), worlds = chances('planets', far), list = { rocks: [], planets: [] };
+    const key = cx + ',' + cy, rnd = random('field', seed, cx, cy), far = Math.hypot(cx, cy) * CELL, all = chances('asteroids', far), worlds = chances('planets', far, biomes.isKept(cx * CELL, cy * CELL)), list = { rocks: [], planets: [] };
     const spin = () => (rnd() - 0.5) * 0.5, put = (row, x, y) => list.rocks.push(rock(key, row, 1 + Math.floor(rnd() * LOOKS), x, y, { rot: rnd() * TAU, spin: spin() }));
-    if (!cx && !cy) {   // around the start there is always something to mine, every material and the first planet
-      const kinds = ['iron', 'crystal', 'plasma', 'dark'].map(id => rowOf('asteroids', id)).filter(Boolean), turn = rnd() * TAU;
+    if (!cx && !cy) {   // around the start there is always something the first beam can mine, and the first planet
+      const kinds = ['iron', 'crystal', 'iron-crystal', 'crystal'].map(id => rowOf('asteroids', id)).filter(Boolean), turn = rnd() * TAU;
       kinds.forEach((row, i) => { const a = turn + (i + (rnd() - 0.5) * 0.4) / kinds.length * TAU, d = 110 + rnd() * 90; put(row, Math.cos(a) * d, Math.sin(a) * d); });
       if (worlds.length) { const a = rnd() * TAU, d = 330 + rnd() * 80; const row = rnd.weighted(worlds); planet(list, key, row, Math.cos(a) * d, Math.sin(a) * d, rnd); }
       return list;
     }
     const kind = random('region', seed, Math.floor(cx / REGION), Math.floor(cy / REGION)).weighted(REGIONS), x0 = (cx - 0.5) * CELL, y0 = (cy - 0.5) * CELL;
     if (worlds.length && rnd() < worldsAt(cx, cy) && Math.max(Math.abs(cx), Math.abs(cy)) > 1) world(list, cx, cy, rnd, worlds);
-    const ordered = !biomes.before(cx * CELL, cy * CELL), orbits = ordered ? biomes.worlds(cx * CELL, cy * CELL, CELL * 0.71 + CLEAR + 60) : [], place = ordered ? biomes.kind(cx * CELL, cy * CELL) : null;
+    const ordered = !biomes.sunless(cx * CELL, cy * CELL), orbits = ordered ? biomes.worlds(cx * CELL, cy * CELL, CELL * 0.71 + CLEAR + 60) : [], place = ordered ? biomes.kind(cx * CELL, cy * CELL) : null;
     if (worlds.length) for (const w of orbits) if (Math.round(w.x / CELL) === cx && Math.round(w.y / CELL) === cy && list.planets.every(p => Math.hypot(p.x - w.x, p.y - w.y) > p.r + CLEAR)) { const own = random('orbit-world', seed, w.key); planet(list, key, own.weighted(biomes.fit(worlds, w.warm)), w.x, w.y, own); }
     if (place === 'burnt') return list;
     const kinds = place ?? (ordered ? random('region', seed, Math.floor(cx / REGION), Math.floor(cy / REGION)).weighted(OUTER) : kind);
@@ -399,11 +400,11 @@ export function createField(stage, pilot, { crash = () => null, onOre, onOpen = 
   }
   const api = {
     // Everything needed to have the same space again: { seed, changes }
-    get state() { return { seed, old, changes: changes() }; },
+    get state() { return { seed, old, kept, changes: changes() }; },
     // only = a row of Biomes, then there is nothing but one patch of it at 0, 0.
-    // old = how far from the start space was already known before it had suns, see cosmos.js. A new game: other asteroids and planets, empty hold. A saved one has its state
-    enter({ seed: next = Math.floor(Math.random() * 1e9), changes = {}, old: known = 0, only = null } = {}) {
-      seed = next; old = known; alone = only; lay(); cells.clear(); left.clear(); changed.clear(); guessed.clear(); visited.clear(); planted.clear(); change(changes); rocks = []; planets = []; beam = target = null;
+    // old = how far from the start space was already known before it had suns, see cosmos.js. kept = how far it was known before it had zones: there planets and biomes stay. A new game: other asteroids and planets, empty hold. A saved one has its state
+    enter({ seed: next = Math.floor(Math.random() * 1e9), changes = {}, old: known = 0, kept: zoneless = 0, only = null } = {}) {
+      seed = next; old = known; kept = zoneless; alone = only; lay(); cells.clear(); left.clear(); changed.clear(); guessed.clear(); visited.clear(); planted.clear(); change(changes); rocks = []; planets = []; beam = target = null;
       ores.clear();
       for (const m of waresOf()) data[m.id] = 0;
       const tool = rowOf('tools', 'beam');

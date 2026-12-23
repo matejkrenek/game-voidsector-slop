@@ -5,6 +5,7 @@
 import { rowOf, rowsOf, spriteOf } from 'engine';
 import { waresOf } from '../data/wares.js';
 import { costFrom } from './price.js';
+import { beginsAt } from './zones.js';
 
 const EACH = 3;   // goods for the ship and for the base
 const MAIN = 0.75, SMALL = 12;   // the part of a price in the main currency, up to which worth it is the whole price
@@ -27,7 +28,7 @@ export function createMarket(data, player, decor, level) {
   }
   function currency(who) {
     const far = Math.hypot(player.x, player.y), beam = level(), some = id => (data[id] ?? 0) + (data.store?.[id] ?? 0) >= 1;
-    const all = rowsOf('materials').filter(m => (Number(m.beam) || 1) <= beam && ((Number(m.from) || 0) <= far + REACH || some(m.id))).map(m => m.id), other = all.length > 1 ? all.filter(id => id !== own[who]) : all, last = used.filter(id => other.includes(id)), tired = last.slice(last.length - Math.floor(other.length / 2)), wants = any(other.filter(id => !tired.includes(id))) ?? 'iron';
+    const all = rowsOf('materials').filter(m => (Number(m.beam) || 1) <= beam && (beginsAt(m.id) <= far + REACH || some(m.id))).map(m => m.id), other = all.length > 1 ? all.filter(id => id !== own[who]) : all, last = used.filter(id => other.includes(id)), tired = last.slice(last.length - Math.floor(other.length / 2)), wants = any(other.filter(id => !tired.includes(id))) ?? 'iron';
     used = [...used.filter(id => id !== wants), wants]; own[who] = wants;
     return { wants, extra: any(all.filter(id => id !== wants && worthOf(id) >= worthOf(wants)).sort((a, b) => worthOf(a) - worthOf(b)).slice(0, 2)) ?? null };
   }

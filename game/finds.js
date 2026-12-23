@@ -15,6 +15,7 @@ const SETTLE = 2400, WAKE = 900, SLEEP = 1200;   // how near a place gets settle
 const ROOM = { wreck: 60, station: 150, geode: 40 }, GAP = 60, CLEAR = 200, CROWDED = 20;   // free space around each kind, between two of them, around the ship when one is settled, asteroids in a cell of a biome that leave no room for a station
 const SPIN = 2.4, UNEVEN = 0.8;   // how far around the start fragments of one thing are from each other (rad), how unevenly
 const SUITS = { room: 'station', site: 'station', robots: 'station', size: 'station' }, LIKES = 2.5;   // where fragments of a kind rather lie, others in wrecks, how many times more often
+const INSIDE = 320;   // how far behind the beginning of its zone a fragment lies at least (px)
 const SEEN = 500;   // what is nearer needs no trail (px)
 const AHEAD = 1;   // a building of the enemy holds fragments from this many zones farther at most
 const LAMP = '#ffb35c', SPARKS = [2, 7];   // the last light of a station, seconds between sparks
@@ -36,7 +37,7 @@ export function createFinds(stage, pilot, field, blueprints, { taken, crash = ()
     for (const row of rowsOf('blueprints')) for (let i = 0; !row.start && i < row.pieces; i++) {
       const key = row.id + '/' + i, was = places.get(key);
       if (was?.set) continue;
-      const rnd = random('find', seed, key), zone = zoneOf(row), a = random('find', seed, row.id)() * Math.PI * 2 + i * SPIN + (rnd() - 0.5) * UNEVEN, d = Math.sqrt(zone.from ** 2 + rnd() * Math.max(0, zone.to ** 2 - zone.from ** 2)), suits = SUITS[row.opens] ?? 'wreck';
+      const rnd = random('find', seed, key), zone = zoneOf(row), a = random('find', seed, row.id)() * Math.PI * 2 + i * SPIN + (rnd() - 0.5) * UNEVEN, least = zone.from + INSIDE, d = Math.sqrt(least ** 2 + rnd() * Math.max(0, zone.till ** 2 - least ** 2)), suits = SUITS[row.opens] ?? 'wreck';
       const kind = rnd.weighted(['wreck', 'station', 'geode'].map(k => [k, (zone[k] ?? 0) * (k === suits ? LIKES : 1)]));
       places.set(key, { key, id: row.id, i, kind, x: Math.round(Math.cos(a) * d), y: Math.round(Math.sin(a) * d), set: false, awake: null });
     }
