@@ -1,7 +1,7 @@
 // The look of the game UI: a green phosphor monitor, like military scopes and radars. One colour in three strengths, amber only for danger
 export const GREEN = { ink: '#b4ffc4', main: '#3dff74', dim: '#4fc474', line: '#1f7a3c', fill: '#0b2413', back: '#030a05', warn: '#ffb52e' };
 // The HUD in the game is not green: signs and gauges have colours of their own
-export const GAUGES = { hp: '#ff5a64', fuel: '#ffb84d', bullets: '#ffe27a', rockets: '#ff8a4d', nitro: '#5ad1ff', pulse: '#c08bff', cannon: '#ffe27a', low: '#ff3b30', ink: '#e8f0ee', dim: '#9aaba6', track: '#ffffff26' };
+export const GAUGES = { hp: '#ff5a64', fuel: '#ffb84d', bullets: '#ffe27a', rockets: '#ff8a4d', nitro: '#5ad1ff', boost: '#5ad1ff', light: '#eaf4ff', pulse: '#c08bff', cannon: '#ffe27a', low: '#ff3b30', ink: '#e8f0ee', dim: '#9aaba6', track: '#ffffff26' };
 
 export const skins = {
   phosphor: { name: 'Phosphor', accent: GREEN.main, on: GREEN.back, ink: GREEN.ink, dim: GREEN.dim, panel: GREEN.fill, dark: GREEN.back, trim: ['#12401f', GREEN.line, GREEN.main] },

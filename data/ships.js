@@ -1,7 +1,7 @@
 // Ships: how each hull flies and what it has by itself, parts add to it (parts.js). A hull without a row flies like the first one
 import { STATS } from './parts.js';
 
-const ship = (id, name, rated, mass, health, cargo, fuel, bullets, burn = 1) => ({ id, name, hull: id, push: 280, turn: 3, drag: 1.3, brake: 5, rated, burn, mass, health, cargo, fuel, bullets, rockets: 0 });
+const ship = (id, name, rated, mass, health, cargo, fuel, bullets, burn = 1) => ({ id, name, hull: id, push: 280, turn: 3, drag: 1.3, brake: 5, rated, burn, mass, health, cargo, fuel, bullets, rockets: 0, boost: 0 });
 export default {
   id: 'ships', name: 'Ships', one: 'Ship',
   fields: [

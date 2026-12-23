@@ -77,7 +77,8 @@ export function createGameView(root) {
       if (rescue.on) return rescue.update(dt);
       if (then) { if ((dark += dt / 0.5) >= 1) { dark = 1; if (!player.dead) then(); then = null; } } else dark = Math.max(0, dark - dt / 0.8);
       const alive = !player.dead, moves = alive || player.phase === 'dying';   // a lost ship still drifts for a while
-      talk.update(dt, base.busy || crash.out, crash.out && moves);
+      if (base.busy || talk.partner) pilot.light.cancel();
+      talk.update(dt, base.busy || crash.out || pilot.light.flying, crash.out && moves);
       if (!talk.partner && stage.input.hit('order')) allies.order();
       if (moves) { pilot.update(dt, { ...stage, time: stage.time, input: crash.input ?? base.input ?? talk.input }); base.update(dt, !talk.partner && !crash.out); dock.update(dt); field.update(dt, base.busy || crash.out); }
       if (alive) save.update(dt);
@@ -99,8 +100,8 @@ export function createGameView(root) {
       if (!menu) return;
       if (opening.on) { g.fade = opening.fade; if (opening.space) background.draw(g, stage.time, { light: 0.8 }); return opening.draw(g, alpha); }
       if (!playing) return menu.draw(g, alpha);
-      g.fade = player.dark ? ['#000000', player.dark] : dark ? ['#000000', dark] : rescue.on ? rescue.fade : start.on ? opening.fade : crash.fade ?? execution.fade;
-      background.draw(g, stage.time, { light: start.on ? 0.3 : 0.6 - 0.35 * crash.dark });   // so that the HUD can be read and ships are seen
+      g.fade = player.dark ? ['#000000', player.dark] : dark ? ['#000000', dark] : rescue.on ? rescue.fade : start.on ? opening.fade : crash.fade ?? pilot.light.fade ?? execution.fade;
+      background.draw(g, stage.time, { light: start.on ? 0.3 : 0.6 - 0.35 * crash.dark, small: !pilot.light.blind });   // so that the HUD can be read and ships are seen
       field.draw(g, alpha, rescue.on ? rescue.clear : execution.clear);
       if (rescue.on) { if (rescue.home) base.draw(g, alpha); rescue.draw(g, alpha); return pilot.draw(g, alpha, stage); }
       if (!execution.on) base.draw(g, alpha);
@@ -223,7 +224,7 @@ export function createGameView(root) {
       stage.gfx.background = background.color;
       menu = createMenuScene(stage, background);
       supplies = createSupplies(stage);
-      pilot = createPilot(stage, 'flown-ship-game', { supplies, onWave(x, y, row) { targets.wave(x, y, row); field.wave(x, y, row); } });
+      pilot = createPilot(stage, 'flown-ship-game', { supplies, onLight(what) { if (what === 'soon') allies.leap(); else { allies.land(); field.keepOut(pilot.body.x, pilot.body.y, pilot.body.r + 12); } }, onWave(x, y, row) { targets.wave(x, y, row); field.wave(x, y, row); } });
       field = createField(stage, pilot, { crash: () => crash });
       player = createPlayer(stage, pilot, { safe: () => base.busy, lose: () => crash.lose(), back: comeBack, awake });
       base = createBase(stage, pilot, field, { onDock, onTow() { then ??= fetch; }, crash: () => crash });

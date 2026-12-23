@@ -259,7 +259,7 @@ export function createBase(stage, pilot, field, { onDock, onTow, crash = () => n
         field.keepOut(home.x, home.y, ROOM);
         for (const b of [...home.blocks.slice(1), ...(home.done && job ? [job.block] : [])]) { const m = middle(b); field.keepOut(home.x + m.x, home.y + m.y, Math.max(m.w, m.h) * 0.65); }
         if (dock) guide(dt);
-        else if (pilot.move !== 'loop') {
+        else if (pilot.move !== 'loop' && pilot.move !== 'light') {
           if (home.done && free && inBay()) { dock = {}; next('land'); }
           else bump();
         }

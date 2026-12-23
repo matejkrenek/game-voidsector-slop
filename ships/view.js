@@ -70,7 +70,7 @@ export function createShipsView(root, onHash) {
   // What can be tried and how, the buttons are for fingers
   function drawKeys() {
     const guns = m => m.name === 'muzzle' && !isRocket(m), rockets = m => m.name === 'muzzle' && isRocket(m), key = (k, text) => el('span', {}, el('b', { textContent: k }), text), press = (k, text, what) => { const b = button('', () => { flight.ask(what); toShip(); }); b.append(el('b', { textContent: k }), text); return b; };
-    keys.replaceChildren(key('WASD', 'Fly'), ...(ship.marks.some(guns) ? [key('Space', 'Guns')] : []), ...(ship.marks.some(rockets) ? [press('F', 'Rockets', 'rocket')] : []), press('Q', 'Shockwave', 'wave'), press('Shift', 'Dash', 'dash'), press('Shift + A / D', 'Barrel roll', 'roll'), press('Shift + S', 'Half loop', 'loop'));
+    keys.replaceChildren(key('WASD', 'Fly'), ...(ship.marks.some(guns) ? [key('Space', 'Guns')] : []), ...(ship.marks.some(rockets) ? [press('F', 'Rockets', 'rocket')] : []), press('Q', 'Shockwave', 'wave'), press('Shift', 'Dash, hold it for a boost', 'dash'), press('V', 'Light speed', 'light'), press('Shift + A / D', 'Barrel roll', 'roll'), press('Shift + S', 'Half loop', 'loop'));
   }
   function change(next, sound = 'part-install') { sounds.play(sound); build = next; store.save(build); refresh(); }
   const pick = path => { if (path && path !== picked) sounds.play('click'); picked = path; drawList(); drawParts(); };

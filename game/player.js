@@ -30,8 +30,8 @@ export function createPlayer(stage, pilot, { safe = () => false, lose, back, awa
       if (phase === 'wake') return Math.max(1 - smooth(t / long()), ...BLINKS.map(([at, len]) => 1 - smooth(Math.abs(t / long() - at) / len)));
       return phase === 'dark' ? 1 : phase === 'over' ? 1 - smooth(t / 1.5) : 0;
     },
-    // Shots pass a ship that is rolling over or looping, and one in the base. safe() = it is there
-    get evades() { return pilot.move === 'roll' || pilot.move === 'loop' || safe(); },
+    // Shots pass a ship that is rolling over, looping or at light speed, and one in the base. safe() = it is there
+    get evades() { return pilot.move === 'light' || pilot.move === 'roll' || pilot.move === 'loop' || safe(); },
     hurt(damage, x, y) {
       if (phase) return;
       data.hp = Math.max(0, data.hp - damage);

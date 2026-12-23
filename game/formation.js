@@ -22,7 +22,7 @@ export function createFormation(leader) {
   }
   return {
     spot,
-    reset() { past = []; course = -Math.PI / 2; next = 0; },
+    reset(way = -Math.PI / 2) { past = []; course = way; next = 0; },
     // Once in a step, after the player has moved. crew = who flies in it, everybody gets the nearest free place
     update(dt, time, crew) {
       if (Math.hypot(leader.vx, leader.vy) > MOVING) {
