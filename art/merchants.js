@@ -3,9 +3,9 @@
 import { any, box, disc, every, octagon, ring, shaped } from './shapes.js';
 
 const look = (P, [K, J, L, M, E, F]) => ({ K, J, L, M, E, F, P });
-const AMBER = look('#ffb84d', ['#2b2118', '#382b1e', '#453525', '#53412d', '#6b553b', '#3a2d20']), ROSE = look('#ff7f9e', ['#2a1a22', '#38222d', '#462b38', '#543544', '#6d4759', '#3a2530']), ICE = look('#8fd8ff', ['#18242f', '#1f2f3d', '#283b4c', '#32495d', '#456078', '#22333f']);
+const AMBER = look('#ffb84d', ['#2b2118', '#382b1e', '#453525', '#53412d', '#6b553b', '#3a2d20']), ROSE = look('#ff7f9e', ['#2a1a22', '#38222d', '#462b38', '#543544', '#6d4759', '#3a2530']), TEAL = look('#7dffd0', ['#1b2140', '#26305a', '#334074', '#46578f', '#6678b8', '#2a3360']), GOLD = look('#ffd23f', ['#24122e', '#34183f', '#481f58', '#5e2a72', '#8a6420', '#2d1638']), ICE = look('#8fd8ff', ['#18242f', '#1f2f3d', '#283b4c', '#32495d', '#456078', '#22333f']);
 const CARGO = { r: '#8e3a34', b: '#35607a', g: '#4a7048', o: '#a5713a' };   // containers
-const ship = (id, name, colors, w, h, engines, paint) => ({ id: 'merchant-' + id, name, folder: 'Merchants', ...shaped(w, h, false, paint), main: colors.P, colors: { ...colors, ...CARGO }, marks: engines.map(([name, u, y]) => [name, u, y]).flatMap(([name, u, y]) => (u ? [-u, u] : [0]).map(d => ({ name, at: [(w >> 1) + d, y] }))) });
+const ship = (id, name, colors, w, h, engines, paint, more) => ({ id: 'merchant-' + id, name, folder: 'Merchants', ...shaped(w, h, false, paint), main: colors.P, colors: { ...colors, ...CARGO, ...more }, marks: engines.map(([name, u, y]) => [name, u, y]).flatMap(([name, u, y]) => (u ? [-u, u] : [0]).map(d => ({ name, at: [(w >> 1) + d, y] }))) });
 // Containers in a row along the hull, from the middle outwards at u0 to u1
 const crates = (p, u0, u1, v0, colors, size = 9) => colors.forEach((c, i) => p.piece(box(u0, v0 + i * (size + 1), u1, v0 + i * (size + 1) + size - 1), ['#', c], (u, v) => every(3, v0 + 1)(v) && u > u0 && u < u1 ? 'K' : null));
 
@@ -38,5 +38,27 @@ export default [
     for (const v of [-9, 12]) { p.piece(disc(0, v, 14), ['#', 'M', 'L', 'J', 'J']); p.piece(ring(0, v, 8, 9), ['K', 'K']); p.fill('P', disc(0, v, 2)); p.dot('E', [6, v - 9], [7, v - 8], [5, v - 10]); }
     p.piece(any(box(0, -37, 5, -24, 3), box(0, -29, 9, -23, 2)), ['#', 'M', 'L']);
     p.fill('P', box(0, -33, 2, -31)); p.piece(box(13, -2, 20, 5, 1), ['#', 'K', 'J']); p.dot('P', [18, 1], [18, 2]);
-  })
+  }),
+  // A flying saucer, the most ordinary ship there is where it comes from
+  ship('saucer', 'Saucer', TEAL, 59, 59, [['flame', 9, 56], ['flame-big', 0, 58]], p => {
+    p.piece(any(box(0, 22, 4, 28, 1), box(7, 20, 11, 27, 1)), ['#', 'K']);
+    p.piece(disc(0, 0, 26), ['#', 'L', 'J', 'J', 'K', 'J'], (u, v, d) => d === 5 && (u === 0 || v === 0 || u === Math.abs(v)) ? 'K' : null);
+    p.piece(ring(0, 0, 17, 20), ['L', 'M']);
+    p.piece(disc(0, 0, 12), ['#', 'M', 'L']); p.fill('P', ring(0, 0, 10.2, 10.6));
+    p.piece(disc(0, -1, 7), ['E', 'J', 'K']); p.fill('M', any(disc(0, -1, 5), box(0, 3, 2, 5))); p.fill('K', box(1, -3, 3, 1)); p.fill('P', box(2, -2, 3, 0));   // somebody with large eyes sits inside
+    p.piece(box(0, -28, 2, -23), ['#', 'M']); p.dot('P', [0, -28], [0, -27]);
+  }),
+  // A lowrider: a long hood with a chain on it, wire wheels and a trunk full of speakers
+  ship('lowrider', 'Lowrider', GOLD, 43, 77, [['flame-big', 7, 74], ['flame', 13, 72]], p => {
+    for (const v of [-23, 20]) { p.piece(box(15, v - 6, 20, v + 6, 2), ['P', 'K']); p.fill('E', box(17, v - 4, 18, v + 4)); p.fill('P', box(17, v - 1, 18, v + 1)); }
+    p.piece(any(box(0, -36, 13, 35, 3), box(0, -30, 16, 32, 3)), ['#', 'M', 'L']);
+    p.fill('E', box(16, -14, 16, 11)); p.fill('P', box(3, -36, 10, -36), box(0, -35, 11, -35));   // trims and the bumper
+    p.fill('J', box(5, -32, 5, -13), box(11, -32, 11, -13));
+    p.piece(box(0, -13, 12, -6, 2), ['E', 'r', 'r']); p.piece(box(0, 9, 11, 14, 2), ['E', 'r', 'r']);   // windows
+    p.piece(box(0, -5, 12, 8, 1), ['K', 'J', 'M']); p.fill('P', box(0, -3, 0, 6));
+    p.piece(box(0, 16, 14, 32, 2), ['E', 'K']);
+    p.piece(disc(7, 24, 6), ['P', 'K', 'J', 'J', 'K', 'E']);   // the speakers
+    p.fill('P', (u, v) => v > -30 && ring(0, -30, 9.6, 10.6)(u, v) && (u + v) % 2 === 0, disc(0, -18, 2));   // the chain
+    p.fill('K', disc(0, -18, 0.5));
+  }, { r: '#27506b' })
 ];

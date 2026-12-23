@@ -2,6 +2,54 @@
 // <id>-hail: heard when one arrives, <id>-idle: said by themselves, <id>-talk: the talk, -thanks: something was bought, -poor: the player cannot pay, -bye: the end.
 // The game fills in {where} (north-east…), {far} (as in the HUD) and {what} (a material). <id>-ore is offered only with something to mine nearby and <id>-home only when the base stands
 export default { id: 'merchant', name: 'Merchants', kids: [
+  { id: 'zib', name: 'Zib', kids: [
+    { id: 'zib-hail', name: 'Arriving', note: 'Heard when they come out of light speed. {where} = the direction, such as north-east', lines: [
+      'Greetings, local lifeform. Zib is {where} of you with perfectly normal goods.',
+      'This is a standard merchant, {where} of you. Please remain standard.',
+      'Zib here, {where}. I bring garden gnomes from nine galaxies. Eight of them approved the export.'
+    ] },
+    { id: 'zib-idle', name: 'On the radio', lines: [
+      'In my galaxy everybody has a flamingo by the door. It keeps the other flamingos away.',
+      'A customer asked if the black hole is real. I said yes. He asked for a bag. There is no more bag.',
+      'I am a very ordinary merchant. My mother is ordinary. All four of her.',
+      'The gnome does not move when you look at it. This is a feature.',
+      'I tried your human tea. I have now seen the number seven.',
+      'Lava lamps are illegal in two galaxies. I sell them only in the rest.',
+      'My saucer has no front. I have chosen one, to be polite.',
+      'I counted my eyes this morning. Same as yesterday. A good day.',
+      'Please do not feed the tentacle. It has a job.',
+      'Everything here is mass produced. The mass was very surprised.'
+    ] },
+    { id: 'zib-thanks', name: 'Something was bought', lines: [
+      'A classic! Every home has one. Every home where I come from.',
+      'Sold. The warranty covers this dimension only.',
+      'Wonderful. Your dock can attach it. If it hums, hum back.'
+    ] },
+    { id: 'zib-poor', name: 'The player cannot pay', lines: [
+      'You are missing matter. This is common among small lifeforms.',
+      'The price is fixed by the laws of physics. I asked. They would not move.'
+    ] },
+    { id: 'zib-bye', name: 'Goodbye', lines: [
+      'Farewell. Water the gnome.',
+      'Goodbye, local lifeform. Stay ordinary.'
+    ] },
+    { id: 'zib-talk', name: 'Talk', lines: [
+      'Welcome to a normal shop. I have practised this sentence.',
+      'Come in, come in. All sizes shown are approximate, and so am I.',
+      'Ah, a customer with two eyes. Classic. I like classic.'
+    ], asks: [
+      { id: 'zib-ore', ask: 'Seen any good ore?', note: 'Offered with something to mine nearby. {what} = the material, {where} = the direction, {far} = how far', lines: ['My antennae say {what}, {where}, about {far}. They also say soup. Ignore the soup.', '{what} is resting {where} of here, {far} away. It does not know it is ore yet.'] },
+      { id: 'zib-home', ask: 'Which way is my base?', note: 'Offered when the base stands. {where} = the direction, {far} = how far', lines: ['Your nest is {where}, {far} away. It has no flamingo. I worry.', '{where}, {far}. I scanned it. Structurally sound, decoratively empty.'] },
+      { id: 'zib-from', ask: 'Where are you from?', lines: ['The ninth galaxy on the left. You cannot miss it. I did, on the way back.', 'A place with six suns and one shadow. We take turns with it.'] },
+      { id: 'zib-back', ask: 'Is there a way home?', lines: ['Yes. It takes four billion years, but the view is nice.', 'I have a map. It is of a different universe, but a very good map.'] },
+      { id: 'zib-doubles', ask: 'Have you met my double?', lines: ['All of you look the same to me. So, yes. Constantly.', 'I met mine. We merged for a weekend. It was too much Zib.'] },
+      { id: 'zib-gnome', ask: 'What is a gnome for?', lines: ['It guards the garden. If you have no garden, it guards the idea of one.', 'Nobody knows. That is why every galaxy has them.'] },
+      { id: 'zib-danger', ask: 'Who should I avoid?', lines: ['The Twin. It bought one mirror from me and has been angry since.', 'Anything larger than a moon that is moving towards you. This is general advice.'] },
+      { id: 'zib-alone', ask: 'Do you not get lonely?', lines: ['I share my head with three opinions. It is quite busy.', 'I have the tentacle. We play cards. It cheats.'] },
+      { id: 'zib-ship', ask: 'What do you fly?', lines: ['A family saucer. Good mileage, terrible corners. It has none.', 'The most common model there is. You really have never seen one? Look up more.'] },
+      { id: 'zib-advice', ask: 'Any advice?', lines: ['Never turn your back on a pocket black hole. It has no back either, so it is rude.', 'When lost, fly in a circle. You will still be lost, but with confidence.'] }
+    ] }
+  ] },
   { id: 'osso', name: 'Osso', kids: [
     { id: 'osso-hail', name: 'Arriving', note: 'Heard when they come out of light speed. {where} = the direction, such as north-east', lines: [
       'Osso\'s Caravan, passing {where} of you. Everything festive, nothing stolen. Mostly.',
@@ -144,6 +192,54 @@ export default { id: 'merchant', name: 'Merchants', kids: [
       { id: 'tamm-alone', ask: 'Do you not get lonely?', lines: ['Alone, often. Lonely, on Tuesdays.', 'I have the bells. When I ring one, somebody always answers. Even if it is only the hull.'] },
       { id: 'tamm-ship', ask: 'What do you fly?', lines: ['The Pilgrim. She was a tanker. She gave up fuel, as I gave up shoes.', 'An old ship. She creaks in prayer.'] },
       { id: 'tamm-advice', ask: 'Any advice?', lines: ['Leave before you are asked to, and stay a little after you are.', 'When the power goes out, breathe slowly. There is more air than fear.'] }
+    ] }
+  ] },
+  { id: 'quasar', name: 'Big Quasar', kids: [
+    { id: 'quasar-hail', name: 'Arriving', note: 'Heard when they come out of light speed. {where} = the direction, such as north-east', lines: [
+      'Yo yo, Big Quasar in the sector! {where} of you, trunk full of bass, neck full of gold.',
+      'That boom you feel is me, homie, {where} of you. Roll up and get shiny.',
+      'Lowrider coming in slow, {where} of you. Your ship looks naked, fam. I can fix that.'
+    ] },
+    { id: 'quasar-idle', name: 'On the radio', lines: [
+      'They say there is no sound in space. They never sat behind my subwoofers.',
+      'I put chrome spinners on an asteroid once. Best looking rock in the belt.',
+      'Rule one: get iron. Rule two: turn iron into gold. Rule three: hang it on the ship.',
+      'I dropped a mixtape in the black hole. It is still dropping, homie.',
+      'Somebody asked me to turn it down. I do not know that button.',
+      'Diamonds are just rocks that believed in themselves.',
+      'My chain is so heavy it has its own little moon. We named him Kevin.',
+      'Pirates pulled up on me yesterday. They left with matching grills. Business is business.',
+      'Keep it low, keep it slow, keep your shields up.',
+      'My grandma flew this lowrider. She had more bass.'
+    ] },
+    { id: 'quasar-thanks', name: 'Something was bought', lines: [
+      'Ayy, that is what I am talking about! Get that on the ship and roll slow.',
+      'Drip secured. Your dock will hook it up, homie.',
+      'Look at you! They will see that shine two sectors away.'
+    ] },
+    { id: 'quasar-poor', name: 'The player cannot pay', lines: [
+      'Pockets looking light, homie. Go hit some rocks and come back.',
+      'I got love for you, but the gold does not. Bring more.'
+    ] },
+    { id: 'quasar-bye', name: 'Goodbye', lines: [
+      'Stay shiny, homie. One love.',
+      'Peace! If anybody asks who iced you out, say Quasar.'
+    ] },
+    { id: 'quasar-talk', name: 'Talk', lines: [
+      'What is good, homie! Step in, watch the speakers, do not touch the paint.',
+      'Welcome to the trunk. Chains on the left, bass everywhere.',
+      'There he is! Or she. Or it. Everybody is a homie here.'
+    ], asks: [
+      { id: 'quasar-ore', ask: 'Seen any good ore?', note: 'Offered with something to mine nearby. {what} = the material, {where} = the direction, {far} = how far', lines: ['Word is there is {what} {where}, like {far} out. Go get that bag.', '{what}, {where}, {far}. I would grab it, but I just did my nails.'] },
+      { id: 'quasar-home', ask: 'Which way is my base?', note: 'Offered when the base stands. {where} = the direction, {far} = how far', lines: ['Your crib is {where}, {far} out. Nice spot. Needs a gold roof.', '{where}, {far}, homie. It is the quiet one. We should talk about that.'] },
+      { id: 'quasar-from', ask: 'Where are you from?', lines: ['South side of the Quasar Belt. One street, forty speakers, no sleep.', 'Same hole as everybody, homie. I just came out of it with better rims.'] },
+      { id: 'quasar-back', ask: 'Is there a way home?', lines: ['Home is where the bass hits. But no. I checked.', 'If you find it, call me. I left the oven on.'] },
+      { id: 'quasar-doubles', ask: 'Have you met my double?', lines: ['Yeah, and no chain on them. I felt so bad I gave them a discount.', 'Met mine. He sells insurance. We both cried.'] },
+      { id: 'quasar-drip', ask: 'How do I get more style?', lines: ['Start with the chain. Then a bigger chain. Then we talk.', 'Underglow, homie. If the void cannot see you, what are you even doing?'] },
+      { id: 'quasar-danger', ask: 'Who should I avoid?', lines: ['Hive Queen. No taste, no manners, too many cousins.', 'Anybody in a red ship with no music on. That is a serious person.'] },
+      { id: 'quasar-alone', ask: 'Do you not get lonely?', lines: ['With this much bass? Everybody within a light year is at my party.', 'Sometimes, homie. Then I polish Kevin and it is all good.'] },
+      { id: 'quasar-ship', ask: 'What do you fly?', lines: ['A lowrider, custom. The hood is long because the story is long.', 'Six tons of ship, nine tons of speakers. Do the maths. I did not.'] },
+      { id: 'quasar-advice', ask: 'Any advice?', lines: ['Pay your crew first, then your fuel, then your jeweller. Me. I am your jeweller.', 'Never dash with a drink in your hand.'] }
     ] }
   ] }
 ] };
