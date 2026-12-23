@@ -6,7 +6,7 @@ import { GREEN, fonts, skins } from './ui/look.js';
 import { elements } from './ui/elements.js';
 import { screens } from './ui/screens.js';
 import * as data from './ui/data.js';
-import { soundFolders, uiSounds } from './sound/console.js';
+import { soundFolders, uiSounds } from './sound/sounds.js';
 import { SONGS, SITUATIONS } from './sound/music.js';
 
 extend({
