@@ -1,5 +1,5 @@
 // The dock of the base (game/dock.js): what can be pointed at and the list of the chosen one, with prices
-import { drawText, measure, rowOf, skinOf } from 'engine';
+import { drawText, measure, rowOf, skinOf, spriteIcon, spriteOf } from 'engine';
 import { GAUGES, GREEN } from './look.js';
 import { leadsOf } from './radio.js';
 import { sign } from './signs.js';
@@ -39,8 +39,10 @@ export function drawYard(g, b, el, c) {
   if (a.kind === 'block') { g.fillStyle = GREEN.back + 'd8'; g.fillRect(x - 5, y, wide + 10, 13); }
   write(g, text, x, y, wide, 13, { font: 'tiny', color: GREEN.main });
 }
+// Which list an element shows: of the dock, or of a merchant (game/trade.js)
+export const listOf = (el, data) => el.of === 'trade' ? data.trade : data.dock;
 export function drawDock(g, b, el, c) {
-  const { dock } = c.data, s = skinOf(c.skin), m = c.memory;
+  const dock = listOf(el, c.data), s = skinOf(c.skin), m = c.memory;
   if (!dock) return;
   // The pointer chooses only when it moves, so that arrows work under it
   const p = c.pointer?.join();
@@ -51,7 +53,8 @@ export function drawDock(g, b, el, c) {
   dock.rows.forEach((r, i) => {
     const y = b.y + HEAD + i * ROW, mid = y + ROW / 2, lit = i === dock.at, color = lit ? s.accent : r.can ? s.ink : GAUGES.dim;
     if (lit) { g.fillStyle = s.trim[0]; g.fillRect(b.x + 2, y, b.w - 2, ROW); }
-    sign(g, r.sign, b.x + 10, mid - 4, 8, GAUGES[r.sign] && r.sign !== 'cannon' ? GAUGES[r.sign] : color);
+    if (r.icon && spriteOf(r.icon)) { g.save(); g.imageSmoothingEnabled = false; g.drawImage(spriteIcon(r.icon, 32), b.x + 7, mid - 7, 14, 14); g.restore(); }
+    else sign(g, r.sign, b.x + 10, mid - 4, 8, GAUGES[r.sign] && r.sign !== 'cannon' ? GAUGES[r.sign] : color);
     write(g, r.name.toUpperCase(), b.x + 24, y, b.w, ROW, { font: 'tiny', color });
     if (r.full !== undefined) { const x = b.x + 92, w = 44; g.fillStyle = GAUGES.track; g.fillRect(x, mid - 1.5, w, 3); g.fillStyle = GAUGES[r.sign] ?? s.accent; g.fillRect(x, mid - 1.5, w * Math.min(1, r.full), 3); }
     let x = b.x + b.w - 8;
