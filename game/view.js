@@ -1,7 +1,7 @@
 // The Game view: the name of the studio (studio.js), the menu and settings with a fight behind them, and the game. A new game begins with a film (opening.js) and choosing the core ship (start.js), Continue in the menu goes on with the saved one (save.js). So far the game is flying through endless space, mining what is there (field.js) and building a base to dock in (base.js), where the ship is supplied and more rooms are built (dock.js). A destroyed ship begins again in the base, without one the game is over. The debug menu adds enemies and allies.
 // Esc in the game opens its menu: the game goes on behind it, dark and without controls. It has statistics (tally.js), and settings and controls open from there too.
 // Level and experience in the HUD are samples, the rest is real. Only enemies armed in the debug menu hurt the ship (player.js)
-import { SCREENS, SITUATIONS, createStage2d, openTables, partsOf, picture, rowsOf, spriteOf } from 'engine';
+import { SCREENS, SITUATIONS, createStage2d, openDialogues, openTables, partsOf, picture, rowsOf, spriteOf } from 'engine';
 import { GREEN } from '../ui/look.js';
 import { effectsVolume, musicVolume, onSetting, uiVolume } from '../ui/data.js';
 import { hullOf, randomBuild } from '../ships/build.js';
@@ -270,6 +270,7 @@ export function createGameView(root) {
   }
   const setVolume = () => { hush = player?.phase === 'dark'; stage.uiSounds.volume(uiVolume()); stage.music.volume(musicVolume() * room); stage.sfx.volume(hush ? 0 : effectsVolume()); };
   openTables();
+  openDialogues();
   setVolume();
   onSetting.add(setVolume);
   const studio = createStudio(root, stage, uiVolume, () => stage.show('menu'));
