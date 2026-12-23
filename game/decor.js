@@ -9,7 +9,7 @@ const GATE = [44, 38], CROWN = [0, -41];   // beside the gate, and the place of 
 const STEP = 5, WALL = 12;   // pixels between lights of the ship and of the base
 const HANG = 7;   // how far under an edge snow can reach
 
-const LINK = 1.9, NECK = 0.42, SAG = 0.36;   // of a chain on the ship: pixels between links, where it goes over the edges and how deep it hangs, in parts of the way to the nose
+const LINK = 1.9, NECK = 0.58, SAG = 0.36;   // of a chain on the ship: pixels between links, how far behind the nose it goes over the edges and how deep it hangs, in halves of the ship
 const RINGS = 5;   // pixels between links around the base
 
 // Pixels on the edge of a sprite, from its middle, at least `step` from each other
@@ -27,18 +27,19 @@ function edgeOf(s, step) {
   known.set(step, all);
   return all;
 }
-// The front end of a ship on its axis
-const noses = new WeakMap();
-function noseOf(s) {
-  if (!noses.has(s)) noses.set(s, Math.max(...edgeOf(s, STEP).map(p => p[0])));
-  return noses.get(s);
+// The front and the back end of a ship on its axis, what sticks out beside it (claws, wings) does not count
+const ends = new WeakMap();
+function endsOf(s) {
+  if (!ends.has(s)) { const all = edgeOf(s, 1), mid = all.filter(p => Math.abs(p[1]) <= 1), us = (mid.length ? mid : all).map(p => p[0]); ends.set(s, [Math.max(...us), Math.min(...us)]); }
+  return ends.get(s);
 }
+const noseOf = s => endsOf(s)[0];
 // A chain across the hull like on a neck, it hangs towards the engines: { links: [[u, v, direction]], low: its lowest point }
 const chains = new WeakMap();
 function chainOf(s) {
   const old = chains.get(s);
   if (old) return old;
-  const nose = noseOf(s), u0 = nose * NECK, half = Math.max(3, ...edgeOf(s, 1).filter(p => Math.abs(p[0] - u0) < 1.5).map(p => Math.abs(p[1]))), sag = nose * SAG + Math.min(6, half * 0.4), at = k => [u0 - sag * (1 - k * k), half * k], links = [];
+  const [nose, tail] = endsOf(s), size = (nose - tail) / 2, u0 = nose - size * NECK, half = Math.max(3, Math.min(...edgeOf(s, 1).filter(p => Math.abs(p[0] - u0) < 1 && Math.abs(p[1]) >= 2).map(p => Math.abs(p[1])), 14)), sag = size * SAG + Math.min(6, half * 0.4), at = k => [u0 - sag * (1 - k * k), half * k], links = [];
   for (let k = -1, last = null; k <= 1; k += 0.01) { const p = at(k); if (!last || Math.hypot(p[0] - last[0], p[1] - last[1]) >= LINK) { links.push([...p, Math.atan2(half, 2 * sag * k)]); last = p; } }
   const all = { links, low: u0 - sag };
   chains.set(s, all);
@@ -101,7 +102,7 @@ export function createDecor({ sfx }) {
     // Where they can be put. from = middles in pixels from the middle of the core: ship { x, y, rot, sprite }, modules of the base
     places(side, { ship, modules }) {
       if (side === 'ship') {
-        const s = spriteOf(ship.sprite), c = Math.cos(ship.rot), n = Math.sin(ship.rot), [u, v] = lightsOf(s).tip, spots = { nose: [noseOf(s) - 1, 0], top: [0, 0], wing: [u, v], chain: [chainOf(s).low, 0], around: [-noseOf(s) - 4, 0] };
+        const s = spriteOf(ship.sprite), c = Math.cos(ship.rot), n = Math.sin(ship.rot), [u, v] = lightsOf(s).tip, spots = { nose: [noseOf(s) - 1, 0], top: [0, 0], wing: [u, v], chain: [chainOf(s).low, 0], around: [endsOf(s)[1] - 4, 0] };
         return SHIP.map(([key, name]) => { const [a, b] = spots[key]; return { key, name, x: ship.x + a * c - b * n, y: ship.y + a * n + b * c, w: 8, h: 8 }; });
       }
       return [
