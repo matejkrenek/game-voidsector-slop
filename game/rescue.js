@@ -185,7 +185,7 @@ export function createRescue(stage, { pilot, field, base, radio, arrived }) {
         g.sprite('rescue-robot', ...p, { rot: r.rot + Math.PI / 2 });
         g.glow(...at(p, r.rot, 3), 7, HOT, { alpha: 0.55 + 0.25 * Math.sin(c * 7 + i * 2) });
         // It looks the ship over
-        if (i === CURIOUS && c > T.look && c < T.looked) { const sweep = Math.sin((c - T.look) * 5) * ship.r * 0.7, eye = at(p, r.rot, 4); for (let n = -3; n <= 3; n++) g.line(...eye, ...at(p, r.rot, 20 + ship.r * 0.7, sweep + n * 1.3), HOT, { alpha: 0.16, add: 1 }); }
+        if (i === CURIOUS && c > T.look && c < T.looked) { const sweep = Math.sin((c - T.look) * 5) * ship.r * 0.4, eye = at(p, r.rot, 4); for (let n = -3; n <= 3; n++) g.line(...eye, ...at(p, r.rot, 20 + ship.r * 0.7, sweep + n * 1.3), HOT, { alpha: 0.16, add: 1 }); }
       });
     }
   };

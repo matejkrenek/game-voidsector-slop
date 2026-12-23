@@ -183,7 +183,7 @@ export function createGameView(root) {
     debug.show(id === 'hud' || id === 'dock');
     if (id !== 'talk') talk.closed();
     if (id !== 'execution') execution.end();
-    if (id !== 'rescue' && rescue.on) { rescue.end(); stage.music.linger(5); }
+    if (id !== 'rescue' && rescue.on) { rescue.end(); if (id === 'dock') { stage.music.linger(5); tune(); } }
     if (id === 'hud') start.launch();
     if (game === playing && id !== 'core' && id !== 'opening') return;   // after a lost game the choice of the core begins another one
     playing = id === 'opening' ? null : game;
