@@ -40,6 +40,7 @@ export default {
     cosmic('galaxy', 'Galaxy in a jar', 'module', iron(20, 15, 3), { glow: 28, color1: '#b48cff' }), cosmic('tentacle', 'Potted tentacle', 'module', iron(25, 6)),
     cosmic('torch', 'Plasma torches', 'gate', iron(12, 6), { glow: 18, color1: '#6ff2ff' }), cosmic('monolith', 'Monoliths', 'gate', iron(30, 4), { glow: 12, color1: '#6ff2ff' }),
     cosmic('aurora', 'Aurora garland', 'walls', iron(30, 20), lights('#3fffa8', '#6ff2ff', '#7a8cff', '#b48cff')),
+    cosmic('runway', 'Runway lights', 'walls', iron(25, 12), lights('#6ff2ff', '#ffffff', '#6ff2ff', '#3f8cff')),
     cosmic('night', 'Starry roofs', 'roof', iron(20, 25), { make: 'cover', ...colors('#5a48c8', '#3a5ad0', '#8a48b8', '#ffffff') }), cosmic('dust', 'Moon dust', 'roof', iron(30, 10), { make: 'cover', ...colors('#b8c0d0', '#98a2b8', '#ccd2de', '#ffffff') }),
     // The homie merchant
     homie('lock', 'Cuban link', 'chain', iron(20, 4), { make: 'chain', ...colors('#ffd23f', '#b9791f') }), homie('medal', 'Dollar chain', 'chain', iron(30, 8), { make: 'chain', ...colors('#ffd23f', '#fff2b0') }), homie('gem', 'Iced out chain', 'chain', iron(20, 20, 4), { make: 'chain', ...colors('#e8f6ff', '#7cc8f0') }),

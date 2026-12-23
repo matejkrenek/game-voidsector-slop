@@ -70,6 +70,8 @@ function paintOn(id, s, [bx, by, bw, bh], colors) {
   c.getContext('2d').clearRect(w / 2 + bx, h / 2 + by, bw, bh);   // the ship stands there
   makeSprite({ id, name: 'Paint', hidden: true, w, h, draw: q => q.drawImage(c, 0, 0) });
 }
+// How one looks in a list (ui/panel.js): its picture, lamps or a sign
+export const lookOf = r => r.make !== 'lights' && r.sprite ? { icon: r.sprite, sign: 'bauble' } : r.make === 'lights' ? { colors: [1, 2, 3, 4].map(i => r['color' + i]).filter(Boolean) } : { sign: 'snow' };
 
 export function createDecor({ sfx }) {
   let owned = {}, worn = { ship: {}, base: {} }, trial = null, roofed = null;   // roofed: what the picture of the roof was made for. owned: { id: how many are not used }, worn: { place: id }, trial: { side, key, id } only being looked at
