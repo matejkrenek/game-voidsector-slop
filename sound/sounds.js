@@ -10,8 +10,9 @@ import base from './base.js';
 import radio from './radio.js';
 import rescue from './rescue.js';
 import merchant from './merchant.js';
+import suns from './suns.js';
 
-export const soundFolders = { 'Interface': ui, 'Movement': movement, 'Shooting': shooting, 'Hits and explosions': impacts, 'Mining': mining, 'Progress': progress, 'Alerts': alerts, 'Base': base, 'Radio': radio, 'Rescue': rescue, 'Merchants': merchant };
+export const soundFolders = { 'Interface': ui, 'Movement': movement, 'Shooting': shooting, 'Hits and explosions': impacts, 'Mining': mining, 'Progress': progress, 'Alerts': alerts, 'Base': base, 'Radio': radio, 'Rescue': rescue, 'Merchants': merchant, 'Suns': suns };
 
 // Which sound the UI plays when. The Sounds tab of the UI view can change it
 export const uiSounds = {

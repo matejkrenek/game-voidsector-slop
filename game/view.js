@@ -23,7 +23,7 @@ import { createDebug } from './debug.js';
 import { createDecor } from './decor.js';
 import { createMenuScene } from './menu-scene.js';
 import { createExecution } from './execution.js';
-import { createField } from './field.js';
+import { CELL, createField } from './field.js';
 import MERCHANTS, { KINDS } from '../data/merchants.js';
 import { createMerchants } from './merchants.js';
 import { createMood } from './mood.js';
@@ -36,6 +36,7 @@ import { createSensor } from './sensor.js';
 import { createStart } from './start.js';
 import { createStudio } from './studio.js';
 import { createStrongholds } from './strongholds.js';
+import { createSuns } from './suns.js';
 import { createTalk } from './talk.js';
 import { createTally } from './tally.js';
 import { createTargets } from './targets.js';
@@ -62,7 +63,7 @@ const VEIL = 0.55;   // how dark the game is behind its menu
 const SPOKEN = 0.5;   // how loud the music is under a voice on the radio
 
 export function createGameView(root) {
-  let background = null, menu = null, blasts = null, pilot = null, field = null, targets = null, strongholds = null, allies = null, talk = null, player = null, base = null, dock = null, sites = null, turrets = null, sensor = null, builder = null, start = null, execution = null, crash = null, waking = null, opening = null, rescue = null, supplies = null, ahead = null, decor = null, merchants = null, trade = null, visiting = null, playing = null;   // playing: is the game on, or the menu. null = neither yet
+  let background = null, menu = null, blasts = null, pilot = null, field = null, targets = null, strongholds = null, allies = null, talk = null, player = null, base = null, dock = null, sites = null, turrets = null, sensor = null, suns = null, builder = null, start = null, execution = null, crash = null, waking = null, opening = null, rescue = null, supplies = null, ahead = null, decor = null, merchants = null, trade = null, visiting = null, playing = null;   // playing: is the game on, or the menu. null = neither yet
   let aside = false;   // the menu of the game is open, or what was opened from it
   let dark = 0, then = null, towed = false;   // black over the picture, then() runs once it is complete
   let song = '', feel = null;   // the situation of the music chosen in the debug menu, '' = by what happens (mood.js)
@@ -81,7 +82,8 @@ export function createGameView(root) {
   const debug = createDebug(root, {
     gauges, refill, unload, materials: () => named('materials', rowsOf('materials')), ore: m => picture(spriteOf(m.ore)),
     give(id, n) { const to = stage.ui.screen === 'dock' || builder.on && base.busy ? stage.data.store : stage.data; to[id] = (to[id] ?? 0) + n; },   // more than the hold can take is fine here
-    biomes: () => rowsOf('biomes').map(b => ({ id: b.id, name: biomeName(b), rarity: b.modular ? null : rowOf('rarities', b.rarity), rare: b.modular ? '' : rarityName(b.rarity) })), biome: visit,
+    biomes: () => rowsOf('biomes').map(b => ({ id: b.id, name: biomeName(b), rarity: b.modular ? null : rowOf('rarities', b.rarity), rare: b.modular ? '' : rarityName(b.rarity) })), biome: toBiome,
+    suns: () => named('suns', rowsOf('suns')), sun: id => visit(suns.visit(id)),
     planets: () => named('planets', rowsOf('planets')), planetPicture: id => picture(spriteOf('planets-' + id)), planet: id => { if (stage.ui.screen === 'hud' && !player.dead && !base.busy) field.settle(id); },
     // A copy of the ship blows up in front of it
     blasts: () => named('blasts', blastRows()), blast(kind) { const { body } = pilot, d = body.r * 2 + 34, c = Math.cos(body.rot), s = Math.sin(body.rot); blasts.play({ sprite: body.sprite, r: body.r, rot: body.rot, x: body.x + c * d, y: body.y + s * d, vx: body.vx, vy: body.vy }, { kind, kick: 0.6 }); },
@@ -120,6 +122,7 @@ export function createGameView(root) {
       allies.update(dt, { list: [...targets.pool.list, ...strongholds.marks] }, targets.fire, talk.partner);
       turrets.update(dt);
       sensor.update(dt);
+      if (alive) suns.update(dt);
       strongholds.update(dt, pilot.shots, allies.shots, turrets.shots);
       targets.update(dt, pilot.shots, allies.shots, turrets.shots);
       blasts.update(dt);
@@ -148,6 +151,7 @@ export function createGameView(root) {
       visiting.aim(alpha);
       if (visiting.on) { alpha = visiting.ground ? alpha : 1; if (!visiting.space) { visiting.draw(g, alpha); if (visiting.ground) pilot.draw(g, alpha, stage); return; } }
       background.draw(g, stage.time, { light: start.on ? 0.3 : 0.6 - 0.35 * crash.dark, small: !pilot.light.blind, patches: start.on || pilot.light.blind ? [] : field.patches(READY) });   // so that the HUD can be read and ships are seen
+      if (!start.on) suns.draw(g, { quiet: rescue.on || execution.on });
       // In a film the world is as the player left it. What waits is drawn where it stands, not between its last two steps
       const film = execution.on || rescue.on, still = film ? 1 : alpha;
       field.draw(g, rescue.home ? alpha : still);
@@ -165,6 +169,7 @@ export function createGameView(root) {
       if (visiting.on) return visiting.draw(g, alpha);
       if (!player.gone) crash.draw(g);
       pilot.draw(g, alpha, stage, player.gone || dock.trying);
+      if (!execution.on) suns.drawHeat(g, alpha, player.gone || dock.trying);
     },
     onUse(el, kind, id) {
       if (aside && id === 'menu' && stage.ui.screen !== 'pause') { stage.uiSounds.use(el); stage.show('pause'); return false; }
@@ -221,15 +226,21 @@ export function createGameView(root) {
     if (yes) { dock.open(); stage.show('dock'); return; }
     dock.close(); pilot.watch(false); stage.camera.zoomTo(1); stage.show('hud');
   }
-  // Puts the ship in front of the nearest patch of a biome, for the debug menu
-  function visit(id) {
-    const { body } = pilot, to = stage.ui.screen === 'hud' && !player.dead && !then && !base.busy && !crash.out && !waking.on && !pilot.light.flying && field.biome(id);
+  // Puts the ship somewhere else: { x, y, rot }, for the debug menu
+  function visit(to) {
+    const { body } = pilot;
+    if (!to || stage.ui.screen !== 'hud' || player.dead || then || base.busy || crash.out || waking.on || visiting.on || pilot.light.flying) return false;
+    pilot.enter(to.x, to.y);
+    body.rot = body.prot = to.rot;
+    stage.camera.jump(body.x, body.y);
+    return true;
+  }
+  // In front of the nearest patch of a biome
+  function toBiome(id) {
+    const { body } = pilot, to = field.biome(id);
     if (!to) return;
     const a = Math.atan2(body.y - to.y, body.x - to.x), d = to.far + 60;
-    pilot.enter(to.x + Math.cos(a) * d, to.y + Math.sin(a) * d);
-    body.rot = body.prot = a + Math.PI;
-    stage.camera.jump(body.x, body.y);
-    stage.particles.say(`${biomeName(to.row)} (${rarityName(to.row.rarity)})`.toUpperCase(), body.x, body.y - body.r - 14, { color: rowOf('rarities', to.row.rarity)?.color, font: 'tiny', rise: 10, life: 4 });
+    if (visit({ x: to.x + Math.cos(a) * d, y: to.y + Math.sin(a) * d, rot: a + Math.PI })) stage.particles.say(`${biomeName(to.row)} (${rarityName(to.row.rarity)})`.toUpperCase(), body.x, body.y - body.r - 14, { color: rowOf('rarities', to.row.rarity)?.color, font: 'tiny', rise: 10, life: 4 });
   }
   function unload() { for (const m of rowsOf('materials')) stage.data[m.id] = 0; stage.data.cargo = 0; }
   // Without fuel: robots come for the ship, the picture is black by now
@@ -262,6 +273,11 @@ export function createGameView(root) {
     const docked = was.base?.docked && base.built;
     if (docked) { base.recall(true); base.peek(true); }
     waking.begin(() => { if (docked) { base.peek(false); onDock(true); } });
+  }
+  // How far from the start a game saved before there were suns has got (px): there space stays as it was
+  function knownOf({ ship, base, sites, field, strongholds }) {
+    const cells = Object.keys(field.changes ?? {}).map(key => { const [x, y] = key.split(','); return { x: x * CELL, y: y * CELL }; });
+    return Math.round(Math.max(...[ship, base, ...cells, ...[sites, strongholds?.sites?.filter(s => s.set)].flatMap(list => Array.isArray(list) ? list : [])].filter(o => Number.isFinite(o?.x)).map(o => Math.hypot(o.x, o.y)))) + 1500;
   }
   // From the menu to the game and back. was = a saved game
   function turn(id, was) {
@@ -302,7 +318,7 @@ export function createGameView(root) {
     pilot.watch();
     if (was) pilot.ship(was.hull, was.ship.parts); else start.open();
     pilot.enter(was?.ship.x ?? 0, was?.ship.y ?? 0);
-    field.enter(was?.field);
+    field.enter(was && { ...was.field, old: was.field.old ?? knownOf(was) });
     crash.prepare();
     stage.music.prepare(['blackout', 'limbo', 'light', 'arrival']);
     decor.load(was?.decor);
@@ -310,6 +326,7 @@ export function createGameView(root) {
     base.reset();
     turrets.reset();
     sensor.reset();
+    suns.reset();
     dock.reset();
     sites.reset();
     strongholds.reset(was?.strongholds);
@@ -341,7 +358,7 @@ export function createGameView(root) {
       field = createField(stage, pilot, { crash: () => crash, onOre: n => tally.add('ore', n) });
       visiting = createVisit(stage, pilot, field, {
         mined: planet => sites.on(planet),
-        begun() { if (stage.data.radio) radio.stop(); Object.assign(stage.data, { trader: null, sensor: null, goal: null, contacts: [] }); grounded = true; stage.show('visit'); stage.music.linger(3); tune(); },
+        begun() { if (stage.data.radio) radio.stop(); Object.assign(stage.data, { trader: null, sensor: null, goal: null, contacts: [] }); suns.leave(); grounded = true; stage.show('visit'); stage.music.linger(3); tune(); },
         landed: () => stage.show('hud'),
         leaves() { grounded = false; stage.show('visit'); stage.music.linger(4); tune(); },
         back: () => stage.show('hud')
@@ -350,6 +367,7 @@ export function createGameView(root) {
       base = createBase(stage, pilot, field, { onDock, onTow() { then ??= fetch; }, crash: () => crash, decor, tops: (...a) => turrets.drawTops(...a) });
       turrets = createTurrets(stage, base, { enemies: () => targets.pool });
       sensor = createSensor(stage, base, field, pilot.body);
+      suns = createSuns(stage, pilot, field, player, { safe: () => base.busy || builder.on || !!talk.partner });
       sites = createSites(stage, pilot, field, base, { crash: () => crash, room: () => dock.room, store: (id, n) => dock.store(id, n) });
       dock = createDock(stage, pilot, base, sites, decor, sensor);
       builder = createBuilder(stage, pilot, { base, sites, dock });

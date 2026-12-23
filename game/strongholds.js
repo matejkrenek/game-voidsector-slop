@@ -8,7 +8,6 @@ import { blockPicture, cellsOf, composeBuilding, makeSprite, random, rowOf, rows
 import { ENEMY } from '../buildings/outposts.js';
 import { shootFrom } from '../ships/craft.js';
 import { coreOf, design, nextBlocks } from './architect.js';
-import { createBiomeMap } from './biomes.js';
 import { FRAMES, growth } from './growth.js';
 import { meets } from './hits.js';
 import { cutOff } from './plan.js';
@@ -27,7 +26,7 @@ const rowFor = part => rowsOf('blocks').find(r => r.part === part), known = (tab
 // foes() = whom they shoot at, as in targets.js. own(x, y, r) = is something of the player so near.
 export function createStrongholds(stage, pilot, field, targets, { foes, own, crash = () => null }) {
   const { fx, sfx, particles, camera } = stage, ship = pilot.body, girth = () => Math.min(24, ship.r * 0.75);   // girth: its size against walls
-  let seed = 1, age = 0, sites = new Map(), parts = new Set(), biomes = null, slots = [], blasts = [], beat = 0, made = 0, words = [];
+  let seed = 1, age = 0, sites = new Map(), parts = new Set(), slots = [], blasts = [], beat = 0, made = 0, words = [];
   const rowAt = s => rowOf('strongholds', s.kind), living = () => [...sites.values()].filter(s => !s.dead), awake = () => living().filter(s => s.awake), baseOf = s => { const b = sites.get(s.of); return b && !b.dead ? b : null; };
 
   // --- Where they are
@@ -57,10 +56,10 @@ export function createStrongholds(stage, pilot, field, targets, { foes, own, cra
     for (const b of s.blocks) b.hp ??= healthOf(s, b);
   }
   const healthOf = (s, b) => Math.max(1, (rowFor(b.part)?.health ?? 300) * rowAt(s).health);
-  // Not over a planet, a crowded biome or a building of the player
+  // Not over a planet, a crowded biome, in the heat of a sun or a building of the player
   function settle(s) {
     s.set = true;
-    const r = reach(s), bad = (x, y) => field.crowded(x, y, r) || own(x, y, r + OWN) || biomes.near(x, y, r).some(p => p.row.crowd > CROWDED) || living().some(o => o !== s && o.set && far(o, { x, y }) < r + 300);
+    const r = reach(s), bad = (x, y) => field.crowded(x, y, r) || own(x, y, r + OWN) || field.cosmos.near(x, y, r).some(p => p.row.crowd > CROWDED) || field.cosmos.hot(x, y, r) || living().some(o => o !== s && o.set && far(o, { x, y }) < r + 300);
     if (!bad(s.x, s.y)) return true;
     for (let i = 1; i < 500; i++) { const a = i * 2.4, d = 90 * Math.sqrt(i) + 60, x = Math.round(s.x + Math.cos(a) * d), y = Math.round(s.y + Math.sin(a) * d); if (far({ x, y }, ship) > r + 420 && !bad(x, y)) { s.x = x; s.y = y; return true; } }
     return false;
@@ -306,7 +305,6 @@ export function createStrongholds(stage, pilot, field, targets, { foes, own, cra
     },
     reset(was) {
       seed = field.state.seed; age = was?.age ?? 0; made = was?.made ?? 0; sites = new Map(); parts = new Set(was?.parts); slots = []; blasts = []; words = []; beat = 0;
-      biomes = createBiomeMap({ seed });
       for (const s of was?.sites ?? []) site(s.id, s.kind, s.x, s.y, { ...s, blocks: s.blocks?.map(([part, x, y, turn, hp]) => ({ part, x, y, turn, hp })) ?? null });
       sfx.prepare(['explosion-large', 'pickup-iron']);
     },

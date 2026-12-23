@@ -9,6 +9,7 @@ const SIGNS = {
   gold: g => { g.moveTo(2.6, 2.4); g.lineTo(7.4, 2.4); g.lineTo(9.6, 8); g.lineTo(0.4, 8); g.closePath(); g.moveTo(3.4, 5.4); g.lineTo(6.6, 5.4); },
   amber: g => { g.moveTo(5, 0.6); g.lineTo(9.4, 9); g.lineTo(0.6, 9); g.closePath(); g.moveTo(5, 0.6); g.lineTo(5, 9); },
   heart: g => { g.moveTo(5, 0); g.quadraticCurveTo(5.6, 4.4, 10, 5); g.quadraticCurveTo(5.6, 5.6, 5, 10); g.quadraticCurveTo(4.4, 5.6, 0, 5); g.quadraticCurveTo(4.4, 4.4, 5, 0); g.closePath(); },
+  sun: g => { g.arc(5, 5, 2.3, 0, 7); for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4; g.moveTo(5 + Math.cos(a) * 3.6, 5 + Math.sin(a) * 3.6); g.lineTo(5 + Math.cos(a) * 5, 5 + Math.sin(a) * 5); } },
   other: g => { g.rect(2, 2, 6, 6); },
   nitro: g => { for (const y of [0.8, 4.8]) { g.moveTo(1.2, y + 4.4); g.lineTo(5, y); g.lineTo(8.8, y + 4.4); } },
   boost: g => { g.moveTo(1.2, 4.8); g.lineTo(5, 0.8); g.lineTo(8.8, 4.8); g.moveTo(5, 1); g.lineTo(5, 9.6); g.moveTo(2.2, 7); g.lineTo(2.2, 9.6); g.moveTo(7.8, 7); g.lineTo(7.8, 9.6); },
@@ -44,6 +45,7 @@ const SIGNS = {
   cargo: g => { g.rect(0.8, 1.5, 8.4, 7.5); g.moveTo(0.8, 4); g.lineTo(9.2, 4); g.moveTo(5, 4); g.lineTo(5, 6); }
 };
 export const SOLID = {
+  heat: g => { g.moveTo(5.4, 0); g.bezierCurveTo(6, 2.4, 9, 3.8, 8.8, 6.6); g.bezierCurveTo(8.7, 8.8, 7, 10, 5, 10); g.bezierCurveTo(2.8, 10, 1.2, 8.6, 1.2, 6.6); g.bezierCurveTo(1.2, 5.2, 2, 4.2, 2.8, 3.4); g.bezierCurveTo(3, 4.6, 3.6, 5, 4.2, 5); g.bezierCurveTo(5, 3.6, 4.6, 1.8, 5.4, 0); g.closePath(); },
   hp: g => { g.moveTo(5, 9.4); g.lineTo(0.6, 4.8); g.bezierCurveTo(-0.8, 2.2, 2.8, -0.8, 5, 2.4); g.bezierCurveTo(7.2, -0.8, 10.8, 2.2, 9.4, 4.8); g.closePath(); },
   fuel: g => { g.moveTo(5, 0.2); g.bezierCurveTo(6, 2.6, 8.6, 4.2, 8.6, 6.4); g.arc(5, 6.4, 3.6, 0, Math.PI); g.bezierCurveTo(1.4, 4.2, 4, 2.6, 5, 0.2); g.closePath(); },
   bullets: g => { for (const x of [0.6, 3.9, 7.2]) { g.moveTo(x, 9.5); g.lineTo(x, 3.2); g.quadraticCurveTo(x + 0.2, 1, x + 1.1, 0.5); g.quadraticCurveTo(x + 2, 1, x + 2.2, 3.2); g.lineTo(x + 2.2, 9.5); g.closePath(); } },
