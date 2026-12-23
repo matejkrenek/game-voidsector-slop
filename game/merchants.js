@@ -1,7 +1,7 @@
-// Merchants: now and then one of them (data/merchants.js) comes out of light speed somewhere around the player, says so on the radio, drifts along with lights on, waits for a player who comes near, and leaves again. Nobody shoots at them.
+// Merchants: now and then one of them (data/merchants.js, every kind as often as the others and never the same twice in a row) comes out of light speed somewhere around the player, says so on the radio, drifts along with lights on, waits for a player who comes near, and leaves again. Nobody shoots at them.
 // The talk and the shop are in trade.js, talk.js opens them. The HUD reads data.trader: null | { angle, far, near: can be talked to }
 import { effectOf, lineOf, rowOf, spriteOf } from 'engine';
-import MERCHANTS from '../data/merchants.js';
+import MERCHANTS, { KINDS } from '../data/merchants.js';
 import { craftSprite, createCraft, drawCraft, flamesOf, steer } from '../ships/craft.js';
 import { effectAt } from '../ships/weapons.js';
 
@@ -9,7 +9,6 @@ const FIRST = [50, 90], PAUSE = [100, 220], STAYS = [150, 220];   // seconds bef
 const AWAY = [430, 720], BACK = 900, LOST = 2600;   // how far from the player they appear, from where they drift back, how far they are given up
 const ROOM = 70, TALK = 170, WAIT = 330;   // free space around one, from how far they can be talked to and from how far they stop for the player
 const FLY = { turn: 0.7, push: 26, drag: 0.6, brake: 1 }, PATIENCE = 12;   // a slow ship. PATIENCE: they do not leave so soon after a talk (s)
-const LIGHTS = ['#ff4050', '#ffd65c', '#3fe07a', '#5ab8ff'];
 const WINDS = ['east', 'south-east', 'south', 'south-west', 'west', 'north-west', 'north', 'north-east'];
 const between = ([a, b]) => a + Math.random() * (b - a), turnTo = (from, to) => Math.atan2(Math.sin(to - from), Math.cos(to - from));
 // The way from one place to another as people say it, and how far as the HUD says it
@@ -26,9 +25,11 @@ export function createMerchants(stage, player, field, radio, { danger, away }) {
     particles.play(id, one.x, one.y, { angle: one.rot, scale: 0.8 });
     if (effectOf(id).sound) sfx.play(effectOf(id).sound, { x: one.x, y: one.y, vol, rate: 0.8 });
   }
-  function come(near) {
-    const free = MERCHANTS.filter(m => m.id !== last && spriteOf(m.sprite)), m = free[Math.floor(Math.random() * free.length)];
+  const any = list => list[Math.floor(Math.random() * list.length)], kindOf = id => MERCHANTS.find(m => m.id === id)?.kind;
+  function come(near, kind) {
+    const known = MERCHANTS.filter(m => spriteOf(m.sprite)), wanted = kind ?? any(KINDS.filter(k => k.id !== kindOf(last)))?.id, some = known.filter(m => m.kind === wanted), m = any(some.length > 1 ? some.filter(m => m.id !== last) : some);
     if (!m) return;
+    const { lights, arrives } = KINDS.find(k => k.id === m.kind);
     let x, y;
     for (let i = 0; i < 40; i++) {
       const a = Math.random() * Math.PI * 2, d = near ? 200 + i * 6 : between(AWAY);
@@ -37,12 +38,12 @@ export function createMerchants(stage, player, field, radio, { danger, away }) {
     }
     const s = craftSprite('merchant-now', spriteOf(m.sprite), {}), rot = Math.random() * Math.PI * 2;
     stage.gfx.prepare([s.id]);
-    one = createCraft({ ...m, trader: true, x, y, px: x, py: y, rot, prot: rot, sprite: s.id, marks: s.marks, r: Math.max(s.w, s.h) * 0.4, half: s.w / 2, lit: 1, course: rot,
+    one = createCraft({ ...m, trader: true, lights, x, y, px: x, py: y, rot, prot: rot, sprite: s.id, marks: s.marks, r: Math.max(s.w, s.h) * 0.4, half: s.w / 2, lit: 1, course: rot,
       idle: () => lineOf(m.id + '-idle'), eye: { get x() { return one ? one.x - camera.w * 0.19 / camera.zoom : x; }, get y() { return one ? one.y + camera.h * 0.07 / camera.zoom : y; } } });
     last = m.id; left = between(STAYS);
     const { arrive } = rowOf('abilities', 'light');
     flash(arrive, 0.4);
-    sfx.play('merchant-bells', { vol: 0.8 });
+    sfx.play(arrives, { vol: 0.8 });
     stage.music.prepare(['shop']);
     if (!data.radio) radio.say(one, lineOf(m.id + '-hail', wayTo(player, one)), 0);
   }
@@ -55,9 +56,9 @@ export function createMerchants(stage, player, field, radio, { danger, away }) {
     near: () => one && far() < TALK + one.r && !danger() ? one : null,
     // While the player talks to one, it stays
     talk(yes) { talking = yes; if (!yes) left = Math.max(left, PATIENCE); },
-    // One comes at once and near. For the debug menu
-    call() { come(true); },
-    reset() { one = null; next = between(FIRST); talking = false; data.trader = null; sfx.prepare(['merchant-bells', 'merchant-sale', 'decorate']); },
+    // One of a kind comes at once and near, in the place of the one that is here. Not while the player talks to it. For the debug menu
+    call(kind) { if (talking) return; if (data.radio) radio.stop(); come(true, kind); },
+    reset() { one = null; next = between(FIRST); talking = false; data.trader = null; sfx.prepare([...KINDS.map(k => k.arrives), 'merchant-sale', 'decorate']); },
     update(dt) {
       if (!one) { if (!away() && !danger() && (next -= dt) <= 0) come(); return; }
       const d = far(), meets = talking || d < WAIT;
@@ -77,10 +78,10 @@ export function createMerchants(stage, player, field, radio, { danger, away }) {
       if (!one || !camera.sees(one.x, one.y, 80)) return;
       g.layer('merchants', { z: -55 });
       drawCraft(g, one, alpha, stage.time, seen < 1 ? { alpha: seen } : undefined);
-      // Two rows of lights along the hull
+      // Two rows of lights along the hull, or around it
       const x = one.px + (one.x - one.px) * alpha, y = one.py + (one.y - one.py) * alpha, c = Math.cos(one.rot), n = Math.sin(one.rot);
       for (let i = 0; i < 9; i++) for (const s of [-1, 1]) {
-        const u = one.half * (0.62 - i * 0.16), v = s * (4 + 2.5 * Math.abs(Math.sin(i * 1.57))), px = x + u * c - v * n, py = y + u * n + v * c, color = LIGHTS[(i + (s > 0 ? 2 : 0)) % 4], on = (Math.sin(stage.time * 2.4 - i * 1.3) > -0.2 ? 1 : 0.35) * seen;
+        const a = (i + 0.5) / 9 * Math.PI, u = one.ring ? Math.cos(a) * one.half * 0.77 : one.half * (0.62 - i * 0.16), v = s * (one.ring ? Math.sin(a) * one.half * 0.77 : 4 + 2.5 * Math.abs(Math.sin(i * 1.57))), px = x + u * c - v * n, py = y + u * n + v * c, color = one.lights[(i + (s > 0 ? 2 : 0)) % 4], on = (Math.sin(stage.time * 2.4 - i * 1.3) > -0.2 ? 1 : 0.35) * seen;
         g.glow(px, py, 7, color, { alpha: 0.6 * on }); g.rect(px - 1, py - 1, 2, 2, color, { alpha: on });
       }
     }

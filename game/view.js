@@ -19,6 +19,7 @@ import { createDecor } from './decor.js';
 import { createMenuScene } from './menu-scene.js';
 import { createExecution } from './execution.js';
 import { createField } from './field.js';
+import MERCHANTS, { KINDS } from '../data/merchants.js';
 import { createMerchants } from './merchants.js';
 import { createPlayer } from './player.js';
 import { createOpening } from './opening.js';
@@ -71,7 +72,7 @@ export function createGameView(root) {
     grant: () => base.grant(), outage: () => crash.outage(),
     situations: SITUATIONS, enemies: () => targets.known(), picture: id => targets.picture(id),
     tune(id) { song = id; tune(); }, ship: anyShip, enemy: id => targets.add(id, pilot.body), clear: () => targets.clear(),
-    allies: () => allies.known(), allyPicture: id => allies.picture(id), ally: id => allies.add(id), dismiss: () => allies.clear(), merchant: () => merchants.call(), decorations: () => { for (const d of rowsOf('decorations')) decor.add(d.id); }, roaming: () => allies.roaming, roam: () => allies.order(),
+    allies: () => allies.known(), allyPicture: id => allies.picture(id), ally: id => allies.add(id), dismiss: () => allies.clear(), merchants: KINDS, merchantPicture: kind => picture(spriteOf(MERCHANTS.find(m => m.kind === kind).sprite)), merchant: kind => merchants.call(kind), decorations: () => { for (const d of rowsOf('decorations')) decor.add(d.id); }, roaming: () => allies.roaming, roam: () => allies.order(),
     armed: () => targets.armed, arm: () => targets.arm(!targets.armed),
     after: () => stage.paper.focus({ preventScroll: true })
   });
