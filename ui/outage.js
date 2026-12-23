@@ -1,4 +1,4 @@
-// What still shines when the power is out (game/crash.js): the warning, and the key that starts the engines again with how far it is
+// What still shines when the power is out (game/crash.js): the warning, and the key that starts the engines again with how far it is. They never start when the ship is lost, then this is all that is seen in the dark
 import { drawText, measure } from 'engine';
 import { GAUGES, GREEN } from './look.js';
 
@@ -7,8 +7,11 @@ export function drawOutage(g, b, el, c) {
   const { outage } = c.data;
   if (!outage) return;
   const line = (text, y, font, color) => drawText(g, text, b.x + (b.w - measure(text, font)) / 2, y, b.w + 40, 14, { edge: 'none', font, color });
-  if (!c.live || Math.floor(c.time * 4) % 2 || outage.held) line(outage.held ? 'STARTING ENGINES' : 'POWER FAILURE', b.y, 'small', outage.held ? GREEN.warn : GAUGES.low);
-  line(outage.touch ? 'HOLD TO RESTART' : 'HOLD [SPACE] TO RESTART', b.y + 15, 'tiny', GAUGES.ink);
+  const dark = outage.lost === 'dark', dying = outage.lost === 'dying';
+  if (dark) line('SHIP LOST', b.y, 'small', GAUGES.low);
+  else if (!c.live || Math.floor(c.time * 4) % 2 || outage.held) line(outage.held ? dying ? 'ENGINES DO NOT START' : 'STARTING ENGINES' : dying ? 'HULL IS BREAKING' : 'POWER FAILURE', b.y, 'small', outage.held && !dying ? GREEN.warn : GAUGES.low);
+  line(dark ? 'EVERYTHING ON BOARD IS GONE' : outage.touch ? 'HOLD TO RESTART' : 'HOLD [SPACE] TO RESTART', b.y + 15, 'tiny', GAUGES.ink);
+  if (outage.left > 0) line('AIR FOR ' + Math.ceil(outage.left) + ' S', b.y + 41, 'tiny', outage.left < 5 ? GAUGES.low : GAUGES.ink);
   const w = 112, x = b.x + (b.w - w) / 2, one = w / SEGMENTS;
-  for (let i = 0; i < SEGMENTS; i++) { g.fillStyle = i < Math.round(outage.done * SEGMENTS) ? GREEN.warn : GAUGES.track; g.fillRect(x + i * one, b.y + 33, one - 2, 4); }
+  for (let i = 0; i < SEGMENTS; i++) { g.fillStyle = i < Math.round(outage.done * SEGMENTS) ? outage.lost ? GAUGES.low : GREEN.warn : GAUGES.track; g.fillRect(x + i * one, b.y + 33, one - 2, 4); }
 }
