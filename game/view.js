@@ -41,6 +41,7 @@ import { createRadio } from './radio.js';
 import { createRescue } from './rescue.js';
 import { TOP, createRobots } from './robots.js';
 import { createSave } from './save.js';
+import { createReadings } from './readings.js';
 import { createScanner } from './scanner.js';
 import { createSensor } from './sensor.js';
 import { startShip } from './start.js';
@@ -166,6 +167,7 @@ export function createGameView(root) {
       if (hush !== (player.phase === 'dark')) setVolume();
       if (mood !== music() && stage.ui.screen === 'hud') { stage.music.linger(crash.out ? 0 : feel.fade(mood, music())); if (music() === 'light') stage.music.from(feel.cue); tune(); }
       stage.data.abilities = pilot.abilities;
+      if (stage.data.abilities.scan) stage.data.abilities.scan.on = scanner.on;
       stage.data.heading = pilot.body.rot + Math.PI / 2;
       if (stage.input.hit('build') && !towable()) plan();
     },
@@ -226,7 +228,7 @@ export function createGameView(root) {
   function away(dt) {
     visiting.update(dt); blueprints.update(dt); factory.update(dt); stage.data.scan = null;
     const { abilities } = pilot;
-    stage.data.abilities = { ...abilities, light: abilities.light && { on: false, wait: 0, off: true } };
+    stage.data.abilities = { ...abilities, light: abilities.light && { on: false, wait: 0, off: true }, scan: abilities.scan && { on: false, wait: 0, off: true } };
     stage.data.heading = pilot.body.rot + Math.PI / 2;
     save.update(dt);
   }
@@ -431,7 +433,6 @@ export function createGameView(root) {
       blueprints = createBlueprints(stage, { owned, lab: () => base.blocks.find(b => b.role === 'research') ?? null });
       finds = createFinds(stage, pilot, field, blueprints, { taken: (x, y, r) => base.near(x, y, r) || sites.at(x, y, r) || strongholds.near(x, y, r), crash: () => crash });
       sensor = createSensor(stage, base, field, finds, pilot.body);
-      scanner = createScanner(stage, pilot, field, blueprints, finds);
       dock = createDock(stage, pilot, base, sites, decor, sensor, robots, blueprints, owned, () => workshop);
       factory = createFactory(stage, { dock, room: () => base.blocks.find(b => b.role === 'factory') ?? null, onDone: id => { blueprints.say(id, 'TOVÁRNA: HOTOVO', 'ČEKÁ VE SKLADU'); stage.sfx.play('unlock', { vol: 0.6 }); } });
       workshop = createWorkshop(stage, { factory, blueprints, owned, robots, pilot, base, sites, grown: () => dock.grown });
@@ -451,6 +452,7 @@ export function createGameView(root) {
       targets = createTargets(stage, field, blasts, () => [player, ...allies.foes], () => tally.add('kills'), t => strongholds.deliver(t));
       strongholds = createStrongholds(stage, pilot, field, targets, { foes: () => [player, ...allies.foes], own: (x, y, r) => base.near(x, y, r) || sites.at(x, y, r) || finds.near(x, y, r - BESIDE), onFall: (row, ...at) => finds.drop(row.fragments ?? 0, ...at), crash: () => crash });
       field.foes = strongholds.near;
+      scanner = createScanner(stage, pilot, field, blueprints, finds, createReadings(stage, { field, targets, allies, merchants, strongholds, sites, base, finds, blueprints, ship: pilot.body, level: () => owned.level('beam') }));
       crash = createCrash(stage, pilot, player, { targets, allies, safe: () => base.busy });
       ahead = createAhead(pilot.body, { field, targets, buildings: () => [...base.barriers, ...sites.barriers, ...strongholds.barriers, ...finds.barriers], harm: crash.harm, least: () => guardRow().least });
       waking = createWaking(stage, pilot, { allies });

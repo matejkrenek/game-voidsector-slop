@@ -7,7 +7,7 @@ const STEER = { mouse: [['Zatáčení', 'MYŠ'], ['Vpřed, brzda', 'W  S'], ['Ú
 const CONTROLS = {
   flight: [['Výpad, držet = turbo', 'SHIFT', ['nitro']], ['Výkrut', 'SHIFT + A / D'], ['Půlpřemet', 'SHIFT + S'], ['Rychlost světla', 'V', ['light']], ['Brzda před nárazem', 'SAMA', ['guard']], ['Menu', 'ESC']],
   weapons: [['Kanóny', 'MEZERNÍK / LEVÉ TL.', ['cannon']], ['Rakety', 'F / PRAVÉ TL.', ['rockets']], ['Rázová vlna', 'Q', ['pulse']], ['Přebít', 'C', ['cannon', 'rockets']]],
-  world: [['Těžit', 'R'], ['Skenovat úlomek, držet', 'T', ['scanner']], ['Stavět', 'B'], ['Navštívit planetu, odletět', 'N'], ['Nad planetou níž, výš', 'X / KOLEČKO'], ['Odletět z doku', 'W'], ['Promluvit s pilotem, obchodníkem', 'F'], ['Rozchod nebo návrat spojenců', 'G']]
+  world: [['Těžit', 'R'], ['Skenovat cokoli, držet', 'T', ['scan']], ['Stavět', 'B'], ['Navštívit planetu, odletět', 'N'], ['Nad planetou níž, výš', 'X / KOLEČKO'], ['Odletět z doku', 'W'], ['Promluvit s pilotem, obchodníkem', 'F'], ['Rozchod nebo návrat spojenců', 'G']]
 };
 export const GROUPS = Object.keys(CONTROLS), ROW = 17;
 

@@ -34,7 +34,7 @@ const TUNES = {
   light: (r, by) => ({ time: r.time * by('reach'), fuel: r.fuel * (2 - by('thrift')), every: r.every / by('quick') }),
   guard: (r, by) => ({ react: r.react * by('reach'), every: r.every / by('quick') }),
   beam: (r, by) => ({ power: r.power * by('damage'), reach: Math.round(r.reach * by('reach')), pull: Math.round(r.pull * by('reach')) }),
-  scanner: (r, by) => ({ reach: Math.round(r.reach * by('reach')), time: r.time / by('quick') })
+  scanner: (r, by) => ({ reach: Math.round(r.reach * by('reach')), time: r.time / by('quick'), sight: Math.round(r.sight * by('reach')), glance: r.glance / by('quick') })
 };
 const TABLE = { dash: 'moves', beam: 'tools', scanner: 'tools' };
 export function tuned(id, level = 1) {

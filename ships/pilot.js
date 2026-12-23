@@ -96,7 +96,7 @@ export function createPilot(stage, id = 'flown-ship', { onWave, onLight, ahead, 
         guard: own('guard', guard && { ...guard.state, off: !!supplies && !supplies.hasFuel }),
         pulse: own('shockwave', { on: ship.lit > 0, wait: Math.max(0, Math.min(1, (wave - time) / shock.every)), off: false }),
         cannon: weapon(false), rockets: weapon(true),
-        scanner: Object.values(parts).some(id => spriteOf(id)?.part === 'scanner') ? { on: false, wait: 0 } : null
+        scan: Object.values(parts).some(id => spriteOf(id)?.part === 'scanner') ? { on: false, wait: 0 } : null
       };
     },
     // Its weight in tons, which can be set until the ship changes, and the speed it reaches by itself
