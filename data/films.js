@@ -1,0 +1,19 @@
+// Cutscenes: how long their parts take and how close the camera is. They are changed in the Cutscenes view on a timeline (films/view.js), the game reads the same numbers. How the base is built takes as long as its block says (blocks.js)
+const time = (film, k, label, min = 0.1, max = 15) => ({ k, label: label + ' (s)', type: 'range', min, max, step: 0.05, when: r => r.id === film });
+const number = (films, k, label, min, max, step) => ({ k, label, type: 'range', min, max, step, when: r => films.includes(r.id) });
+export default {
+  id: 'films', name: 'Cutscenes', one: 'Cutscene', note: 'The game knows only these, a new one does nothing.',
+  fields: [
+    time('execution', 'gather', 'Lining up', 1), time('execution', 'words', 'Last words', 1), time('execution', 'guns', 'Along the guns'), time('execution', 'aim', 'Aiming'), time('execution', 'fire', 'Shots'), time('execution', 'after', 'Aftermath', 1), time('execution', 'dark', 'Going dark', 0.2),
+    time('dock', 'land', 'Landing', 0.2), time('dock', 'turn', 'Turning', 0.4),
+    time('undock', 'open', 'Roof opens', 0.1, 5), number(['undock'], 'speed', 'Speed on the way out (px/s)', 20, 300, 5),
+    number(['execution', 'talk', 'dock'], 'zoom', 'Camera zoom', 1, 6, 0.1), number(['execution'], 'slow', 'Speed of time at the explosion', 0.05, 1, 0.05)
+  ],
+  rows: [
+    // Cut to its music, 72 beats a minute: the explosion is where the sixth bar begins, at 16.67 s
+    { id: 'execution', name: 'Execution', gather: 10 / 3, words: 9.6 - 10 / 3, guns: 3.5, aim: 2, fire: 50 / 3 - 15.1, after: 21.8 - 50 / 3, dark: 1.5, zoom: 3.8, slow: 0.2 },
+    { id: 'talk', name: 'Talk to an ally', zoom: 3 },
+    { id: 'dock', name: 'Docking', land: 1.1, turn: 1.6, zoom: 2 },
+    { id: 'undock', name: 'Leaving the base', open: 0.7, speed: 95 }
+  ]
+};

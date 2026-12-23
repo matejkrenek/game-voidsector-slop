@@ -1,4 +1,4 @@
-// Data of the game. Definitions (materials, weapons, ships, their parts, fuel and ammo, abilities, tools) are edited in the Database view, asteroids, planets and the background of space are generated sprites in the Sprites view.
+// Data of the game. Definitions (materials, weapons, ships, their parts, fuel and ammo, abilities, tools, cutscenes) are edited in the Database view, asteroids, planets and the background of space are generated sprites in the Sprites view.
 // Format in engine/lib/tables.js, the game reads it with rowOf('materials', 'iron')
 import materials from './materials.js';
 import weapons from './weapons.js';
@@ -11,6 +11,7 @@ import moves from './moves.js';
 import enemies from './enemies.js';
 import blocks from './blocks.js';
 import services from './services.js';
+import films from './films.js';
 import asteroids from './asteroids.js';
 import planets from './planets.js';
 import auroras from './auroras.js';
@@ -19,4 +20,4 @@ import nebulae from './nebulae.js';
 import stars from './stars.js';
 import skies from './skies.js';
 
-export const tables = [materials, weapons, ships, parts, supplies, abilities, tools, moves, enemies, blocks, services, asteroids, planets, skies, auroras, galaxies, nebulae, stars];
+export const tables = [materials, weapons, ships, parts, supplies, abilities, tools, moves, enemies, blocks, services, films, asteroids, planets, skies, auroras, galaxies, nebulae, stars];
