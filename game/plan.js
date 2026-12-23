@@ -12,9 +12,11 @@ export const isTile = b => TILES.some(([part]) => part === b.part);
 const sidesOf = b => turned(TILES.find(([part]) => part === b.part)[1], b.turn);
 export const tileOf = ({ x, y, sides }) => ({ ...LOOKS.get(sides), x, y });
 
-// What is ordered at once, entry: { block } or { cells: [{ x, y, sides }] } of a corridor, with its joints for pictures, also those that stand already and get another side. Returns the blocks with it, the places of the old ones in the list stay
+export const isAt = (b, { x, y }) => b.x === x && b.y === y;
+// What is ordered at once, entry: { block }, { up: { x, y } } = a block gets a higher level (levels.js), or { cells: [{ x, y, sides }] } of a corridor, with its joints for pictures, also those that stand already and get another side. Returns the blocks with it, the places of the old ones in the list stay
 export function added(blocks, entry) {
   if (entry.block) return [...blocks, entry.block];
+  if (entry.up) return blocks.map(b => isAt(b, entry.up) ? { ...b, level: (b.level ?? 1) + 1 } : b);
   const all = [...blocks];
   for (const c of entry.cells) {
     const i = all.findIndex(b => b.x === c.x && b.y === c.y && isTile(b));

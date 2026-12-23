@@ -113,6 +113,7 @@ export const screens = () => [
       ['h-goal', 'goal', { show: 'powered', name: 'Goal: the base', ...at('lt', 18, 35, 120, 12) }],
       ['h-tow', 'tow', { show: 'powered', name: 'Out of fuel, back to the base', action: 'do:build', ...at('cc', 0, 52, 140, 14) }],
       ['h-trader', 'trader', { show: 'powered', name: 'Merchant nearby', ...at('lt', 18, 51, 120, 12) }],
+      ['h-sensor', 'sensor', { show: 'powered', name: 'What the sensor has found', ...at('lt', 84, 35, 120, 12) }],
       ['h-hold', 'hold', { show: 'powered', name: 'Materials and cargo', ...at('rt', -18, 13, 200, 11) }],
       // Fuel over the hull on the left, ammo on the right, under it what the ship can do
       ['h-hull', 'bar', { show: 'powered', name: 'Hull', value: 'hp', parts: 0, ...at('lb', 18, -14, 104, 9) }],

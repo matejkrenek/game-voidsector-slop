@@ -102,13 +102,13 @@ export function createTargets(stage, field, ours, lost = () => {}) {
     clear() { pool.clear(); fire.clear(); numbers = []; },
     // Everything a wave from x, y reaches
     wave(x, y, { radius, damage }) { for (const t of pool) if (Math.hypot(t.x - x, t.y - y) < radius + t.r * 0.6) hurt(t, damage, t.x, t.y); },
-    // pools = shots of the player first, then of allies, after they moved
+    // pools = shots of the player first, then of allies and turrets, after they moved
     update(dt, ...pools) {
       for (const shots of pools) for (const s of shots) {
         if (s.dead) continue;
         for (const t of pool) {
           const at = !t.dead && !t.evades && meets(t, s);
-          if (at) { shots.remove(s); hurt(t, s.kind.damage ?? 10, ...at, shots === pools[0]); break; }
+          if (at) { shots.remove(s); hurt(t, s.damage ?? s.kind.damage ?? 10, ...at, shots === pools[0]); break; }
         }
       }
       const foes = ours().map(prey).filter(o => !o.dead), small = pool.list.filter(t => t.moves && !t.dead), others = [...pool, ...ours().filter(o => !o.dead).map(o => o.body)];

@@ -6,7 +6,7 @@ import { drawStudio } from './studio.js';
 import { drawCompass } from './compass.js';
 import { drawRadar } from './radar.js';
 import { drawAlly, drawBars, drawRadio } from './radio.js';
-import { drawCores, drawGoal, drawTow, drawTrader, sizeAt } from './goal.js';
+import { drawCores, drawGoal, drawSensor, drawTow, drawTrader, sizeAt } from './goal.js';
 import { GROUPS, ROW, drawControls, drawTally } from './controls.js';
 import { drawBoot, drawOutage } from './outage.js';
 import { drawBuilder, tileAt } from './builder.js';
@@ -220,6 +220,7 @@ export const elements = {
   },
   goal: { name: 'Goal: the base', size: [120, 12], make: {}, props: [], draw: drawGoal },
   trader: { name: 'Merchant nearby', size: [120, 12], make: {}, props: [], draw: drawTrader },
+  sensor: { name: 'What the sensor has found', size: [120, 12], make: {}, props: [], draw: drawSensor },
   tow: { name: 'Out of fuel', size: [140, 14], make: { action: 'do:build' }, props: [ACTION], draw: drawTow },
   boot: { name: 'Waking ship', size: [60, 40], full: true, make: {}, props: [], draw: drawBoot },
   outage: { name: 'Power outage', size: [200, 50], make: {}, props: [], draw: drawOutage },

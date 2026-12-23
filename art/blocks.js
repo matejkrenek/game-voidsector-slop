@@ -39,6 +39,18 @@ export const RING = [
   { id: 'ring-icon', name: 'Sign of a ring', folder: 'Mining', ...shaped(30, 30, true, ({ piece, fill }) => { piece(disc(0, 0, 7), 'KKMJ'); fill('M', disc(3, 1, 1)); piece(ring(0, 0, 11, 14), '#KM'); fill('L', box(12, 0, 13, 2)); fill('P', box(9, 0, 10, 0)); }) }
 ];
 
+// What turns on top of the turrets and the sensor of the player's base (game/turrets.js), nose up, around the middle of the drawing
+const head = (id, name, w, h, muzzles, paint) => ({ id, name, folder: 'Defences', turns: 64, ...shaped(w, h, false, paint), marks: muzzles.map(at => ({ name: 'muzzle', at })) });
+export const HEADS = [
+  head('tower-gatling', 'Gatling turret, head', 16, 36, [[6, 0], [9, 0]], ({ piece, fill }) => { piece(box(0, -17, 2, -5), 'EL', (u, v) => every(4)(v) ? 'M' : null); piece(box(0, -5, 7, 8, 3), '#KMJL'); piece(box(4, -3, 6, 5), '#M'); fill('P', box(0, 0, 1, 2)); }),
+  head('tower-cannon', 'Cannon turret, head', 22, 42, [[5, 0], [16, 0]], ({ piece, fill }) => { piece(box(4, -20, 6, -4), 'EM'); piece(box(3, -20, 7, -17), '#L'); piece(box(0, -7, 10, 10, 4), '#KMJL', (u, v, d) => d > 2 && every(5)(v) ? 'M' : null); fill('P', box(0, -3, 2, -2), box(5, -21, 5, -20)); }),
+  head('tower-missile', 'Missile turret, head', 26, 26, [[2, 2], [23, 2], [8, 2], [17, 2]], ({ piece, fill }) => { piece(box(0, -8, 12, 10, 3), '#KMJ'); for (const u of [2, 8]) { piece(box(u, -11, u + 4, 3, 1), '#K'); fill('L', box(u + 1, -7, u + 3, 1)); fill('P', box(u + 2, -10, u + 2, -8)); } fill('P', box(0, 6, 3, 6)); }),
+  head('tower-rail', 'Rail turret, head', 26, 64, [[12, 0]], ({ piece, fill }) => { piece(box(2, -31, 5, 0, 1), '#MJ', (u, v, d) => d && every(6)(v) ? 'K' : null); fill('P', box(0, -26, 0, -10)); piece(box(0, -8, 11, 14, 5), '#KKMJL'); piece(box(7, -4, 12, 7, 2), '#KJ'); fill('P', box(0, 0, 3, 1), box(9, 0, 9, 3)); }),
+  head('sensor-dish', 'Sensor, dish', 34, 34, [], ({ piece, fill }) => { piece(box(0, -2, 3, 8, 1), '#KM'); piece((u, v) => { const d = Math.hypot(u, v + 15); return d <= 17 && d >= 12.5 && v > -11; }, '#LJ'); piece(beam(0, -1, 0, -11, 1), 'M'); fill('P', disc(0, -12, 1.4), box(0, 4, 1, 5)); })
+];
+// What they stand on
+const mount = (r, bolts) => ({ piece, fill }) => { piece(octagon(r, 1.5), '#KKMJ'); piece(octagon(r * 0.62, 1.5), '#K'); fill('P', disc(bolts, bolts, 0.6)); };
+
 export default [
   // The base of the player begins with it (game/base.js knows where its bay is). A ship flies in from below
   block('core', 'home', 'Home core', 7, 7, ({ piece, fill, dot }) => {
@@ -235,6 +247,12 @@ export default [
     fill('P', box(0, 0, 0, 0));
   }, { round: true }),
 
+  block('room', 'sensor', 'Sensor', 2, 2, ({ piece, fill }) => { piece(box(0, 0, 13, 5, 1), '#KM'); piece(disc(0, 0, 11), '#KMJ', (u, v, d) => d > 1 && v === 0 ? 'M' : null); fill('P', disc(12, 0, 1)); }, { round: true }),
+  // Of the player's base, their heads turn
+  block('defence', 'tower-gatling', 'Gatling turret', 2, 2, mount(12, 7), { round: true }),
+  block('defence', 'tower-cannon', 'Cannon turret', 2, 2, mount(14, 8), { round: true }),
+  block('defence', 'tower-missile', 'Missile turret', 2, 2, ({ piece, fill }) => { piece(box(0, 0, 14, 14, 3), '#KKMJ'); piece(box(0, 0, 9, 9, 2), '#K'); fill('P', disc(12, 12, 0.6)); }, { round: true }),
+  block('defence', 'tower-rail', 'Rail turret', 3, 3, ({ piece, fill }) => { piece(octagon(21, 1.5), '#KKMJJL', (u, v, d) => d > 3 && every(5)(u) ? 'M' : null); piece(disc(0, 0, 13), '#KMK'); fill('P', disc(14, 14, 1), box(19, 0, 19, 3)); }, { round: true }),
   // --- Defences, guns point up
   block('defence', 'wall', 'Armour', 3, 1, ({ piece, dot }) => { piece(box(0, -6, 22, 6, 2), '#KMML', ribs(7, 4)); dot('P', [18, 0]); }),
   block('defence', 'bastion', 'Bastion', 2, 2, ({ piece, fill }) => { piece(octagon(14, 1.55), '#KKMJ'); piece(octagon(6), '#M'); fill('P', box(0, 0, 0, 1)); }, { round: true }),

@@ -21,7 +21,8 @@ extend({
     { id: 'cutscenes', name: 'Cutscenes', icon: 'film', root: 'cutscenes', load: () => import('./films/view.js').then(m => m.createFilmsView) },
     { id: 'game', name: 'Game', icon: 'play', root: 'game', load: () => import('./game/view.js').then(m => m.createGameView) },
     { id: 'ships', name: 'Ships', icon: 'pad', root: 'ships', load: () => import('./ships/view.js').then(m => m.createShipsView) },
-    { id: 'buildings', name: 'Buildings', icon: 'cube', root: 'buildings', load: () => import('./buildings/view.js').then(m => m.createBuildingsView) }
+    { id: 'buildings', name: 'Buildings', icon: 'cube', root: 'buildings', load: () => import('./buildings/view.js').then(m => m.createBuildingsView) },
+    { id: 'biomes', name: 'Biomes', icon: 'biome', root: 'biomes', load: () => import('./biomes/view.js').then(m => m.createBiomesView) }
   ],
   parts: { kinds: KINDS, marks: MARKS },
   building: { cell: CELL, kinds: BLOCKS, link: LINK.id, looks: { [RED.P]: Object.fromEntries(Object.entries(COLORS).map(([k, c]) => [c, RED[k]])) } },

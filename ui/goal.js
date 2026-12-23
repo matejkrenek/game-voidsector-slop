@@ -70,6 +70,18 @@ export function drawTrader(g, b, el, c) {
   g.restore();
   write(g, Math.round(t.far / 10), b.x + 29, b.y, 60, b.h, { font: 'micro', color: GAUGES.dim });
 }
+// The sensor of the base looks for a material (game/sensor.js): its sign and the way to the nearest place with it
+export function drawSensor(g, b, el, c) {
+  const s = c.data.sensor, mid = b.y + b.h / 2;
+  if (!s) return;
+  const color = rowOf('materials', s.material)?.color ?? GAUGES.ink;
+  sign(g, s.material, b.x, mid - 4, 8, color);
+  if (!s.found) return write(g, 'V DOSAHU NENÍ', b.x + 15, b.y, 90, b.h, { font: 'micro', color: GAUGES.dim });
+  g.save(); g.translate(b.x + 19, mid); g.rotate(s.angle);
+  g.beginPath(); g.moveTo(5, 0); g.lineTo(-3.5, 3.6); g.lineTo(-1.8, 0); g.lineTo(-3.5, -3.6); g.closePath(); g.fillStyle = color; g.fill();
+  g.restore();
+  write(g, Math.round(s.far / 10), b.x + 29, b.y, 60, b.h, { font: 'micro', color: GAUGES.dim });
+}
 // Out of fuel: the key that brings the ship to the base, and the cargo it costs
 export function drawTow(g, b, el, c) {
   const tow = c.data.goal?.tow;
