@@ -95,9 +95,10 @@ export const screens = () => [
     id: 'hud', name: 'HUD', music: 'drift', els: make([
       ['h-level', 'text', { show: 'powered', name: 'Level', hide: true, text: 'ÚROVEŇ {level}', font: 'text', edge: 'none', ...at('lt', 18, 13, 90, 17) }],
       ['h-xp', 'bar', { show: 'powered', name: 'Experience', hide: true, value: 'xp', parts: 0, ...at('lt', 18, 33, 90, 3) }],
+      ['h-needs', 'needs', { show: 'powered', name: 'What outlines need', lock: true }],
       ['h-build', 'button', { show: 'free', name: 'Build', text: 'STAVĚT', look: 'hint', key: 'B', action: 'do:build', ...at('lt', 18, 13, 62, 15), snd: { press: 'click' } }],
       ['h-goal', 'goal', { show: 'powered', name: 'Goal: the base', ...at('lt', 18, 35, 140, 12) }],
-      ['h-tow', 'tow', { show: 'powered', name: 'Out of fuel, back to the base', action: 'do:build', ...at('cc', 0, 52, 140, 14) }],
+      ['h-tow', 'tow', { show: 'powered', name: 'Out of fuel: robots or self-destruct', action: 'do:home', ...at('cc', 0, 52, 200, 28) }],
       ['h-trader', 'trader', { show: 'powered', name: 'Merchant nearby', ...at('lt', 90, 51, 120, 12) }],
       ['h-sensor', 'sensor', { show: 'powered', name: 'What the sensor has found', ...at('lt', 84, 35, 120, 12) }],
       ['h-sun', 'sun', { show: 'powered', name: 'The nearest sun', ...at('lt', 18, 51, 120, 12) }],
@@ -125,6 +126,7 @@ export const screens = () => [
   {
     id: 'dock', name: 'Dock', music: 'docked', els: make([
       ['d-yard', 'yard', { name: 'What can be pointed at', lock: true, action: 'do:dock' }],
+      ['d-needs', 'needs', { name: 'What outlines need', lock: true }],
       ['d-gain', 'gain', { name: 'What it adds', lock: true }],
       ['d-list', 'dock', { name: 'List', action: 'do:dock', show: 'panel', ...at('lt', 18, 80, 264, 236) }],
       ['d-store', 'hold', { name: 'Storage of the base', of: 'base', ...at('rt', -18, 13, 200, 11) }],
@@ -142,6 +144,7 @@ export const screens = () => [
   // The build mode (game/builder.js), in flight and in the dock
   {
     id: 'build', name: 'Build', els: make([
+      ['b-needs', 'needs', { name: 'What outlines need', lock: true }],
       ['b-builder', 'builder', { name: 'What can be built', lock: true }],
       ['b-store', 'hold', { name: 'Storage of the base', of: 'base', show: 'based', ...at('rt', -18, 13, 200, 11) }],
       ['b-hold', 'hold', { name: 'Materials and cargo', ...at('rt', -18, 27, 200, 11) }],

@@ -17,6 +17,11 @@ export function createPlayer(stage, pilot, blasts, { safe = () => false, lose, b
   let phase = null, t = 0, burns = 0;   // null = it flies, burns: how long the ship takes to explode
   const long = () => phase === 'gone' ? burns + GONE : phase === 'over' ? Infinity : Math.max(0.1, rowOf('impacts', 'death')[phase]);
   function next(to) { phase = to; t = 0; }
+  function explode() {
+    burns = blasts.play(body, { kick: 1, freeze: true, tint: body.dim ? shade(body.dim) : undefined });
+    pilot.enter(body.x, body.y);
+    next('gone');
+  }
   return {
     body,
     get dead() { return !!phase; },
@@ -42,6 +47,8 @@ export function createPlayer(stage, pilot, blasts, { safe = () => false, lose, b
       particles.play('hit', x, y, { vx: body.vx, vy: body.vy });
       stage.camera.shake(Math.min(0.5, 0.12 + damage / 120));
     },
+    // The player blows the ship up: at once, without drifting in the dark
+    blow() { if (phase) return; data.hp = 0; lose(); explode(); },
     // A new start of the game
     reset() { phase = null; },
     // Once in a step. Returns true in the one in which the ship came back
@@ -51,11 +58,8 @@ export function createPlayer(stage, pilot, blasts, { safe = () => false, lose, b
         return false;
       }
       if ((t += dt) < long()) return false;
-      if (phase === 'dying') {
-        burns = blasts.play(body, { kick: 1, freeze: true, tint: body.dim ? shade(body.dim) : undefined });
-        pilot.enter(body.x, body.y);
-        next('gone');
-      } else if (phase === 'gone') next(back() ? 'dark' : 'over');
+      if (phase === 'dying') explode();
+      else if (phase === 'gone') next(back() ? 'dark' : 'over');
       else if (phase === 'dark') { next('wake'); stage.sfx.play(rowOf('impacts', 'power').up, { vol: 0.5, rate: 0.7 }); }
       else { phase = null; awake(); return true; }
       return false;
