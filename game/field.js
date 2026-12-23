@@ -157,7 +157,7 @@ export function createField(stage, pilot, { crash = () => null } = {}) {
   }
   function cut(dt, tool, idle) {
     const wants = stage.input.down('mine') || stage.input.way === 'touch' && !stage.input.aim;   // on a touch screen it works by itself
-    target = idle || pilot.move === 'loop' ? null : aim(tool.reach);
+    target = idle || pilot.move === 'loop' || pilot.move === 'light' ? null : aim(tool.reach);
     const on = ship.beam = !!(wants && target);
     if (on !== !!beam) { const id = on ? tool.on : tool.off; if (id) sfx.play(id, { x: ship.x, y: ship.y, vol: 0.8 }); beam = on ? { t: 0 } : null; tick = 0; }
     if (!on) return;
@@ -261,6 +261,15 @@ export function createField(stage, pilot, { crash = () => null } = {}) {
       left.set(key, { planets, rocks: rocks.filter(([id]) => rowOf('asteroids', id)).map(([id, look, x, y, vx, vy, rot, spin, keep, worn]) => rock(key, rowOf('asteroids', id), look, x, y, { vx, vy, rot, prot: rot, spin, keep, worn })) });
     }
   }
+  // At light speed things only flash by as lines in the colours of their ore
+  function streak(g) {
+    const c = Math.cos(ship.rot), s = Math.sin(ship.rot);
+    g.layer('field-rocks', { z: -400 });
+    for (const o of [...planets, ...rocks]) {
+      const [id] = Object.entries(o.row.materials ?? {}).reduce((a, b) => b[1] > a[1] ? b : a, ['', 0]), long = 90 + o.r * 3;
+      if (camera.sees(o.x, o.y, long)) g.line(o.x - c * long, o.y - s * long, o.x + c * long, o.y + s * long, materialOf(id).color, { width: Math.max(1, o.r * 0.5), alpha: o.spots ? 0.16 : 0.4, add: 1 });
+    }
+  }
   const api = {
     // Everything needed to have the same space again: { seed, changes }
     get state() { return { seed, changes: changes() }; },
@@ -344,8 +353,8 @@ export function createField(stage, pilot, { crash = () => null } = {}) {
         o.x += o.vx * dt; o.y += o.vy * dt; o.rot += o.spin * dt; o.vx *= slow; o.vy *= slow;
         o.lit = Math.max(0, o.lit - dt * 6);
       }
-      for (const o of [...planets, ...rocks]) if (!o.sprite && camera.sees(o.x, o.y, o.r + NEAR) && (!busy || camera.sees(o.x, o.y, o.r))) { show(o); busy = true; }
-      if (pilot.move !== 'loop') for (const o of rocks) if (o.sprite) touch(o);
+      if (!pilot.light.blind) for (const o of [...planets, ...rocks]) if (!o.sprite && camera.sees(o.x, o.y, o.r + NEAR) && (!busy || camera.sees(o.x, o.y, o.r))) { show(o); busy = true; }
+      if (pilot.move !== 'loop' && pilot.move !== 'light') for (const o of rocks) if (o.sprite) touch(o);
       for (const s of pilot.shots) if (!s.dead) shot(s);
       cut(dt, tool, idle);
       collect(dt, tool.pull);
@@ -356,6 +365,7 @@ export function createField(stage, pilot, { crash = () => null } = {}) {
     // seen = how much of what floats around is seen, 0 to 1, a film needs a free view
     draw(g, alpha, seen = 1) {
       const { time } = stage;
+      if (pilot.light.blind) return streak(g);
       g.layer('field-planets', { z: -500 });
       for (const o of planets) {
         if (!o.sprite || !camera.sees(o.x, o.y, o.r * 1.9)) continue;

@@ -62,7 +62,7 @@ export function createDock(stage, pilot, base) {
   // Only the numbers that change. The lines lead from the mount
   function gainOf(build, next, mount) {
     const was = abilityOf(build.hull, build.parts), will = abilityOf(build.hull, next);
-    return { from: placeOn(ship, mount.at), list: Object.keys(was).filter(id => was[id] !== will[id]).map(id => ({ id, now: was[id], next: will[id], most: Math.max(was[id], will[id]) })) };
+    return { from: placeOn(ship, mount.at), list: Object.keys(was).filter(id => was[id] !== will[id]).map(id => ({ id, now: was[id], next: will[id], most: Math.max(was[id], will[id]), unit: id === 'boost' ? 's' : '' })) };
   }
   // --- The factory
   const madeOf = id => rowOf('materials', id)?.made ?? 0, products = () => rowsOf('materials').filter(m => m.made > 0);

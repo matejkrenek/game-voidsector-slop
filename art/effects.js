@@ -98,6 +98,17 @@ export default [
     { shape: 'ring', n: 1, speed: [0, 0], life: [0.5, 0.5], size: [6, 34], colors: ['#c8e4ff', '#6a94b8'], alpha: [0.7, 0], add: 1, inherit: 0.4 },
     { shape: 'dot', n: 22, speed: [40, 130], life: [0.3, 0.6], size: [2, 1], colors: ION, alpha: [1, 0.2], add: 1, drag: 3, area: 8 }
   ] },
+  // Light speed (ships/light.js), allies have it too
+  { id: 'light-jump', name: 'Light speed', folder: 'Abilities', sound: 'jump', vol: 1, parts: [
+    flash('#8ae0ff', 90, 0.3), { shape: 'ring', n: 1, speed: [0, 0], life: [0.5, 0.5], size: [6, 80], width: 3, colors: ION, alpha: [1, 0], add: 1 },
+    { shape: 'line', n: 26, speed: [500, 1100], dir: 0, spread: 5, life: [0.15, 0.4], size: [40, 8], colors: ION, alpha: [1, 0], add: 1, area: 10 },
+    sparks(ION, 24, { dir: 180, spread: 70, speed: [120, 380], life: [0.15, 0.5], size: [9, 2], inherit: 0 })
+  ] },
+  { id: 'light-arrive', name: 'Light speed ends', folder: 'Abilities', sound: 'jump-arrive', vol: 0.9, parts: [
+    flash('#c8e4ff', 70, 0.3), { shape: 'ring', n: 1, ...still, life: [0.45, 0.45], size: [70, 8], width: 2, colors: ION, alpha: [0.2, 1], add: 1 }, { shape: 'ring', n: 1, ...still, life: [0.6, 0.6], size: [6, 95], width: 2, colors: ION, alpha: [0.9, 0], add: 1 },
+    { shape: 'line', n: 22, speed: [200, 620], dir: 0, spread: 26, life: [0.15, 0.45], size: [18, 2], colors: ION, alpha: [1, 0], add: 1, drag: 4, area: 8 },
+    { shape: 'dot', n: 30, speed: [20, 120], life: [0.4, 1.1], size: [2, 1], colors: ION, alpha: [1, 0], add: 1, drag: 2, area: 10, inherit: 1 }
+  ] },
   { id: 'shockwave', name: 'Shockwave', folder: 'Abilities', sound: 'shockwave', vol: 0.9, parts: [
     flash('#3fdc78', 46, 0.3),
     { shape: 'ring', n: 1, ...still, life: [0.55, 0.55], size: [6, 115], width: 3, colors: GREEN, alpha: [1, 0], add: 1 },

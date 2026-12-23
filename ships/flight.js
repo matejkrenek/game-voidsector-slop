@@ -8,7 +8,7 @@ export function createFlight(host) {
   const stage = createStage2d(host, {
     height: 270, background: '#060a0c', bloom: 0.5, live: [], hearing: { reach: 900 }, actions: ACTIONS,
     update: (dt, stage) => pilot.update(dt, stage),
-    draw(g, alpha, stage) { sky.draw(g, stage.time); pilot.draw(g, alpha, stage); }
+    draw(g, alpha, stage) { g.fade = pilot.light.fade ?? ['#000000', 0]; if (!pilot.light.blind) sky.draw(g, stage.time); pilot.draw(g, alpha, stage); }
   });
   const pilot = createPilot(stage), volume = () => stage.sfx.volume(effectsVolume());
   volume();

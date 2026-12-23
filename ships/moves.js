@@ -1,4 +1,5 @@
 // Maneuvers of the player's ship and of allies: barrel roll to a side, dash forward, half loop (over the nose, then upright again, it ends flying back). Numbers are in the Database (data/moves.js)
+// A dash lasts longer while its key is held (ship.held), by the seconds that engines give to the ship (ship.burst): a short press is a quick jump aside, a long one a boost
 // The ship leans into turns too. Its pose: roll and pitch in radians. Its speed vx, vy is its own (bx, by) and that of the maneuver together
 import { createRibbon, effectOf, mainOf, makeSprite, picture, rowOf, spriteOf, tumbled, tumbleFrame } from 'engine';
 
@@ -20,8 +21,8 @@ export function createMoves(ship, { shakes = true } = {}) {
 
   function begin({ id, side }, stage) {
     const m = rowOf('moves', id), c = Math.cos(ship.rot), s = Math.sin(ship.rot), ahead = ship.bx * c + ship.by * s, moving = { vx: ship.bx, vy: ship.by }, speed = m.speed * ship.light;   // a heavy ship moves less
-    now = { id, side, m, speed, t: 0, c, s, from: ship.roll, ahead: Math.max(ahead, speed) };
-    ready[id] = stage.time + Math.max(m.every, m.time);
+    now = { id, side, m, speed, t: 0, time: m.time + (id === 'dash' ? ship.burst ?? 0 : 0), c, s, from: ship.roll, ahead: Math.max(ahead, speed) };
+    ready[id] = stage.time + Math.max(m.every, m.time) + now.time - m.time;
     next = 0;
     if (id === 'dash') { ship.bx = c * Math.max(ahead, 0); ship.by = s * Math.max(ahead, 0); }   // slipping aside stops
     if (known(m.effect)) { const [x, y] = id === 'roll' ? at(tip[0], -side * tip[1] * 0.6) : at(id === 'dash' ? tail : 0, 0); stage.fx.play(m.effect, x, y, { angle: ship.rot + (id === 'roll' ? side * PI / 2 : 0), ...moving }); }
@@ -30,7 +31,9 @@ export function createMoves(ship, { shakes = true } = {}) {
   return {
     get now() { return now?.id ?? null; },
     // How much of the time until it can be used again is left: 1 to 0
-    wait(id, time) { const m = rowOf('moves', id); return Math.max(0, Math.min(1, ((ready[id] ?? 0) - time) / Math.max(m.every, m.time))); },
+    wait(id, time) { if (id === 'dash' && now?.id === id) return now.t / now.time; const m = rowOf('moves', id); return Math.max(0, Math.min(1, ((ready[id] ?? 0) - time) / Math.max(m.every, m.time))); },
+    // In a boost longer than a plain dash
+    get boosting() { return now?.id === 'dash' && now.t > now.m.time; },
     // How much the ship obeys the keys that turn it
     get steer() { return !now ? 1 : now.id === 'dash' ? 0.5 : 0; },
     at,
@@ -66,7 +69,10 @@ export function createMoves(ship, { shakes = true } = {}) {
       let mx = 0, my = 0;
       ship.boost = Math.max(0, ship.boost - dt * 4);
       if (now) {
-        const { id, m, speed, side, c, s } = now, u = Math.min(1, (now.t += dt) / m.time), fade = Math.cos(u * PI / 2);
+        const { id, m, speed, side, c, s } = now;
+        now.t += dt;
+        if (id === 'dash' && !ship.held) { const end = Math.max(m.time, Math.min(now.time, now.t + m.time * 0.7)); if (end < now.time) { ready.dash -= now.time - end; now.time = end; } }   // the key was let go, it fades out
+        const u = Math.min(1, now.t / now.time), fade = Math.cos(Math.max(0, 1 - (now.time - now.t) / m.time) * PI / 2);
         if (id === 'roll') { ship.roll = now.from + (side * 2 * PI - now.from) * (1 - (1 - u) ** 2); mx = -s * side * speed * fade; my = c * side * speed * fade; }
         if (id === 'dash') { ship.boost = 1; ship.roll *= Math.exp(-dt * 12); mx = Math.cos(ship.rot) * speed * fade; my = Math.sin(ship.rot) * speed * fade; if (known(m.trail)) stage.fx.stream(m.trail, ...at(tail, 0), dt, { angle: ship.rot, vx: ship.vx, vy: ship.vy }); }
         if (id === 'loop') {

@@ -69,12 +69,12 @@ export function createBackground({ seed = 1, home, belts = [] }) {
   let last = 0, free = 0;   // free = when the next frame can be drawn ahead
   return {
     color: back.back,
-    // light = brightness of glowing things, rocky: with asteroids
-    draw(g, time, { light = 0.8, rocky = false } = {}) {
+    // light = brightness of glowing things, rocky: with asteroids, small = false: without small stars, which would only flicker when it moves too fast
+    draw(g, time, { light = 0.8, rocky = false, small = true } = {}) {
       if (stale) renew();
       const dt = Math.max(0, Math.min(0.1, time - last)), seen = (s, x, y) => Math.abs(x - g.camera.w / 2) < (g.camera.w + s.w) / 2 && Math.abs(y - g.camera.h / 2) < (g.camera.h + s.h) / 2;
       last = time;
-      dust.draw(g, time);
+      if (small) dust.draw(g, time);
       g.layer('lights', { screen: true, z: -900 });
       DEPTH.forEach((parallax, depth) => near(g, depth, parallax, (t, x, y) => {
         const s = t.shape;

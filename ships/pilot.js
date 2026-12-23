@@ -3,25 +3,26 @@
 import { createPool, effectOf, makeSprite, onTable, place as jump, rowOf, wholeSprite } from 'engine';
 import { drawCraft, moveShot, shootFrom } from './craft.js';
 import { createEngineSound, engineSounds } from './engine-sound.js';
+import { createLight, lightRow, lightSounds } from './light.js';
 import { createMoves } from './moves.js';
 import { flightWith, lightness, statsOf } from './stats.js';
 import { effectAt, effectsOf, isRocket, weaponAt } from './weapons.js';
 
 // For createStage2d
-export const ACTIONS = { fire: ['Space', 'Mouse0', 'Pad7', 'Pad0'], rocket: ['KeyF', 'Mouse2', 'Pad6', 'Pad2'], wave: ['KeyQ', 'Pad3'], mine: ['KeyR', 'Pad4'], reload: ['KeyC', 'Pad11'], build: ['KeyB', 'Pad9'], move: ['ShiftLeft', 'ShiftRight', 'KeyE', 'Pad5', 'Pad1'] };
+export const ACTIONS = { fire: ['Space', 'Mouse0', 'Pad7', 'Pad0'], rocket: ['KeyF', 'Mouse2', 'Pad6', 'Pad2'], wave: ['KeyQ', 'Pad3'], mine: ['KeyR', 'Pad4'], reload: ['KeyC', 'Pad11'], light: ['KeyV'], build: ['KeyB', 'Pad9'], move: ['ShiftLeft', 'ShiftRight', 'KeyE', 'Pad5', 'Pad1'] };
 
 const LOOSE = 0.3;   // drag of a ship without power against the usual one
 const SLOW = 0.4;   // weapons that wait at least this long between shots show it in the HUD, the waiting of faster ones would only flicker
 
 const shade = dim => '#' + [1, 0.97, 1.1].map(k => Math.round(Math.min(255, 255 * (1 - dim) * k)).toString(16).padStart(2, '0')).join('');
 
-// id = of its sprite, every pilot has one of its own. onWave(x, y, row of the ability) = the shockwave went off.
+// id = of its sprite, every pilot has one of its own. onWave(x, y, row of the ability) = the shockwave went off. onLight(what) = light speed, see light.js
 // supplies = from supplies.js, the ship then burns fuel and uses up ammo. Without them it has no end of both
 // A stage calls update and draw, the ship has to be chosen first
-export function createPilot(stage, id = 'flown-ship', { onWave, supplies } = {}) {
+export function createPilot(stage, id = 'flown-ship', { onWave, onLight, supplies } = {}) {
   const ship = { x: 0, y: 0, px: 0, py: 0, vx: 0, vy: 0, rot: -Math.PI / 2, prot: -Math.PI / 2, sprite: id, thrust: 0, lit: 0, hurt: 0, spin: 0, adrift: false, dim: 0, marks: [] }, shots = createPool();
-  let marks = [], nose = 0, hull = null, fly = null, shock = null, ready = new Map(), wave = 0, shot = { bullets: -1, rockets: -1 }, asked = new Set(), parts = {}, stats = null, extra = 0;   // extra: weight added in the debug menu
-  const moves = createMoves(ship), engine = createEngineSound(ship), place = ({ x, y }) => moves.at(x, y);
+  let marks = [], nose = 0, hull = null, fly = null, shock = null, ready = new Map(), wave = 0, shot = { bullets: -1, rockets: -1 }, asked = new Set(), parts = {}, stats = null, extra = 0, whole = false;   // whole: a dash asked by a button lasts as long as it can, extra: weight added in the debug menu
+  const moves = createMoves(ship), engine = createEngineSound(ship), light = createLight(ship, stage, { tell: onLight, watch: () => api.watch(false) }), place = ({ x, y }) => moves.at(x, y);
   stage.track(shots);
   stage.sfx.prepare(engineSounds);   // long ones, ready before the first flight
   onTable(() => { if (hull) tune(false); });
@@ -30,8 +31,9 @@ export function createPilot(stage, id = 'flown-ship', { onWave, supplies } = {})
   function tune(fresh) {
     stats = statsOf(hull, parts);
     if (supplies && stats) supplies.fit(stats, fresh);
+    ship.burst = stats?.boost ?? 0;
     weigh(); shock = rowOf('abilities', 'shockwave');
-    stage.sfx.prepare([...engineSounds, ...effectsOf(marks).map(id => effectOf(id)?.sound)]);
+    stage.sfx.prepare([...engineSounds, ...lightSounds(), ...effectsOf(marks).map(id => effectOf(id)?.sound)]);
   }
   function weigh() { ship.light = lightness(stats, (stats?.mass ?? 0) + extra); fly = flightWith(hull, ship.light); }
   const top = () => fly.push / Math.max(0.2, fly.drag);
@@ -47,16 +49,16 @@ export function createPilot(stage, id = 'flown-ship', { onWave, supplies } = {})
     shootFrom(ship, m, w, shots, fx.play, {}, place(m));
     if (w.kick) camera.shake(w.kick);
   }
-  return {
-    body: ship, shots,   // a game removes the shots that hit something
+  const api = {
+    body: ship, shots, light,   // a game removes the shots that hit something
     // Where the tip of its nose is in the world: [x, y]
     noseAt: () => place({ x: nose, y: 0 }),
     // The end of the ship, where its engines are
     tailAt: () => place({ x: -nose, y: 0 }),
-    get move() { return moves.now; },
+    get move() { return light.flying ? 'light' : moves.now; },
     // A blow: it ends the maneuver and turns the ship, spin in rad/s. adrift (no power) is set by the game, dim = how dark the ship is
-    knock(spin) { moves.stop(); ship.spin = spin; },
-    // For the HUD, the dash, the shockwave, guns and rockets: { on: in use now, wait: 1 to 0 until it can be used again, off: it cannot be used }, null = the ship has none
+    knock(spin) { light.cancel(); moves.stop(); ship.spin = spin; },
+    // For the HUD, the dash, light speed, the shockwave, guns and rockets: { on: in use now, wait: 1 to 0 until it can be used again, off: it cannot be used }, null = the ship has none
     get abilities() {
       const time = stage.time;
       function weapon(rockets) {
@@ -68,6 +70,7 @@ export function createPilot(stage, id = 'flown-ship', { onWave, supplies } = {})
       }
       return {
         nitro: { on: moves.now === 'dash', wait: moves.wait('dash', time), off: !!supplies && !supplies.hasFuel },
+        light: { ...light.state, off: !!supplies && !supplies.hasFuel },
         pulse: { on: ship.lit > 0, wait: Math.max(0, Math.min(1, (wave - time) / shock.every)), off: false },
         cannon: weapon(false), rockets: weapon(true)
       };
@@ -81,12 +84,12 @@ export function createPilot(stage, id = 'flown-ship', { onWave, supplies } = {})
     // Its hull and parts, as in builds
     get build() { return { id: hull, hull, parts }; },
     // A new start: the ship stands at a place, nothing of what it did before is left
-    enter(x, y) { jump(ship, x, y, -Math.PI / 2); Object.assign(ship, { vx: 0, vy: 0, bx: 0, by: 0, thrust: 0, hurt: 0, spin: 0 }); engine.reset(); shots.clear(); asked.clear(); },
+    enter(x, y) { jump(ship, x, y, -Math.PI / 2); Object.assign(ship, { vx: 0, vy: 0, bx: 0, by: 0, thrust: 0, hurt: 0, spin: 0 }); light.reset(); engine.reset(); shots.clear(); asked.clear(); },
     // The camera follows it. now = false: it flies there from where it is
     watch(now = true) { stage.camera.follow(ship, { smooth: 7, lead: 0.12, now }); },
     // In a film somebody else flies it (game/execution.js), only what it left behind fades
     rest(dt) { ship.lit = ship.hurt = 0; moves.trace(dt, 0, 0); for (const s of shots) shots.remove(s); },
-    // 'rocket', 'wave', 'roll', 'dash' or 'loop', for buttons on the screen
+    // 'rocket', 'wave', 'light', 'roll', 'dash' or 'loop', for buttons on the screen
     ask: what => asked.add(what),
     update(dt, { input, fx, camera, time }) {
       Object.assign(ship, { px: ship.x, py: ship.y, prot: ship.rot });
@@ -96,22 +99,30 @@ export function createPilot(stage, id = 'flown-ship', { onWave, supplies } = {})
       const dead = supplies && !supplies.hasFuel, quick = ['roll', 'dash', 'loop'].find(id => asked.delete(id));   // without fuel it only drifts and turns
       ship.cold = dead;
       if (dead) push = 0;
-      moves.ask({ key: !dead && input.hit('move'), side: Math.abs(turn) > 0.4 ? Math.sign(turn) : 0, back: input.down('down') && !stick, asked: dead ? undefined : quick }, time);
-      turn *= moves.steer;
+      if ((input.hit('light') || asked.delete('light')) && (!dead || light.phase)) light.ask();
+      const swift = light.step(dt, { turn, brake: input.down('down') && !stick, fuel: !dead, top: top() }), fast = swift !== null;   // at light speed there is nothing else to do
+      if (quick === 'dash') whole = true;
+      ship.held = input.down('move') || whole && moves.now === 'dash' || quick === 'dash';
+      if (whole && !quick && !moves.now) whole = false;
+      if (fast) { asked.clear(); push = 1; }
+      moves.ask({ key: !dead && !fast && input.hit('move'), side: Math.abs(turn) > 0.4 ? Math.sign(turn) : 0, back: input.down('down') && !stick, asked: dead ? undefined : quick }, time);
+      turn = fast ? swift : turn * moves.steer;
       ship.rot += (turn * fly.turn + ship.spin) * dt;
       ship.spin *= Math.exp(-dt * (ship.adrift ? 0.5 : 4));
       ship.thrust += (push - ship.thrust) * Math.min(1, dt * 9);
       const slow = Math.exp(-(fly.drag * (ship.adrift ? LOOSE : 1) + (input.down('down') && !stick && !moves.now ? fly.brake : 0)) * dt);
-      ship.bx = (ship.bx + Math.cos(ship.rot) * fly.push * push * dt) * slow; ship.by = (ship.by + Math.sin(ship.rot) * fly.push * push * dt) * slow;
+      if (!fast) { ship.bx = (ship.bx + Math.cos(ship.rot) * fly.push * push * dt) * slow; ship.by = (ship.by + Math.sin(ship.rot) * fly.push * push * dt) * slow; }
       const speed = moves.step(dt, turn, stage);
-      supplies?.burn((fly.burn ?? 1) * (moves.now ? rowOf('moves', moves.now).fuel : push) * dt);
+      supplies?.burn((fly.burn ?? 1) * (fast ? lightRow().fuel : moves.now ? rowOf('moves', moves.now).fuel : push) * dt);
       if (moves.now === 'dash') ship.thrust = 1;
       ship.x += ship.vx * dt; ship.y += ship.vy * dt;
-      moves.trace(dt, turn, speed);
+      if (moves.boosting) fx.hold('boost', 'boost-loop', { x: ship.x, y: ship.y, vol: 0.5, rate: 1.25, anywhere: true });
+      light.after(dt);
+      moves.trace(dt, turn, fast ? 0 : speed);
       engine.update(dt, { engines: marks.filter(m => m.name !== 'muzzle').map(effectAt).filter(Boolean), push, turn, speed, top: top() }, stage);
       ship.lit = Math.max(0, ship.lit - dt * 4); ship.hurt = Math.max(0, ship.hurt - dt * 6);
 
-      const over = moves.now === 'loop', want = { gun: !over && (input.down('fire') || !!input.aim), rocket: !over && (input.down('rocket') || asked.delete('rocket')) };   // no shooting upside down
+      const over = moves.now === 'loop' || fast, want = { gun: !over && (input.down('fire') || !!input.aim), rocket: !over && (input.down('rocket') || asked.delete('rocket')) };   // no shooting upside down and at light speed
       if (input.hit('reload')) supplies?.reload();
       if (want.gun) fire(false, { fx, camera, time });
       if (want.rocket) fire(true, { fx, camera, time });
@@ -119,7 +130,7 @@ export function createPilot(stage, id = 'flown-ship', { onWave, supplies } = {})
       for (const m of marks) {
         if (m.name !== 'muzzle' && ship.thrust > 0.05 && effectAt(m)) { const [x, y] = place(m); fx.stream(effectAt(m), x, y, dt * ship.thrust, { angle: ship.rot, vx: ship.vx, vy: ship.vy, quiet: true }); fx.animate(m.name, x, y, ship.thrust); }
       }
-      if ((input.hit('wave') || asked.delete('wave')) && time >= wave) {
+      if ((input.hit('wave') || asked.delete('wave')) && !fast && time >= wave) {
         wave = time + shock.every; ship.lit = 1;
         if (effectOf(shock.effect)) fx.play(shock.effect, ship.x, ship.y, { vx: ship.vx, vy: ship.vy });
         camera.shake(shock.kick);
@@ -136,8 +147,10 @@ export function createPilot(stage, id = 'flown-ship', { onWave, supplies } = {})
       g.layer('shots'); for (const s of shots) g.object(s, alpha);
       g.layer('trails'); moves.drawTrails(g, alpha);
       if (gone) return;
+      light.draw(g, ship.px + (ship.x - ship.px) * alpha, ship.py + (ship.y - ship.py) * alpha, ship.prot + (ship.rot - ship.prot) * alpha);
       g.layer('ship');
       drawCraft(g, ship, alpha, time, { flash: Math.max(ship.lit, ship.hurt) * 0.8, flashColor: ship.hurt > ship.lit ? '#ff8a70' : '#7af0a4', tint: ship.dim ? shade(ship.dim) : undefined }, moves.pose(alpha));
     }
   };
+  return api;
 }

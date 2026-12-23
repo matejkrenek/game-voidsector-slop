@@ -68,7 +68,7 @@ export const screens = () => [
       ['h-hull', 'bar', { show: 'powered', name: 'Hull', value: 'hp', parts: 0, ...at('lb', 18, -14, 104, 9) }],
       ['h-fuel', 'bar', { show: 'powered', name: 'Fuel', value: 'fuel', parts: 0, ...at('lb', 18, -26, 104, 9) }],
       ['h-ammo', 'ammo', { show: 'powered', name: 'Ammo', ...at('rb', -18, -36, 70, 24) }],
-      ['h-abilities', 'abilities', { show: 'powered', name: 'Abilities', ...at('rb', -18, -12, 87, 18) }],
+      ['h-abilities', 'abilities', { show: 'powered', name: 'Abilities', ...at('rb', -18, -12, 110, 18) }],
       ['h-compass', 'compass', { show: 'powered', name: 'Compass', hide: true, ...at('cb', 0, -12, 80, 80) }],
       ['h-radio', 'message', { show: 'powered', name: 'Radio of allies', ...at('cb', 0, -14, 300, 48) }],
       ['h-outage', 'outage', { name: 'Power outage', ...at('cc', 0, 67, 200, 50) }],

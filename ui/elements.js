@@ -20,7 +20,7 @@ function frame(g, x, y, w, h, color, wide = 1) { g.strokeStyle = color; g.lineWi
 
 const blink = c => !c.live || Math.floor(c.time * 4) % 2 > 0;
 
-const ABILITIES = ['nitro', 'pulse', 'cannon', 'rockets'], AMMO = [['bullets', 'cannon'], ['rockets', 'rockets']];   // ammo and the ability that uses it
+const ABILITIES = ['nitro', 'light', 'pulse', 'cannon', 'rockets'], AMMO = [['bullets', 'cannon'], ['rockets', 'rockets']];   // ammo and the ability that uses it
 // Switches of the settings: is it on, null = it cannot be used here
 const SWITCHES = {
   fullscreen: ['Fullscreen', () => document.fullscreenEnabled ? !!document.fullscreenElement : null],
@@ -189,7 +189,7 @@ export const elements = {
   },
   // Round signs of what the ship can do, only of what it has, the last one on the right: full of light while it is used, a ring closes around it until it can be used again, red when it cannot
   abilities: {
-    name: 'Abilities', size: [87, 18], make: {}, props: [],
+    name: 'Abilities', size: [110, 18], make: {}, props: [],
     draw(g, b, el, c) {
       let x = b.x + b.w - b.h / 2;
       for (const id of [...ABILITIES].reverse()) {
