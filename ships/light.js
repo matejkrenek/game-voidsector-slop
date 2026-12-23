@@ -13,8 +13,9 @@ export const lightRow = () => rowOf('abilities', 'light');
 export const lightEffects = lookEffects;
 export const lightSounds = () => [lightRow().charging, lightRow().humming].filter(Boolean);
 
+// rowNow() = its row, with the numbers of its level
 // tell(what, look): 'soon' it is about to start, 'end' it is over or was called off after 'soon', look = its row of Looks of light speed. watch() = gives the camera back
-export function createLight(ship, stage, { tell = () => {}, watch }) {
+export function createLight(ship, stage, { tell = () => {}, watch, rowNow = lightRow }) {
   const { camera, fx } = stage, eye = { x: 0, y: 0, px: 0, py: 0 }, look = createLook(ship, stage);
   let phase = null, t = 0, ready = 0, told = false, from = 0, off = { x: 0, y: 0 }, flash = 0;   // phase: null, 'charge', 'fly', 'stop'. from = the speed before the start, off = the camera from the ship
   const flying = () => phase === 'fly' || phase === 'stop';
@@ -37,18 +38,18 @@ export function createLight(ship, stage, { tell = () => {}, watch }) {
     over();
   }
   // How far the phase is: charging 0 to 1, the flight as strong as it is fast
-  const strength = () => phase === 'charge' ? clamp(t / lightRow().charge) : phase === 'fly' ? clamp(t / CATCH) : phase ? 1 - clamp(t / STOP) : 0;
+  const strength = () => phase === 'charge' ? clamp(t / rowNow().charge) : phase === 'fly' ? clamp(t / CATCH) : phase ? 1 - clamp(t / STOP) : 0;
   const api = {
     get phase() { return phase; },
     get flying() { return flying(); },
     // So fast that nothing around can be seen
     get blind() { return phase === 'fly'; },
     // Seconds of charging that are left before the start, 0 when nothing charges
-    get left() { return phase === 'charge' ? Math.max(0, lightRow().charge - t) : 0; },
+    get left() { return phase === 'charge' ? Math.max(0, rowNow().charge - t) : 0; },
     // Light over the whole picture, for g.fade
     get fade() { return flash > 0.01 ? [look.row.light, flash] : null; },
     // For the HUD: the ring closes while it charges and opens again as its time runs out
-    get state() { const row = lightRow(); return { on: flying(), wait: phase === 'charge' ? 1 - t / row.charge : phase === 'fly' ? clamp(t / row.time) : phase ? 1 : clamp((ready - stage.time) / row.every) }; },
+    get state() { const row = rowNow(); return { on: flying(), wait: phase === 'charge' ? 1 - t / row.charge : phase === 'fly' ? clamp(t / row.time) : phase ? 1 : clamp((ready - stage.time) / row.every) }; },
     // Which look it has: an id, or null = by chance
     get look() { return look.fixed; },
     set look(id) { look.fix(id); },
@@ -61,7 +62,7 @@ export function createLight(ship, stage, { tell = () => {}, watch }) {
     reset() { phase = null; ready = flash = 0; told = false; look.reset(); },
     // Before the ship moves. top = its usual speed. In flight it sets the speed of the ship and returns how much it turns, else null
     step(dt, { turn, brake, fuel, top }) {
-      const row = lightRow(), k = strength();
+      const row = rowNow(), k = strength();
       flash = Math.max(0, flash - dt * FADES);
       look.step(dt, phase === 'fly' ? 1 : phase === 'charge' ? 0.22 * k ** 2 : 0, phase === 'fly' ? 14 : 9);
       if (!phase) return null;
@@ -77,7 +78,7 @@ export function createLight(ship, stage, { tell = () => {}, watch }) {
       off.x += (Math.cos(ship.rot) * AHEAD - off.x) * k; off.y += (Math.sin(ship.rot) * AHEAD - off.y) * k;
       eye.x = ship.x + off.x; eye.y = ship.y + off.y;
       camera.follow(eye, { smooth: 0, now: false });
-      if (phase === 'stop' && t >= STOP) end(lightRow());
+      if (phase === 'stop' && t >= STOP) end(rowNow());
     },
     // Under the ship. x, y, rot = where it is drawn now
     draw(g, x, y, rot) { look.draw(g, x, y, rot, { phase, t, k: strength(), fresh: phase === 'fly' && t < CATCH * 1.4 }); }

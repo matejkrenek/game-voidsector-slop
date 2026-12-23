@@ -115,7 +115,7 @@ export function createShipsView(root, onHash) {
   // Numbers of the whole ship, or what one part adds to it. Ships of enemies have none
   const NAMES = [['mass', 'Weight', v => v + ' t'], ['health', 'Health'], ['fuel', 'Fuel'], ['bullets', 'Gun ammo loaded'], ['rockets', 'Rockets loaded'], ['cargo', 'Cargo space']];
   const listed = (stats, more = []) => el('dl', {}, ...[...NAMES.filter(([k]) => stats[k]).map(([k, name, text = String]) => [name, text(stats[k])]), ...more].flatMap(([name, text]) => [el('dt', { textContent: name }), el('dd', { textContent: text })]));
-  function shipNumbers() { const stats = statsOf(hull.id, build.parts); return stats ? [el('h2', { textContent: 'With all its parts' }), listed(stats, [['Speed', Math.round(lightness(stats) * 100) + ' %']])] : []; }
+  function shipNumbers() { const stats = statsOf(hull.id, build.parts); return stats ? [el('h2', { textContent: 'With all its parts' }), listed(stats, [['Speed', Math.round(lightness(stats) * stats.thrust * 100) + ' %']])] : []; }
   function partNumbers(id) { const r = statsOf(hull.id, {}) && partRow(id); return r ? [el('h2', { textContent: nameOf(id) + ' adds' }), listed(r), numbers('parts', r, 'Edit part')] : []; }
   function drawParts() {
     const s = picked && socket(picked);

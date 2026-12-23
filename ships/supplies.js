@@ -1,12 +1,14 @@
 // Health, fuel, ammo and cargo of the player's ship in the game. They are kept in the data of the stage, where the HUD reads them: hp, fuel, bullets and rockets (what is loaded), each with max_, spare_bullets and spare_rockets, reload_bullets and reload_rockets (0 to 1, 0 = no reloading), cargo.
 // They are refilled in the base (game/dock.js), by a new ship and in the debug menu. Their rules are in the Database, table Fuel and ammo
 import { rowOf, rowsOf } from 'engine';
+import { gains } from './levels.js';
 
 export const AMMO = ['bullets', 'rockets'];
 const CLICK = 0.3;   // seconds between clicks of an empty weapon while the trigger is held
 export const heldOf = data => rowsOf('materials').reduce((sum, m) => sum + (data[m.id] ?? 0), 0);
 
-export function createSupplies({ data, sfx, input }) {
+// level(id) = levels of tools of the ship, the magazines load faster
+export function createSupplies({ data, sfx, input }, level = () => 1) {
   let warned = 0, clicked = 0;
   const play = id => { if (id) sfx.play(id); }, busy = k => data['reload_' + k] > 0;
   function limit(k, most, fresh) {
@@ -46,7 +48,7 @@ export function createSupplies({ data, sfx, input }) {
       data.time += dt;
       if (data.time < clicked - CLICK) clicked = 0;
       for (const k of AMMO) if (busy(k)) {
-        const row = rowOf('supplies', k), t = data['reload_' + k] + dt / Math.max(0.01, row.time);
+        const row = rowOf('supplies', k), t = data['reload_' + k] + dt / Math.max(0.01, row.time) * gains('magazine', level('magazine'))('quick');
         data['reload_' + k] = t < 1 ? t : 0;
         if (t < 1) continue;
         const n = Math.min(data['max_' + k] - data[k], data['spare_' + k]);

@@ -1,20 +1,20 @@
 // What the player has learned to build and buy, by the table Blueprints (data/blueprints.js). A blueprint goes through three steps: all its fragments are found (scanner.js calls find()), it waits until the player puts it in the queue of the research centre in the dock (dock.js), and there it is studied, one after another, a higher level of the room faster. Then it is known.
 // The research goes on while the ship is away, over a planet and in the build mode, but not behind the menu. Without the room it waits.
-// Everything that offers something asks knows(kind, id) first: 'room' (a row of Building blocks), 'part', 'ability', 'size', 'site', 'robots'. What no blueprint opens is known. An ability is given to the ship once it is known (owned.js).
+// Everything that offers something asks knows(kind, id) first: 'room' (a row of Building blocks), 'part', 'ability', 'size', 'site', 'robots', 'upgrade' (a level, a row of Upgrades). What no blueprint opens is known. An ability is given to the ship once it is known (owned.js).
 // To unlock something from the code: learn('cannon'), with the id of its blueprint. It is saved with the game
 // The HUD reads data.notice: null | { id: of a sign, title, text, t: seconds since it came, long }, drawn by ui/scan.js on every screen of the game
 import { rowOf, rowsOf } from 'engine';
 import { nameOf } from '../data/names.js';
 
 const LONG = 5;   // seconds of a notice
-const TABLES = { room: 'blocks', part: 'parts', size: 'sizes', site: 'sites', robots: 'robots' };
-const SIGNS = { dash: 'nitro', light: 'light', guard: 'guard', shockwave: 'pulse' };
+const TABLES = { room: 'blocks', part: 'parts', size: 'sizes', site: 'sites', robots: 'robots', upgrade: 'upgrades' };
+export const SIGNS = { dash: 'nitro', light: 'light', guard: 'guard', shockwave: 'pulse', beam: 'beam', magazine: 'bullets', gun: 'cannon', rocket: 'rockets', wing: 'wing', engine: 'boost', shield: 'hp', cargo: 'cargo', scanner: 'scan' };   // of abilities and of what has levels
 
 // What a blueprint opens: { kind, id, row: of its table }
 export function thingOf({ opens: kind, [kind]: id }) { return { kind, id, row: rowOf(TABLES[kind] ?? (id === 'dash' ? 'moves' : 'abilities'), id) }; }
 // A blueprint is called like the thing, a turret so that it is not taken for a weapon of the ship
 export function blueprintName(row) { const { kind, id, row: thing } = thingOf(row), name = thing && nameOf(TABLES[kind] ?? (id === 'dash' ? 'moves' : 'abilities'), thing); return !thing ? row.name : thing.role === 'turret' ? 'Tureta ' + name.toLowerCase() : name; }
-export const signOf = row => SIGNS[row.ability] ?? 'research';
+export const signOf = row => SIGNS[row.opens === 'upgrade' ? thingOf(row).row?.of : row.ability] ?? 'research';
 
 // lab() = the row of the research centre with the numbers of its level, or null
 export function createBlueprints(stage, { owned, lab }) {
@@ -65,7 +65,7 @@ export function createBlueprints(stage, { owned, lab }) {
       const room = queue.length ? lab() : null, r = room && row(queue[0]);
       if (!r || (t += dt * (room.power ?? 1)) < r.time) return;
       learn(r.id);
-      say(signOf(r), 'VYZKOUMÁNO: ' + blueprintName(r).toUpperCase(), r.opens === 'ability' ? 'NOVÁ SCHOPNOST LODI' : '');
+      say(signOf(r), 'VYZKOUMÁNO: ' + blueprintName(r).toUpperCase(), r.opens === 'ability' ? 'NOVÁ SCHOPNOST LODI' : r.opens === 'upgrade' ? 'VYLEPŠÍŠ V HANGÁRU' : '');
       sfx.play('unlock');
     },
     // Plain data for the saved game. Games saved before there were blueprints know everything

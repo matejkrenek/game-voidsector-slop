@@ -7,12 +7,15 @@ import parts from './parts.js';
 import robots from './robots.js';
 import sites from './sites.js';
 import sizes from './sizes.js';
+import upgrades, { LINES } from './upgrades.js';
 import zones from './zones.js';
 
 // What a blueprint can open, `thing` is then the id of a row of that table
-export const OPENS = { room: ['A room of the base', blocks.rows.filter(r => r.role && r.role !== 'corridor' || ['home', 'factory'].includes(r.id))], part: ['A part of the ship', parts.rows], ability: ['An ability of the ship', [...moves.rows.filter(r => r.id === 'dash'), ...abilities.rows]], size: ['A size of the ship', sizes.rows], site: ['A mining site', sites.rows], robots: ['Robots of the base', robots.rows.filter(r => r.id === '1')] };
+export const OPENS = { room: ['A room of the base', blocks.rows.filter(r => r.role && r.role !== 'corridor' || ['home', 'factory'].includes(r.id))], part: ['A part of the ship', parts.rows], ability: ['An ability of the ship', [...moves.rows.filter(r => r.id === 'dash'), ...abilities.rows]], size: ['A size of the ship', sizes.rows], site: ['A mining site', sites.rows], robots: ['Robots of the base', robots.rows.filter(r => r.id === '1')], upgrade: ['A higher level of parts or abilities', upgrades.rows] };
 // The column with the thing has the name of its kind, so that each has a list of its own
 const opens = (id, name, kind, thing, zone, pieces, time, more) => ({ id, name, opens: kind, [kind]: thing, zone, pieces, time, ...more });
+// Levels of parts and abilities (upgrades.js), each has a blueprint of its own
+const level = (of, n, zone, time) => opens(`${of}-${n}`, `${LINES[of][0]} ${'I'.repeat(n)}`, 'upgrade', `${of}-${n}`, zone, 2, time);
 const known = (id, name, kind, thing) => opens(id, name, kind, thing, 1, 1, 10, { start: true });
 export default {
   id: 'blueprints', name: 'Blueprints', one: 'Blueprint', note: 'One thing needs one blueprint at most. What no blueprint opens can be built from the start.',
@@ -35,6 +38,13 @@ export default {
     opens('turret', 'Turret of a ship', 'part', 'turret',      3, 2, 120), opens('pod', 'Rocket pod', 'part', 'pod',            3, 2, 120), opens('torpedo', 'Torpedo', 'part', 'torpedo',       3, 3, 180),
     opens('delta', 'Delta wing', 'part', 'delta',              3, 2, 90), opens('forward', 'Forward wing', 'part', 'forward',   3, 2, 90), opens('heavy', 'Gun wing', 'part', 'heavy',           3, 3, 150), opens('booster', 'Booster', 'part', 'booster', 3, 2, 150),
     opens('light', 'Light speed', 'ability', 'light',          4, 3, 300), opens('middle', 'Expedition size', 'size', 'middle', 4, 3, 240), opens('ion', 'Ion drive', 'part', 'ion',              4, 3, 180), opens('rail', 'Railgun', 'part', 'rail', 4, 3, 240), opens('tower-rail', 'Rail turret', 'room', 'tower-rail', 4, 3, 240),
-    opens('large', 'Colossus size', 'size', 'large',           5, 3, 360)
+    opens('large', 'Colossus size', 'size', 'large',           5, 3, 360),
+    // Higher levels           zone time
+    level('beam', 2,             2,  90), level('beam', 3,      5, 300),
+    level('gun', 2,              3, 150), level('gun', 3,       5, 300), level('rocket', 2, 3, 150), level('rocket', 3,  5, 300), level('magazine', 2,  3, 120), level('magazine', 3,  4, 240),
+    level('engine', 2,           3, 150), level('engine', 3,    5, 300), level('wing', 2,   3, 120), level('wing', 3,    5, 270), level('shield', 2,    3, 150), level('shield', 3,    5, 300),
+    level('cargo', 2,            3, 120), level('cargo', 3,     4, 240), level('scanner', 2, 3, 120), level('scanner', 3, 4, 240),
+    level('dash', 2,             3, 150), level('dash', 3,      5, 300), level('shockwave', 2, 3, 180), level('shockwave', 3, 5, 330), level('guard', 2,   3, 120), level('guard', 3,     4, 240),
+    level('light', 2,            5, 330), level('light', 3,     6, 420)
   ]
 };

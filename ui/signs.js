@@ -17,6 +17,10 @@ const SIGNS = {
   // Something in the way, and an arrow that stops before it
   guard: g => { g.moveTo(9, 0.8); g.lineTo(9, 9.2); g.moveTo(0.4, 5); g.lineTo(6, 5); g.moveTo(3.4, 2.2); g.lineTo(6.2, 5); g.lineTo(3.4, 7.8); },
   pulse: g => { g.arc(5, 5, 1, 0, 7); g.moveTo(9.4, 5); g.arc(5, 5, 4.4, 0, 7); },
+  // The mining beam: a ray into a rock
+  beam: g => { g.moveTo(0.4, 9.6); g.lineTo(5.4, 4.6); g.moveTo(6, 7.4); g.lineTo(5, 3); g.lineTo(7.6, 0.6); g.lineTo(9.6, 3.4); g.lineTo(8.8, 6.6); g.closePath(); },
+  // How long something takes
+  clock: g => { g.arc(5, 5, 4.4, 0, 7); g.moveTo(5, 2.2); g.lineTo(5, 5); g.lineTo(7.2, 6.4); },
   cannon: g => { g.arc(5, 5, 3, 0, 7); for (const [x, y] of [[1, 0], [0, 1], [-1, 0], [0, -1]]) { g.moveTo(5 + x * 1.6, 5 + y * 1.6); g.lineTo(5 + x * 5, 5 + y * 5); } },
   // The base: a hangar with an open gate
   base: g => { g.moveTo(0.8, 9.2); g.lineTo(0.8, 4); g.lineTo(5, 0.8); g.lineTo(9.2, 4); g.lineTo(9.2, 9.2); g.lineTo(6.8, 9.2); g.lineTo(6.8, 5.6); g.lineTo(3.2, 5.6); g.lineTo(3.2, 9.2); g.closePath(); },

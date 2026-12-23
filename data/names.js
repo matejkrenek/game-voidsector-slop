@@ -1,6 +1,7 @@
 // Czech names of things for the player. The game is in Czech, the editors are in English, so tables and sprites keep English names and the game shows them through here.
 // A thing that was renamed or added in an editor is shown under the name it has there
 import { rowsOf, spriteOf } from 'engine';
+import { NUMERALS, levelOf, partOf } from '../ships/levels.js';
 import { tables } from './tables.js';
 
 const NAMES = {
@@ -13,6 +14,8 @@ const NAMES = {
     swept: 'Šípové křídlo', delta: 'Delta křídlo', forward: 'Dopředné křídlo', heavy: 'Bojové křídlo',
     cone: 'Kuželový motor', double: 'Dvojitý motor', booster: 'Posilovač', ion: 'Iontový motor', turret: 'Věžička', shield: 'Jádro štítu', radar: 'Radar', cargo: 'Nákladový box', scanner: 'Skener'
   },
+  // With a numeral of the level behind them
+  upgrades: { gun: 'Kanóny', rocket: 'Rakety', wing: 'Křídla', engine: 'Motory', shield: 'Štít', cargo: 'Nákladový box', scanner: 'Skener', shockwave: 'Rázová vlna', dash: 'Výpad', light: 'Rychlost světla', guard: 'Brzda před nárazem', beam: 'Těžička', magazine: 'Zásobníky' },
   weapons: { cannon: 'Kanón', twin: 'Dvojkanón', gatling: 'Gatling', rail: 'Railgun', turret: 'Věžička', missile: 'Střela', pod: 'Raketomet', torpedo: 'Torpédo' },
   blocks: { home: 'Sídlo', armory: 'Zbrojnice', garage: 'Malá garáž', tube: 'Chodba', hall: 'Dlouhá chodba', plaza: 'Křižovatka', multi: 'Víceúčelový modul', store: 'Sklad', hangar: 'Hangár', sensor: 'Senzor', lab: 'Výzkumné centrum', factory: 'Továrna', 'tower-gatling': 'Kulomet', 'tower-cannon': 'Dělo', 'tower-missile': 'Raketomet', 'tower-rail': 'Railgun' },
   robots: { 1: 'Robůtci', 2: 'Robůtci II', 3: 'Robůtci III' },
@@ -51,6 +54,7 @@ const MOUNTS = { 'Added deck': 'Přídavná paluba', 'Added mount': 'Přídavný
 
 // The name of a row { id, name } of a table or a list above
 export function nameOf(table, row) {
+  if (table === 'upgrades' && row?.of) return upgradeName(row.of, Number(row.level));
   const was = tables.find(t => t.id === table)?.rows.find(r => r.id === row?.id);
   return was && was.name !== row.name ? row.name : NAMES[table]?.[row?.id] ?? row?.name ?? '';
 }
@@ -66,7 +70,9 @@ export function biomeName(row) {
 export const rarityName = id => { const row = rowsOf('rarities').find(r => r.id === id); return row ? nameOf('rarities', row) : ''; };
 export const named = (table, rows) => rows.map(r => ({ ...r, name: nameOf(table, r) }));
 // The name of a part of a ship by the id of its sprite. One drawn in the editor may have no row
-export function partName(id) { const row = rowsOf('parts').find(r => r.part === id); return row ? nameOf('parts', row) : spriteOf(id)?.name ?? ''; }
+export function partName(id) { const plain = partOf(id), level = levelOf(id), row = rowsOf('parts').find(r => r.part === plain); return (row ? nameOf('parts', row) : spriteOf(plain)?.name ?? '') + (level > 1 ? ' ' + NUMERALS[level] : ''); }
+// What a row of Upgrades is called: 'Kanóny II'
+export const upgradeName = (of, level) => (NAMES.upgrades[of] ?? of) + ' ' + NUMERALS[level];
 export const mountName = name => MOUNTS[name] ?? name;
 // A mining site remembers the name of its planet as it was when the site was built
 export const siteName = ({ kind, name }) => kind === 'ring' ? nameOf('planets', rowsOf('planets').find(r => r.name === name) ?? { name }) : NAMES.sites.outpost;

@@ -2,9 +2,11 @@
 // craft: { x, y, px, py, vx, vy, rot, prot, thrust 0 to 1, sprite, marks, ready: when each muzzle shoots again }
 import { makeSprite, spriteOf, tumbleFrame, wholeSprite } from 'engine';
 import { drawLights, lightsOf, restOf } from './idle.js';
+import { levelOf } from './levels.js';
 import { turned } from './moves.js';
 import { effectAt } from './weapons.js';
 
+const LARGER = [1, 1, 1.25, 1.55];   // flames and shots of parts of a higher level (levels.js)
 export const createCraft = more => ({ x: 0, y: 0, px: 0, py: 0, vx: 0, vy: 0, rot: 0, prot: 0, thrust: 0, lit: 0, sprite: '', marks: [], ready: new Map(), ...more });
 // Makes the sprite of a build, returns it with its marks
 export function craftSprite(id, hull, parts) { const s = wholeSprite(id, hull.name, hull, parts); makeSprite(s); makeSprite(turned(s, 'roll')); return s; }
@@ -22,10 +24,10 @@ export function steer(ship, fly, dt, { turn = 0, push = 0, brake = false }) {
 }
 // One shot of the weapon w from the muzzle m, or from another place, into the pool. play(effect, x, y, o) = stage.fx.play, or stage.particles.play to stay silent
 export function shootFrom(ship, m, w, shots, play, more, [x, y] = placeOn(ship, m)) {
-  const rot = ship.rot + (Math.random() - 0.5) * w.spread * Math.PI / 180, c = Math.cos(rot), s = Math.sin(rot), half = (spriteOf(w.shot)?.w ?? 0) / 2, effect = effectAt(m);
+  const rot = ship.rot + (Math.random() - 0.5) * w.spread * Math.PI / 180, c = Math.cos(rot), s = Math.sin(rot), scale = LARGER[levelOf(m.part)], half = (spriteOf(w.shot)?.w ?? 0) / 2 * scale, effect = effectAt(m);
   ship.fired = true;
-  if (effect) play(effect, x, y, { angle: ship.rot, vx: ship.vx, vy: ship.vy });
-  if (w.shot) shots.add({ x: x + c * half, y: y + s * half, rot, sprite: w.shot, v: w.push ? w.from : w.speed, kind: w, half, sx: ship.vx, sy: ship.vy, vx: 0, vy: 0, r: half, life: 2.5, ...more });
+  if (effect) play(effect, x, y, { angle: ship.rot, vx: ship.vx, vy: ship.vy, scale: LARGER[levelOf(m.part)] });
+  if (w.shot) shots.add({ x: x + c * half, y: y + s * half, rot, scale, sprite: w.shot, v: w.push ? w.from : w.speed, kind: w, half, sx: ship.vx, sy: ship.vy, vx: 0, vy: 0, r: half, life: 2.5, ...more });
 }
 // stream = stage.fx.stream or stage.particles.stream
 export function moveShot(s, dt, stream) {
@@ -45,7 +47,7 @@ export function drawCraft(g, ship, alpha, time, o, { look = [ship.sprite, 0], ro
   if (burns || ember > 0.05) for (const m of ship.marks) {   // flames are drawn tips down and hang on the engine by their joint
     const f = m.name !== 'muzzle' && spriteOf(m.name);
     if (!f) continue;
-    const k = Math.max(ember, burns ? 0.5 + 0.5 * ship.thrust + 0.7 * (ship.boost ?? 0) : 0) * size * Math.abs(cu), [jx, jy] = f.joint ?? [f.w >> 1, 0], u = m.x * cu - (f.h / 2 - jy) * k * Math.sign(cu), v = m.y * cv - (f.w / 2 - 0.5 - jx) * k;
+    const k = Math.max(ember, burns ? 0.5 + 0.5 * ship.thrust + 0.7 * (ship.boost ?? 0) : 0) * size * LARGER[levelOf(m.part)] * Math.abs(cu), [jx, jy] = f.joint ?? [f.w >> 1, 0], u = m.x * cu - (f.h / 2 - jy) * k * Math.sign(cu), v = m.y * cv - (f.w / 2 - 0.5 - jx) * k;
     g.sprite(m.name, x + u * c - v * s, y + u * s + v * c, { rot: rot + Math.PI / 2 * (cu < 0 ? -1 : 1), scale: k, t: time, ...(o?.alpha !== undefined && { alpha: o.alpha }) });
     if (ember && !burns) g.glow(x + m.x * c - m.y * cv * s, y + m.x * s + m.y * cv * c, 9 * size * f.w / 5 * (0.8 + ember), lightsOf(f).color, { alpha: ember * (o?.alpha ?? 1) });
   }

@@ -11,7 +11,8 @@ export const MOVES = ['roll', 'dash', 'loop'];
 export const moveEffects = () => MOVES.flatMap(id => [rowOf('moves', id).effect, rowOf('moves', id).trail]).filter(known);
 
 // shakes = whether its maneuvers shake the camera
-export function createMoves(ship, { shakes = true } = {}) {
+// rowFor(id) = the row of a maneuver, the dash of the player has levels (levels.js): `count` dashes can follow each other, each is then ready again after its own delay
+export function createMoves(ship, { shakes = true, rowFor = id => rowOf('moves', id) } = {}) {
   Object.assign(ship, { bx: 0, by: 0, roll: 0, proll: 0, pitch: 0, ppitch: 0, boost: 0, light: 1 });
   const tips = [1, -1].map(side => ({ side, ribbon: createRibbon({ life: 0.55, alpha: 0.8 }) }));
   let echoes = [], next = 0, now = null, wish = null, ready = {}, lean = 0, tip = [0, 10], tail = -10;
@@ -19,10 +20,12 @@ export function createMoves(ship, { shakes = true } = {}) {
   // A place on the ship as it is turned now
   const at = (x, y) => { const c = Math.cos(ship.rot), s = Math.sin(ship.rot), u = x * Math.cos(ship.pitch), v = y * Math.cos(ship.roll); return [ship.x + u * c - v * s, ship.y + u * s + v * c]; };
 
+  // ready = when all uses of a maneuver are back, it can be used again as soon as one of them is
+  const pause = m => Math.max(m.every, m.time), waits = (id, time, m = rowFor(id)) => Math.max(0, (ready[id] ?? 0) - time - ((m.count ?? 1) - 1) * pause(m));
   function begin({ id, side }, stage) {
-    const m = rowOf('moves', id), c = Math.cos(ship.rot), s = Math.sin(ship.rot), ahead = ship.bx * c + ship.by * s, moving = { vx: ship.bx, vy: ship.by }, agile = ship.agile ?? 1, speed = m.speed * ship.light * agile;   // a heavy ship moves less
+    const m = rowFor(id), c = Math.cos(ship.rot), s = Math.sin(ship.rot), ahead = ship.bx * c + ship.by * s, moving = { vx: ship.bx, vy: ship.by }, agile = ship.agile ?? 1, speed = m.speed * ship.light * agile;   // a heavy ship moves less
     now = { id, side, m, speed, t: 0, time: id === 'dash' ? m.time + (ship.burst ?? 0) : m.time / agile, c, s, from: ship.roll, ahead: Math.max(ahead, speed) };
-    ready[id] = stage.time + Math.max(m.every, m.time) + now.time - m.time;
+    ready[id] = Math.max(stage.time, ready[id] ?? 0) + pause(m) + now.time - m.time;
     next = 0;
     if (id === 'dash') { ship.bx = c * Math.max(ahead, 0); ship.by = s * Math.max(ahead, 0); }   // slipping aside stops
     if (known(m.effect)) { const [x, y] = id === 'roll' ? at(tip[0], -side * tip[1] * 0.6) : at(id === 'dash' ? tail : 0, 0); stage.fx.play(m.effect, x, y, { angle: ship.rot + (id === 'roll' ? side * PI / 2 : 0), ...moving }); }
@@ -31,7 +34,9 @@ export function createMoves(ship, { shakes = true } = {}) {
   return {
     get now() { return now?.id ?? null; },
     // How much of the time until it can be used again is left: 1 to 0
-    wait(id, time) { if (id === 'dash' && now?.id === id) return now.t / now.time; const m = rowOf('moves', id); return Math.max(0, Math.min(1, ((ready[id] ?? 0) - time) / Math.max(m.every, m.time))); },
+    wait(id, time) { if (id === 'dash' && now?.id === id) return now.t / now.time; const m = rowFor(id); return Math.min(1, waits(id, time, m) / pause(m)); },
+    // How many times it can be used right now, and at most: [now, most]
+    uses(id, time) { const m = rowFor(id), most = m.count ?? 1; return [Math.max(0, Math.min(most, Math.floor(most + 0.001 - ((ready[id] ?? 0) - time) / pause(m)))), most]; },
     // In a boost longer than a plain dash
     get boosting() { return now?.id === 'dash' && now.t > now.m.time; },
     // How much the ship obeys the keys that turn it
@@ -67,7 +72,7 @@ export function createMoves(ship, { shakes = true } = {}) {
     },
     step(dt, turn, stage) {
       ship.proll = ship.roll; ship.ppitch = ship.pitch;
-      if (wish?.id && !now && stage.time >= (ready[wish.id] ?? 0)) { begin(wish, stage); wish = null; }
+      if (wish?.id && !now && !waits(wish.id, stage.time)) { begin(wish, stage); wish = null; }
       else if (wish?.id && stage.time - wish.t > KEEP) wish = null;
       let mx = 0, my = 0;
       ship.boost = Math.max(0, ship.boost - dt * 4);
