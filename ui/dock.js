@@ -7,6 +7,9 @@ import { sign } from './signs.js';
 const HEAD = 20, ROW = 17;
 const write = (g, text, x, y, w, h, o) => drawText(g, String(text), x, y, w + 40, h, { edge: 'none', ...o });
 export const rowAt = (b, y) => Math.floor((y - b.y - HEAD) / ROW);
+// Rows of materials have two halves: to the ship and to the base
+const SHIP = 72, BASE = 8, HALF = 52;   // from the right edge: where the amount in the ship and in the base ends, where the halves meet
+export const sideAt = (b, x) => { const from = b.x + b.w - x; return from < HALF ? 1 : from < SHIP + 24 ? -1 : 0; };
 // The smallest mark under the pointer, of equal ones the nearest
 export const markAt = (dock, b, [x, y]) => dock.marks.filter(m => Math.abs((x - b.x) / b.w - m.x) < m.w / 2 && Math.abs((y - b.y) / b.h - m.y) < m.h / 2).sort((p, q) => Math.round((p.w * p.h - q.w * q.h) * 1e6) || Math.hypot(p.x - (x - b.x) / b.w, p.y - (y - b.y) / b.h) - Math.hypot(q.x - (x - b.x) / b.w, q.y - (y - b.y) / b.h))[0] ?? null;
 // A place on the ship is only a dot: amber = empty, blue = something is fitted, the one pointed at is larger and green
@@ -48,6 +51,8 @@ export function drawDock(g, b, el, c) {
   g.fillStyle = s.dark + 'd8'; g.fillRect(b.x, b.y, b.w, HEAD + dock.rows.length * ROW + 5);
   g.fillStyle = s.trim[1]; g.fillRect(b.x, b.y, 2, HEAD + dock.rows.length * ROW + 5);
   write(g, dock.title.toUpperCase(), b.x + 10, b.y + 3, b.w, 15, { font: 'small', color: s.dim });
+  const end = b.x + b.w;
+  if (dock.rows.some(r => r.shift)) { sign(g, 'cargo', end - SHIP - 8, b.y + 7, 8, GAUGES.dim); sign(g, 'base', end - BASE - 8, b.y + 7, 8, GAUGES.dim); }
   dock.rows.forEach((r, i) => {
     const y = b.y + HEAD + i * ROW, mid = y + ROW / 2, lit = i === dock.at, color = lit ? s.accent : r.can ? s.ink : GAUGES.dim;
     if (lit) { g.fillStyle = s.trim[0]; g.fillRect(b.x + 2, y, b.w - 2, ROW); }
@@ -57,7 +62,12 @@ export function drawDock(g, b, el, c) {
     let x = b.x + b.w - 8;
     const put = (text, color) => { x -= measure(text, 'micro'); write(g, text, x, y, 60, ROW, { font: 'micro', color }); };
     if (r.open) put('>', color);
-    if (r.fitted) put('FITTED', GREEN.dim);
+    if (r.shift) {
+      const side = lit && c.pointer ? sideAt(b, c.pointer[0]) : 0;
+      for (const [text, at] of [[r.ship, SHIP], [r.base, BASE]]) write(g, text, end - at - measure(String(text), 'micro'), y, 60, ROW, { font: 'micro', color });
+      for (const way of [-1, 1]) { const at = end - HALF + way * 7; g.beginPath(); g.moveTo(at - way * 2, mid - 3.5); g.lineTo(at + way * 2.5, mid); g.lineTo(at - way * 2, mid + 3.5); g.strokeStyle = side === way ? GREEN.main : lit ? color : GAUGES.dim; g.lineWidth = 1.5; g.stroke(); }
+    }
+    if (r.fitted) put(r.fitted === true ? 'FITTED' : r.fitted, GREEN.dim);
     if (r.amount !== undefined) put(String(r.amount), color);
     for (const { id, have, need } of [...r.cost].reverse()) { put(String(need), have >= need ? GAUGES.ink : GAUGES.low); x -= 9; sign(g, id, x, mid - 3.5, 7, rowOf('materials', id)?.color ?? GAUGES.ink); x -= 6; }
     const after = b.x + 28 + measure(r.name.toUpperCase(), 'tiny');
