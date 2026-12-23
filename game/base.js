@@ -197,6 +197,7 @@ export function createBase(stage, pilot, field, { onDock }) {
           // Lights that lead the ship in, or out
           const out = dock && ['open', 'out'].includes(dock.step);
           if (roof > 0) for (let i = 0; i < 4; i++) { const on = Math.max(0, 1 - ((time * 1.6 + (out ? i : 3 - i) / 4) % 1) * 1.6) * roof, v = y + 22 + i * 9; for (const s of [-1, 1]) { g.rect(x + s * 25 - 1, v, 2, 3, LIGHT, { alpha: 0.25 + 0.75 * on }); g.glow(x + s * 25, v + 1, 7, GREEN, { alpha: 0.5 * on }); } }
+          if (dock) g.glow(x, y + PAD, 38, LIGHT, { alpha: 0.45 });   // the pad shines, so that the ship is seen through the glass
           // The roof lies under the ship while it flies in and over it once it stands
           const covers = dock && dock.step !== 'land' && dock.step !== 'out';
           g.layer(covers ? 'base-roof' : 'base', { z: 500 });
