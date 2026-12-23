@@ -15,6 +15,7 @@ const NAMES = {
   blocks: { home: 'Domovské jádro', armory: 'Zbrojnice', garage: 'Malá garáž', tube: 'Chodba', hall: 'Dlouhá chodba', plaza: 'Křižovatka', multi: 'Víceúčelový modul', store: 'Sklad', hangar: 'Hangár', sensor: 'Senzor', 'tower-gatling': 'Kulomet', 'tower-cannon': 'Dělo', 'tower-missile': 'Raketomet', 'tower-rail': 'Railgun' },
   sites: { ring: 'Těžební prstenec', outpost: 'Těžební stanice' },
   services: { repair: 'Oprava', fuel: 'Palivo', bullets: 'Střelivo', rockets: 'Rakety' },
+  biomes: { rocks: 'Pole asteroidů' },
   planets: { jupiter: 'Jupiter', moon: 'Měsíc', forest: 'Lesní planeta', ice: 'Ledová planeta', lava: 'Lávová planeta', desert: 'Pouštní planeta', giant: 'Obr s prstencem' },
   enemies: { mite: 'Roztoč', tick: 'Klíště', needle: 'Jehla', moth: 'Můra', shard: 'Střep', fang: 'Tesák', crab: 'Krab', scythe: 'Kosa', lancer: 'Kopiník', brute: 'Hromotluk', hive: 'Královna úlu', leviathan: 'Leviatan', foundry: 'Slévárna nula', cathedral: 'Katedrála', star: 'Poslední hvězda' },
   merchants: { cosmic: 'Obyčejný obchodník', xmas: 'Vánoční obchodník', homie: 'Homie obchodník' },

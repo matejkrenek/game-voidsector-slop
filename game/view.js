@@ -74,6 +74,7 @@ export function createGameView(root) {
   const debug = createDebug(root, {
     gauges, refill, unload, materials: () => named('materials', rowsOf('materials')), ore: m => picture(spriteOf(m.ore)),
     give(id, n) { const to = stage.ui.screen === 'dock' || builder.on && base.busy ? stage.data.store : stage.data; to[id] = (to[id] ?? 0) + n; },   // more than the hold can take is fine here
+    biomes: () => named('biomes', rowsOf('biomes')), biome: visit,
     grant: () => base.grant(), outage: () => crash.outage(),
     situations: [{ id: '', name: 'Podle dění' }, ...named('music', SITUATIONS)], enemies: () => named('enemies', targets.known()), picture: id => targets.picture(id),
     tune(id) { song = id; tune(); }, ship: anyShip, enemy: id => targets.add(id, pilot.body), clear: () => targets.clear(),
@@ -183,6 +184,15 @@ export function createGameView(root) {
   function onDock(yes) {
     if (yes) { dock.open(); stage.show('dock'); return; }
     dock.close(); pilot.watch(false); stage.camera.zoomTo(1); stage.show('hud');
+  }
+  // Puts the ship in front of the nearest patch of a biome, for the debug menu
+  function visit(id) {
+    const { body } = pilot, to = stage.ui.screen === 'hud' && !player.dead && !then && !base.busy && !crash.out && !waking.on && !pilot.light.flying && field.biome(id);
+    if (!to) return;
+    const a = Math.atan2(body.y - to.y, body.x - to.x), d = to.far + 60;
+    pilot.enter(to.x + Math.cos(a) * d, to.y + Math.sin(a) * d);
+    body.rot = body.prot = a + Math.PI;
+    stage.camera.jump(body.x, body.y);
   }
   function unload() { for (const m of rowsOf('materials')) stage.data[m.id] = 0; stage.data.cargo = 0; }
   // Without fuel: robots come for the ship, the picture is black by now
