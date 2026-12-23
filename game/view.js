@@ -1,7 +1,7 @@
 // The Game view: the name of the studio (studio.js), the menu and settings with a fight behind them, and the game. A new game begins with a film (opening.js), then the player flies a random bare ship (start.js), whose abilities are found one by one (owned.js, blueprints.js, scanner.js), Continue in the menu goes on with the saved one (save.js). So far the game is flying through endless space, mining what is there (field.js) and building a base to dock in (base.js), where the ship is supplied (dock.js). Everything is built in the build mode (builder.js). A destroyed ship begins again in the base, without one the game is over. The debug menu adds enemies and allies, small enemies live a life of their own (targets.js, hunt.js).
 // Esc in the game opens its menu: the game goes on behind it, dark and without controls. It has statistics (tally.js), and settings and controls open from there too.
 // Level and experience in the HUD are samples, the rest is real. Enemies from the debug menu hurt the ship (player.js)
-import { SCREENS, SITUATIONS, createStage2d, lineOf as said, openDialogues, openTables, partsOf, picture, rowOf, rowsOf, spriteOf } from 'engine';
+import { SCREENS, SITUATIONS, createStage2d, dev, lineOf as said, openDialogues, openTables, partsOf, picture, rowOf, rowsOf, spriteOf } from 'engine';
 import { biomeName, named, rarityName } from '../data/names.js';
 import { pictureOf, waresOf, wareName } from '../data/wares.js';
 import { GREEN } from '../ui/look.js';
@@ -492,7 +492,7 @@ export function createGameView(root) {
       field = createField(stage, pilot, { crash: () => crash, onOre: n => tally.add('ore', n), level: () => owned.level('beam'), onOpen: (...at) => finds.free(...at) });
       visiting = createVisit(stage, pilot, field, {
         mined: planet => sites.on(planet),
-        gate(planet) { const row = lairs.on(planet), missing = row ? lairs.lacks(row) : []; return row && { text: missing.length ? 'CHYBÍ ' + missing[0] : 'DO ARÉNY', shut: missing.length > 0 && !settings.debug }; },
+        gate(planet) { const row = lairs.on(planet), missing = row ? lairs.lacks(row) : []; return row && { text: missing.length ? 'CHYBÍ ' + missing[0] : 'DO ARÉNY', shut: missing.length > 0 && !(settings.debug && dev.on) }; },
         arena(planet) { const row = lairs.on(planet); return row && { r: row.arena }; },
         steer: () => arena.on ? crash.input : null, wild: () => arena.wild,
         begun() { const row = lairs.on(visiting.planet); if (row) { arena.begin(row); stage.music.prepare(arena.songs); } else lodes.begin(visiting.planet); if (stage.data.radio) radio.stop(); Object.assign(stage.data, { scan: null, trader: null, sensor: null, trail: null, goal: null, needs: [], contacts: [] }); suns.leave(); gates.leave(); grounded = true; stage.show('visit'); stage.music.linger(3); tune(); },

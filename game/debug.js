@@ -1,6 +1,7 @@
 // The debug menu over the running game: try music, another ship, how much of everything it has, biomes to visit, enemies to shoot at, and pilots who can be recruited. Opened by the button on the left or the key under Esc, the game does not stop.
-// Players never see it: the button and the key are there only in the developer mode, off by default and remembered in the browser. It is switched by Ctrl + Alt + the key under Esc anywhere in the Game view, or by the address: ?debug turns it on, ?debug=0 off.
+// Players never see it: the button and the key are there only in the developer mode, off by default and remembered in the browser. It is switched by Ctrl + Alt + the key under Esc anywhere in the Game view, or by the address: ?debug turns it on, ?debug=0 off. Without the editors (the developer mode of the engine is off) it cannot be opened at all.
 // Create it before the stage, so that it gets its key first. on: { situations: [{ id, name }], the first one with the id '' leaves the choice to the game, enemies(): [{ id, name }], picture(id): canvas, tune(id), ship(), gauges: [{ name, min, max(), get(), set(v), text(v) }], refill(), unload(), outage(), grant(), robots(): the next level, after the last one none, crew(): the level, shard(): gives the next one, toShard(): flies to it, ending(): plays the last film, blueprints(): [{ id, name, on }], blueprint(id): learned or forgotten, '' = all are learned, abilities(): [{ id, name, on }], ability(id): given or taken, '' = all are given, materials(): [{ id, name }], ore(material): canvas, give(id, amount), biomes(): [{ id, name }], biome(id): flies to the nearest one, suns(): [{ id, name }], sun(id): flies in front of it, planets(): [{ id, name }], planetPicture(id): canvas, planet(id): puts one next to the ship, looks(): [{ id, name }], look(), setLook(id): of light speed, blasts(): [{ id, name }], blast(id): an explosion of a ship, enemy(id), clear(), outpost(), stronghold(), feed(), visit(), raze(), lairs(): [{ id, name }], lair(id): flies to the planet of a guardian, who is let in without what the ship lacks and is there again when beaten, allies(): [{ id, name }], allyPicture(id): canvas, ally(id), dismiss(), merchants: [{ id, name }], merchantPicture(id): canvas, merchant(id), decorations(), roaming(), roam(), armed(), arm(), after(), left(): the developer mode was switched off }
+import { dev } from 'engine';
 import { settings, setSetting } from '../ui/data.js';
 
 const GIVE = 50;   // of a material by one click
@@ -77,7 +78,8 @@ export function createDebug(root, on) {
     refresh();
     on.after();
   });
-  const place = () => { box.hidden = !(wanted && settings.debug); };
+  const place = () => { box.hidden = !(wanted && settings.debug && dev.on); };
+  dev.watch(yes => { if (!yes) { open(false); if (settings.debug) on.left(); } place(); });
   function switchMode() {
     setSetting('debug', settings.debug ? 0 : 1);
     if (!settings.debug) { open(false); on.left(); }
@@ -88,7 +90,7 @@ export function createDebug(root, on) {
     noted = setTimeout(() => { note.hidden = true; }, NOTED);
   }
   addEventListener('keydown', e => {
-    if (e.code !== 'Backquote' || !e.ctrlKey || !e.altKey || e.repeat || !root.getClientRects().length) return;
+    if (e.code !== 'Backquote' || !e.ctrlKey || !e.altKey || e.repeat || !dev.on || !root.getClientRects().length) return;
     e.preventDefault();
     e.stopImmediatePropagation();
     switchMode();
