@@ -1,11 +1,15 @@
 // What can be done with a merchant (merchants.js) while talking: buying decorations for the ship and the base, and asking. Paid with materials from the hold and the storage of the base (price.js), what is bought waits in the dock (decor.js).
-// The screen Trade reads data.trade, a list of the same shape as data.dock (dock.js): { title, rows, at, use(), hover(i), move(dx, dy), back() }
+// The screen Trade reads data.trade, a panel of the same shape as data.dock (dock.js): { title, icon, rows, at, use(), hover(i), back() }
 import { dialogueOf, lineOf, rowOf, rowsOf, spriteOf } from 'engine';
 import { wayTo } from './merchants.js';
+import { PLACES } from '../data/decorations.js';
+import { lookOf } from './decor.js';
 import { canPay, costOf, pay } from './price.js';
 
 const ASKED = 4, SEEK = 1500;   // how many questions are offered at a time, how far they know about ore
-const SHOPS = [['ship', 'For the ship', 'wing'], ['base', 'For the base', 'base']];
+const SHOPS = [['ship', 'For the ship'], ['base', 'For the base']];
+const ORDER = PLACES.map(([k]) => k);
+const placeOf = id => (PLACES.find(([k]) => k === id)?.[1] ?? '').split(': ').at(-1);   // the name over the goods that belong there
 
 // close() = the talk ends
 export function createTrade(stage, { player, field, base, decor, radio, close }) {
@@ -36,28 +40,28 @@ export function createTrade(stage, { player, field, base, decor, radio, close })
     else if (node.id !== who.id + '-talk') offer(dialogueOf(who.id + '-talk'));
     else { const fresh = node.asks.filter(o => o.ask.trim() && !asked.has(o.id) && !asks.includes(o) && facts(o.id)); asks = asks.flatMap(o => o !== a ? [o] : fresh.length ? [fresh[Math.floor(Math.random() * fresh.length)]] : []); }
   }
-  const goods = side => rowsOf('decorations').filter(r => decor.sideOf(r) === side && (r.make !== 'sprite' || spriteOf(r.sprite))).map(r => {
+  const goods = side => rowsOf('decorations').filter(r => decor.sideOf(r) === side && (r.make !== 'sprite' || spriteOf(r.sprite))).sort((p, q) => ORDER.indexOf(p.place) - ORDER.indexOf(q.place)).map(r => {
     const cost = costOf(r, data), can = canPay(cost);
-    return { icon: r.sprite, sign: r.make === 'snow' ? 'snow' : 'lamps', name: r.name, cost, can, count: decor.owned(r.id), good: r, run() {
+    return { as: 'good', group: placeOf(r.place), ...lookOf(r), name: r.name, cost, can, count: decor.owned(r.id), good: r, run() {
       if (!canPay(costOf(r, data))) { say(who.id + '-poor'); return false; }
       pay(cost, data); decor.add(r.id); sfx.play('merchant-sale'); say(who.id + '-thanks');
     } };
   });
   function list() {
     if (!who) return;
+    const pictures = { ship: player.sprite, base: 'block-home' };
     rows = shop ? goods(shop) : [
-      ...SHOPS.map(([id, name, sign]) => ({ sign, name, cost: [], can: true, open: true, run() { shop = id; at = 0; } })),
-      ...asks.map(a => ({ sign: 'ask', name: a.ask, cost: [], can: true, run: () => ask(a) })),
+      ...SHOPS.map(([id, name]) => ({ as: 'tile', icon: pictures[id], name, cost: [], can: true, run() { shop = id; at = 0; } })),
+      ...asks.map(a => ({ as: 'ask', group: 'Ask', name: a.ask, cost: [], can: true, run: () => ask(a) })),
       { sign: 'back', name: 'Goodbye', cost: [], can: true, run: close }
     ];
     at = Math.max(0, Math.min(at, rows.length - 1));
-    Object.assign(data.trade, { title: shop ? SHOPS.find(s => s[0] === shop)[1] : who.name, rows, at });
+    Object.assign(data.trade, { title: shop ? SHOPS.find(s => s[0] === shop)[1] : who.name, icon: pictures[shop] ?? who.sprite, rows, at });
   }
   data.trade = {
     title: '', rows: [], at: 0,
     use() { const ok = rows[at]?.run() !== false; list(); return ok; },
     hover(i) { if (rows[i] && i !== at) { at = i; list(); } },
-    move(dx, dy) { if (dy && rows.length) { at = (at + dy + rows.length) % rows.length; list(); } },
     back() { if (!shop) return close(); at = SHOPS.findIndex(s => s[0] === shop); shop = ''; list(); }
   };
   return {

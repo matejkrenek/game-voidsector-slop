@@ -10,7 +10,8 @@ import { drawCores, drawGoal, drawTow, drawTrader } from './goal.js';
 import { GROUPS, ROW, drawControls, drawTally } from './controls.js';
 import { drawBoot, drawOutage } from './outage.js';
 import { drawBuilder, tileAt } from './builder.js';
-import { drawDock, drawGain, drawYard, listOf, markAt, rowAt, sideAt } from './dock.js';
+import { drawDock, drawGain, drawYard, listOf, markAt } from './dock.js';
+import { inPanel, rowAt, sideAt, walk } from './panel.js';
 import { SOLID, sign } from './signs.js';
 import { SETTINGS, setSetting, settings, uiVolume } from './data.js';
 
@@ -235,14 +236,20 @@ export const elements = {
     name: 'What can be pointed at in the dock', size: [60, 40], full: true, make: { action: 'do:dock' }, props: [ACTION],
     at(el, b, host, p) { const { dock } = host.data, mark = dock && markAt(dock, b, p); return mark ? { key: mark.key } : dock?.panel ? { key: '' } : null; },   // aside closes the list
     press(el, b, host, { key }) { host.data.dock.pick?.(key); },
-    step(el, host, dx, dy) { host.data.dock?.move?.(dx, dy); return true; },
+    step(el, host, dx, dy) { const { dock } = host.data; if (dock?.panel) walk(dock, dx, dy); else dock?.move?.(dx, dy); return true; },
     draw: drawYard
   },
   dock: {
-    name: 'List in the dock', size: [232, 230], make: { action: 'do:dock', of: '' }, props: [{ k: 'of', label: 'Shows', type: 'select', options: [['', 'The dock'], ['trade', 'A merchant']] }, ACTION],
-    at: (el, b, host, [x, y]) => listOf(el, host.data)?.rows[rowAt(b, y)] ? { key: 'row' + rowAt(b, y), i: rowAt(b, y), side: sideAt(b, x) } : null,
-    press(el, b, host, { i, side }) { const dock = listOf(el, host.data); dock.hover?.(i); if ((side && dock.rows[i].shift ? dock.shift?.(side) : dock.use?.()) === false) host.sound?.play('deny'); },
-    step(el, host, dx, dy) { listOf(el, host.data)?.move?.(dx, dy); return true; },
+    name: 'Panel in the dock', size: [264, 230], make: { action: 'do:dock', of: '' }, props: [{ k: 'of', label: 'Shows', type: 'select', options: [['', 'The dock'], ['trade', 'A merchant']] }, ACTION],
+    at(el, b, host, p) { const list = listOf(el, host.data), i = list ? rowAt(list, b, p) : -1; return i >= 0 ? { key: 'row' + i, i, side: sideAt(b, p[0]) } : list && inPanel(list, b, p) ? { key: 'none', i: -1 } : null; },   // between the rows nothing happens, aside of it the list closes
+    press(el, b, host, { i, side }) {
+      const list = listOf(el, host.data), row = list.rows[i];
+      if (!row) return;
+      // A finger first chooses what is paid, so that its name can be read, and buys it with another touch
+      if (i !== list.at) { list.hover?.(i); if (row.cost.length) return; }
+      if ((row.shift ? list.shift?.(side) : list.use?.()) === false) host.sound?.play('deny');
+    },
+    step(el, host, dx, dy) { const list = listOf(el, host.data); if (list) walk(list, dx, dy); return true; },
     draw: drawDock
   },
   gain: { name: 'What it adds', size: [60, 40], full: true, make: {}, props: [], draw: drawGain },

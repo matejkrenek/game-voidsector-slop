@@ -131,7 +131,7 @@ export const screens = () => [
     id: 'dock', name: 'Dock', music: 'docked', els: make([
       ['d-yard', 'yard', { name: 'What can be pointed at', lock: true, action: 'do:dock' }],
       ['d-gain', 'gain', { name: 'What it adds', lock: true }],
-      ['d-list', 'dock', { name: 'List', action: 'do:dock', show: 'panel', ...at('lt', 18, 88, 232, 230) }],
+      ['d-list', 'dock', { name: 'List', action: 'do:dock', show: 'panel', ...at('lt', 18, 80, 264, 236) }],
       ['d-store', 'hold', { name: 'Storage of the base', of: 'base', ...at('rt', -18, 13, 200, 11) }],
       ['d-hold', 'hold', { name: 'Materials and cargo', ...at('rt', -18, 27, 200, 11) }],
       ['d-hull', 'bar', { name: 'Hull', value: 'hp', parts: 0, ...at('lb', 18, -14, 104, 9) }],
@@ -181,7 +181,7 @@ export const screens = () => [
   {
     id: 'trade', name: 'Trade', music: 'shop', els: make([
       ['v-bars', 'bars', { name: 'Film bars', lock: true }],
-      ['v-list', 'dock', { name: 'List', of: 'trade', action: 'do:trade', ...at('lt', 18, 40, 232, 230) }],
+      ['v-list', 'dock', { name: 'List', of: 'trade', action: 'do:trade', ...at('lt', 18, 38, 264, 232) }],
       ['v-store', 'hold', { name: 'Storage of the base', of: 'base', show: 'stored', ...at('rt', -18, 48, 200, 11) }],
       ['v-hold', 'hold', { name: 'Materials and cargo', ...at('rt', -18, 34, 200, 11) }],
       ['v-radio', 'message', { name: 'What it says', font: 'text', back: 0, ...at('cb', 0, -14, 440, 58) }],
