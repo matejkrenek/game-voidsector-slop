@@ -252,7 +252,8 @@ export function createField(stage, pilot) {
       // Asteroids in range and the three nearest planets, those out of range wait at its rim and show the way
       data.contacts = [...rocks.filter(o => near(o) < RANGE).map(dot('rock')), ...[...planets].sort((a, b) => near(a) - near(b)).slice(0, 3).map(dot('planet'))];
     },
-    draw(g, alpha) {
+    // seen = how much of what floats around is seen, 0 to 1, a film needs a free view
+    draw(g, alpha, seen = 1) {
       const { time } = stage, tool = rowOf('tools', 'beam');
       g.layer('field-planets', { z: -500 });
       for (const o of planets) {
@@ -265,9 +266,9 @@ export function createField(stage, pilot) {
         }
       }
       g.layer('field-rocks', { z: -400 });
-      for (const o of rocks) if (o.sprite) g.object(o, alpha, { sprite: o.sprite, t: time, flash: o.lit * 0.6 });
+      for (const o of rocks) if (o.sprite) g.object(o, alpha, { sprite: o.sprite, t: time, flash: o.lit * 0.6, alpha: seen });
       g.layer('field-ores', { z: -300 });
-      for (const p of ores) if (p.sprite) { g.glow(p.px + (p.x - p.px) * alpha, p.py + (p.y - p.py) * alpha, 7, materialOf(p.material).color, { alpha: 0.35 }); g.object(p, alpha); }
+      for (const p of ores) if (p.sprite && seen === 1) { g.glow(p.px + (p.x - p.px) * alpha, p.py + (p.y - p.py) * alpha, 7, materialOf(p.material).color, { alpha: 0.35 }); g.object(p, alpha); }
       g.layer('field-beam', { z: -200 });
       if (beam?.x !== undefined && target) {
         const [nx, ny] = pilot.noseAt(), k = 0.75 + 0.25 * Math.sin(time * 47), x = beam.x, y = beam.y;

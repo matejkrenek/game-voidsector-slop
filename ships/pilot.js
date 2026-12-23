@@ -75,6 +75,8 @@ export function createPilot(stage, id = 'flown-ship', { onWave, supplies } = {})
     enter(x, y) { jump(ship, x, y, -Math.PI / 2); Object.assign(ship, { vx: 0, vy: 0, bx: 0, by: 0, thrust: 0, hurt: 0 }); engine.reset(); shots.clear(); asked.clear(); },
     // The camera follows it. now = false: it flies there from where it is
     watch(now = true) { stage.camera.follow(ship, { smooth: 7, lead: 0.12, now }); },
+    // In a film somebody else flies it (game/execution.js), only what it left behind fades
+    rest(dt) { ship.lit = ship.hurt = 0; moves.trace(dt, 0, 0); for (const s of shots) shots.remove(s); },
     // 'rocket', 'wave', 'roll', 'dash' or 'loop', for buttons on the screen
     ask: what => asked.add(what),
     update(dt, { input, fx, camera, time }) {

@@ -54,9 +54,20 @@ export const screens = () => [
       ['t-bars', 'bars', { name: 'Film bars', lock: true }],
       ['t-ally', 'ally', { name: 'About the ally', lock: true }],
       ['t-radio', 'message', { name: 'What it says', font: 'text', back: 0, ...at('cb', 0, -14, 440, 58) }],
+      ['t-recruit', 'button', { name: 'Recruit', text: 'RECRUIT', look: 'hint', key: 'E', action: 'do:recruit', show: 'stranger', ...at('lt', 98, 8, 72, 15) }],
+      ['t-execute', 'button', { name: 'Execute', text: 'EXECUTE', look: 'hint', key: 'X', skin: 'danger', action: 'do:execute', ...at('lt', 12, 8, 72, 15) }],
       ['t-next', 'button', { name: 'Next', text: 'NEXT', look: 'hint', key: 'F', action: 'do:next', ...at('rt', -84, 8, 52, 15) }],
       ['t-close', 'button', { name: 'Close', text: 'CLOSE', look: 'hint', key: 'Esc', action: 'go:hud', ...at('rt', -12, 8, 68, 15), snd: { press: 'back' } }],
       crt('t-crt')
+    ])
+  },
+  // The film of an execution (game/execution.js), cut to its music
+  {
+    id: 'execution', name: 'Execution', music: 'betrayal', els: make([
+      ['x-bars', 'bars', { name: 'Film bars', lock: true, top: 44, bottom: 84 }],
+      ['x-radio', 'message', { name: 'What is said', font: 'text', back: 0, ...at('cb', 0, -14, 440, 58) }],
+      ['x-skip', 'button', { name: 'Skip', text: 'SKIP', look: 'hint', key: 'Esc', action: 'go:hud', ...at('rt', -12, 8, 62, 15), snd: { press: 'back' } }],
+      crt('x-crt')
     ])
   }
 ];

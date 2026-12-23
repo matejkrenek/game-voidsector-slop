@@ -25,6 +25,6 @@ extend({
   building: { cell: CELL, kinds: BLOCKS, link: LINK.id, looks: { [RED.P]: Object.fromEntries(Object.entries(COLORS).map(([k, c]) => [c, RED[k]])) } },
   tables, sprites, effects, soundFolders, songs: SONGS, situations: SITUATIONS,
   fonts, skins, skin: 'phosphor', elements, screens, sounds: uiSounds,
-  values: data.values, numbers: data.numbers, commands: data.commands, sample: data.sample
+  values: data.values, numbers: data.numbers, commands: data.commands, conditions: data.conditions, sample: data.sample
 });
 start({ first: 'game' });
