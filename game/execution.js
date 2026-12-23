@@ -181,10 +181,10 @@ export function createExecution(stage, { allies, pilot, radio, tune, after }) {
           const hit = meets(victim, s);
           if (hit) { shots.remove(s); victim.lit = 0.5; fx.play('hit', ...hit); camera.shake(0.12); } else if (s.life < 1.5) shots.remove(s);
         }
-        if (now(T.words)) radio.say({ name: victim.name, pitch: victim.pitch * 0.9, get dead() { return victim.dead; } }, film.words);
+        if (now(T.words)) radio.say({ name: victim.name, voice: victim.voice * 0.9, get dead() { return victim.dead; } }, film.words);
         if (now(T.end)) kill();
       }
-      if (now(T.last) && squad.length > 1) { const { ship } = any(squad.slice(1)); radio.say({ name: ship.name, pitch: ship.pitch * 0.92 }, any(AFTER)); }
+      if (now(T.last) && squad.length > 1) { const { ship } = any(squad.slice(1)); radio.say({ name: ship.name, voice: ship.voice * 0.92 }, any(AFTER)); }
       if (data.radio) radio.update(dt / loop.speed, [], null);
       const slow = Math.exp(-1.2 * dt);   // what flew goes on slower and slower, like in films.js
       for (const p of wreck) { p.x += (p.vx + p.fx) * dt; p.y += (p.vy + p.fy) * dt; p.fx *= slow; p.fy *= slow; p.rot += p.spin * dt; p.hot = Math.max(0, p.hot - dt * 0.45); }
