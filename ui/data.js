@@ -42,7 +42,7 @@ export const sample = d => Object.assign(d, {
   saved: true, title: true, studio: { t: 4.4 },
   boot: { at: [0.5, 0.45], r: 0.14, lines: [{ id: 'nitro', side: 1, dy: -18, from: [0.5, 0.56], value: 215, part: 0.54, t: 9 }, { id: 'hp', side: 1, dy: 0, from: [0.5, 0.45], value: 84, part: 0.84, t: 9 }, { id: 'fuel', side: 1, dy: 18, from: [0.5, 0.45], value: 12, part: 0.12, low: true, t: 9 }, { id: 'bullets', side: -1, dy: 0, from: [0.45, 0.42], name: 'Kanón', t: 9 }] },
   powered: true, outage: { done: 0.6, held: true, touch: false, left: 8 },
-  heading: 0.7, fps: 60, abilities: { nitro: { on: true, wait: 0.7 }, light: { wait: 0 }, pulse: { wait: 0.35 }, cannon: { wait: 0 }, rockets: { wait: 0.8 } },
+  heading: 0.7, fps: 60, abilities: { nitro: { on: true, wait: 0.7 }, light: { wait: 0 }, guard: { wait: 0 }, pulse: { wait: 0.35 }, cannon: { wait: 0 }, rockets: { wait: 0.8 } },
   contacts: [
     { x: 0.32, y: -0.38, kind: 'rock' }, { x: 0.5, y: -0.24, kind: 'rock' }, { x: -0.62, y: 0.18, kind: 'rock' }, { x: -0.2, y: 0.55, kind: 'rock' },
     { x: -0.42, y: -0.5, kind: 'enemy' }, { x: 0.58, y: 0.42, kind: 'station' }

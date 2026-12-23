@@ -41,10 +41,12 @@ export function createCrash(stage, pilot, player, { targets, allies, safe }) {
     data.outage = null; held = false;
     lights(true);
   }
+  // Health that a crash takes, without its limit
+  const damageOf = (row, speed, m) => row.damage * Math.max(0, speed - row.safe) / 100 * (m === Infinity ? 1 : m / (m + massOf(ship)));
   // The ship hit something at x, y. speed = how fast, m = the mass of the thing, nx, ny = the way it was thrown. Returns true when it was a real crash
   function hit(kind, speed, m, x, y, nx, ny) {
     if (speed < BUMP || player.dead || safe()) return false;
-    const row = rowOf('impacts', kind), share = m === Infinity ? 1 : m / (m + massOf(ship)), damage = Math.min(data.max_hp * row.most, row.damage * Math.max(0, speed - row.safe) / 100 * share);
+    const row = rowOf('impacts', kind), damage = Math.min(data.max_hp * row.most, damageOf(row, speed, m));
     if (damage < 1 || stage.time < calm) {
       if (stage.time > bump) { bump = stage.time + 0.25; play('collision', { x, y, vol: Math.min(0.6, speed / 350) }); camera.shake(Math.min(0.3, speed / 700)); fx.play('scrape', x, y, { angle: Math.atan2(ny, nx), vx: ship.vx, vy: ship.vy }); }
       return false;
@@ -83,6 +85,8 @@ export function createCrash(stage, pilot, player, { targets, allies, safe }) {
   reset();
   return {
     hit, push, reset, lose,
+    // What part of the hull a crash would take
+    harm: (kind, speed, m) => damageOf(rowOf('impacts', kind), speed, m) / data.max_hp,
     // Is the power out?
     get out() { return !!out; },
     // Controls of the ship by now, null = the usual ones

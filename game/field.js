@@ -368,7 +368,7 @@ export function createField(stage, pilot, { crash = () => null, onOre } = {}) {
         changed.add(o.cell);
       }
     },
-    piece, placeOf, burn,
+    piece, placeOf, burn, stonesOf: partsOf,
     // The nearest patch of a biome: { x, y, far: how far it reaches }, null = there is none around
     biome: id => biomes.find(id, ship.x, ship.y) ?? biomes.find(id, ship.x, ship.y, 18),   // some begin only far away
     // Patches of biomes within r of the camera, for the background of space
