@@ -356,6 +356,8 @@ export function createBase(stage, pilot, field, { onDock, onTow, onBlow = () => 
     get frame() { const all = planned().map(middle), l = Math.min(...all.map(m => m.x - m.w / 2)), t = Math.min(...all.map(m => m.y - m.h / 2)), w = Math.max(...all.map(m => m.x + m.w / 2)) - l, h = Math.max(...all.map(m => m.y + m.h / 2)) - t; return { x: home.x + l + w / 2, y: home.y + t + h / 2, w, h }; },
     // For a film: the core stands there at once
     stand(x, y) { home = { x, y, done: true, blocks: [FIRST] }; },
+    // Its blocks, as they are saved
+    get plan() { return home?.blocks ?? []; },
     // Does it stand? Then a lost ship can come back to it
     get built() { return !!home?.done; },
     // Rows of the blocks it has, with the numbers of their levels, and { row, t } of the one being built

@@ -8,31 +8,31 @@ import { craftSprite, createCraft, drawCraft, flamesOf, moveShot, placeOn, shoot
 import { effectAt, weaponAt } from '../ships/weapons.js';
 import { clamp, ease, mix, part, turnTo } from './films.js';
 import { partsNow, realTime } from './timeline.js';
+import { bolt, drawTunnel } from './tunnel.js';
 
 const BAR = 3, WAIT = 6;   // seconds: a bar of the music, how long the film waits for it at most
 const T = { hole: BAR * 4, see: 14.6, fall: 18, jump: BAR * 7, split: 23.5, torn: 26, alone: BAR * 10, doubles: BAR * 12, face: 38.6, home: BAR * 14, run: 44.2, title: BAR * 16, out: 52 };
 const PARTS = { squad: T.hole, hole: T.jump, jump: T.alone, alone: T.doubles, doubles: T.home, home: T.title, title: T.out };   // the parts of the table Cutscenes and where they end here
-const NAMES = ['Deník', 'Havran', 'Vega', 'Juno', 'Krtek'], PITCH = [0.86, 1, 1.22, 1.1, 0.92];
+export const NAMES = ['Deník', 'Havran', 'Vega', 'Juno', 'Krtek'], PITCH = [0.86, 1, 1.22, 1.1, 0.92];
 const SPOTS = [[0, 0], [-46, -44], [-46, 44], [-96, -86], [-96, 86]];   // places in the formation, flying to the right
 const LOW = 20 / 360;   // the free picture between the film bars is this much above the middle
 const HOLE = { x: 1900, y: 40, r: 58 }, NOWHERE = { x: 5200, y: 2600 }, AWAY = -2.72;   // where the black hole is, where the player comes out, where it flies in the end (rad)
 const GREEN = '#5dffb0', RED = '#ff4a3c', HOT = ['#fff4d8', '#ffd28a', '#ff9a4a', '#c4502a', '#6a2a30'];
 const TAU = Math.PI * 2;
 const DISC = (() => { const rnd = random('black hole'); return Array.from({ length: 420 }, () => { const k = rnd() ** 1.5; return { a: rnd() * TAU, r: HOLE.r * (1.25 + k * 2.1), color: HOT[Math.min(4, Math.floor(k * 4 + rnd() * 1.4))], long: 0.05 + rnd() * 0.16, alpha: 0.35 + rnd() * 0.6, wide: rnd() < 0.3 ? 2 : 1 }; }); })();
-const STREAKS = (() => { const rnd = random('tunnel'); return Array.from({ length: 130 }, () => ({ x: rnd(), y: rnd() * 2 - 1, v: 0.7 + rnd() * 1.3, long: 24 + rnd() * 110, alpha: 0.2 + rnd() * 0.6 })); })();
 
 // When what happens, in real seconds of the film
 export function openingTimes() { const parts = partsNow('opening', PARTS), at = t => realTime(parts, t); return [[at(T.see), 'Black hole'], [at(T.split), 'Energy splits'], [at(T.torn), 'Torn apart'], [at(T.face), 'Face to face'], [at(T.run), 'Escape']]; }
 
 // The same ship from the other reality: green is red
-function redden(s) {
-  makeSprite({ ...s, id: s.id + '-red', draw(g, ...more) {
+export function redden(s, id = s.id + '-red') {
+  makeSprite({ ...s, id, draw(g, ...more) {
     s.draw(g, ...more);
     const { width, height } = g.canvas, img = g.getImageData(0, 0, width, height), d = img.data;
     for (let i = 0; i < d.length; i += 4) if (d[i + 1] > d[i] && d[i + 1] >= d[i + 2]) { const low = Math.min(d[i], d[i + 2]); [d[i], d[i + 1], d[i + 2]] = [Math.min(255, d[i + 1] * 1.12), low, low]; }
     g.putImageData(img, 0, 0);
   } });
-  return s.id + '-red';
+  return id;
 }
 
 // radio = of the stage, after() = the film is over, however it ended
@@ -128,24 +128,11 @@ export function createOpening(stage, { radio, after }) {
     // Space is drawn into it
     for (let i = 0; i < 40; i++) { const q = (i * 0.377 + t * 0.22) % 1, a = i * 2.4 + q * 1.4, far = r * (6 - 4.6 * q); g.line(x + Math.cos(a) * far, y + Math.sin(a) * far, x + Math.cos(a - 0.05) * (far + 14 * (1 + near)), y + Math.sin(a - 0.05) * (far + 14 * (1 + near)), '#ffcf9a', { alpha: 0.35 * q, add: 1 }); }
   }
-  // Two halves of it: green stays, red is the other reality
-  function drawTunnel(g) {
-    const apart = part(t, T.split, T.torn), w = camera.w / camera.zoom / 2 + 60, h = camera.h / camera.zoom / 2 + 10, open = h * 0.72, { x: cx, y: cy } = camera, low = apart > 0 ? RED : GREEN;
-    g.layer('tunnel', { z: -300 });
-    g.rect(cx - w, cy - h, w * 2, h * 2, '#02050c');
-    for (const side of [-1, 1]) for (let u = -w; u < w; u += 14) {
-      const wave = Math.sin(u * 0.021 + t * 9) * 7 + Math.sin(u * 0.05 + t * 14 + side) * 4, v = side * (open + wave - 12 * apart), color = side > 0 ? low : GREEN;
-      g.glow(cx + u, cy + v, 34, color, { alpha: 0.2 + 0.08 * Math.sin(u * 0.1 + t * 20) }); g.glow(cx + u, cy + v + side * 20, 40, side > 0 && apart ? '#7a1a3a' : '#1a5aa8', { alpha: 0.3 });
-    }
-    for (const s of STREAKS) {
-      const x = cx + w - ((s.x * w * 2 + t * 760 * s.v) % (w * 2 + s.long)), edge = Math.abs(s.y), y = cy + s.y * h, long = s.long * (0.6 + edge);
-      g.line(x, y, x + long, y, s.y > 0 && apart > s.alpha * 0.9 ? '#ff8a78' : edge > 0.5 ? '#8affd0' : '#d8f4ff', { alpha: s.alpha * (0.25 + 0.75 * edge), add: 1 });
-    }
-    if (!apart) return;
-    // The tear between them, and lightning from each ship to its double
-    const bolt = (x0, y0, x1, y1, color, seed, alpha) => { const n = 7, rnd = random('bolt', seed, Math.floor(t * 22)); let a = [x0, y0]; for (let i = 1; i <= n; i++) { const q = i / n, off = i < n ? (rnd() - 0.5) * 16 : 0, l = Math.hypot(x1 - x0, y1 - y0) || 1, b = [mix(x0, x1, q) - (y1 - y0) / l * off, mix(y0, y1, q) + (x1 - x0) / l * off]; g.line(...a, ...b, color, { width: 3, alpha: 0.25 * alpha, add: 1 }); g.line(...a, ...b, '#ffffff', { alpha: 0.8 * alpha, add: 1 }); a = b; } };
-    bolt(cx - w, cy + 2, cx + w, cy + 2, '#c88aff', 0, apart * 0.7);
-    film.crew.forEach((s, i) => { const d = film.doubles[i], far = Math.hypot(s.x - d.x, s.y - d.y); if (far < 150 && Math.floor(t * 11 + i * 1.7) % 3) bolt(s.x, s.y, d.x, d.y, '#c88aff', i + 1, 0.7 * (1 - far / 150)); });
+  // Two halves of it: green stays, red is the other reality. Lightning from each ship to its double
+  function drawJump(g) {
+    const apart = part(t, T.split, T.torn);
+    drawTunnel(g, camera, t, apart);
+    if (apart) film.crew.forEach((s, i) => { const d = film.doubles[i], far = Math.hypot(s.x - d.x, s.y - d.y); if (far < 150 && Math.floor(t * 11 + i * 1.7) % 3) bolt(g, t, s.x, s.y, d.x, d.y, '#c88aff', i + 1, 0.7 * (1 - far / 150)); });
   }
 
   const api = {
@@ -197,7 +184,7 @@ export function createOpening(stage, { radio, after }) {
     },
     draw(g, alpha) {
       aim(alpha);
-      if (!api.space) drawTunnel(g);
+      if (!api.space) drawJump(g);
       else if (t < T.jump && t >= 11) drawHole(g);
       g.layer('particles'); stage.particles.draw(g);
       g.layer('shots'); for (const s of shots) g.object(s, alpha);

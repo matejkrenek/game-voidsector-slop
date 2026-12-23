@@ -54,15 +54,15 @@ export function drawTrader(g, b, el, c) {
   g.restore();
   write(g, away, from, b.y, 60, b.h, { font: 'micro', color: GAUGES.dim });
 }
-const SCAN = '#5ad1ff';   // blueprints
+const SCAN = '#5ad1ff', SHARD = '#ff9ad0';   // blueprints, shards for the jump drive
 const arrow = (g, x, y, angle, color) => { g.save(); g.translate(x, y); g.rotate(angle); g.beginPath(); g.moveTo(5, 0); g.lineTo(-3.5, 3.6); g.lineTo(-1.8, 0); g.lineTo(-3.5, -3.6); g.closePath(); g.fillStyle = color; g.fill(); g.restore(); };
 // The sensor of the base looks for a material (game/sensor.js): its sign and the way to the nearest place with it. Of a signal of a blueprint it knows only about where it is
 export function drawSensor(g, b, el, c) {
   const s = c.data.sensor, mid = b.y + b.h / 2;
   if (!s) return;
-  const signal = s.material === 'signal', color = signal ? SCAN : wareOf(s.material)?.color ?? GAUGES.ink;
-  sign(g, signal ? 'scan' : s.material, b.x, mid - 4, 8, color);
-  if (!s.found || s.near) return write(g, s.near ? 'SIGNÁL JE BLÍZKO' : signal ? 'ŽÁDNÝ SIGNÁL' : 'V DOSAHU NENÍ', b.x + 15, b.y, 90, b.h, { font: 'micro', color: s.near ? color : GAUGES.dim });
+  const shard = s.material === 'shard', signal = shard || s.material === 'signal', color = shard ? SHARD : signal ? SCAN : wareOf(s.material)?.color ?? GAUGES.ink;
+  sign(g, shard ? 'shard' : signal ? 'scan' : s.material, b.x, mid - 4, 8, color);
+  if (!s.found || s.near) return write(g, s.near ? shard ? 'STŘEP JE BLÍZKO' : 'SIGNÁL JE BLÍZKO' : shard ? 'ŽÁDNÝ DALŠÍ STŘEP' : signal ? 'ŽÁDNÝ SIGNÁL' : 'V DOSAHU NENÍ', b.x + 15, b.y, 90, b.h, { font: 'micro', color: s.near ? color : GAUGES.dim });
   arrow(g, b.x + 19, mid, s.angle, color);
   write(g, (signal ? '~' : '') + Math.round(s.far / 10), b.x + 29, b.y, 60, b.h, { font: 'micro', color: GAUGES.dim });
 }

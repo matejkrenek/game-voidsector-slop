@@ -31,6 +31,7 @@ export const sample = d => Object.assign(d, {
   ally: { ours: false, at: [0.5, 0.45], r: 0.14, health: 0.8, speed: 0.7, engine: [0.5, 0.56], weapons: [{ id: 'bullets', name: 'Kanón', at: [0.45, 0.42] }, { id: 'rockets', name: 'Střela', at: [0.44, 0.47] }] },
   build: { at: 1, over: -1, adds: [{ id: 'cargo', name: '+100' }], say: { text: 'VYBER MÍSTO' }, cost: null, items: [['Chodba', 1, 0], ['Sklad', 30, 0], ['Hangár', 40, 15], ['Zbrojnice', 25, 5], ['Těžební prstenec', 40, 10]].map(([name, iron, crystal]) => ({ id: name, name, can: true, off: '', cost: [{ id: 'iron', have: 60, need: iron }, ...(crystal ? [{ id: 'crystal', have: 15, need: crystal }] : [])] })) },
   research: { name: 'Hangár', left: 74, part: 0.4, more: 1 }, pin: 'PŘIPNOUT', pins: [{ name: 'Kanón', cost: [{ id: 'iron', have: 9, need: 15 }], ready: false }],
+  drive: { built: 2, stages: [['#ff6fb5', true], ['#8fd0ff', true], ['#9dff3c', true], ['#b48cff', false], ['#6fffe0', false]].map(([color, has]) => ({ color, has })) },
   step: { sign: 'factory', text: 'POSTAV TOVÁRNU [B]', cost: [{ id: 'iron', have: 42, need: 60 }, { id: 'crystal', have: 25, need: 25 }] },
   goal: { cost: [{ id: 'iron', have: 18, need: 30 }, { id: 'crystal', have: 10, need: 10 }], ready: false, home: null, tow: { way: 'tow', cargo: 45, left: 0 } },
   needs: [{ x: 0.3, y: 0.4, cost: [{ id: 'iron', need: 12, held: true }, { id: 'crystal', need: 5, held: false }] }],
@@ -44,7 +45,7 @@ export const sample = d => Object.assign(d, {
   trade: { title: 'Osso', icon: 'xmas-bauble', at: 1, rows: [{ as: 'good', group: 'Konce křídel', icon: 'xmas-cane', name: 'Lízátka', can: true, cost: [{ id: 'iron', have: 30, need: 8 }] }, { as: 'good', group: 'Konce křídel', icon: 'xmas-bauble', name: 'Baňky', can: true, count: 1, cost: [{ id: 'iron', have: 30, need: 8 }, { id: 'crystal', have: 9, need: 2 }] }, { as: 'ask', group: 'Zeptat se', name: 'Odkud jsi?', cost: [], can: true }] },
   tally: [['Čas', '1:12:40'], ['Vzdálenost', '84,2 km'], ['Zničení nepřátelé', 17], ['Vytěžená ruda', 640], ['Spojenci', 2], ['Moduly základny', 4]],
   store: { iron: 30, crystal: 9 }, stored: 39, max_store: 100,
-  saved: true, title: true, studio: { t: 4.4 },
+  saved: true, finished: true, title: true, roll: 0.45, studio: { t: 4.4 },
   boot: { at: [0.5, 0.45], r: 0.14, lines: [{ id: 'nitro', side: 1, dy: -18, from: [0.5, 0.56], value: 215, part: 0.54, t: 9 }, { id: 'hp', side: 1, dy: 0, from: [0.5, 0.45], value: 84, part: 0.84, t: 9 }, { id: 'fuel', side: 1, dy: 18, from: [0.5, 0.45], value: 12, part: 0.12, low: true, t: 9 }, { id: 'bullets', side: -1, dy: 0, from: [0.45, 0.42], name: 'Kanón', t: 9 }] },
   powered: true, outage: { done: 0.6, held: true, touch: false, left: 8 },
   heading: 0.7, fps: 60, abilities: { nitro: { on: true, wait: 0.7 }, light: { wait: 0 }, guard: { wait: 0 }, pulse: { wait: 0.35 }, scan: { wait: 0 }, cannon: { wait: 0 }, rockets: { wait: 0.8 } },
@@ -55,7 +56,7 @@ export const sample = d => Object.assign(d, {
 });
 
 // When an element is visible
-export const conditions = { armed: ['The ship has a weapon or the shockwave', d => ['pulse', 'cannon', 'rockets'].some(id => d.abilities?.[id])], panel: ['The list in the dock is open', d => !!d.dock?.panel], stored: ['There is something in the storage of the base', d => d.stored > 0], saved: ['There is a saved game', d => !!d.saved], title: ['The title of the opening', d => !!d.title], stranger: ['Talking to a pilot not recruited yet', d => !d.ally?.ours], ours: ['Talking to a recruited pilot', d => !!d.ally?.ours], powered: ['The ship has power', d => d.powered !== false], based: ['The base stands', d => !!d.max_store], free: ['The ship has power and fuel and is in space', d => d.powered !== false && d.goal?.tow?.way !== 'tow' && !d.surface], visit: ['A planet can be visited or left', d => !!d.visit], pinnable: ['A recipe that can be pinned is chosen', d => !!d.pin], depth: ['Over a planet, it can fly lower or higher', d => !!d.depth] };
+export const conditions = { armed: ['The ship has a weapon or the shockwave', d => ['pulse', 'cannon', 'rockets'].some(id => d.abilities?.[id])], panel: ['The list in the dock is open', d => !!d.dock?.panel], stored: ['There is something in the storage of the base', d => d.stored > 0], saved: ['There is a saved game', d => !!d.saved], finished: ['The saved game was finished', d => !!d.saved && !!d.finished], title: ['The title of the opening', d => !!d.title], stranger: ['Talking to a pilot not recruited yet', d => !d.ally?.ours], ours: ['Talking to a recruited pilot', d => !!d.ally?.ours], powered: ['The ship has power', d => d.powered !== false], based: ['The base stands', d => !!d.max_store], free: ['The ship has power and fuel and is in space', d => d.powered !== false && d.goal?.tow?.way !== 'tow' && !d.surface], visit: ['A planet can be visited or left', d => !!d.visit], pinnable: ['A recipe that can be pinned is chosen', d => !!d.pin], depth: ['Over a planet, it can fly lower or higher', d => !!d.depth] };
 
 export const commands = {
   continue: { name: 'Continue the saved game' },   // game/save.js

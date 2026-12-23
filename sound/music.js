@@ -34,6 +34,7 @@ const mix = (song, m) => ({ song, pad: 0, bass: 0, arp: 0, lead: 0, drums: 0, to
 export const SITUATIONS = [
   { id: 'menu', name: 'Menu', mix: mix('voyage', { pad: 0.75, bass: 0.7, arp: 0.65, lead: 0.9, drums: 0.8 }) },
   { id: 'exile', name: 'Opening', mix: mix('exile', { pad: 0.8, bass: 0.75, arp: 0.75, lead: 0.95, drums: 0.9 }) },
+  { id: 'ending', name: 'Ending', mix: mix('voyage', { pad: 0.8, bass: 0.7, arp: 0.7, lead: 0.95, drums: 0.85 }) },   // game/ending.js is cut to it
   { id: 'dock', name: 'Map', mix: mix('home', { pad: 0.7, bass: 0.6, arp: 0.35, tone: 5000 }) },
   { id: 'drift', name: 'Exploring', mix: mix('void', { pad: 0.75, arp: 0.35, bass: 0.3, tone: 5000 }) },
   { id: 'mourning', name: 'After an execution', mix: mix('void', { pad: 0.6, bass: 0.12, tone: 1600 }) },   // the same song as Exploring, only its pads, and it grows into it (game/view.js)
