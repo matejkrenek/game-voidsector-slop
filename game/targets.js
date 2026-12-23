@@ -71,6 +71,12 @@ export function createTargets(stage, field, ours, lost = () => {}) {
     get armed() { return armed; },
     // Whether they live and shoot. Called again it gives the player a moment
     arm(yes = armed) { armed = yes; fire.clear(); for (const t of pool) t.calm = stage.time + WARMUP; },
+    // Who attacks somebody of the list (as in `ours`) now. Bosses attack everybody they see, `wide` = how many times farther they are still counted
+    after(list, wide = 1) {
+      if (!armed) return [];
+      const them = new Set(list.map(prey));
+      return pool.list.filter(t => !t.dead && (t.boss ? list.some(o => !o.dead && !o.hidden && Math.hypot(o.body.x - t.x, o.body.y - t.y) < rowOf('enemies', t.enemy).sight * wide) : t.job?.kind === 'fight' && them.has(t.job.foe) && !t.job.foe.dead));
+    },
     // The whole ship as a picture, nose up
     picture(id) { const hull = hullOf(rowOf('enemies', id).hull); return compose(hull, builds.get(hull).parts).canvas; },
     // Puts an enemy in front of a ship, next to those who already stand there

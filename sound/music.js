@@ -42,6 +42,7 @@ export const SITUATIONS = [
   { id: 'docked', name: 'In the dock', mix: mix('docked', { pad: 0.7, bass: 0.6, arp: 0.35, lead: 0.55, drums: 0.45, tone: 9000 }) },
   { id: 'upgrade', name: 'Upgrades', mix: mix('upgrade', { pad: 0.45, bass: 0.7, arp: 0.55, lead: 0.55, drums: 0.6, tone: 12000 }) },
   { id: 'deep', name: 'Deep space', mix: mix('deep', { pad: 0.5, bass: 0.55, arp: 0.6, lead: 0.5, tone: 7000 }) },
+  { id: 'mining', name: 'Mining', mix: mix('upgrade', { pad: 0.6, bass: 0.55, arp: 0.35, lead: 0.25, drums: 0.4, tone: 7000 }) },   // the workshop with its tools, calmer
   { id: 'boss-hive', name: 'Hive Queen', mix: mix('hive', { pad: 0.5, bass: 0.85, arp: 0.5, lead: 0.6, drums: 0.95 }) },
   { id: 'boss-leviathan', name: 'Leviathan', mix: mix('leviathan', { pad: 0.7, bass: 0.9, arp: 0.55, lead: 0.8, drums: 1 }) },
   { id: 'boss-foundry', name: 'Foundry Zero', mix: mix('foundry', { pad: 0.45, bass: 0.85, arp: 0.5, lead: 0.55, drums: 1 }) },

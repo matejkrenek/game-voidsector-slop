@@ -1,5 +1,5 @@
 // The debug menu over the running game: try music, another ship, how much of everything it has, enemies to shoot at, and pilots who can be recruited. Opened by the button on the left or the key under Esc, the game does not stop.
-// Create it before the stage, so that it gets its key first. on: { situations: [{ id, name }], enemies(): [{ id, name }], picture(id): canvas, tune(id), ship(), gauges: [{ name, min, max(), get(), set(v), text(v) }], refill(), unload(), outage(), grant(), materials(): [{ id, name }], ore(material): canvas, give(id, amount), enemy(id), clear(), allies(): [{ id, name }], allyPicture(id): canvas, ally(id), dismiss(), merchants: [{ id, name }], merchantPicture(id): canvas, merchant(id), decorations(), roaming(), roam(), armed(), arm(), after() }
+// Create it before the stage, so that it gets its key first. on: { situations: [{ id, name }], the first one with the id '' leaves the choice to the game, enemies(): [{ id, name }], picture(id): canvas, tune(id), ship(), gauges: [{ name, min, max(), get(), set(v), text(v) }], refill(), unload(), outage(), grant(), materials(): [{ id, name }], ore(material): canvas, give(id, amount), enemy(id), clear(), allies(): [{ id, name }], allyPicture(id): canvas, ally(id), dismiss(), merchants: [{ id, name }], merchantPicture(id): canvas, merchant(id), decorations(), roaming(), roam(), armed(), arm(), after() }
 const GIVE = 50;   // of a material by one click
 
 export function createDebug(root, on) {
@@ -41,7 +41,7 @@ export function createDebug(root, on) {
     if (!b) return;
     const { do: what, music, enemy, ally, give, merchant } = b.dataset;
     if (what === 'toggle') open(body.hidden);
-    else if (music) on.tune(music);
+    else if (music !== undefined) on.tune(music);
     else if (give) on.give(give, GIVE);
     else if (enemy) on.enemy(enemy);
     else if (ally) on.ally(ally);
@@ -59,6 +59,10 @@ export function createDebug(root, on) {
   return {
     show(yes) { box.hidden = !yes; },
     refresh,
-    playing(id) { for (const b of music.children) b.setAttribute('aria-pressed', b.dataset.music === id); }
+    // id = picked by hand, '' = none, now = what is heard then
+    playing(id, now) {
+      const name = on.situations.find(s => s.id === now)?.name;
+      for (const b of music.children) { b.setAttribute('aria-pressed', b.dataset.music === id); if (!b.dataset.music) b.textContent = on.situations[0].name + (id || !name ? '' : ': ' + name); }
+    }
   };
 }
