@@ -4,8 +4,8 @@ import { LONG, createScene } from '../studio/scene.js';
 
 const BACK = '#040405', PALE = '#8f989e', FADE = 0.3;
 let scene = null;
-// Everything is drawn once, so that nothing is missing or late when the logo starts
-export function prepareStudio() { if (!scene) { scene = createScene(); for (const t of [1, 3.3]) scene.render(t, 64, 36); } }
+// Returns a promise, the logo can start once it is done
+export function prepareStudio() { scene ??= createScene(); return scene.ready; }
 export function closeStudio() { scene?.close(); scene = null; }
 
 // t = seconds, null = it waits for a key

@@ -3,7 +3,7 @@
 // Flight, weight, health and weapons are from the Database, they never run out of ammo and fuel. Who falls is gone
 import { compose, createPool, effectOf, rowOf, rowsOf } from 'engine';
 import { hullOf, openBuilds } from '../ships/build.js';
-import { craftSprite, createCraft, drawCraft, moveShot, shootFrom } from '../ships/craft.js';
+import { craftAhead, craftSprite, createCraft, drawCraft, moveShot, shootFrom } from '../ships/craft.js';
 import { createMoves } from '../ships/moves.js';
 import { flightWith, lightness, statsOf } from '../ships/stats.js';
 import { weaponAt } from '../ships/weapons.js';
@@ -149,6 +149,7 @@ export function createAllies(stage, leader, field, radio, blasts) {
       a.lag = late(a);
       Object.defineProperty(a, 'room', { get: () => a.carries - heldBy(a) });
       a.moves.look(s); a.moves.paint(hull);
+      craftAhead(stage, s);
       a.foe = { body: a, get dead() { return a.dead || a.gone; }, get evades() { return a.moves.now === 'roll' || a.moves.now === 'loop'; }, hurt: (...hit) => hurt(a, ...hit) };
       return pool.add(a);
     },

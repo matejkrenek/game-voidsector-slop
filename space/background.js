@@ -1,17 +1,17 @@
 // The endless background of space, far behind the game: small stars, glowing things, planets and belts of asteroids, each in its own depth. It moves with the camera and is put together where the camera comes:
 // every depth is cut into cells and what is in a cell is given by its place and the seed, so on the way back everything is where it was. Neighbouring cells make a region: mostly a void with nothing but small stars, sometimes with the look of a row of the table Space, thinned out.
 // A biome has a sky of its own (`sky` of its row, a row of the table Space, and planets), which takes the place of the usual one as the camera comes in and is the same wherever in it one flies from.
-// A glowing thing has many frames, so every kind has one shape, used again in other places and mirrored. Its frames are drawn ahead one at a time and it appears once they are ready. On the screen they blend into each other, so that few frames move smoothly
+// A glowing thing has many frames, so every kind has one shape, used again in other places and mirrored. Its frames are drawn ahead in the spare time of the stage (stage.warm) and it appears once they are ready. On the screen they blend into each other, so that few frames move smoothly
 import { createBackdrop2d, frameCount, makeSprite, onTable, random, rowOf, rowsOf } from 'engine';
 import { LOOKS, skyThings } from './sky.js';
 import { asteroidSprite } from './asteroid.js';
 import { blend } from './pixels.js';
-import { planetSprite } from './planet.js';
+import { planetDrawn } from './planet.js';
 
 const W = 320, H = 270, REGION = 2, KEEP = 160;   // size of a cell, how many cells wide a region is, how far around the picture things are made
 const VOID = 0.6, STAY = { nebulae: 0.4, galaxies: 0.4, auroras: 0.25, stars: 0.5 }, PLANETS = 0.03;   // how many regions are empty, how much of a row is left in the others, how often a cell has a planet
 const DEPTH = [0.07, 0.09, 0.12, 0.15], FAR = [0.1, 0.14];   // parallax of nebulae, galaxies, auroras and stars; of small planets and of large ones
-const REST = 6, EVERY = 2, SHAPES = 3;   // rest after a frame drawn ahead, in multiples of the time it took; which frames of a thing are used; how many surfaces a planet can have
+const EVERY = 2, SHAPES = 3;   // which frames of a thing are used; how many surfaces a planet can have
 export const READY = 1500;   // from how far the sky of a biome is made ready (px)
 const FADE = 1.6, OUT = 0.12, IN = 0.4;   // how fast skies take turns (1/s), it begins to be seen this part of the radius outside of the edge and is complete this deep in it
 const smooth = t => { const k = Math.max(0, Math.min(1, t)); return k * k * (3 - 2 * k); };
@@ -20,18 +20,22 @@ const shade = dim => { const v = Math.round(255 * (1 - dim)).toString(16).padSta
 
 // home: { sky: row of Space around 0, 0, planets: [{ id: row of Planets, x, y, depth, dim 0 to 1 }] } what is around the start
 // belts: [{ depth, count, kinds: [rows of Asteroids], dim, spin }], they repeat
-export function createBackground({ seed = 1, home, belts = [] }) {
+export function createBackground(stage, { seed = 1, home, belts = [] }) {
   let back = rowOf('skies', home.sky);
   const shapes = new Map(), balls = new Map(), rnd = random('background', seed), span = W * 3;
   function shape(table, id) {
     const key = table + '/' + id;
     let s = shapes.get(key);
-    if (!s) { const sprite = LOOKS[table](rowOf(table, id), seed); makeSprite(sprite); shapes.set(key, s = { id: sprite.id, w: sprite.w, h: sprite.h, frames: Math.ceil(frameCount(sprite) / EVERY), fps: sprite.fps / EVERY, done: 0, light: 0 }); }
+    if (!s) { const sprite = LOOKS[table](rowOf(table, id), seed); makeSprite(sprite); shapes.set(key, s = { id: sprite.id, w: sprite.w, h: sprite.h, frames: Math.ceil(frameCount(sprite) / EVERY), fps: sprite.fps / EVERY, ready: false, light: 0 }); }
     return s;
   }
   function ball(id, n) {
     const key = id + '/' + n;
-    if (!balls.has(key)) { const sprite = planetSprite(rowOf('planets', id), n); makeSprite(sprite); balls.set(key, { id: sprite.id, w: sprite.w, h: sprite.h }); }
+    if (!balls.has(key)) {
+      const b = { id: null, w: 0, h: 0, light: 0 };   // it appears once it is drawn
+      balls.set(key, b);
+      stage.chores.add(function* () { const s = yield* planetDrawn(rowOf('planets', id), n); makeSprite(s); yield; yield* stage.gfx.warm([s.id]); Object.assign(b, { id: s.id, w: s.w, h: s.h }); }, { soon: true });
+    }
     return balls.get(key);
   }
   const atHome = (cx, cy) => Math.abs(cx) <= 1 && cy === 0;
@@ -104,7 +108,7 @@ export function createBackground({ seed = 1, home, belts = [] }) {
     { parallax: 0.3, count: 3 * back.dust, size: [1, 2], colors: ['#8fa8c0', '#c8d8e8'], twinkle: 0.3 },
     { parallax: 0.65, count: 1.2 * back.dust, size: [1, 1], colors: ['#7f95ac', '#a8bccc'] }
   ], 'background' + seed);
-  let last = 0, free = 0;   // free = when the next frame can be drawn ahead
+  let last = 0;
   return {
     color: back.back,
     // light = brightness of glowing things, rocky: with asteroids, small = false: without small stars, which would only flicker when it moves too fast,
@@ -116,23 +120,20 @@ export function createBackground({ seed = 1, home, belts = [] }) {
       const usual = turn(g.camera, patches, dt), all = [{ k: usual, light: 1 }, ...[...scenes.values()].map(s => ({ scene: s, k: s.k, light: s.row.light ?? 1 }))];
       g.background = all.reduce((c, s) => s.scene ? blend(c, rowOf('skies', s.scene.row.sky)?.back ?? c, s.k) : c, back.back);
       if (small) dust.draw(g, time);
+      for (const s of shapes.values()) if (!(s.ready = g.has(s.id, EVERY))) s.light = 0;
       g.layer('lights', { screen: true, z: -900 });
       for (const { scene, k: part, light: own } of all) if (scene || part > 0.01) DEPTH.forEach((parallax, depth) => near(g, depth, parallax, (t, x, y) => {
         const s = t.shape;
-        if (s.done < s.frames) {
-          const now = performance.now();
-          if (now < free) return;
-          g.sprite(s.id, -999, -999, { frame: EVERY * s.done++ });
-          free = performance.now() + (performance.now() - now) * REST;
-        } else if (part > 0.01 && seen(s, x, y)) {
+        if (!s.ready) stage.warm([s.id], EVERY); else if (part > 0.01 && seen(s, x, y)) {
           const at = time * s.fps, mix = at % 1;
           for (const [n, k] of [[0, 1 - mix], [1, mix]]) g.sprite(s.id, x, y, { frame: (Math.floor(at) + n) % s.frames * EVERY, alpha: k * s.light * light * part * own, add: 1, flip: t.flip, rot: t.over ? Math.PI : 0 });
         }
       }, scene));
-      for (const s of shapes.values()) if (s.done === s.frames) s.light = Math.min(1, s.light + dt * 0.7);
+      for (const s of shapes.values()) if (s.ready) s.light = Math.min(1, s.light + dt * 0.7);
+      for (const b of balls.values()) if (b.id) b.light = Math.min(1, b.light + dt * 1.5);
       g.layer('planets', { screen: true, z: -800 });
-      for (const { scene, k } of all) if (k > 0.01) FAR.forEach((parallax, i) => near(g, 4 + i, parallax, (t, x, y) => { if (seen(t.shape, x, y)) g.sprite(t.shape.id, x, y, { tint: t.tint, alpha: k }); }, scene));
-      for (const p of homely) { const x = g.camera.w / 2 + p.x - g.camera.x * p.depth, y = g.camera.h / 2 + p.y - g.camera.y * p.depth; if (usual > 0.01 && seen(p.shape, x, y)) g.sprite(p.shape.id, x, y, { tint: p.tint, alpha: usual }); }
+      for (const { scene, k } of all) if (k > 0.01) FAR.forEach((parallax, i) => near(g, 4 + i, parallax, (t, x, y) => { if (t.shape.id && seen(t.shape, x, y)) g.sprite(t.shape.id, x, y, { tint: t.tint, alpha: k * t.shape.light }); }, scene));
+      for (const p of homely) { const x = g.camera.w / 2 + p.x - g.camera.x * p.depth, y = g.camera.h / 2 + p.y - g.camera.y * p.depth; if (p.shape.id && usual > 0.01 && seen(p.shape, x, y)) g.sprite(p.shape.id, x, y, { tint: p.tint, alpha: usual * p.shape.light }); }
       if (rocky) for (const r of rocks) { g.layer('belt-' + r.belt, { screen: true, z: -700 + r.belt }); g.sprite(r.id, g.camera.w / 2 + wrap(r.x - g.camera.x * r.depth, span), g.camera.h / 2 + wrap(r.y - g.camera.y * r.depth, H * 1.8), { t: time, rot: r.rot + time * r.spin, tint: shade(r.dim) }); }
     }
   };

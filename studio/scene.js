@@ -37,6 +37,7 @@ function along(keys, t, i, at) {
 
 export function createScene() {
   const renderer = new THREE.WebGLRenderer({ antialias: false, preserveDrawingBuffer: true, powerPreference: 'high-performance' }), scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(VIEW, 16 / 9, 0.05, 90);
+  renderer.debug.checkShaderErrors = false;   // asking about them makes the whole page wait for the graphics card
   renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 0.95;
   renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   scene.background = new THREE.Color('#040405'); scene.fog = new THREE.FogExp2('#0c0705', 0.016);
@@ -123,16 +124,30 @@ export function createScene() {
     camera.up.set(Math.sin(t * 61) * shake * 0.12 + 0.35 * (1 - ease(clamp(t / LANDS[0]))), 1, 0); camera.lookAt(lx, ly, lz);
   }
   let drawn = '';
+  const render = (t, w, h) => {
+    const k = Math.min(1, WIDE / w), cw = Math.max(2, Math.round(w * k)), ch = Math.max(2, Math.round(h * k)), { domElement } = renderer;
+    if (domElement.width !== cw || domElement.height !== ch) { renderer.setPixelRatio(1); renderer.setSize(cw, ch, false); composer.setPixelRatio(1); composer.setSize(cw, ch); camera.aspect = cw / ch; camera.updateProjectionMatrix(); }
+    const now = [t, cw, ch].join();
+    if (now !== drawn) { drawn = now; pose(t); composer.render(); }
+    return domElement;
+  };
+  // Shaders are compiled by the graphics card while the page goes on, then everything is drawn once, so that nothing is missing or late when the logo starts
+  const breath = () => new Promise(done => setTimeout(done, 30));
+  async function warmUp() {
+    pose(3.3);
+    renderer.setRenderTarget(composer.readBuffer);   // shaders differ by where they draw
+    const compiled = renderer.compileAsync(scene, camera);
+    renderer.setRenderTarget(null);
+    await compiled;
+    for (const t of [1, 3.3]) { await breath(); if (closed) return; render(t, 64, 36); }
+  }
+  let closed = false;
   return {
+    ready: warmUp().catch(e => console.error('Logo', e)),
     // Draws the moment t in the size of w x h and returns the canvas
-    render(t, w, h) {
-      const k = Math.min(1, WIDE / w), cw = Math.max(2, Math.round(w * k)), ch = Math.max(2, Math.round(h * k)), { domElement } = renderer;
-      if (domElement.width !== cw || domElement.height !== ch) { renderer.setPixelRatio(1); renderer.setSize(cw, ch, false); composer.setPixelRatio(1); composer.setSize(cw, ch); camera.aspect = cw / ch; camera.updateProjectionMatrix(); }
-      const now = [t, cw, ch].join();
-      if (now !== drawn) { drawn = now; pose(t); composer.render(); }
-      return domElement;
-    },
+    render,
     close() {
+      closed = true;
       scene.traverse(o => { o.geometry?.dispose(); o.dispose?.(); for (const m of [o.material].flat()) { if (!m) continue; for (const v of Object.values(m)) if (v?.isTexture) v.dispose(); m.dispose(); } });
       composer.dispose(); renderer.dispose(); renderer.forceContextLoss();
     }

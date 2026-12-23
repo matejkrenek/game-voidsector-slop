@@ -1,6 +1,6 @@
 // A small planet from its row in the Database and a seed: a ball lit from one side in four even tones, with a surface, craters and a ring
 import { noise, random } from 'engine';
-import { LIGHT, blend, cells, crater, paint } from './pixels.js';
+import { LIGHT, atOnce, blend, cellsOf, crater, paint } from './pixels.js';
 
 export const SURFACES = { bare: 'Bare', land: 'Land and sea', caps: 'Polar caps', cracks: 'Cracks', bands: 'Bands', plates: 'Broken plates', swirl: 'Swirl' };
 // Says where the second colour is. u, v = place on the ball from -1 to 1, k = how much of it there should be, phase = where bands start
@@ -16,10 +16,12 @@ const COVER = {
 const DARK = '#05090b', lighter = (c, k) => '#' + [1, 3, 5].map(i => Math.min(255, Math.round(parseInt(c.slice(i, i + 2), 16) * k)).toString(16).padStart(2, '0')).join('');
 const tones = c => [blend(c, DARK, 0.62), blend(c, DARK, 0.4), c, lighter(c, 1.3), lighter(c, 1.55)];   // shade, half shade, colour, light, rim
 
-export function planetSprite(row, seed = 1) {
+export const planetSprite = (row, seed) => atOnce(planetDrawn(row, seed));
+// The same as a chore, in pieces
+export function* planetDrawn(row, seed = 1) {
   const rnd = random('planet', seed), n = noise('planet', seed), phase = rnd() * 6.3, r = Math.round(row.size / 2), W = row.ring ? Math.ceil(r * 3.7) | 1 : r * 2 + 1, H = r * 2 + 1, mx = (W - 1) / 2, q = r + 0.4;
   const tone = (x, y) => { const u = x / q, v = y / q, z = Math.sqrt(Math.max(0, 1 - u * u - v * v)), l = u * LIGHT[0] * 0.8 + v * LIGHT[1] * 0.8 + z * 0.6; return l > 0.72 ? 3 : l > 0.36 ? 2 : l > -0.02 ? 1 : 0; };
-  const rows = cells(W, H, (x, y) => {
+  const rows = yield* cellsOf(W, H, (x, y) => {
     const a = x - mx, b = y - r;
     if (Math.hypot(a, b) > q) return '.';
     const k = 1 / (0.55 + Math.sqrt(Math.max(0, 1 - (a * a + b * b) / (q * q))) * 0.45);   // the surface is squeezed towards the edge

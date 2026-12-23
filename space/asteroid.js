@@ -1,7 +1,7 @@
 // An asteroid from its row in the Database and a seed: a few cut stones joined together, each of one material (or plain), with the ore sprites of that material in it.
 // The same row and seed always give the same asteroid. Any change of the order of random numbers changes them all
 import { frameCount, mainOf, picture, random, recolor, rowOf, spriteOf } from 'engine';
-import { LIGHT, blend, bounds, cells, crater, edged, inside, paint } from './pixels.js';
+import { LIGHT, atOnce, blend, bounds, cellsOf, crater, edged, inside, paint } from './pixels.js';
 
 // The look of the ships in stone. A to D = shade to light, E = lit edge, F = edge in shade, H = bowl of a crater, G = joint between stones
 const STONE = { H: '#141b1a', G: '#161e1c', A: '#1a2322', B: '#212c2a', C: '#2a3633', D: '#35433f', E: '#44544f', F: '#1d2725' };
@@ -11,19 +11,32 @@ function outline(rnd, r, { long, corners, rough }) {
   const turn = rnd() * 6.3;
   return Array.from({ length: corners }, (_, i) => { const a = turn + (i + (rnd() - 0.5) * 0.5) / corners * Math.PI * 2, d = r * (1 - rnd() * rough * 2); return [Math.cos(a) * d, Math.sin(a) * d / long]; });
 }
-const within = (points, x, y) => points.reduce((odd, [ax, ay], i) => { const [bx, by] = points[(i + 1) % points.length]; return ay > y !== by > y && x < (bx - ax) * (y - ay) / (by - ay) + ax ? !odd : odd; }, false);
+function within(points, x, y) {
+  let odd = false;
+  for (let i = 0; i < points.length; i++) { const a = points[i], b = points[i + 1 < points.length ? i + 1 : 0]; if (a[1] > y !== b[1] > y && x < (b[0] - a[0]) * (y - a[1]) / (b[1] - a[1]) + a[0]) odd = !odd; }
+  return odd;
+}
 
-// The ore sprite in the colour of its material
+// The ore sprite in the colour of its material, kept until the sprite changes
+const tinted = new WeakMap();
 export function oreFrame(id, color, frame) {
   const s = spriteOf(id);
   if (!s) return null;
+  if (!tinted.has(s)) tinted.set(s, new Map());
+  const all = tinted.get(s), key = color + frame % frameCount(s);
+  if (!all.has(key)) all.set(key, tint(s, color, frame));
+  return all.get(key);
+}
+function tint(s, color, frame) {
   const keys = Object.keys(s.colors ?? {}), colors = keys.map(k => s.colors[k]), main = s.colors && mainOf(colors, colors.map(() => 1), s.main);
   const next = main && main !== color ? recolor(colors, main, color).colors : colors;
   return picture({ ...s, turns: 0, ...(s.colors && { colors: Array.isArray(s.colors) ? next : Object.fromEntries(keys.map((k, i) => [k, next[i]])) }) }, frame % frameCount(s));
 }
 
 // The whole asteroid before it is painted: rows of letters, whose stone each pixel is and where the ore lies
-export function asteroidShape(row, seed = 1) {
+export const asteroidShape = (row, seed) => atOnce(asteroidShaped(row, seed));
+// The same as a chore, in pieces
+export function* asteroidShaped(row, seed = 1) {
   const rnd = random('asteroid', seed), R = row.size / 2, W = Math.ceil(row.size * 1.3) + 4, m = (W - 1) / 2, count = Math.round(row.stones);
   const mix = Object.entries(row.materials ?? {}).filter(([id, n]) => n > 0 && rowOf('materials', id)), first = Math.floor(rnd() * mix.length);
   // Every material gets a stone while there are enough of them, the rest is drawn by weight
@@ -35,16 +48,19 @@ export function asteroidShape(row, seed = 1) {
     return { x, y, r, points, faces, material: material(i) };
   });
   const order = stones.map((_, i) => i).reverse();   // the largest one lies at the back, small ones over it
-  const owner = cells(W, W, (x, y) => order.find(i => within(stones[i].points, x - m - stones[i].x, y - m - stones[i].y)) ?? -1);
-  for (let again = 0; again < 2; again++) owner.forEach((r, y) => r.forEach((i, x) => { if (i >= 0 && [[1, 0], [-1, 0], [0, 1], [0, -1]].filter(([a, b]) => (owner[y + b]?.[x + a] ?? -1) >= 0).length < 2) r[x] = -1; }));   // no lone pixels sticking out
+  const owner = yield* cellsOf(W, W, (x, y) => order.find(i => within(stones[i].points, x - m - stones[i].x, y - m - stones[i].y)) ?? -1);
+  for (let again = 0; again < 2; again++) owner.forEach((r, y) => r.forEach((i, x) => { if (i >= 0 && (r[x + 1] >= 0) + (r[x - 1] >= 0) + (owner[y + 1]?.[x] >= 0) + (owner[y - 1]?.[x] >= 0) < 2) r[x] = -1; }));   // no lone pixels sticking out
   const who = (x, y) => owner[y]?.[x] ?? -1;
-  let rows = cells(W, W, (x, y) => {
+  let rows = yield* cellsOf(W, W, (x, y) => {
     const s = stones[who(x, y)];
     if (!s) return '.';
-    return s.faces.reduce((a, f) => { const d = Math.hypot(x - m - s.x - f.x, y - m - s.y - f.y); return d < a[0] ? [d, f.tone] : a; }, [1e9, 'B'])[1];
+    let least = Infinity, tone = 'B';
+    for (const f of s.faces) { const dx = x - m - s.x - f.x, dy = y - m - s.y - f.y, d = dx * dx + dy * dy; if (d < least) { least = d; tone = f.tone; } }
+    return tone;
   });
-  const joint = (x, y) => [[1, 0], [0, 1]].some(([dx, dy]) => who(x + dx, y + dy) >= 0 && who(x + dx, y + dy) !== who(x, y));
+  const joint = (x, y) => { const me = who(x, y), a = who(x + 1, y), b = who(x, y + 1); return a >= 0 && a !== me || b >= 0 && b !== me; };
   rows = rows.map((r, y) => r.map((c, x) => c !== '.' && joint(x, y) ? 'G' : c));
+  yield;
   const taken = [], free = (x, y, r) => taken.every(([a, b, q]) => Math.hypot(a - x, b - y) > r + q + 1) && [0, 1, 2, 3, 4, 5, 6, 7].every(i => who(Math.round(x + Math.cos(i * 0.785) * (r + 1)), Math.round(y + Math.sin(i * 0.785) * (r + 1))) === who(Math.round(x), Math.round(y))) ;
   // A free place on a stone, or nothing after a few tries
   const spot = (s, r) => { for (let i = 0; i < 24; i++) { const a = rnd() * 6.3, d = Math.sqrt(rnd()) * s.r, x = m + s.x + Math.cos(a) * d, y = m + s.y + Math.sin(a) * d / row.long; if (stones[who(Math.round(x), Math.round(y))] === s && free(x, y, r)) { taken.push([x, y, r]); return [x, y]; } } };

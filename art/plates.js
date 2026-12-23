@@ -12,14 +12,9 @@ export const box = (x0, y0, x1, y1, cut = 0) => cut ? [[x0 ? x0 + cut : 0, y0], 
 export const oval = (x, y, rx, ry = rx, n = 28) => Array.from({ length: n }, (_, i) => [x + Math.cos(i / n * 2 * Math.PI) * rx, y + Math.sin(i / n * 2 * Math.PI) * ry]);
 export const arch = (x, y0, y1, half) => [[x, y0], [x + half * 0.6, y0 + half * 0.9], [x + half, y0 + half * 2], [x + half, y1], [x - half, y1], [x - half, y0 + half * 2], [x - half * 0.6, y0 + half * 0.9]];
 
-const inside = (points, x, y) => {
-  let on = false;
-  for (let i = 0, j = points.length - 1; i < points.length; j = i++) {
-    const [ax, ay] = points[i], [bx, by] = points[j];
-    if (ay > y !== by > y && x < (bx - ax) * (y - ay) / (by - ay) + ax) on = !on;
-  }
-  return on;
-};
+// Where the edge of a shape crosses the height y. A place is inside when an odd number of crossings is to the right of it
+const crossings = (points, y) => points.flatMap(([ax, ay], i) => { const [bx, by] = points.at(i - 1); return ay > y !== by > y ? [(bx - ax) * (y - ay) / (by - ay) + ax] : []; });
+const inside = (cuts, x) => { let on = false; for (const c of cuts) if (x < c) on = !on; return on; };
 // w = width of the whole, or with `mirror` the number of pixels on each side of the axis
 export function plated(size, h, steps, { mirror = true } = {}) {
   const w = mirror ? size * 2 + 1 : size, grid = Array.from({ length: h }, () => Array(w).fill('.')), at = x => mirror ? Math.abs(x - size) : x;
@@ -32,7 +27,7 @@ export function plated(size, h, steps, { mirror = true } = {}) {
       });
       continue;
     }
-    const on = grid.map((r, y) => r.map((_, x) => inside(points, at(x) + 0.01, y + 0.01))), has = (x, y) => !!on[y]?.[x];
+    const on = grid.map((r, y) => { const cuts = crossings(points, y + 0.01); return cuts.length ? r.map((_, x) => inside(cuts, at(x) + 0.01)) : []; }), has = (x, y) => !!on[y]?.[x];
     for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
       if (!has(x, y)) { if (kind === 'plate' && has(x, y - 1) && grid[y][x] !== '.') grid[y][x] = 'K'; continue; }
       if (kind === 'fill') { grid[y][x] = letter; continue; }

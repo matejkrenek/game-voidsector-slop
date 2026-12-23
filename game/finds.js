@@ -6,12 +6,12 @@
 // The HUD reads data.trail: null | { name, angle, far }, the nearest place a merchant has told of
 import { makeSprite, onTable, random, rowOf, rowsOf } from 'engine';
 import FRAGMENTS, { GLOW } from '../art/fragments.js';
-import { stationOf, wreckOf } from '../space/ruin.js';
+import { stationing, wrecking } from '../space/ruin.js';
 import { blueprintName } from './blueprints.js';
 import { meets } from './hits.js';
 import { bump } from './walls.js';
 
-const SETTLE = 2400, WAKE = 900, SLEEP = 1200;   // how near a place gets settled, gets its picture and loses it (px)
+const SETTLE = 2400, SKETCH = 1900, WAKE = 900, CLOSE = 620, SLEEP = 1200;   // how near a place gets settled, its picture begins to be drawn, is there, cannot wait for it any longer and is gone (px)
 const ROOM = { wreck: 60, station: 150, geode: 40, planet: 60 }, GAP = 60, CLEAR = 200, CROWDED = 20;   // free space around each kind, between two of them, around the ship when one is settled, asteroids in a cell of a biome that leave no room for a station
 const SPIN = 2.4, UNEVEN = 0.8;   // how far around the start fragments of one thing are from each other (rad), how unevenly
 const SUITS = { room: 'station', site: 'station', robots: 'station', size: 'station' }, LIKES = 2.5;   // where fragments of a kind rather lie, others in wrecks, how many times more often
@@ -69,16 +69,23 @@ export function createFinds(stage, pilot, field, blueprints, { taken, crash = ()
   const plant = (list, fresh) => { const row = rowOf('asteroids', 'geode'); if (row) field.plant(list.filter(p => p.kind === 'geode').map(p => ({ row, look: 1 + Math.floor(random(p.key, 'look')() * 6), x: p.x, y: p.y, find: p.key, fresh }))); };
 
   // --- Near the ship
+  // Its picture, drawn in the spare time of the stage before it is needed
+  const sketching = p => 'find ' + p.key;
+  function sketch(p) {
+    const seed = field.state.seed + '/' + p.key, { kind } = p, zone = Number(rowOf('blueprints', p.id)?.zone) || 1;
+    stage.chores.add(function* () { p.made = yield* kind === 'wreck' ? wrecking(seed, zone) : stationing(seed); }, { key: sketching(p) });
+  }
   function wake(p) {
     let slot = slots.indexOf(null);
     if (slot < 0) slot = slots.push(null) - 1;
     slots[slot] = p;
-    const seed = field.state.seed + '/' + p.key, id = 'find-' + slot, made = p.kind === 'wreck' ? wreckOf(seed, Number(rowOf('blueprints', p.id)?.zone) || 1) : stationOf(seed), { canvas } = made;
+    if (!p.made) { sketch(p); stage.chores.finish(sketching(p)); }
+    const id = 'find-' + slot, { made } = p, { canvas } = made;
     makeSprite({ id, name: p.kind, hidden: true, w: canvas.width, h: canvas.height, draw: g => g.drawImage(canvas, 0, 0) });
     stage.gfx.prepare([id]);
     p.awake = { x: 0, y: 0, ...made, slot, sprite: id, size: Math.hypot(canvas.width, canvas.height) / 2, next: between(SPARKS) };
   }
-  function sleep(p) { slots[p.awake.slot] = null; p.awake = null; }
+  function sleep(p) { slots[p.awake.slot] = null; p.awake = p.made = null; }
   // from = the ship, or where the camera is behind the menu
   function look(from) {
     if (stale) lay();
@@ -88,7 +95,8 @@ export function createFinds(stage, pilot, field, blueprints, { taken, crash = ()
     for (const p of all()) {
       if (p.kind === 'geode' || p.kind === 'planet' || !p.set) continue;
       const d = far(p, from);
-      if (!p.awake && d < WAKE && !woke) { wake(p); woke = true; } else if (p.awake && d > SLEEP) sleep(p);
+      if (!p.awake && !p.made && d < SKETCH) sketch(p);
+      if (!p.awake && d < (p.made ? WAKE : CLOSE) && !woke) { wake(p); woke = true; } else if (p.awake && d > SLEEP) sleep(p);
     }
   }
   const beside = k => ground[k] + Math.round((ship[k] - ground[k]) / ground.size) * ground.size;   // the map goes round, this is the copy next to the ship

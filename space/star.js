@@ -10,8 +10,9 @@ export function starSprite(row, seed = 1) {
   });
   return glowSprite({
     id: `star-${row.id}-${seed}`, name: row.name, w: side, h: side, colors: [row.color, row.second],
-    light(frame, put) {
+    *light(frame, put) {
       for (const s of stars) {
+        yield;
         const live = 1 - row.twinkle * (0.5 + 0.5 * wave(frame, s.turns, s.phase)) * 0.75, long = Math.max(1, s.size * live), halo = Math.max(1.2, s.size * 0.42);
         for (let y = -Math.ceil(s.size); y <= s.size; y++) for (let x = -Math.ceil(s.size); x <= s.size; x++) {
           const d = Math.hypot(x, y), cross = !x || !y ? 1 - d / long : 0, slant = row.rays > 4 && Math.abs(x) === Math.abs(y) ? (1 - d / (long * 0.6)) * 0.7 : 0;

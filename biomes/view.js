@@ -15,7 +15,7 @@ const TABLE = 'biomes', MODULES = 'modules', EDGE = 1.24, AWAY = 90, WAIT = 250;
 
 // onShow(biome) = what is seen now, a modular biome is another one each time
 function createSpace(host, onShow) {
-  const sky = createBackground({ home: { sky: 'menu', planets: [] } }), builds = openBuilds();
+  const builds = openBuilds();
   let row = null, shown = null, seed = 1, wide = false;
   const stage = createStage2d(host, {
     height: 270, background: '#060a0c', bloom: 0.5, live: [], hearing: { reach: 900 }, actions: ACTIONS,
@@ -23,6 +23,7 @@ function createSpace(host, onShow) {
     draw(g, alpha, stage) { if (!shown) return; g.fade = pilot.light.fade ?? ['#000000', 0]; sky.draw(g, stage.time, { light: 0.6, small: !pilot.light.blind, patches: field.patches(READY) }); field.draw(g, alpha); pilot.draw(g, alpha, stage); },
     onResize: () => look()
   });
+  const sky = createBackground(stage, { home: { sky: 'menu', planets: [] } });
   const pilot = createPilot(stage, 'flown-ship-biomes', { onWave: (x, y, row) => field.wave(x, y, row), onLight(what) { if (what !== 'soon') field.keepOut(pilot.body.x, pilot.body.y, pilot.body.r + 12); } });
   const field = createField(stage, pilot), volume = () => stage.sfx.volume(effectsVolume());
   volume();
