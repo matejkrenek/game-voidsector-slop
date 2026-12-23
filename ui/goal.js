@@ -30,16 +30,18 @@ export function drawGoal(g, b, el, c) {
     x += measure(text, 'micro') + 17;
   }
 }
-// A merchant is around: a bauble and the way there, near them the key that opens the talk
+// A merchant is around: a bauble, the way there, near them the key that opens the talk, and the material they want
 export function drawTrader(g, b, el, c) {
   const t = c.data.trader, mid = b.y + b.h / 2;
   if (!t) return;
+  const away = t.near ? '[F]' : String(Math.round(t.far / 10)), from = b.x + (t.near ? 15 : 29);
   sign(g, 'bauble', b.x, mid - 4, 8, GREEN.warn);
-  if (t.near) return write(g, '[F]', b.x + 15, b.y, 60, b.h, { font: 'micro', color: GREEN.warn });
+  if (t.wants) sign(g, t.wants, from + measure(away, 'micro') + 6, mid - 3.5, 7, wareOf(t.wants)?.color ?? GAUGES.ink);
+  if (t.near) return write(g, away, from, b.y, 60, b.h, { font: 'micro', color: GREEN.warn });
   g.save(); g.translate(b.x + 19, mid); g.rotate(t.angle);
   g.beginPath(); g.moveTo(5, 0); g.lineTo(-3.5, 3.6); g.lineTo(-1.8, 0); g.lineTo(-3.5, -3.6); g.closePath(); g.fillStyle = GREEN.warn; g.fill();
   g.restore();
-  write(g, Math.round(t.far / 10), b.x + 29, b.y, 60, b.h, { font: 'micro', color: GAUGES.dim });
+  write(g, away, from, b.y, 60, b.h, { font: 'micro', color: GAUGES.dim });
 }
 const SCAN = '#5ad1ff';   // blueprints
 const arrow = (g, x, y, angle, color) => { g.save(); g.translate(x, y); g.rotate(angle); g.beginPath(); g.moveTo(5, 0); g.lineTo(-3.5, 3.6); g.lineTo(-1.8, 0); g.lineTo(-3.5, -3.6); g.closePath(); g.fillStyle = color; g.fill(); g.restore(); };

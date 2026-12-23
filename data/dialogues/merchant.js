@@ -1,5 +1,5 @@
 // What merchants say (game/merchants.js, game/trade.js). One child for each of them, id = that of data/merchants.js. lines: one is said at random, asks: what the player can ask, to any depth, do: what the game does after the answer. Ids must not change.
-// <id>-hail: heard when one arrives, <id>-idle: said by themselves, <id>-talk: the talk, -thanks: something was bought, -trail: a trail to a fragment of a blueprint was bought, -poor: the player cannot pay, -bye: the end.
+// <id>-hail: heard when one arrives, <id>-idle: said by themselves, <id>-talk: the talk, -wants: right after its first line, what they want to be paid with, -thanks: something was bought, -trail: a trail to a fragment of a blueprint was bought, -poor: the player cannot pay, -bye: the end.
 // The game fills in {where} (na severovýchod…), {far} (a number, as in the HUD) and {what} (a material, always in the nominative: železo, temná hmota). <id>-ore is offered only with something to mine nearby and <id>-home only when the base stands
 export default { id: 'merchant', name: 'Merchants', kids: [
   { id: 'zib', name: 'Zib', kids: [
@@ -19,6 +19,10 @@ export default { id: 'merchant', name: 'Merchants', kids: [
       'Ráno jsem si přepočítal oči. Stejně jako včera. Dobrý den.',
       'Nekrmte prosím to chapadlo. Je v práci.',
       'Všechno je to hromadná výroba. Ta hromada byla dost překvapená.'
+    ] },
+    { id: 'zib-wants', name: 'The main currency', note: 'Said right after the first line of the talk. {what} = the material most prices are in, always as železo, krystal', lines: [
+      'Dnešní platidlo je {what}. Včerejší jsem snědl.',
+      'Měna dne: {what}. Rozhodla o tom tykadla.'
     ] },
     { id: 'zib-thanks', name: 'Something was bought', lines: [
       'Klasika! Má to v každé domácnosti. V každé tam, odkud jsem.',
@@ -72,6 +76,10 @@ export default { id: 'merchant', name: 'Merchants', kids: [
       'Když světýlka bliknou dvakrát, je to normální. Když třikrát, hoď je po někom.',
       'Královna úlu si jednou koupila věnec. Moc zdvořilá. Fakturu snědla.'
     ] },
+    { id: 'osso-wants', name: 'The main currency', note: 'Said right after the first line of the talk. {what} = the material most prices are in, always as železo, krystal', lines: [
+      'Dneska u mě platí hlavně {what}. Kurz jsem určil sám, takže je poctivý.',
+      'Měna dne: {what}. Příště zase něco jiného.'
+    ] },
     { id: 'osso-thanks', name: 'Something was bought', lines: [
       'Prodáno! Nos to ve zdraví. Nebo s tím stylově havaruj.',
       'Vynikající vkus. Mizerné smlouvání. Můj nejoblíbenější druh zákazníka.',
@@ -123,6 +131,10 @@ export default { id: 'merchant', name: 'Merchants', kids: [
       'Na ty červené si dávej pozor, zlatíčko. Těm nikdy nikdo nic neupletl.',
       'Mně se tu líbí. Hvězdy jsou divné, ale cukr je stejný.',
       'Světlo v okně, nic víc domov není. A okno se dá přidělat na cokoli.'
+    ] },
+    { id: 'quill-wants', name: 'The main currency', note: 'Said right after the first line of the talk. {what} = the material most prices are in, always as železo, krystal', lines: [
+      'Do kasičky se mi teď hodí hlavně {what}, zlatíčko.',
+      'Dneska sbírám tohle, zlatíčko: {what}.'
     ] },
     { id: 'quill-thanks', name: 'Something was bought', lines: [
       'Jé, to ti bude moc slušet. Řekni v doku, ať to pověsí pořádně.',
@@ -176,6 +188,10 @@ export default { id: 'merchant', name: 'Merchants', kids: [
       'Spočítal jsem zdejší hvězdy. Jedna přebývá.',
       'Ten starý vtip? Robot, mnich a sněhulák zakotví u stanice. Zbytek jsem zapomněl. Pořád se směju.'
     ] },
+    { id: 'tamm-wants', name: 'The main currency', note: 'Said right after the first line of the talk. {what} = the material most prices are in, always as železo, krystal', lines: [
+      'Do misky dnes patří hlavně {what}. Příště něco jiného, všechno plyne.',
+      'Dnes přijímám hlavně tohle: {what}.'
+    ] },
     { id: 'tamm-thanks', name: 'Something was bought', lines: [
       'Ať svítí déle, než budeš potřebovat.',
       'Je to tvoje. Možná to tvoje bylo vždycky a já to jen nesl.',
@@ -227,6 +243,10 @@ export default { id: 'merchant', name: 'Merchants', kids: [
       'Včera si na mě přijeli piráti. Odjeli ve stejnejch grillzech. Byznys je byznys.',
       'Leť nízko, leť pomalu a štíty měj nahoře.',
       'V tomhle lowrideru lítala moje bábinka. A měla víc basů.'
+    ] },
+    { id: 'quasar-wants', name: 'The main currency', note: 'Said right after the first line of the talk. {what} = the material most prices are in, always as železo, krystal', lines: [
+      'Dneska frčí {what}, brácho. Zbytek jsou drobný.',
+      'Kurz dne, kámo: {what}.'
     ] },
     { id: 'quasar-thanks', name: 'Something was bought', lines: [
       'Ty jo, tak o tomhle mluvím! Hoď to na loď a pluj pomalu.',
