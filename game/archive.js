@@ -41,12 +41,12 @@ export function createArchive(stage, { blueprints, looks, stocked }) {
   const cost = row => row ? costOf(row, data).map(c => line(c.id, wareName(c.id), c.need)) : [];
   function partLines(id) {
     const r = rowOf('parts', id), w = r && rowsOf('weapons').find(w => w.id === r.part);
-    return [...w ? [line('damage', 'Zásah', w.damage), line('clock', 'Výstřel za', String(Math.round(w.every * 100) / 100).replace('.', ',') + ' s')] : [], ...[['health', 'hp', 'Trup'], ['cargo', 'cargo', 'Náklad'], ['fuel', 'fuel', 'Palivo']].filter(([k]) => r?.[k] > 0).map(([k, id, name]) => line(id, name, '+' + r[k]))];
+    return [...w ? [line('damage', 'Zásah', w.damage), line('clock', 'Výstřel', String(Math.round(w.every * 100) / 100).replace('.', ',') + ' s')] : [], ...[['health', 'hp', 'Trup'], ['cargo', 'cargo', 'Náklad'], ['fuel', 'fuel', 'Palivo']].filter(([k]) => r?.[k] > 0).map(([k, id, name]) => line(id, name, '+' + r[k]))];
   }
   const owned = (w, side) => [line('cargo', 'V lodi', data[w.id] ?? 0, side), ...stocked() ? [line('base', 'V základně', Math.floor(data.store[w.id] ?? 0), side)] : []];
   const CHAPTERS = {
     materials: ['Materiály', 'iron', () => rowsOf('materials').map(m => thing('materials', m, { icon: m.ore, sign: m.id, sub: rarityName(m.rarity), color: m.color, how: MINED, lines: () => [
-      line('beam', 'Těžička', NUMERALS[m.beam ?? 1]), line('range', 'Výskyt', m.from ? 'od ' + metres(m.from) : 'všude'), gauge('damage', m.hard, most(rowsOf('materials'), 'hard'), { name: 'Tvrdost', value: '' }), ...owned(m, { side: 1 })] }))],
+      line('beam', 'Těžička', NUMERALS[m.beam ?? 1]), line('range', m.from ? 'Od' : 'Všude', m.from ? metres(m.from) : ''), gauge('damage', m.hard, most(rowsOf('materials'), 'hard'), { name: 'Tvrdost', value: '' }), ...owned(m, { side: 1 })] }))],
     goods: ['Výrobky', 'factory', () => rowsOf('goods').map(w => thing('goods', w, { icon: w.icon, sign: w.id, sub: +w.layer === 2 ? 'Polotovar' : 'Fabrikát', color: w.color, how: 'Vyrob v továrně', lines: () => [line('clock', 'Výroba', clock(w.time)), ...owned(w), ...partsOfGood(w).map(([id, n]) => line(id, wareName(id), n))] }))],
     blueprints: ['Blueprinty', 'research', () => {
       const { studied, queued, waiting, partly, known } = blueprints.lists, state = new Map([[studied, 'Zkoumá se'], [queued, 'Ve frontě'], [waiting, 'Čeká na výzkum'], [partly, 'Chybí úlomky'], [known, 'Vyzkoumáno']].flatMap(([list, text]) => list.map(b => [b.id, [b, text]])));

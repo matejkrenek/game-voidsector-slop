@@ -15,8 +15,8 @@ const sideOf = l => l.side ?? (l.part !== undefined || wareOf(l.id) ? 1 : -1);
 // t = seconds since it came
 export function drawWeb(g, b, about, t) {
   const { title, sub, color = GREEN.main, lines } = about, sides = [-1, 1].map(s => lines.filter(l => sideOf(l) === s)), high = Math.max(...sides.map(s => s.length)) * STEP / 2;
-  // A thing at the edge of the picture, or larger than it, has its lines where they can be read
-  const r = Math.min(about.r, 0.24), over = Math.max(r * b.h, high), x = clamp(about.at[0] * b.w, Math.min(b.w / 2, ROOM + r * b.h), Math.max(b.w / 2, b.w - ROOM - r * b.h)), y = clamp(about.at[1] * b.h, over + HEAD + 24, b.h - over - 34), at = [x / b.w, y / b.h];
+  // A thing at the edge of the picture, or larger than it, has its lines where they can be read. still: it is drawn for them, it stays where it is
+  const r = Math.min(about.r, 0.24), over = Math.max(r * b.h, high), x = about.still ? about.at[0] * b.w : clamp(about.at[0] * b.w, Math.min(b.w / 2, ROOM + r * b.h), Math.max(b.w / 2, b.w - ROOM - r * b.h)), y = clamp(about.at[1] * b.h, over + HEAD + 24, b.h - over - 34), at = [x / b.w, y / b.h];
   const lead = leadsOf(g, b, { at, r }, t), top = b.y + y - over - HEAD, wide = Math.max(measure(title, 'small'), sub ? measure(sub, 'micro') : 0) + 14;
   g.save();
   g.globalAlpha *= clamp(t * 4, 0, 1);
