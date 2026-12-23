@@ -10,6 +10,9 @@ const SIGNS = {
   cannon: g => { g.arc(5, 5, 3, 0, 7); for (const [x, y] of [[1, 0], [0, 1], [-1, 0], [0, -1]]) { g.moveTo(5 + x * 1.6, 5 + y * 1.6); g.lineTo(5 + x * 5, 5 + y * 5); } },
   // The base: a hangar with an open gate
   base: g => { g.moveTo(0.8, 9.2); g.lineTo(0.8, 4); g.lineTo(5, 0.8); g.lineTo(9.2, 4); g.lineTo(9.2, 9.2); g.lineTo(6.8, 9.2); g.lineTo(6.8, 5.6); g.lineTo(3.2, 5.6); g.lineTo(3.2, 9.2); g.closePath(); },
+  build: g => { g.rect(0.8, 0.8, 8.4, 8.4); g.moveTo(5, 3); g.lineTo(5, 7); g.moveTo(3, 5); g.lineTo(7, 5); },
+  wrench: g => { g.moveTo(1.2, 8.8); g.lineTo(5.6, 4.4); g.moveTo(9.2, 2.6); g.arc(6.8, 3.2, 2.5, -0.25, 4.5, false); },
+  back: g => { g.moveTo(4.6, 1.4); g.lineTo(1, 5); g.lineTo(4.6, 8.6); g.moveTo(1, 5); g.lineTo(9.4, 5); },
   cargo: g => { g.rect(0.8, 1.5, 8.4, 7.5); g.moveTo(0.8, 4); g.lineTo(9.2, 4); g.moveTo(5, 4); g.lineTo(5, 6); }
 };
 export const SOLID = {

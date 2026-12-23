@@ -5,7 +5,8 @@ import { drawLogo } from './logo.js';
 import { drawCompass } from './compass.js';
 import { drawRadar } from './radar.js';
 import { drawAlly, drawBars, drawRadio } from './radio.js';
-import { drawCores, drawGoal } from './goal.js';
+import { drawCores, drawGoal, drawTow } from './goal.js';
+import { drawDock, rowAt } from './dock.js';
 import { SOLID, sign } from './signs.js';
 import { SETTINGS, setSetting, settings, uiVolume } from './data.js';
 
@@ -152,20 +153,20 @@ export const elements = {
       if (el.parts) { g.fillStyle = s.dark; for (let i = 1; i < el.parts; i++) g.fillRect(x + w * i / el.parts - 0.5, y, 1, h); }
     }
   },
-  // Everything in the hold in one line that ends on the right: materials the ship has, then how full it is
+  // Everything in the hold, or in the storage of the base, in one line that ends on the right: materials that are there, then how full it is
   hold: {
-    name: 'Materials and cargo', size: [200, 11], make: {}, props: [],
+    name: 'Materials and cargo', size: [200, 11], make: { of: '' }, props: [{ k: 'of', label: 'Shows', type: 'select', options: [['', 'The ship'], ['base', 'The storage of the base']] }],
     draw(g, b, el, c) {
-      const m = c.memory, n = Math.floor(c.data.cargo ?? 0), most = c.data.max_cargo ?? 0, y = b.y + (b.h - 7) / 2;
+      const base = el.of === 'base', all = base ? c.data.store ?? {} : c.data, m = c.memory, n = Math.floor((base ? c.data.stored : c.data.cargo) ?? 0), most = (base ? c.data.max_store : c.data.max_cargo) ?? 0, y = b.y + (b.h - 7) / 2;
       let x = b.x + b.w;
       const put = (id, text, color, ink) => {
         x -= measure(text, 'micro'); write(g, text, x, b.y, b.w, b.h, { font: 'micro', color: ink });
         x -= 9; sign(g, id, x, y, 7, color);
         x -= 7;
       };
-      put('cargo', n + '/' + most, n >= most ? GREEN.warn : GAUGES.dim, n >= most ? GREEN.warn : GAUGES.dim);
+      put(base ? 'base' : 'cargo', n + '/' + most, n >= most ? GREEN.warn : GAUGES.dim, n >= most ? GREEN.warn : GAUGES.dim);
       for (const { id, color } of [...rowsOf('materials')].reverse()) {
-        const have = Math.round(c.data[id] ?? 0), was = m[id] ??= { last: have, up: 0 };
+        const have = Math.round(all[id] ?? 0), was = m[id] ??= { last: have, up: 0 };
         if (have > was.last) was.up = 1;
         was.last = have; was.up = Math.max(0, was.up - c.dt * 2.5);
         if (have) put(id, String(have), was.up ? '#ffffff' : color, was.up ? '#ffffff' : GAUGES.ink);
@@ -212,6 +213,20 @@ export const elements = {
     draw: drawCores
   },
   goal: { name: 'Goal: the base', size: [120, 12], make: { action: 'do:build' }, props: [ACTION], draw: drawGoal },
+  tow: { name: 'Out of fuel', size: [140, 14], make: { action: 'do:build' }, props: [ACTION], draw: drawTow },
+  // In the dock: the list with its own controls, and placing a room, which the game draws itself
+  dock: {
+    name: 'List in the dock', size: [232, 200], make: { action: 'do:dock' }, props: [ACTION],
+    at: (el, b, host, [, y]) => host.data.dock?.rows[rowAt(b, y)] ? { key: 'row' + rowAt(b, y), i: rowAt(b, y) } : null,
+    press(el, b, host, { i }) { host.data.dock.hover?.(i); if (host.data.dock.use?.() === false) host.sound?.play('deny'); },
+    step(el, host, dx, dy) { if (!dy) return true; host.data.dock?.move?.(dy); return true; },
+    draw: drawDock
+  },
+  spot: {
+    name: 'Placing a room', size: [60, 40], full: true, make: { action: 'do:put' }, props: [ACTION],
+    at: () => ({ key: 'spot' }), press(el, b, host) { if (host.data.dock?.place?.put() === false) host.sound?.play('deny'); },
+    step(el, host, dx, dy) { host.data.dock?.place?.move(dx, dy); return true; }, draw() {}
+  },
   message: { name: 'Radio message', size: [300, 48], make: { font: 'small', back: 1 }, props: [FONT, { k: 'back', label: 'Dark behind it', type: 'num', min: 0, max: 1 }], draw: drawRadio },
   ally: { name: 'About an ally', size: [60, 40], full: true, make: {}, props: [], draw: drawAlly },
   bars: { name: 'Film bars', size: [60, 40], full: true, make: { top: 30, bottom: 84 }, props: [{ k: 'top', label: 'Top', type: 'num', min: 0, max: 180 }, { k: 'bottom', label: 'Bottom', type: 'num', min: 0, max: 180 }], draw: drawBars },

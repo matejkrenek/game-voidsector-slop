@@ -69,8 +69,10 @@ export function createPilot(stage, id = 'flown-ship', { onWave, supplies } = {})
     get weight() { return (stats?.mass ?? 0) + extra; },
     set weight(t) { extra = t - (stats?.mass ?? 0); weigh(); },
     get top() { return top(); },
-    // Changes the ship, it flies on from where it is
-    ship(sprite, fitted) { const s = wholeSprite(ship.sprite, sprite.name, sprite, fitted); makeSprite(s); moves.look(s); moves.paint(sprite); marks = ship.marks = s.marks; nose = s.w / 2 - 1; ship.r = Math.max(s.w, s.h) * 0.4; hull = sprite.id; parts = fitted; extra = 0; ready.clear(); tune(true); },
+    // Changes the ship, it flies on from where it is. fresh = false: the same ship with other parts, not refilled
+    ship(sprite, fitted, fresh = true) { const s = wholeSprite(ship.sprite, sprite.name, sprite, fitted); makeSprite(s); moves.look(s); moves.paint(sprite); marks = ship.marks = s.marks; nose = s.w / 2 - 1; ship.r = Math.max(s.w, s.h) * 0.4; hull = sprite.id; parts = fitted; extra = 0; ready.clear(); tune(fresh); },
+    // Its hull and parts, as in builds
+    get build() { return { id: hull, hull, parts }; },
     // A new start: the ship stands at a place, nothing of what it did before is left
     enter(x, y) { jump(ship, x, y, -Math.PI / 2); Object.assign(ship, { vx: 0, vy: 0, bx: 0, by: 0, thrust: 0, hurt: 0 }); engine.reset(); shots.clear(); asked.clear(); },
     // The camera follows it. now = false: it flies there from where it is

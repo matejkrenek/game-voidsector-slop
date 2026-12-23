@@ -30,7 +30,9 @@ export const sample = d => Object.assign(d, {
   order: 'ROAM FREE',
   ally: { ours: false, at: [0.5, 0.45], r: 0.14, health: 0.8, speed: 0.7, engine: [0.5, 0.56], weapons: [{ id: 'bullets', name: 'Cannon', at: [0.45, 0.42] }, { id: 'rockets', name: 'Missile', at: [0.44, 0.47] }] },
   core: { at: 0, turn() {}, list: [{ id: 'arrow', name: 'Arrow', hp: 0.3, cargo: 0.2, fuel: 0.4, nitro: 1 }, { id: 'dart', name: 'Dart', hp: 0.4, cargo: 0.3, fuel: 0.5, nitro: 0.9 }] },
-  goal: { cost: [{ id: 'iron', have: 18, need: 30 }, { id: 'crystal', have: 10, need: 10 }], ready: false, home: null },
+  goal: { cost: [{ id: 'iron', have: 18, need: 30 }, { id: 'crystal', have: 10, need: 10 }], ready: false, home: null, tow: { cargo: 45 } },
+  dock: { title: 'Armoury', at: 1, rows: [{ sign: 'bullets', name: 'Gun ammo', can: true, full: 0.4, cost: [{ id: 'iron', have: 30, need: 4 }] }, { sign: 'cannon', name: 'Twin cannon', can: true, note: 'Cannon', cost: [{ id: 'iron', have: 30, need: 20 }, { id: 'crystal', have: 9, need: 5 }] }, { sign: 'back', name: 'Back', can: true, cost: [] }] },
+  store: { iron: 30, crystal: 9 }, stored: 39, max_store: 100,
   heading: 0.7, fps: 60, abilities: { nitro: { on: true, wait: 0.7 }, pulse: { wait: 0.35 }, cannon: { wait: 0 }, rockets: { wait: 0.8 } },
   contacts: [
     { x: 0.32, y: -0.38, kind: 'rock' }, { x: 0.5, y: -0.24, kind: 'rock' }, { x: -0.62, y: 0.18, kind: 'rock' }, { x: -0.2, y: 0.55, kind: 'rock' },
@@ -47,6 +49,7 @@ export const commands = {
   recruit: { name: 'Recruit the pilot' },
   execute: { name: 'Execute the pilot' },   // game/execution.js
   build: { name: 'Build the base' },   // game/base.js
+  dock: { name: 'Do what is chosen in the dock', run: d => d.dock?.use?.() }, back: { name: 'Back in the dock', run: d => { d.dock?.back?.(); } }, leave: { name: 'Leave the dock', run: d => { d.dock?.leave?.(); } }, put: { name: 'Build the room here', run: d => d.dock?.place?.put() },   // game/dock.js
   prevCore: { name: 'Previous core ship', run: d => { d.core?.turn(-1); } }, nextCore: { name: 'Next core ship', run: d => { d.core?.turn(1); } },
   fps: { name: 'FPS on or off', run() { setSetting('fps', settings.fps ? 0 : 1); } },
   fullscreen: {

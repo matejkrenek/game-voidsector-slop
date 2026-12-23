@@ -10,6 +10,7 @@ import tools from './tools.js';
 import moves from './moves.js';
 import enemies from './enemies.js';
 import blocks from './blocks.js';
+import services from './services.js';
 import asteroids from './asteroids.js';
 import planets from './planets.js';
 import auroras from './auroras.js';
@@ -18,4 +19,4 @@ import nebulae from './nebulae.js';
 import stars from './stars.js';
 import skies from './skies.js';
 
-export const tables = [materials, weapons, ships, parts, supplies, abilities, tools, moves, enemies, blocks, asteroids, planets, skies, auroras, galaxies, nebulae, stars];
+export const tables = [materials, weapons, ships, parts, supplies, abilities, tools, moves, enemies, blocks, services, asteroids, planets, skies, auroras, galaxies, nebulae, stars];
