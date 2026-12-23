@@ -30,6 +30,9 @@
 .ships .parts h2{margin:12px 0 6px}
 .ships .parts label{display:flex;align-items:center;gap:8px;min-height:30px;cursor:pointer}
 .ships .grid{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.ships dl{display:grid;grid-template-columns:1fr auto;gap:4px 10px;margin:0;font-size:13px}
+.ships dt{color:var(--dim)}
+.ships dd{margin:0}
 .ships .none{margin-top:12px}
 .ships .grid button{flex-direction:column;gap:4px;padding:8px 4px;background:var(--field);font-size:13px;white-space:normal}
 .ships .grid button:hover{background:var(--hover)}

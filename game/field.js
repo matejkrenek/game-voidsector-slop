@@ -5,6 +5,7 @@
 import { collide, createPool, effectOf, frameCount, makeSprite, onTable, random, rayCircle, rowOf, rowsOf, spriteOf } from 'engine';
 import { asteroidShape, asteroidSprite, oreFrame } from '../space/asteroid.js';
 import { planetSprite } from '../space/planet.js';
+import { heldOf } from '../ships/supplies.js';
 
 const CELL = 480, REGION = 3, REACH = 3;   // size of a cell, how many cells wide a region is, how many cells around the ship are known
 const REGIONS = [['void', 0.5], ['loose', 0.32], ['belt', 0.18]], ROCKS = { void: [0, 0, 0, 1], loose: [0, 1, 1, 2], belt: [2, 3, 4, 5] }, PLANETS = 0.05;   // kinds of regions, how many asteroids are in a cell of each, how often a cell has a planet
@@ -17,7 +18,7 @@ const toughness = (r, id) => (0.35 + r * 0.07) * materialOf(id).hard;   // secon
 
 export function createField(stage, pilot) {
   const { fx, sfx, camera, particles, data } = stage, ship = pilot.body, ores = createPool(), shapes = new Map(), pieces = new Map(), made = new Set();
-  let seed = 1, cells = new Map(), left = new Map(), changed = new Set(), rocks = [], planets = [], beam = null, target = null, tick = 0, bump = 0;
+  let seed = 1, cells = new Map(), left = new Map(), changed = new Set(), rocks = [], planets = [], beam = null, target = null, tick = 0, bump = 0, told = false;
   stage.track(ores);
   onTable(() => { shapes.clear(); pieces.clear(); made.clear(); });
 
@@ -192,19 +193,23 @@ export function createField(stage, pilot) {
     }
   }
   function collect(dt, reach) {
+    let room = data.max_cargo - heldOf(data);   // a full ship leaves the ore where it is
+    if (room > 0) told = false;
     for (const p of ores) {
       const dx = ship.x - p.x, dy = ship.y - p.y, d = Math.hypot(dx, dy) || 1;
       p.wait -= dt; p.t += dt;
       const slow = Math.exp(-1.6 * dt);
       p.vx *= slow; p.vy *= slow;
-      if (p.wait <= 0 && d < reach + ship.r) { const v = 90 + (1 - d / (reach + ship.r)) * 260, k = 1 - Math.exp(-dt * 7); p.vx += (dx / d * v + ship.vx - p.vx) * k; p.vy += (dy / d * v + ship.vy - p.vy) * k; }
+      if (p.wait <= 0 && room <= 0 && !told && d < ship.r + 30) { told = true; sfx.play('cargo-full'); particles.say('CARGO FULL', ship.x, ship.y - ship.r - 8, { color: '#ffb52e', font: 'tiny', rise: 14, life: 1.4 }); }
+      if (p.wait <= 0 && room > 0 && d < reach + ship.r) { const v = 90 + (1 - d / (reach + ship.r)) * 260, k = 1 - Math.exp(-dt * 7); p.vx += (dx / d * v + ship.vx - p.vx) * k; p.vy += (dy / d * v + ship.vy - p.vy) * k; }
       p.x += p.vx * dt; p.y += p.vy * dt;
-      if (p.wait <= 0 && d < ship.r * 0.7 + 4) {
-        const m = rowOf('materials', p.material);
-        ores.remove(p);
-        data[p.material] = (data[p.material] ?? 0) + p.n;
+      if (p.wait <= 0 && room > 0 && d < ship.r * 0.7 + 4) {
+        const m = rowOf('materials', p.material), n = Math.min(p.n, room);
+        room -= n; p.n -= n;
+        if (!p.n) ores.remove(p);
+        data[p.material] = (data[p.material] ?? 0) + n;
         if (m?.pickup) sfx.play(m.pickup, { x: p.x, y: p.y });
-        particles.say('+' + p.n, p.x, p.y - 8, { color: m?.color, font: 'tiny', rise: 18 });
+        particles.say('+' + n, p.x, p.y - 8, { color: m?.color, font: 'tiny', rise: 18 });
       } else if (d > CELL * REACH) ores.remove(p);
     }
   }
@@ -215,7 +220,7 @@ export function createField(stage, pilot) {
       ores.clear();
       for (const m of rowsOf('materials')) data[m.id] = 0;
       const tool = rowOf('tools', 'beam');
-      sfx.prepare([...new Set(['collision', 'rock-crack', tool.on, tool.off, effectOf(tool.effect)?.sound, ...[...rowsOf('materials'), PLAIN].flatMap(m => [m.hit, m.breaks, m.pickup])])].filter(Boolean));
+      sfx.prepare([...new Set(['collision', 'cargo-full', 'rock-crack', tool.on, tool.off, effectOf(tool.effect)?.sound, ...[...rowsOf('materials'), PLAIN].flatMap(m => [m.hit, m.breaks, m.pickup])])].filter(Boolean));
       look();
     },
     // The shockwave pushes asteroids away and chips them
