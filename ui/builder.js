@@ -1,11 +1,10 @@
 // The build mode (game/builder.js): a row of things to build at the bottom, each with its picture, name and price, over it what the pointed one brings and what to do now
-import { drawText, measure, rowOf } from 'engine';
+import { measure, rowOf } from 'engine';
 import { GAUGES, GREEN } from './look.js';
+import { centred, prices, twoLines, write } from './panel.js';
 import { sign } from './signs.js';
 
 const WIDE = 68, SLIM = 54, TALL = 62, GAP = 3, LINE = 16, LOW = 10;   // widths of a tile, LOW = from the bottom of the screen
-const write = (g, text, x, y, w, h, o) => drawText(g, String(text), x, y, w + 40, h, { edge: 'none', ...o });
-const centred = (g, text, mid, y, h, o) => write(g, text, mid - measure(text, o.font) / 2, y, 200, h, o);
 
 // Where tile i is. They get slimmer to stay in one row, a narrow screen has more rows
 function tile(b, n, i) {
@@ -14,24 +13,13 @@ function tile(b, n, i) {
 }
 export const tileAt = (build, b, [x, y]) => build.items.findIndex((_, i) => { const t = tile(b, build.items.length, i); return x >= t.x - GAP / 2 && x < t.x + t.w + GAP / 2 && y >= t.y - GAP / 2 && y < t.y + TALL + GAP / 2; });
 
-// Words in at most two lines
-function lines(text, room) {
-  if (measure(text, 'micro') <= room) return [text];
-  const words = text.split(' '), all = words.slice(1).map((_, i) => [words.slice(0, i + 1).join(' '), words.slice(i + 1).join(' ')]), wide = l => Math.max(...l.map(t => measure(t, 'micro')));
-  return all.sort((p, q) => wide(p) - wide(q))[0] ?? [text];
-}
-function prices(g, cost, mid, y, h) {
-  const text = c => String(c.need), all = cost.reduce((n, c) => n + 9 + measure(text(c), 'micro') + 5, -5);
-  let x = mid - all / 2;
-  for (const c of cost) { sign(g, c.id, x, y + h / 2 - 3.5, 7, rowOf('materials', c.id)?.color ?? GAUGES.ink); write(g, text(c), x + 9, y, 60, h, { font: 'micro', color: c.have >= c.need ? GAUGES.ink : GAUGES.low }); x += 14 + measure(text(c), 'micro'); }
-}
 export function drawBuilder(g, b, el, c) {
   const { build } = c.data, m = c.memory;
   if (!build?.items.length) return;
   const p = c.pointer?.join();
   if (p !== m.p) { m.p = p; build.hover?.(c.pointer ? tileAt(build, b, c.pointer) : -1); }
   build.items.forEach((item, i) => {
-    const { x, y, w } = tile(b, build.items.length, i), mid = x + w / 2, on = i === build.at, over = i === build.over && !item.off, names = lines(item.name.toUpperCase(), w - 4);
+    const { x, y, w } = tile(b, build.items.length, i), mid = x + w / 2, on = i === build.at, over = i === build.over && !item.off, names = twoLines(item.name.toUpperCase(), w - 4);
     g.fillStyle = on ? GREEN.line + 'e0' : over ? GREEN.fill + 'f0' : GREEN.back + 'd8'; g.fillRect(x, y, w, TALL);
     g.save();
     if (item.off) g.globalAlpha *= 0.35; else if (!item.can && !on) g.globalAlpha *= 0.65;
