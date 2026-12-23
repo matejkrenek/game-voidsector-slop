@@ -1,8 +1,8 @@
 // The Game view: the name of the studio (studio.js), the menu and settings with a fight behind them, and the game. A new game begins with a film (opening.js) and choosing the core ship (start.js), Continue in the menu goes on with the saved one (save.js). So far the game is flying through endless space, mining what is there (field.js) and building a base to dock in (base.js), where the ship is supplied (dock.js). Everything is built in the build mode (builder.js). A destroyed ship begins again in the base, without one the game is over. The debug menu adds enemies and allies, small enemies live a life of their own (targets.js, hunt.js).
 // Esc in the game opens its menu: the game goes on behind it, dark and without controls. It has statistics (tally.js), and settings and controls open from there too.
 // Level and experience in the HUD are samples, the rest is real. Enemies from the debug menu hurt the ship (player.js)
-import { SCREENS, SITUATIONS, createStage2d, openDialogues, openTables, partsOf, picture, rowsOf, spriteOf } from 'engine';
-import { named } from '../data/names.js';
+import { SCREENS, SITUATIONS, createStage2d, openDialogues, openTables, partsOf, picture, rowOf, rowsOf, spriteOf } from 'engine';
+import { biomeName, named, rarityName } from '../data/names.js';
 import { GREEN } from '../ui/look.js';
 import { effectsVolume, musicVolume, onSetting, uiVolume } from '../ui/data.js';
 import { hullOf, randomBuild } from '../ships/build.js';
@@ -80,7 +80,7 @@ export function createGameView(root) {
   const debug = createDebug(root, {
     gauges, refill, unload, materials: () => named('materials', rowsOf('materials')), ore: m => picture(spriteOf(m.ore)),
     give(id, n) { const to = stage.ui.screen === 'dock' || builder.on && base.busy ? stage.data.store : stage.data; to[id] = (to[id] ?? 0) + n; },   // more than the hold can take is fine here
-    biomes: () => named('biomes', rowsOf('biomes')), biome: id => { const to = field.biome(id); if (to) { const { body } = pilot, a = Math.atan2(body.y - to.y, body.x - to.x), d = to.far + 60; visit({ x: to.x + Math.cos(a) * d, y: to.y + Math.sin(a) * d, rot: a + Math.PI }); } },
+    biomes: () => rowsOf('biomes').map(b => ({ id: b.id, name: biomeName(b), rarity: b.modular ? null : rowOf('rarities', b.rarity), rare: b.modular ? '' : rarityName(b.rarity) })), biome: toBiome,
     suns: () => named('suns', rowsOf('suns')), sun: id => visit(suns.visit(id)),
     planets: () => named('planets', rowsOf('planets')), planetPicture: id => picture(spriteOf('planets-' + id)), planet: id => { if (stage.ui.screen === 'hud' && !player.dead && !base.busy) field.settle(id); },
     // A copy of the ship blows up in front of it
@@ -104,8 +104,10 @@ export function createGameView(root) {
       if (opening.on) return opening.update(dt);
       if (!playing) return menu.update(dt);
       if (start.on) { pilot.update(dt, { ...stage, time: stage.time, input: IDLE }); start.update(dt); return field.update(dt, true); }
-      if (execution.on) return execution.update(dt);   // the rest of the world waits
-      if (rescue.on) return rescue.update(dt);
+      if (execution.on || rescue.on) {   // the rest of the world waits
+        field.rest(); turrets.rest(dt);
+        return (execution.on ? execution : rescue).update(dt);
+      }
       if (visiting.on) return away(dt);
       if (builder.on) return work(dt);
       if (then) { if ((dark += dt / 0.5) >= 1) { dark = 1; if (!player.dead) then(); then = null; } } else dark = Math.max(0, dark - dt / 0.8);
@@ -148,12 +150,14 @@ export function createGameView(root) {
       if (visiting.on) { alpha = visiting.ground ? alpha : 1; if (!visiting.space) { visiting.draw(g, alpha); if (visiting.ground) pilot.draw(g, alpha, stage); return; } }
       background.draw(g, stage.time, { light: start.on ? 0.3 : 0.6 - 0.35 * crash.dark, small: !pilot.light.blind, patches: start.on || pilot.light.blind ? [] : field.patches(READY) });   // so that the HUD can be read and ships are seen
       if (!start.on) suns.draw(g, { quiet: rescue.on || execution.on });
-      field.draw(g, alpha, rescue.on ? rescue.clear : execution.clear);
-      if (rescue.on) { if (rescue.home) base.draw(g, alpha); rescue.draw(g, alpha); return pilot.draw(g, alpha, stage); }
-      if (!execution.on) { sensor.draw(g); strongholds.draw(g, alpha); sites.draw(g, alpha); base.draw(g, alpha); turrets.draw(g, alpha); }
-      targets.draw(g, alpha);
-      if (!execution.on) blasts.draw(g, alpha);
-      if (!execution.on) { merchants.draw(g, alpha, talk.partner && talk.partner !== merchants.one ? 0.2 : 1); trade.draw(g); }
+      // In a film the world is as the player left it. What waits is drawn where it stands, not between its last two steps
+      const film = execution.on || rescue.on, still = film ? 1 : alpha;
+      field.draw(g, rescue.home ? alpha : still);
+      strongholds.draw(g, still); sites.draw(g, still); base.draw(g, rescue.home ? alpha : still);
+      targets.draw(g, still, film);
+      merchants.draw(g, still, !film && talk.partner && talk.partner !== merchants.one ? 0.2 : 1);
+      if (rescue.on) { allies.draw(g, still, () => 1); rescue.draw(g, alpha); return pilot.draw(g, alpha, stage); }
+      if (!film) { sensor.draw(g); turrets.draw(g, alpha); blasts.draw(g, alpha); trade.draw(g); }
       talk.draw();
       waking.draw();
       dock.draw(g);
@@ -222,14 +226,22 @@ export function createGameView(root) {
   // Puts the ship somewhere else: { x, y, rot }, for the debug menu
   function visit(to) {
     const { body } = pilot;
-    if (!to || stage.ui.screen !== 'hud' || player.dead || then || base.busy || crash.out || waking.on || visiting.on || pilot.light.flying) return;
+    if (!to || stage.ui.screen !== 'hud' || player.dead || then || base.busy || crash.out || waking.on || visiting.on || pilot.light.flying) return false;
     pilot.enter(to.x, to.y);
     body.rot = body.prot = to.rot;
     stage.camera.jump(body.x, body.y);
+    return true;
+  }
+  // In front of the nearest patch of a biome
+  function toBiome(id) {
+    const { body } = pilot, to = field.biome(id);
+    if (!to) return;
+    const a = Math.atan2(body.y - to.y, body.x - to.x), d = to.far + 60;
+    if (visit({ x: to.x + Math.cos(a) * d, y: to.y + Math.sin(a) * d, rot: a + Math.PI })) stage.particles.say(`${biomeName(to.row)} (${rarityName(to.row.rarity)})`.toUpperCase(), body.x, body.y - body.r - 14, { color: rowOf('rarities', to.row.rarity)?.color, font: 'tiny', rise: 10, life: 4 });
   }
   function unload() { for (const m of rowsOf('materials')) stage.data[m.id] = 0; stage.data.cargo = 0; }
   // Without fuel: robots come for the ship, the picture is black by now
-  function fetch() { dark = 0; stage.show('rescue'); stage.tune(mood = rescue.song); rescue.begin({ wait: stage.music.prepare([rescue.song]) }); }
+  function fetch() { dark = 0; targets.fire.clear(); allies.shots.clear(); stage.show('rescue'); stage.tune(mood = rescue.song); rescue.begin({ wait: stage.music.prepare([rescue.song]) }); }
   // Back to the base at once, whatever was in the hold is lost
   function recall(quiet) { unload(); base.recall(quiet === true); stage.camera.jump(pilot.body.x, pilot.body.y); }
   // The wreck is gone: true = there is a base to wake up in

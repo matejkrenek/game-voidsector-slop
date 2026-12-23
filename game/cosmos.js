@@ -3,22 +3,21 @@
 // Between them there is almost nothing but a few asteroids.
 // Biomes lie on orbits of their own, as wide as the largest of them, so they never lie over each other. Planets inside of a biome are its own.
 // sun: { key, row, name: of an unnamed one, x, y, r, heat: how far from its middle its heat reaches, orbits: [{ i, r, belt }], lanes: [{ i, r }] orbits of biomes, out: where its system ends }
-import { createBiomes, random, rowOf, rowsOf } from 'engine';
+import { createBiomes, random, rowsOf } from 'engine';
+import { UNEVEN, chooseBiome, createBiomeMap, full, widest } from './biomes.js';
 
-const PART = 1e6, HOME = 12000, TURN = Math.PI * 2;   // size of a part of space (px), how far the home sun is from the start
+const PART = 1e6, HOME = 13000, TURN = Math.PI * 2;   // size of a part of space (px), how far the home sun is from the start
 const FIRST = 900, STEP = 2300, WIDER = 110, LOOSE = 0.12;   // free space between the heat and the first orbit, between orbits, how much more after each, how uneven they are
 const WORLD = 1900, PLANETS = 0.85, ASIDE = 90;   // length of an orbit for one planet, how often there is one, how far from the line it can be (px)
-const SIZES = [0.8, 1.2], UNEVEN = 1.24;   // sizes of biomes against their row, how far the edge of one can reach against its radius
-const REST = 0.01, BELT = 420, APART = 330, OLD = 5000;   // so that places are never all full, how wide a belt is to each side, planets keep so far from biomes, free space around what an older game knows
+const BELT = 420, APART = 330, OLD = 5000;   // how wide a belt is to each side, planets keep so far from biomes, free space around what an older game knows
+const RING = 8000;   // a step of find (px)
 const LIKES = 4, HATES = 0.2;   // how many times more often a planet lies where it belongs, near the sun or far from it, and where it does not
 const far = Math.hypot, sizeOf = Math.max;
 
 // old = this far from the start space is as it was before there were suns, for games saved then. alone = a row of Biomes: nothing but one patch of it
 export function createCosmos({ seed, old = 0, alone = null }) {
-  const parts = new Map(), usual = () => rowsOf('biomes');
+  const parts = new Map();
   const homeRow = () => rowsOf('suns').find(r => r.home) ?? rowsOf('suns')[0];
-
-  const width = () => sizeOf(1500, ...usual().map(b => b.size)) * SIZES[1] * UNEVEN * 2;   // of an orbit for biomes
 
   // --- Suns
   function sun(key, row, x, y, on = 0, name = '') {
@@ -31,7 +30,7 @@ export function createCosmos({ seed, old = 0, alone = null }) {
       near.start = true;
     }
     for (const o of orbits) o.belt = rnd() < row.belts && !o.start;
-    const out = orbits.at(-1).r + STEP, wide = width(), lanes = [];
+    const out = orbits.at(-1).r + STEP, wide = widest(), lanes = [];
     for (let r = heat + wide / 2; r < out; r += wide) lanes.push({ i: lanes.length, r });
     return { key, row, name, x, y, r: row.r, heat, orbits, lanes, wide, out: sizeOf(out, lanes.at(-1).r + wide / 2) };
   }
@@ -93,23 +92,20 @@ export function createCosmos({ seed, old = 0, alone = null }) {
     const key = [s.key, o.i, i].join('/');
     if (made.has(key)) return made.get(key);
     if (made.size > 3000) made.clear();
-    const rnd = random('orbit-biome', seed, key), a = middle, x = s.x + Math.cos(a) * o.r, y = s.y + Math.sin(a) * o.r, size = SIZES[0] + rnd() * (SIZES[1] - SIZES[0]), mix = Object.entries(s.row.biomes ?? {}).filter(([id, n]) => n > 0 && rowOf('biomes', id)), away = far(x, y);
+    const rnd = random('orbit-biome', seed, key), x = s.x + Math.cos(middle) * o.r, y = s.y + Math.sin(middle) * o.r;
     const most = Math.min(s.wide, 2 * o.r * Math.sin(step / 2)) / 2 / UNEVEN;   // so that neighbours do not touch
-    const all = usual().filter(row => row.common > 0).map(row => ({ key, row, x, y, r: Math.min(row.size * size, most), n: row.common * (mix.length ? mix.find(([id]) => id === row.id)?.[1] ?? 0 : 1) })).filter(p => p.n > 0 && away - most * UNEVEN >= sizeOf(p.row.from ?? 0, old ? old + OLD : 0)), sum = all.reduce((n, p) => n + p.n, 0);
-    const p = all.length ? rnd.weighted([...all.map(p => [p, p.n]), [null, sizeOf(REST, mix.length ? sum * 0.25 : 1 - sum)]]) : null;
-    if (p) {   // a small one wanders in its part of the orbit
-      const free = most - p.r, b = rnd() * TURN, d = Math.sqrt(rnd()) * free;
-      p.x += Math.cos(b) * d; p.y += Math.sin(b) * d;
-    }
+    const one = far(x, y) - most * UNEVEN >= (old ? old + OLD : 0) ? chooseBiome(rnd, x, y, s.row.biomes) : null, r = one && Math.min(one.r, most);
+    const a = rnd() * TURN, d = Math.sqrt(rnd()) * (most - r); let p = one && { key, row: one.row, x: x + Math.cos(a) * d, y: y + Math.sin(a) * d, r };   // a small one wanders in its part of the orbit
+    if (p && far(p.x, p.y) - r * UNEVEN < (p.row.from ?? 0)) p = null;
     made.set(key, p);
     return p;
   }
   function places(x, y, r) {
     const list = [];
-    walk('lanes', x, y, r + width() / 2, 0, (...at) => { const p = patchAt(...at); if (p) list.push(p); });
+    walk('lanes', x, y, r + widest() / 2, 0, (...at) => { const p = patchAt(...at); if (p) list.push(p); });
     return list;
   }
-  const now = createBiomes({ seed, rows: usual, only: alone, places }), was = old && !alone ? createBiomes({ seed, rows: usual }) : null;
+  const now = createBiomes({ seed, rows: () => rowsOf('biomes').map(full), only: alone && full(alone), places }), was = old && !alone ? createBiomeMap({ seed }) : null;
   const first = p => p.key.startsWith('first/'), known = p => first(p) || far(p.x, p.y) - p.far < old;
   const near = (x, y, r = 0) => was ? [...was.near(x, y, r).filter(known), ...now.near(x, y, r).filter(p => !first(p))] : now.near(x, y, r);
   function at(x, y) {
@@ -132,8 +128,8 @@ export function createCosmos({ seed, old = 0, alone = null }) {
 
   return {
     at, near, worlds, suns, before,
-    // The nearest patch of a biome within `rings` steps
-    find(id, x, y, rings = 6) { return near(x, y, rings * 3600).filter(p => p.row.id === id).sort((a, b) => far(a.x - x, a.y - y) - far(b.x - x, b.y - y))[0] ?? null; },
+    // The nearest patch that fits(patch) within `rings` steps
+    find(fits, x, y, rings = 6) { return near(x, y, rings * RING).filter(fits).sort((a, b) => far(a.x - x, a.y - y) - far(b.x - x, b.y - y))[0] ?? null; },
     // What asteroids are like at a place: 'burnt' = none, 'void', 'belt', null = by chance
     kind(x, y) {
       const s = suns(x, y).sort((a, b) => far(a.x - x, a.y - y) - far(b.x - x, b.y - y))[0], d = s && far(s.x - x, s.y - y);

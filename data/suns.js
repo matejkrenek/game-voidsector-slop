@@ -9,7 +9,7 @@ export default {
     { k: 'core', label: 'Light of the surface, 0 = black', type: 'range', max: 1 }, { k: 'grain', label: 'Size of the grain', type: 'range', min: 0.4, max: 3 }, { k: 'spots', label: 'Dark spots', type: 'range', max: 1 }, { k: 'cracks', label: 'Glowing cracks', type: 'range', max: 1 }, { k: 'flares', label: 'Flares', type: 'range', max: 1 }, { k: 'churn', label: 'How fast it boils', type: 'range', max: 3 },
     { k: 'heat', label: 'Its heat reaches from the surface (px)', type: 'range', min: 200, max: 4000, step: 50 }, { k: 'burns', label: 'How fast it burns ships', type: 'range', max: 4 }, { k: 'top', label: 'Temperature on the surface (°C)', type: 'range', min: 1000, max: 40000, step: 100 },
     { k: 'orbits', label: 'Orbits', type: 'range', min: 1, max: 14, step: 1 }, { k: 'belts', label: 'How many of them are belts of asteroids', type: 'range', max: 1 },
-    { k: 'biomes', label: 'Biomes around it, none = all of them', type: 'mix', table: 'biomes', max: 5 }
+    { k: 'biomes', label: 'Biomes at home around it, not rare there', type: 'mix', table: 'biomes', max: 5 }
   ],
   rows: [
     sun('ember', 'Forge', 1200, '#8a2408', '#f07818', '#ffd87a', '#ff8a30', { home: true, orbits: 9 }),

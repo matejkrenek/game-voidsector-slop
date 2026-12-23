@@ -34,7 +34,7 @@ export function createDebug(root, on) {
     refresh();
     if (!yes) return;   // the ships could have been changed meanwhile
     materials.replaceChildren(...on.materials().map(m => { const b = button('give', m.id, `${m.name} +${GIVE}`); b.prepend(on.ore(m)); return b; }));
-    biomes.replaceChildren(...on.biomes().map(b => button('biome', b.id, b.name)));
+    biomes.replaceChildren(...on.biomes().map(b => { const one = button('biome', b.id, b.name); if (b.rarity) { one.style.color = b.rarity.color; one.title = b.rare; } return one; }));
     suns.replaceChildren(...on.suns().map(s => button('sun', s.id, s.name)));
     planets.replaceChildren(...crafts('planet', on.planets(), on.planetPicture));
     enemies.replaceChildren(...crafts('enemy', on.enemies(), on.picture));

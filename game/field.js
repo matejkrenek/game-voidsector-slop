@@ -1,7 +1,7 @@
 // What lies in space around the player and can be mined: asteroids and planets, scattered at random by a seed, new in every game.
 // Space is cut into cells and what is in a cell is given by its place and the seed. What the player has changed is remembered, so on the way back it is as they left it.
 // An asteroid is mined stone by stone (space/asteroid.js), without its largest stone it falls apart. A planet has places with ore on it. Both give pieces of ore that the ship draws in.
-// Where planets, belts and biomes lie is given by suns and their orbits (cosmos.js). Patches of space are biomes (the table Biomes, engine/2d/biomes.js), such as a field crowded with asteroids. Moving asteroids push others out of their way.
+// Where planets, belts and biomes lie is given by suns and their orbits (cosmos.js). Patches of space are biomes (the table Biomes, biomes.js), such as a field crowded with asteroids. Moving asteroids push others out of their way.
 // How often things are met, what is in them and how hard it is, is in the tables: Asteroids and Planets in the Sprites view, Materials, Rarities and Tools in the Database (chances.js)
 import { collide, createGrid, createPool, createScatter, effectOf, frameCount, makeSprite, onTable, random, rayCircle, rowOf, rowsOf, spriteOf } from 'engine';
 import { asteroidShape, asteroidSprite, oreFrame } from '../space/asteroid.js';
@@ -29,7 +29,7 @@ const toughness = (r, id) => (0.35 + r * 0.07) * materialOf(id).hard;   // secon
 export function createField(stage, pilot, { crash = () => null, onOre } = {}) {
   const { fx, sfx, camera, particles, data } = stage, ship = pilot.body, ores = createPool(), shapes = new Map(), pieces = new Map(), made = new Set(), whole = new Map(), grid = createGrid(96);
   let seed = 1, cells = new Map(), left = new Map(), changed = new Set(), rocks = [], planets = [], old = 0, beam = null, target = null, tick = 0, told = false, biomes = null, scatter = null, alone = null;   // alone: a biome shown on its own in the Biomes view
-  const guessed = new Map();   // what is in cells where nobody has been, for the sensor
+  const visited = new Set(), guessed = new Map();   // what is in cells where nobody has been, for the sensor
   stage.track(ores);
   onTable(() => { guessed.clear(); shapes.clear(); whole.clear(); pieces.clear(); made.clear(); if (biomes && !alone) lay(); });
 
@@ -43,7 +43,7 @@ export function createField(stage, pilot, { crash = () => null, onOre } = {}) {
         const kinds = Object.entries(row.kinds ?? {}).map(([id, n]) => [rowOf('asteroids', id), n]).filter(([kind, n]) => kind && n > 0);
         return kinds.length ? Array.from({ length: row.crowd }, () => { const kind = rnd.weighted(kinds); return { row, kind, r: kind.size * 0.55, look: 1 + Math.floor(rnd() * LOOKS), rot: rnd() * TAU, spin: (rnd() - 0.5) * 0.3, edge: rnd() }; }) : [];
       }).sort((a, b) => b.r - a.r),
-      ok(x, y, t) { const at = biomes.at(x, y); return at?.row === t.row && t.edge < at.deep * EDGE; }
+      ok(x, y, t) { const at = biomes.at(x, y); return at?.row.id === t.row.id && t.edge < at.deep * EDGE; }
     });
   }
   // The usual space with biomes over it
@@ -97,7 +97,7 @@ export function createField(stage, pilot, { crash = () => null, onOre } = {}) {
     return list;
   }
   function look() {
-    const reach = alone ? Math.max(REACH, Math.ceil(alone.size * 2.6 / CELL)) : REACH;   // the Biomes view shows a whole patch at once
+    const reach = alone ? Math.max(REACH, Math.ceil(alone.radius * 2.6 / CELL)) : REACH;   // the Biomes view shows a whole patch at once
     const px = Math.round(ship.x / CELL), py = Math.round(ship.y / CELL);
     for (let cy = py - reach; cy <= py + reach; cy++) for (let cx = px - reach; cx <= px + reach; cx++) {
       const key = cx + ',' + cy;
@@ -351,13 +351,18 @@ export function createField(stage, pilot, { crash = () => null, onOre } = {}) {
       if (camera.sees(o.x, o.y, long)) g.line(o.x - c * long, o.y - s * long, o.x + c * long, o.y + s * long, materialOf(id).color, { width: Math.min(4, Math.max(1, o.r * 0.25)), alpha: o.spots ? 0.16 : 0.35, add: 1 });
     }
   }
+  // What comes into the picture gets its sprite
+  function appear() {
+    let busy = false;
+    for (const o of [...planets, ...rocks]) if (!o.sprite && camera.sees(o.x, o.y, o.r + NEAR) && (!busy || camera.sees(o.x, o.y, o.r))) { show(o); busy = true; }
+  }
   const api = {
     // Everything needed to have the same space again: { seed, changes }
     get state() { return { seed, old, changes: changes() }; },
     // only = a row of Biomes, then there is nothing but one patch of it at 0, 0.
     // old = how far from the start space was already known before it had suns, see cosmos.js. A new game: other asteroids and planets, empty hold. A saved one has its state
     enter({ seed: next = Math.floor(Math.random() * 1e9), changes = {}, old: known = 0, only = null } = {}) {
-      seed = next; old = known; alone = only; lay(); cells.clear(); left.clear(); changed.clear(); guessed.clear(); change(changes); rocks = []; planets = []; beam = target = null;
+      seed = next; old = known; alone = only; lay(); cells.clear(); left.clear(); changed.clear(); guessed.clear(); visited.clear(); change(changes); rocks = []; planets = []; beam = target = null;
       ores.clear();
       for (const m of rowsOf('materials')) data[m.id] = 0;
       const tool = rowOf('tools', 'beam');
@@ -375,8 +380,12 @@ export function createField(stage, pilot, { crash = () => null, onOre } = {}) {
       }
     },
     piece, placeOf, burn,
-    // The nearest patch of a biome: { x, y, far: how far it reaches }, null = there is none around
-    biome: id => biomes.find(id, ship.x, ship.y) ?? biomes.find(id, ship.x, ship.y, 18),   // some begin only far away
+    // The nearest patch of a biome: { x, y, far: how far it reaches, row }, null = there is none around. Of the modular ones another each time, because they differ
+    biome(id) {
+      const fits = p => p.row.id === id || p.row.of === id && !visited.has(p.x + ',' + p.y), p = biomes.find(fits, ship.x, ship.y) ?? biomes.find(fits, ship.x, ship.y, 18);   // some begin only far away
+      if (p?.row.of) visited.add(p.x + ',' + p.y);
+      return p;
+    },
     // Patches of biomes within r of the camera, for the background of space
     patches: r => biomes?.near(camera.x, camera.y, r) ?? [],
     // Suns, orbits and biomes, from cosmos.js
@@ -453,11 +462,12 @@ export function createField(stage, pilot, { crash = () => null, onOre } = {}) {
         o.vx -= dx / d * into; o.vy -= dy / d * into;
       }
     },
+    // Instead of update() while a film plays: nothing moves, but what the film flies to is there
+    rest() { target = null; look(); for (const o of rocks) { o.px = o.x; o.py = o.y; o.prot = o.rot; } appear(); },
     // idle = the ship does nothing here now, it is in the base
     update(dt, idle) {
       const tool = rowOf('tools', 'beam');
       look();
-      let busy = false;
       for (const o of rocks) {
         o.px = o.x; o.py = o.y; o.prot = o.rot;
         const slow = Math.exp(-0.5 * dt);
@@ -465,7 +475,7 @@ export function createField(stage, pilot, { crash = () => null, onOre } = {}) {
         o.lit = Math.max(0, o.lit - dt * 6);
       }
       jostle();
-      if (!pilot.light.blind) for (const o of [...planets, ...rocks]) if (!o.sprite && camera.sees(o.x, o.y, o.r + NEAR) && (!busy || camera.sees(o.x, o.y, o.r))) { show(o); busy = true; }
+      if (!pilot.light.blind) appear();
       if (pilot.move !== 'loop' && pilot.move !== 'light') for (const o of rocks) if (o.sprite) touch(o);
       for (const s of pilot.shots) if (!s.dead) shot(s);
       cut(dt, tool, idle);
@@ -474,8 +484,7 @@ export function createField(stage, pilot, { crash = () => null, onOre } = {}) {
       // Asteroids in range and the three nearest planets, those out of range wait at its rim and show the way
       data.contacts = [...rocks.filter(o => near(o) < RANGE).map(dot('rock')), ...[...planets].sort((a, b) => near(a) - near(b)).slice(0, 3).map(dot('planet'))];
     },
-    // seen = how much of what floats around is seen, 0 to 1, a film needs a free view
-    draw(g, alpha, seen = 1) {
+    draw(g, alpha) {
       const { time } = stage;
       if (pilot.light.blind) return streak(g);
       mist(g);
@@ -490,9 +499,9 @@ export function createField(stage, pilot, { crash = () => null, onOre } = {}) {
         }
       }
       g.layer('field-rocks', { z: -400 });
-      for (const o of rocks) if (o.sprite) g.object(o, alpha, { sprite: o.sprite, t: time, flash: o.lit * 0.6, alpha: seen });
+      for (const o of rocks) if (o.sprite) g.object(o, alpha, { sprite: o.sprite, t: time, flash: o.lit * 0.6 });
       g.layer('field-ores', { z: -300 });
-      for (const p of ores) if (p.sprite && seen === 1) { g.glow(p.px + (p.x - p.px) * alpha, p.py + (p.y - p.py) * alpha, 7, materialOf(p.material).color, { alpha: 0.35 }); g.object(p, alpha); }
+      for (const p of ores) if (p.sprite) { g.glow(p.px + (p.x - p.px) * alpha, p.py + (p.y - p.py) * alpha, 7, materialOf(p.material).color, { alpha: 0.35 }); g.object(p, alpha); }
       if (beam?.x !== undefined && target) api.drawBeam(g, pilot.noseAt(), beam);
       g.layer('field-text', { z: 900 });
       particles.drawText(g);
