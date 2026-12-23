@@ -345,6 +345,11 @@ export function createField(stage, pilot, { crash = () => null, onOre } = {}) {
       if (camera.sees(o.x, o.y, long)) g.line(o.x - c * long, o.y - s * long, o.x + c * long, o.y + s * long, materialOf(id).color, { width: Math.min(4, Math.max(1, o.r * 0.25)), alpha: o.spots ? 0.16 : 0.35, add: 1 });
     }
   }
+  // What comes into the picture gets its sprite
+  function appear() {
+    let busy = false;
+    for (const o of [...planets, ...rocks]) if (!o.sprite && camera.sees(o.x, o.y, o.r + NEAR) && (!busy || camera.sees(o.x, o.y, o.r))) { show(o); busy = true; }
+  }
   const api = {
     // Everything needed to have the same space again: { seed, changes }
     get state() { return { seed, changes: changes() }; },
@@ -439,11 +444,12 @@ export function createField(stage, pilot, { crash = () => null, onOre } = {}) {
         o.vx -= dx / d * into; o.vy -= dy / d * into;
       }
     },
+    // Instead of update() while a film plays: nothing moves, but what the film flies to is there
+    rest() { target = null; look(); for (const o of rocks) { o.px = o.x; o.py = o.y; o.prot = o.rot; } appear(); },
     // idle = the ship does nothing here now, it is in the base
     update(dt, idle) {
       const tool = rowOf('tools', 'beam');
       look();
-      let busy = false;
       for (const o of rocks) {
         o.px = o.x; o.py = o.y; o.prot = o.rot;
         const slow = Math.exp(-0.5 * dt);
@@ -451,7 +457,7 @@ export function createField(stage, pilot, { crash = () => null, onOre } = {}) {
         o.lit = Math.max(0, o.lit - dt * 6);
       }
       jostle();
-      if (!pilot.light.blind) for (const o of [...planets, ...rocks]) if (!o.sprite && camera.sees(o.x, o.y, o.r + NEAR) && (!busy || camera.sees(o.x, o.y, o.r))) { show(o); busy = true; }
+      if (!pilot.light.blind) appear();
       if (pilot.move !== 'loop' && pilot.move !== 'light') for (const o of rocks) if (o.sprite) touch(o);
       for (const s of pilot.shots) if (!s.dead) shot(s);
       cut(dt, tool, idle);
@@ -460,8 +466,7 @@ export function createField(stage, pilot, { crash = () => null, onOre } = {}) {
       // Asteroids in range and the three nearest planets, those out of range wait at its rim and show the way
       data.contacts = [...rocks.filter(o => near(o) < RANGE).map(dot('rock')), ...[...planets].sort((a, b) => near(a) - near(b)).slice(0, 3).map(dot('planet'))];
     },
-    // seen = how much of what floats around is seen, 0 to 1, a film needs a free view
-    draw(g, alpha, seen = 1) {
+    draw(g, alpha) {
       const { time } = stage;
       if (pilot.light.blind) return streak(g);
       mist(g);
@@ -476,9 +481,9 @@ export function createField(stage, pilot, { crash = () => null, onOre } = {}) {
         }
       }
       g.layer('field-rocks', { z: -400 });
-      for (const o of rocks) if (o.sprite) g.object(o, alpha, { sprite: o.sprite, t: time, flash: o.lit * 0.6, alpha: seen });
+      for (const o of rocks) if (o.sprite) g.object(o, alpha, { sprite: o.sprite, t: time, flash: o.lit * 0.6 });
       g.layer('field-ores', { z: -300 });
-      for (const p of ores) if (p.sprite && seen === 1) { g.glow(p.px + (p.x - p.px) * alpha, p.py + (p.y - p.py) * alpha, 7, materialOf(p.material).color, { alpha: 0.35 }); g.object(p, alpha); }
+      for (const p of ores) if (p.sprite) { g.glow(p.px + (p.x - p.px) * alpha, p.py + (p.y - p.py) * alpha, 7, materialOf(p.material).color, { alpha: 0.35 }); g.object(p, alpha); }
       if (beam?.x !== undefined && target) api.drawBeam(g, pilot.noseAt(), beam);
       g.layer('field-text', { z: 900 });
       particles.drawText(g);
