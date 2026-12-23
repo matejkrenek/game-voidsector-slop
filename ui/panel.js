@@ -58,7 +58,7 @@ function pictureOf(icon, size) {
   }
   return sizes.get(size);
 }
-function drawIcon(g, r, mid, cy, size, color) {
+export function drawIcon(g, r, mid, cy, size, color) {
   const p = r.icon && pictureOf(r.icon, size);
   if (p) { g.imageSmoothingEnabled = p.soft; g.drawImage(p.c, Math.round(mid - p.w / 2), Math.round(cy - p.h / 2), p.w, p.h); return; }
   // Lamps on a sagging wire

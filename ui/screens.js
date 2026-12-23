@@ -44,12 +44,12 @@ export const screens = () => [
     id: 'controls', name: 'Controls', els: make([
       ['k-title', 'text', { name: 'Title', text: 'OVLÁDÁNÍ', font: 'text', edge: 'none', ...at('cc', -125, -112, 220, 24) }],
       ['k-flight-title', 'text', { name: 'Flight', text: 'LET', font: 'tiny', tone: 'dim', edge: 'none', ...at('cc', -125, -78, 220, 14) }],
-      ['k-flight', 'controls', { name: 'Controls of flight', of: 'flight', ...at('cc', -125, 14, 220, 152) }],
+      ['k-flight', 'controls', { name: 'Controls of flight', of: 'flight', ...at('cc', -125, 22, 220, 169) }],
       ['k-world-title', 'text', { name: 'Base and allies', text: 'ZÁKLADNA A SPOJENCI', font: 'tiny', tone: 'dim', edge: 'none', ...at('cc', 125, -78, 220, 14) }],
       ['k-world', 'controls', { name: 'Controls of the base and allies', of: 'world', ...at('cc', 125, 6, 220, 136) }],
       ['k-weapons-title', 'text', { name: 'Weapons', text: 'ZBRANĚ', show: 'armed', font: 'tiny', tone: 'dim', edge: 'none', ...at('cc', 125, 86, 220, 14) }],
       ['k-weapons', 'controls', { name: 'Controls of weapons', of: 'weapons', ...at('cc', 125, 134, 220, 68) }],
-      ['k-back', 'button', { name: 'Back', text: 'ZPĚT', font: 'small', look: 'solid', align: 0.5, key: 'Esc', action: 'go:menu', ...at('cc', -200, 110, 70, 20), snd: { press: 'back' } }],
+      ['k-back', 'button', { name: 'Back', text: 'ZPĚT', font: 'small', look: 'solid', align: 0.5, key: 'Esc', action: 'go:menu', ...at('cc', -200, 130, 70, 20), snd: { press: 'back' } }],
       fps('k-fps'),
       crt('k-crt')
     ])
@@ -72,12 +72,25 @@ export const screens = () => [
     id: 'pause', name: 'Menu in the game', els: make([
       ['p-title', 'text', { name: 'Title', text: 'MENU', font: 'title', edge: 'none', ...at('lc', 44, -62, 200, 34) }],
       ['p-continue', 'button', { name: 'Continue', text: 'POKRAČOVAT', font: 'text', key: 'Esc', action: 'go:hud', ...at('lc', 44, -22, 146, 20), enter: 'fade' }],
-      ['p-settings', 'button', { name: 'Settings', text: 'NASTAVENÍ', font: 'text', action: 'go:settings', ...at('lc', 44, 2, 146, 20), enter: 'fade' }],
-      ['p-controls', 'button', { name: 'Controls', text: 'OVLÁDÁNÍ', font: 'text', action: 'go:controls', ...at('lc', 44, 26, 146, 20), enter: 'fade' }],
-      ['p-menu', 'button', { name: 'Main menu', text: 'HLAVNÍ MENU', font: 'text', action: 'go:menu', ...at('lc', 44, 50, 146, 20), snd: { press: 'back' }, enter: 'fade' }],
+      ['p-settings', 'button', { name: 'Settings', text: 'NASTAVENÍ', font: 'text', action: 'go:settings', ...at('lc', 44, 26, 146, 20), enter: 'fade' }],
+      ['p-controls', 'button', { name: 'Controls', text: 'OVLÁDÁNÍ', font: 'text', action: 'go:controls', ...at('lc', 44, 50, 146, 20), enter: 'fade' }],
+      ['p-archive', 'button', { name: 'Archive', text: 'DATABÁZE', font: 'text', action: 'go:archive', ...at('lc', 44, 2, 146, 20), enter: 'fade' }],
+      ['p-menu', 'button', { name: 'Main menu', text: 'HLAVNÍ MENU', font: 'text', action: 'go:menu', ...at('lc', 44, 74, 146, 20), snd: { press: 'back' }, enter: 'fade' }],
       ['p-tally', 'tally', { name: 'Statistics', ...at('rc', -44, 19, 190, 102) }],
       fps('p-fps'),
       crt('p-crt')
+    ])
+  },
+  // What the player has discovered (game/archive.js), opened from the menu of the game or by its key in flight
+  {
+    id: 'archive', name: 'Archive', els: make([
+      ['a-list', 'dock', { name: 'List', of: 'archive', action: 'do:archive', ...at('lt', 18, 38, 250, 300) }],
+      ['a-entry', 'entry', { name: 'What is known', ...at('rt', -4, 38, 346, 300) }],
+      ['a-back', 'button', { name: 'Back', text: 'ZPĚT', look: 'hint', key: 'Esc', action: 'do:archiveBack', ...at('lt', 18, 13, 62, 15), snd: { press: 'back' } }],
+      ['a-close', 'button', { name: 'Close', text: 'ZAVŘÍT', look: 'hint', key: 'I', action: 'go:hud', ...at('lt', 92, 13, 74, 15), snd: { press: 'back' } }],
+      ['a-notice', 'notice', { name: 'Notice of a blueprint', ...at('ct', 60, 4, 240, 30) }],
+      fps('a-fps'),
+      crt('a-crt')
     ])
   },
   // The film before a new game (game/opening.js), the flight begins right after it
@@ -119,6 +132,7 @@ export const screens = () => [
       ['h-outage', 'outage', { name: 'Power outage', ...at('cc', 0, 67, 200, 50) }],
       ['h-boot', 'boot', { name: 'Systems of a waking ship', lock: true }],
       ['h-menu', 'button', { name: 'Menu', text: 'MENU', look: 'none', key: 'Esc', action: 'go:pause', ...at('rb', 0, 0, 0, 0), snd: { press: 'back' } }],
+      ['h-archive', 'button', { name: 'Archive', text: 'DATABÁZE', look: 'none', key: 'I', action: 'go:archive', ...at('rb', 0, 0, 0, 0), snd: { press: 'click' } }],
       ['h-scan', 'scan', { show: 'powered', name: 'Scanning', lock: true }],
       ['h-notice', 'notice', { name: 'Notice of a blueprint', ...at('ct', 0, 34, 240, 30) }],
       fps('h-fps'),
