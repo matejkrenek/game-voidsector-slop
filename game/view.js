@@ -59,7 +59,7 @@ export function createGameView(root) {
       if (start.on) { pilot.update(dt, { ...stage, time: stage.time, input: IDLE }); start.update(dt); return field.update(dt, true); }
       talk.update(dt, base.busy);
       if (!player.dead) { pilot.update(dt, { ...stage, time: stage.time, input: base.input ?? talk.input }); base.update(dt, !talk.partner); field.update(dt, base.busy); }
-      allies.update(dt, targets.pool);
+      allies.update(dt, targets.pool, targets.fire);
       targets.update(dt, pilot.shots, allies.shots);
       if (player.update(dt)) targets.arm();
       stage.data.abilities = pilot.abilities;
