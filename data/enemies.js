@@ -31,7 +31,7 @@ export default {
     boss('hive', 'Hive Queen',        900,    0, 90, 1.1, 0.45, 1,   700, 210, { crystal: 1, plasma: 1 }, 60),
     boss('leviathan', 'Leviathan',   1600,    0, 160, 1.1, 0.6, 1,  800, 180, { crystal: 1, dark: 0.5 }, 90),
     boss('foundry', 'Foundry Zero',  2800,    0, 40, 0.4, 0.5, 0.8, 650, 220, { iron: 1, plasma: 0.3 }, 140),
-    boss('cathedral', 'The Cathedral', 3000, 1400, 50, 0.5, 1.3, 0.9, 900, 420, { crystal: 0.6, dark: 1 }, 120),
+    boss('cathedral', 'The Cathedral', 5000,    0, 50, 0.5, 1.3, 0.9, 900, 420, { crystal: 0.6, dark: 1 }, 120),
     boss('star', 'Last Star',        5000, 2000, 30, 0.6, 1.5, 1.2, 1000, 300, { iron: 0.5, crystal: 0.5, plasma: 1, dark: 1 }, 200)
   ]
 };

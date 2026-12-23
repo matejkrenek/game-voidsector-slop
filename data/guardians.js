@@ -16,6 +16,7 @@ export default {
   rows: [
     { id: 'hive', name: 'Hive Queen', zone: '2', planet: 'hive-world', needs: 'shield-1', blueprint: 'ring', arena: 540, pillars: 7, rock: 220 },
     { id: 'foundry', name: 'Foundry Zero', zone: '3', planet: 'foundry-world', needs: 'shield-2', blueprint: 'middle', arena: 600, pillars: 7, rock: 320 },
-    { id: 'leviathan', name: 'Leviathan', zone: '4', planet: 'leviathan-world', needs: 'middle', blueprint: 'light', arena: 760, pillars: 9, rock: 500 }
+    { id: 'leviathan', name: 'Leviathan', zone: '4', planet: 'leviathan-world', needs: 'middle', blueprint: 'light', arena: 760, pillars: 9, rock: 500 },
+    { id: 'cathedral', name: 'The Cathedral', zone: '5', planet: 'cathedral-world', needs: 'shield-3', blueprint: 'large', arena: 680, pillars: 10, rock: 520 }
   ]
 };
