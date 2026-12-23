@@ -28,7 +28,7 @@ const DRIVE = { x: 80, y: -8, block: { part: 'block-reactor', x: 4, y: -2, turn:
 const HOME = { x: 0, y: 0 }, PLACE = 125;   // the base in films, how far from the ship it is built
 
 export function createSet(stage) {
-  const { camera, data } = stage, background = createBackground(SPACE), pilot = createPilot(stage, 'flown-ship-film'), ship = pilot.body, field = createField(stage, pilot), radio = createRadio(stage), builds = openBuilds(), nobody = createPool();
+  const { camera, data } = stage, background = createBackground(stage, SPACE), pilot = createPilot(stage, 'flown-ship-film'), ship = pilot.body, field = createField(stage, pilot), radio = createRadio(stage), builds = openBuilds(), nobody = createPool();
   const allies = createAllies(stage, ship, field, radio);
   const execution = createExecution(stage, { allies, pilot, radio, after() {} });
   const opening = createOpening(stage, { radio, after() {} });

@@ -1,7 +1,7 @@
 // The player's ship under the controls of a stage: flying, maneuvers (moves.js), shooting from its own guns and the shockwave. Used by Fly in the Ships view (flight.js) and by the game (game/view.js).
 // All its numbers are in the Database (data/)
 import { createPool, effectOf, makeSprite, onTable, place as jump, rowOf, spriteOf, wholeSprite } from 'engine';
-import { drawCraft, moveShot, shootFrom } from './craft.js';
+import { craftAhead, drawCraft, moveShot, shootFrom } from './craft.js';
 import { settings } from '../ui/data.js';
 import { createEngineSound, engineSounds } from './engine-sound.js';
 import { createGuard } from './guard.js';
@@ -108,7 +108,7 @@ export function createPilot(stage, id = 'flown-ship', { onWave, onLight, ahead, 
     // Levels have changed: its numbers are read again
     retune() { if (hull) tune(false); },
     // Changes the ship, it flies on from where it is. fresh = false: the same ship with other parts, not refilled
-    ship(sprite, fitted, fresh = true) { const s = wholeSprite(ship.sprite, sprite.name, sprite, fitted); makeSprite(s); moves.look(s); moves.paint(sprite); marks = ship.marks = s.marks; nose = s.w / 2 - 1; ship.r = Math.max(s.w, s.h) * 0.4; hull = sprite.id; parts = fitted; extra = 0; ready.clear(); tune(fresh); },
+    ship(sprite, fitted, fresh = true) { const s = wholeSprite(ship.sprite, sprite.name, sprite, fitted); makeSprite(s); moves.look(s); moves.paint(sprite); craftAhead(stage, s); marks = ship.marks = s.marks; nose = s.w / 2 - 1; ship.r = Math.max(s.w, s.h) * 0.4; hull = sprite.id; parts = fitted; extra = 0; ready.clear(); tune(fresh); },
     // Its hull and parts, as in builds
     get build() { return { id: hull, hull, parts }; },
     // A new start: the ship stands at a place, nothing of what it did before is left

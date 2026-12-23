@@ -1,15 +1,38 @@
 // Ships that fly by the numbers of the Database, shoot from their own muzzles and burn their engines. Shots are shared with the player's ship (flight.js), maneuvers on top of the flight are in moves.js.
 // craft: { x, y, px, py, vx, vy, rot, prot, thrust 0 to 1, sprite, marks, ready: when each muzzle shoots again }
-import { makeSprite, spriteOf, tumbleFrame, wholeSprite } from 'engine';
+import { TUMBLE, makeSprite, spriteOf, tumbleFrame, wholeSprite } from 'engine';
 import { drawLights, lightsOf, restOf } from './idle.js';
 import { levelOf } from './levels.js';
-import { turned } from './moves.js';
+import { turn } from './moves.js';
+import { shatterAhead } from './blast.js';
 import { effectAt } from './weapons.js';
 
+const LARGE = 90;   // pixels
 const LARGER = [1, 1, 1.25, 1.55];   // flames and shots of parts of a higher level (levels.js)
 export const createCraft = more => ({ x: 0, y: 0, px: 0, py: 0, vx: 0, vy: 0, rot: 0, prot: 0, thrust: 0, lit: 0, sprite: '', marks: [], ready: new Map(), ...more });
-// Makes the sprite of a build, returns it with its marks. look(sprite) = the sprite in other colours
-export function craftSprite(id, hull, parts, look = s => s) { const s = look(wholeSprite(id, hull.name, hull, parts)); makeSprite(s); makeSprite(turned(s, 'roll')); return s; }
+// Makes the sprite of a build, returns it with its marks. look(sprite) = the sprite in other colours. While nothing about the build changes, it stays the same one with everything drawn of it
+const made = new Map();
+export function craftSprite(id, hull, parts, look = null) {
+  const of = [hull, look, JSON.stringify(parts), ...Object.values(parts).map(p => spriteOf(p))], was = made.get(id);
+  if (was && spriteOf(id) === was.s && was.of.length === of.length && was.of.every((v, i) => v === of[i])) return was.s;
+  const whole = wholeSprite(id, hull.name, hull, parts), s = look ? look(whole) : whole;
+  makeSprite(s); turn(s, 'roll');
+  made.set(id, { of, s });
+  return s;
+}
+// Draws a ship ahead in the spare time of the stage: in all directions, rolling and falling apart, so that a fight does not wait for its pictures
+const waits = new Map();
+export function craftAhead({ chores, gfx }, s, rolls = true) {
+  const key = 'craft ' + s.id;
+  if (chores.has(key) && waits.get(s.id) === s) return;
+  waits.set(s.id, s); chores.remove(key);
+  chores.add(function* () {
+    yield* gfx.warm([s.id]);
+    yield* shatterAhead(gfx, s.id, Math.max(s.w, s.h) * 0.4);
+    if (!rolls || Math.max(s.w, s.h) > LARGE) return;   // giants do not roll
+    for (const axis of ['roll', 'pitch']) for (let f = 1; f < TUMBLE; f++) { yield* turn(s, axis).ahead(f); yield; }
+  }, { key });
+}
 // Where a mark of the ship is in the world
 export const placeOn = (ship, { x, y }) => { const c = Math.cos(ship.rot), s = Math.sin(ship.rot); return [ship.x + x * c - y * s, ship.y + x * s + y * c]; };
 export const flamesOf = ship => ship.marks.filter(m => m.name !== 'muzzle' && effectAt(m));

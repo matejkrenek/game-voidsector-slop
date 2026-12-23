@@ -2,7 +2,7 @@
 // The shield is taken first. Numbers of the damage fly off, below the ship is what is left
 import { compose, createPool, random, rowOf, rowsOf } from 'engine';
 import { hullOf, openBuilds } from '../ships/build.js';
-import { craftSprite, createCraft, drawCraft, moveShot, shootFrom } from '../ships/craft.js';
+import { craftAhead, craftSprite, createCraft, drawCraft, moveShot, shootFrom } from '../ships/craft.js';
 import { createMoves } from '../ships/moves.js';
 import { weaponAt } from '../ships/weapons.js';
 import { between, createHelm } from './helm.js';
@@ -89,6 +89,7 @@ export function createTargets(stage, field, blasts, ours, lost = () => {}, deliv
     // Puts an enemy in front of a ship, next to those who already stand there, or to a place = { x, y, rot, den: around what it lives, home: its building, tough, fierce: how many times more health and damage it has, craft: { hull, parts, look(sprite) } instead of the ship of its row }
     add(id, ship, place) {
       const row = rowOf('enemies', id), hull = place?.craft?.hull ?? hullOf(row.hull), s = craftSprite('target-' + id, hull, place?.craft?.parts ?? builds.get(hull).parts, place?.craft?.look), r = Math.max(s.w, s.h) / 2, tough = place?.tough ?? 1, health = Math.round(row.health * tough), shield = Math.round(row.shield * tough);
+      craftAhead(stage, s);
       let { x, y } = place ?? {};
       if (!place) for (let i = 0; i < 60; i++) {   // in front, then to the sides, then farther
         const angle = ship.rot + Math.ceil(i % 7 / 2) * (i % 2 ? 1 : -1) * 0.45, d = GAP + r + Math.floor(i / 7) * 45;
@@ -106,6 +107,8 @@ export function createTargets(stage, field, blasts, ours, lost = () => {}, deliv
       Object.defineProperties(t, { room: { get: () => t.carries - heldBy(t) }, evades: { get: () => t.moves.now === 'roll' || t.moves.now === 'loop' } });   // shots pass it then, like the player
       return pool.add(t);
     },
+    // Gets the pictures of an enemy ready before it is met
+    expect(id) { const hull = hullOf(rowOf('enemies', id).hull); if (hull) craftAhead(stage, craftSprite('target-' + id, hull, builds.get(hull).parts)); },
     clear() { pool.clear(); fire.clear(); numbers = []; },
     // Everything a wave from x, y reaches
     wave(x, y, { radius, damage }) { for (const t of pool) if (Math.hypot(t.x - x, t.y - y) < radius + t.r * 0.6) hurt(t, damage, t.x, t.y); },

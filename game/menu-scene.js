@@ -6,6 +6,7 @@ const DRIFT = 70;   // pixels per second. The ships fly along, everything else p
 export function createMenuScene(stage, background) {
   const { camera } = stage;
   const battle = createBattle({
+    stage,
     particles: stage.particles,
     view: () => camera,
     // The menu is on the left, on a tall screen it is over everything

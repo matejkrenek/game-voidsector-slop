@@ -3,6 +3,7 @@
 // Level and experience in the HUD are samples, the rest is real. Enemies from the debug menu hurt the ship (player.js)
 import { SCREENS, SITUATIONS, createStage2d, dev, lineOf as said, openDialogues, openTables, partsOf, picture, rowOf, rowsOf, spriteOf } from 'engine';
 import { biomeName, named, rarityName } from '../data/names.js';
+import { soundFolders } from '../sound/sounds.js';
 import { pictureOf, waresOf, wareName } from '../data/wares.js';
 import { GREEN } from '../ui/look.js';
 import { effectsVolume, musicVolume, onSetting, settings, uiVolume } from '../ui/data.js';
@@ -479,7 +480,7 @@ export function createGameView(root) {
   // Once the edits of the user are loaded
   function open() {
     if (!menu) {
-      background = createBackground(SPACE);
+      background = createBackground(stage, SPACE);
       stage.gfx.background = background.color;
       menu = createMenuScene(stage, background);
       supplies = createSupplies(stage, owned.level);
@@ -557,6 +558,7 @@ export function createGameView(root) {
         company: far => { const { body } = pilot, { one } = merchants; return base.busy || !!talk.partner || base.near(body.x, body.y, far) || !!one && Math.hypot(one.x - body.x, one.y - body.y) < far; }
       });
       turn(stage.ui.screen);
+      stage.sfx.prepare(Object.values(soundFolders).flat().map(s => s.id));   // computed away from the game, so that no first shot or explosion has to wait
     }
     menu.refresh();
   }

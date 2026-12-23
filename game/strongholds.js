@@ -7,7 +7,8 @@
 import { blockPicture, cellsOf, composeBuilding, makeSprite, random, rowOf, rowsOf, spriteOf } from 'engine';
 import { ENEMY } from '../buildings/outposts.js';
 import { shootFrom } from '../ships/craft.js';
-import { coreOf, design, nextBlocks } from './architect.js';
+import { atOnce } from '../space/pixels.js';
+import { coreOf, designing, nextBlocks } from './architect.js';
 import { FRAMES, growth } from './growth.js';
 import { meets } from './hits.js';
 import { cutOff } from './plan.js';
@@ -16,7 +17,7 @@ import { zoneAt, zones } from './zones.js';
 
 const CROWDED = 20;   // asteroids in a cell of a biome that leave no room for a building
 const PART = 4400, CLEAR = 1300, FAR = [950, 1500], KNOWN = 1;   // size of a part of space, how far behind the first zone nothing stands, so that nobody chases the player home, how far outposts are from their base (px), how many parts around are known
-const WAKE = 1250, SLEEP = 1700, OWN = 520;   // from how near they wake up, from how far they fall asleep, how near the player's buildings they do not stand (px)
+const SKETCH = 2500, WAKE = 1250, CLOSE = 750, SLEEP = 1700, OWN = 520;   // from how near everything of them is drawn ahead, from how near they wake up, from how near even when it is not drawn yet, from how far they fall asleep, how near the player's buildings they do not stand (px)
 const CELL = 16, TURN = 3.2, AIM = 0.12, KICK = 2.5, UP = Math.PI / 2;   // rad/s of a turret, how exactly it aims
 const CALM = 1.2, ANGRY = 8, BLAST = 0.09, PIECE = 5;   // seconds before turrets of a building that woke up shoot, how long it is angry after a shot, seconds between explosions of its blocks, ore in one piece
 const HOT = [255, 190, 170], RED = '#ff4d40', INK = '#ffe0d8';
@@ -66,20 +67,20 @@ export function createStrongholds(stage, pilot, field, targets, { foes, own, onF
     }
   }
   // The blocks, when they are needed for the first time. A base that nobody has seen has been growing too
-  function build(s) {
+  function* build(s) {
     const row = rowAt(s), rnd = random(s.seed, 'size'), more = s.kind === 'base' ? Math.floor(age / 60 * 3 * rowOf('strongholds', 'outpost').rate / row.price) : 0;
     const size = s.step ? Infinity : Math.min(row.full ?? Infinity, Math.round(row.least + rnd() * Math.max(0, row.start - row.least)) + more);
-    if (!s.blocks) if (s.step) { let blocks = [coreOf(s.kind, s.seed)]; for (let i = 0; i < s.step; i++) blocks = [...blocks, ...nextBlocks(blocks, s.kind, s.seed, i)]; s.blocks = blocks; } else Object.assign(s, design(s.kind, s.seed, size));
+    if (!s.blocks) if (s.step) { let blocks = [coreOf(s.kind, s.seed)]; for (let i = 0; i < s.step; i++) { blocks = [...blocks, ...nextBlocks(blocks, s.kind, s.seed, i)]; yield; } s.blocks = blocks; } else Object.assign(s, yield* designing(s.kind, s.seed, size));
     s.blocks = s.blocks.filter(b => spriteOf(b.part));
     for (const b of s.blocks) b.hp ??= healthOf(s, b);
   }
   const healthOf = (s, b) => Math.max(1, (rowFor(b.part)?.health ?? 300) * rowAt(s).health * zoneOf(s).tough);
   // Not near home, over a planet, a crowded biome, in the heat of a sun or a building of the player
-  function settle(s) {
+  function* settle(s) {
+    const r = reach(s), found = () => s.set = true, bad = (x, y) => Math.hypot(x, y) < calm() || field.crowded(x, y, r) || own(x, y, r + OWN) || field.cosmos.near(x, y, r).some(p => p.row.crowd > CROWDED) || field.cosmos.hot(x, y, r) || living().some(o => o !== s && o.set && far(o, { x, y }) < r + 300);
+    if (!bad(s.x, s.y)) return found();
+    for (let i = 1; i < 500; i++) { yield; const a = i * 2.4, d = 90 * Math.sqrt(i) + 60, x = Math.round(s.x + Math.cos(a) * d), y = Math.round(s.y + Math.sin(a) * d); if (far({ x, y }, ship) > r + 420 && !bad(x, y)) { s.x = x; s.y = y; return found(); } }
     s.set = true;
-    const r = reach(s), bad = (x, y) => Math.hypot(x, y) < calm() || field.crowded(x, y, r) || own(x, y, r + OWN) || field.cosmos.near(x, y, r).some(p => p.row.crowd > CROWDED) || field.cosmos.hot(x, y, r) || living().some(o => o !== s && o.set && far(o, { x, y }) < r + 300);
-    if (!bad(s.x, s.y)) return true;
-    for (let i = 1; i < 500; i++) { const a = i * 2.4, d = 90 * Math.sqrt(i) + 60, x = Math.round(s.x + Math.cos(a) * d), y = Math.round(s.y + Math.sin(a) * d); if (far({ x, y }, ship) > r + 420 && !bad(x, y)) { s.x = x; s.y = y; return true; } }
     return false;
   }
   const reach = s => Math.max(...s.blocks.map(middle).map(m => Math.hypot(Math.abs(m.x) + m.w / 2, Math.abs(m.y) + m.h / 2)));
@@ -90,12 +91,27 @@ export function createStrongholds(stage, pilot, field, targets, { foes, own, onF
     const red = 'foe-' + id, s = spriteOf(id);
     if (!s) return null;
     if (!spriteOf(red)) { const c = blockPicture(s, 0, ENEMY); makeSprite({ id: red, name: s.name, hidden: true, w: c.width, h: c.height, turns: 64, draw: g => g.drawImage(c, 0, 0) }); }
-    stage.gfx.prepare([red]);
     return red;
   }
+  // All that waking up needs, done before in the spare time of the stage: the plan, the place, pictures of the blocks and of the crew
+  const sketching = s => 'site ' + seed + '/' + s.id, planOf = s => ({ id: s.id, name: s.kind, blocks: s.blocks, color: ENEMY });
+  function sketch(s) {
+    stage.chores.add(function* () {
+      if (!s.blocks) yield* build(s);
+      if (!s.set && !(yield* settle(s))) { s.dead = true; return; }
+      yield;
+      for (const b of s.blocks) { blockPicture(spriteOf(b.part), b.turn, ENEMY); yield; }
+      s.made = { ...composeBuilding(planOf(s)), of: s.blocks, count: s.blocks.length };
+      yield;
+      const heads = new Set(s.blocks.flatMap(b => { const row = rowFor(b.part); return row?.head && rowOf('weapons', row.weapon) ? [headOf(row.head)] : []; }).filter(Boolean));
+      for (const id of heads) stage.warm([id]);
+      const zone = zoneOf(s);
+      for (const [id] of known('enemies', s.kind === 'base' ? zone.guards : zone.crew)) if (targets.known().some(e => e.id === id)) { targets.expect(id); yield; }
+    }, { key: sketching(s) });
+    s.sketched = true;
+  }
   function wake(s) {
-    if (!s.blocks) build(s);
-    if (!s.set && !settle(s)) { s.dead = true; return; }
+    if (!s.blocks || !s.set) { sketch(s); stage.chores.finish(sketching(s)); if (s.dead) return; }
     let slot = slots.indexOf(null);
     if (slot < 0) slot = slots.push(null) - 1;
     slots[slot] = s;
@@ -106,11 +122,12 @@ export function createStrongholds(stage, pilot, field, targets, { foes, own, onF
   function sleep(s) {
     for (const t of targets.pool) if (t.home === s && !t.errand) { store(s, t.hold); targets.pool.remove(t); }
     if (s.awake.job) finish(s);
-    slots[s.awake.slot] = null; s.awake = null;
+    slots[s.awake.slot] = null; s.awake = null; s.sketched = false;
   }
   // The picture and all that is known from the blocks
   function draw(s) {
-    const a = s.awake, id = 'foe-site-' + a.slot, { canvas, x, y } = composeBuilding({ id, name: s.kind, blocks: s.blocks, color: ENEMY });
+    const a = s.awake, id = 'foe-site-' + a.slot, { canvas, x, y } = s.made?.of === s.blocks && s.made.count === s.blocks.length ? s.made : composeBuilding(planOf(s));
+    s.made = null;
     makeSprite({ id, name: rowAt(s).name, hidden: true, w: canvas.width, h: canvas.height, draw: g => g.drawImage(canvas, 0, 0) });
     stage.gfx.prepare([id]);
     Object.assign(a, { sprite: id, dx: canvas.width / 2 - x - 8, dy: canvas.height / 2 - y - 8, size: Math.hypot(canvas.width, canvas.height) / 2, r: reach(s) });
@@ -185,7 +202,7 @@ export function createStrongholds(stage, pilot, field, targets, { foes, own, onF
   // --- Growing
   function grow(s, row) {
     if (s.awake?.job || total(s.stock) < row.price || (s.blocks?.length ?? 0) >= row.full) return;
-    if (!s.blocks) build(s);
+    if (!s.blocks) atOnce(build(s));
     const more = nextBlocks(s.blocks, s.kind, s.seed, s.step++);
     if (!more.length) return;
     take(s, row.price);
@@ -317,7 +334,7 @@ export function createStrongholds(stage, pilot, field, targets, { foes, own, onF
     },
     feed() { const s = nearest(); if (s) { const row = rowAt(s); store(s, { iron: row.price * 2 }); } },
     // Where to stand to see the nearest base, null = there is none
-    get visit() { const s = nearest(); if (!s) return null; if (!s.blocks) build(s); const r = reach(s) + 380, a = Math.atan2(ship.y - s.y, ship.x - s.x); return { x: s.x + Math.cos(a) * r, y: s.y + Math.sin(a) * r }; },
+    get visit() { const s = nearest(); if (!s) return null; if (!s.blocks) atOnce(build(s)); const r = reach(s) + 380, a = Math.atan2(ship.y - s.y, ship.x - s.x); return { x: s.x + Math.cos(a) * r, y: s.y + Math.sin(a) * r }; },
     // The buildings around, dead: they do not come back in this game
     clear() { for (const s of awake()) { sleep(s); Object.assign(s, { dead: true, blocks: null, stock: {} }); } blasts = []; },
     // --- The saved game. Blocks only of those that were damaged, others are put together again from their seed
@@ -337,7 +354,8 @@ export function createStrongholds(stage, pilot, field, targets, { foes, own, onF
       let woke = false;
       for (const s of living()) {
         const d = far(s, ship);
-        if (!s.awake && d < WAKE + (s.kind === 'base' ? 250 : 0) && !woke) { wake(s); woke = true; } else if (s.awake && d > SLEEP + (s.kind === 'base' ? 250 : 0)) sleep(s);
+        if (!s.sketched && !s.awake && d < SKETCH) sketch(s);
+        if (!s.awake && d < (stage.chores.has(sketching(s)) ? CLOSE : WAKE) + (s.kind === 'base' ? 250 : 0) && !woke) { wake(s); woke = true; } else if (s.awake && d > SLEEP + (s.kind === 'base' ? 250 : 0)) sleep(s);
       }
       for (const t of targets.pool) if (t.errand && !t.dead && far(t, ship) > SLEEP) { store(t.home, t.hold); targets.pool.remove(t); }
       const near = foes();

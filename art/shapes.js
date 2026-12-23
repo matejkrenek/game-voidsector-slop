@@ -18,8 +18,10 @@ export function shaped(w, h, round, paint) {
   paint({
     // A piece with its own edge. tones = letters from the edge inwards, the last one fills the rest. detail(u, v, depth) may put another letter inside
     piece(shape, tones, detail) {
-      const on = (x, y) => shape(...place(x, y)), last = tones.length - 1;
-      const depth = (x, y) => { for (let d = 1; d <= last; d++) for (let a = -d; a <= d; a++) for (const b of [d - Math.abs(a), Math.abs(a) - d]) if (!on(x + a, y + b)) return d - 1; return last; };
+      const last = tones.length - 1, m = last + 1, wide = w + m * 2, map = new Uint8Array(wide * (h + m * 2));   // with a margin, so that depth() needs no limits
+      for (let y = -m; y < h + m; y++) for (let x = -m; x < w + m; x++) if (shape(...place(x, y))) map[(y + m) * wide + x + m] = 1;
+      const on = (x, y) => map[(y + m) * wide + x + m] === 1;
+      const depth = (x, y) => { for (let d = 1; d <= last; d++) for (let a = -d; a <= d; a++) { const b = d - Math.abs(a); if (!on(x + a, y + b) || !on(x + a, y - b)) return d - 1; } return last; };
       each((u, v, x, y) => { if (!on(x, y)) return; const d = depth(x, y); return d && detail?.(u, v, d) || (!d && tones[0] === '#' && !on(x, y + 1) && on(x, y - 1) ? 'F' : tones[d]); });
     },
     fill(letter, ...shapes) { each((u, v) => shapes.some(s => s(u, v)) && letter); },

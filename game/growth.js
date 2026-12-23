@@ -19,7 +19,7 @@ export function growth(stage, id, canvas, way, seed, shine = [190, 255, 210]) {
     for (let i = 0; i < when.length; i++) if (from[i * 4 + 3] && when[i] <= t) { const hot = Math.max(0, 1 - (t - when[i]) * 14); for (let c = 0; c < 3; c++) img.data[i * 4 + c] = from[i * 4 + c] + (shine[c] - from[i * 4 + c]) * hot; img.data[i * 4 + 3] = 255; }
     g.putImageData(img, 0, 0);
   } });
-  stage.gfx.prepare([id]);
+  stage.warm([id]);
   return chance.map((far, i) => ({ x: (i % cols + 0.5) * PLATE, y: (Math.floor(i / cols) + 0.5) * PLATE, far }));
 }
 // How far the robots are, from how far the building is

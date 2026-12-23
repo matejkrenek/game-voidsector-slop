@@ -2,7 +2,7 @@
 // play() takes over the picture of the ship at once, so whoever calls it stops drawing the ship. A way may take a while before the main explosion; until then the hull still flies on
 import { createPool, effectOf, rowOf, rowsOf } from 'engine';
 import { createChance } from './chance.js';
-import { shatter } from './shatter.js';
+import { shatter, shattered } from './shatter.js';
 
 const LARGE = 24, PATIENT = 1.4;   // the radius from which a ship is a large one, how many times longer it takes such one to explode
 const LIFE = [1.3, 2.8], FADE = 0.6, COOLS = 0.75;   // how long a piece is seen, how long it fades (s), how fast it cools
@@ -11,6 +11,11 @@ const HOT = '#ff8a3c', WHITE = '#fff4dc';
 const { PI } = Math, clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), between = (a, b) => a + Math.random() * (b - a), side = () => Math.random() < 0.5 ? -1 : 1;
 export const blastRows = () => rowsOf('blasts').filter(r => KINDS[r.id]);
 export const blastSounds = () => [...new Set(['blast', 'blast-pop', 'blast-snap', ...blastRows().map(r => r.effect)].map(id => effectOf(id)?.sound).concat('explosion-large', blastRows().map(r => r.begins)).filter(Boolean))];
+
+// How many pieces a ship of the radius r is broken into
+const countOf = (r, cut) => cut ? clamp(Math.round(r * 0.8), 8, 40) : clamp(Math.round(5 + r / 3), 7, 24);
+// Breaks a ship ahead in every way it can blow up, a chore
+export function* shatterAhead(gfx, sprite, r) { for (const cut of new Set(Object.values(KINDS).map(k => k.cut))) yield* shattered(gfx, sprite, countOf(r, cut), cut); }
 
 // Each: cut = how the picture is broken ('pieces'), begin(w, api), step(w, dt, k: 0 to 1 until the end, api), end(w, api), draw(g, w, x, y, k), after = how long it goes on after its main explosion (s), instant = it can also explode at once, without what comes before
 const KINDS = {
@@ -132,7 +137,7 @@ export function createBlasts({ particles, fx, sfx, camera, loop }) {
     play(ship, { kind, now = false, kick = 0.3, freeze = false, calm = 1, stays = false, tint } = {}) {
       const large = ship.r > LARGE, row = kind && KINDS[kind] ? rowOf('blasts', kind) : chance(blastRows().filter(r => !now || KINDS[r.id].instant), r => large ? r.large : r.small);
       if (!row) { show('explosion', ship.x, ship.y, { vx: ship.vx, vy: ship.vy, scale: scaleOf(ship) }); return 0; }
-      const { cut } = KINDS[row.id], { pieces, accent, w, h } = shatter(ship.sprite, cut ? clamp(Math.round(ship.r * 0.8), 8, 40) : clamp(Math.round(5 + ship.r / 3), 7, 24), cut), { x, y, rot, r, vx = 0, vy = 0 } = ship, time = now ? 0 : row.lead * (large ? PATIENT : 1);
+      const { cut } = KINDS[row.id], { pieces, accent, w, h } = shatter(ship.sprite, countOf(ship.r, cut), cut), { x, y, rot, r, vx = 0, vy = 0 } = ship, time = now ? 0 : row.lead * (large ? PATIENT : 1);
       if (row.begins && !now) sfx?.play(row.begins, { x, y });
       add({ kind: row.id, row, x, y, rot, r, vx, vy, w, h, accent, large, time, kick, freeze, calm, stays, tint, sprite: ship.sprite, speed: Math.hypot(vx, vy), pieces: [...pieces], whole: !cut, spin: clamp(ship.spin ?? 0, -4, 4), turn: Math.random() * 6, t: 0, heat: 0.6, shrink: 1 });
       return time + (KINDS[row.id].after ?? 0) * (large ? PATIENT : 1);

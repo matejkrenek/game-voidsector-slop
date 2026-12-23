@@ -6,7 +6,30 @@ import { createRibbon, effectOf, mainOf, makeSprite, picture, rowOf, spriteOf, t
 const PI = Math.PI, ease = u => u * u * (3 - 2 * u), LEAN = 0.5, WAIT = 0.05, KEEP = 0.2;   // WAIT: for a direction pressed together with the key, KEEP: how long a press before its time is remembered
 const known = id => id && effectOf(id) ? id : null;
 // The ship turned around an axis, 'roll' or 'pitch': a sprite with the id of the ship and the axis, drawn once it is needed
-export const turned = (s, axis) => tumbled(`${s.id}-${axis}`, s, { axis, thick: Math.max(3, Math.round(Math.min(s.w, s.h) / 12)) });
+const turns = new WeakMap(), shapes = new WeakMap(), paints = new WeakMap();   // of a sprite: turned ones, the tip of its wing and its tail, its colour
+export function turn(s, axis) {
+  if (!turns.has(s)) turns.set(s, {});
+  const t = turns.get(s)[axis] ??= tumbled(`${s.id}-${axis}`, s, { axis, thick: Math.max(3, Math.round(Math.min(s.w, s.h) / 12)) });
+  if (spriteOf(t.id) !== t) makeSprite(t);
+  return t;
+}
+function shapeOf(s) {
+  if (shapes.has(s)) return shapes.get(s);
+  const d = picture({ ...s, turns: 0 }).getContext('2d').getImageData(0, 0, s.w, s.h).data, solid = (x, y) => d[(y * s.w + x) * 4 + 3] > 0;
+  let y = s.h - 1, x = 0;
+  search: for (; y > s.h / 2; y--) for (x = 0; x < s.w; x++) if (solid(x, y)) break search;
+  const tip = [x - (s.w - 1) / 2, y - (s.h - 1) / 2];
+  for (x = 0; x < s.w / 2 && !solid(x, s.h >> 1); x++);
+  shapes.set(s, { tip, tail: x - s.w / 2 });
+  return shapes.get(s);
+}
+function paintOf(hull) {
+  if (paints.has(hull)) return paints.get(hull);
+  const img = picture({ ...hull, turns: 0 }), d = img.getContext('2d').getImageData(0, 0, img.width, img.height).data, count = new Map();
+  for (let i = 0; i < d.length; i += 4) if (d[i + 3]) { const c = '#' + [0, 1, 2].map(k => d[i + k].toString(16).padStart(2, '0')).join(''); count.set(c, (count.get(c) ?? 0) + 1); }
+  paints.set(hull, mainOf([...count.keys()], [...count.values()], hull.main) ?? '#3fdc78');
+  return paints.get(hull);
+}
 export const MOVES = ['roll', 'dash', 'loop'];
 export const moveEffects = () => MOVES.flatMap(id => [rowOf('moves', id).effect, rowOf('moves', id).trail]).filter(known);
 
@@ -46,19 +69,11 @@ export function createMoves(ship, { shakes = true, rowFor = id => rowOf('moves',
     stop() { if (!now) return; now = wish = null; ship.bx = ship.vx; ship.by = ship.vy; ship.roll = ship.proll = ship.pitch = ship.ppitch = lean = 0; },
     // After every change of the ship: its turned pictures, tips of its wings and its colour
     look(s) {
-      const flat = picture({ ...s, turns: 0 }), d = flat.getContext('2d').getImageData(0, 0, s.w, s.h).data;
-      for (const axis of ['roll', 'pitch']) makeSprite(turned(s, axis));
-      let y = s.h - 1, x = 0;
-      const solid = (x, y) => d[(y * s.w + x) * 4 + 3] > 0;
-      search: for (; y > s.h / 2; y--) for (x = 0; x < s.w; x++) if (solid(x, y)) break search;
-      tip = [x - (s.w - 1) / 2, y - (s.h - 1) / 2];
-      for (x = 0; x < s.w / 2 && !solid(x, s.h >> 1); x++);
-      tail = x - s.w / 2;
+      for (const axis of ['roll', 'pitch']) turn(s, axis);
+      ({ tip, tail } = shapeOf(s));
     },
     paint(hull) {
-      const img = picture({ ...hull, turns: 0 }), d = img.getContext('2d').getImageData(0, 0, img.width, img.height).data, count = new Map();
-      for (let i = 0; i < d.length; i += 4) if (d[i + 3]) { const c = '#' + [0, 1, 2].map(k => d[i + k].toString(16).padStart(2, '0')).join(''); count.set(c, (count.get(c) ?? 0) + 1); }
-      ship.color = mainOf([...count.keys()], [...count.values()], hull.main) ?? '#3fdc78';
+      ship.color = paintOf(hull);
       for (const t of tips) t.ribbon.colors = ['#ffffff', ship.color];
     },
     // wants: { key: the key was pressed, side: -1, 0, 1, back, asked: id of a maneuver chosen by a button, can(id): does the ship know it }

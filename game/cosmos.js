@@ -141,8 +141,9 @@ export function createCosmos({ seed, old = 0, kept = 0, alone = null }) {
   const fresh = (p, wide) => far(p.x, p.y) - wide >= kept && !before(p.x, p.y, wide).some(stays), news = new WeakMap();
   const isNew = p => { if (!news.has(p)) news.set(p, fresh(p, p.far)); return news.get(p); };
   const near = (x, y, r = 0) => then ? [...before(x, y, r).filter(stays), ...now.near(x, y, r).filter(isNew)] : now.near(x, y, r);
-  function at(x, y) {
-    for (const p of near(x, y)) { const deep = 1 - far(x - p.x, y - p.y) / p.edge(Math.atan2(y - p.y, x - p.x)); if (deep > 0) return { row: p.row, patch: p, deep }; }
+  // among = patches around, when more places next to each other are asked for
+  function at(x, y, among = near(x, y)) {
+    for (const p of among) { const deep = 1 - far(x - p.x, y - p.y) / p.edge(Math.atan2(y - p.y, x - p.x)); if (deep > 0) return { row: p.row, patch: p, deep }; }
     return null;
   }
   const sunless = (x, y) => old > 0 && far(x, y) < old, isKept = (x, y) => far(x, y) < kept;

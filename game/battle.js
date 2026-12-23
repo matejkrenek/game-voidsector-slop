@@ -3,7 +3,7 @@
 import { createPool, rowsOf, spriteOf } from 'engine';
 import { flightOf, hullOf, openBuilds } from '../ships/build.js';
 import { createBlasts } from '../ships/blast.js';
-import { craftSprite, createCraft, drawCraft, flamesOf, moveShot, placeOn, shootFrom, steer } from '../ships/craft.js';
+import { craftAhead, craftSprite, createCraft, drawCraft, flamesOf, moveShot, placeOn, shootFrom, steer } from '../ships/craft.js';
 import { effectAt, isRocket, weaponAt } from '../ships/weapons.js';
 
 const OURS = ['arrow', 'dart', 'claw', 'arrow', 'dart', 'claw', 'medium'], SIZE = [3, 4];   // hulls of the player, the common ones more times; how many fly on each side
@@ -11,7 +11,7 @@ const CALM = 0.5, REACH = 210, DAMAGE = 3;   // part of the full thrust, how far
 const turnTo = (from, to) => Math.atan2(Math.sin(to - from), Math.cos(to - from)), between = (a, b) => a + Math.random() * (b - a), pick = list => list[Math.floor(Math.random() * list.length)];
 
 // area(): { x, y, w, h } where they fight, view(): the same for what is seen
-export function createBattle({ particles, area, view }) {
+export function createBattle({ stage, particles, area, view }) {
   const ships = createPool(), shots = createPool(), blasts = createBlasts({ particles }), builds = openBuilds(), made = new Map(), waiting = [];
   let loaded = false;
   // Everybody flies in again
@@ -23,7 +23,7 @@ export function createBattle({ particles, area, view }) {
     const one = pick(crew(side));
     if (!one) return;
     const [hull, firing] = one;
-    if (!made.has(hull.id)) made.set(hull.id, craftSprite('battle-' + hull.id, hull, builds.get(hull).parts));
+    if (!made.has(hull.id)) { made.set(hull.id, craftSprite('battle-' + hull.id, hull, builds.get(hull).parts)); craftAhead(stage, made.get(hull.id), false); }
     // From outside of the picture, never from the side where the menu is
     const s = made.get(hull.id), v = view(), a = area(), r = Math.max(s.w, s.h) * 0.4, edge = Math.random(), out = r + 26;
     const x = edge < 0.5 ? v.x + v.w / 2 + out : a.x + between(-0.3, 0.5) * a.w, y = edge < 0.5 ? a.y + between(-0.5, 0.5) * a.h : v.y + (edge < 0.75 ? -1 : 1) * (v.h / 2 + out), rot = Math.atan2(a.y - y, a.x - x);

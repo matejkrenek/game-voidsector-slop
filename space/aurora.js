@@ -12,10 +12,11 @@ export function auroraSprite(row, seed = 1) {
   }));
   return glowSprite({
     id: `aurora-${row.id}-${seed}`, name: row.name, w: W, h: H, colors: [row.color, row.second], rough: 0.5, calm: true,
-    light(frame, put) {
+    *light(frame, put) {
       for (const c of curtains) {
         const steps = W * 3;
         for (let i = 0; i < steps; i++) {
+          if (i % 40 === 39) yield;
           const s = i / steps, u = s * TAU;
           let x = (c.from + (c.to - c.from) * s) * W, y = c.base, ray = 0;
           for (const b of c.bend) { const a = u * b.k + b.phase; x += wave(frame, b.turns, a) * b.x; y += wave(frame, b.turns, a + 1.9) * b.y; }

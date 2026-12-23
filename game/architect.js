@@ -1,6 +1,7 @@
 // Puts together outposts and bases of the enemy (strongholds.js), block by block, each one from its own seed. The same step makes a new building and lets a base grow later, so a grown one looks as if it had been built so.
 // Works with the list of blocks of a plan (engine/2d/building.js), the first one is the core, positions are in squares
 import { cellsOf, mirrorBlock, random, spriteOf } from 'engine';
+import { atOnce } from '../space/pixels.js';
 
 // What can stand next to something: [block, how often]. Halls lead further, rooms and defences are mostly ends
 const HALLS = [['plaza', 3], ['hall', 4], ['corridor', 2]];
@@ -38,8 +39,10 @@ export function nextBlocks(blocks, kind, seed, n) {
   return good.sort((a, b) => a.far - b.far)[0]?.both.map(({ part, x, y, turn }) => ({ part, x, y, turn })) ?? [];
 }
 // A whole new building with about `size` blocks besides its core: { blocks, step: the number of the next step }
-export function design(kind, seed, size) {
+export function design(...of) { return atOnce(designing(...of)); }
+// The same as a chore, block by block
+export function* designing(kind, seed, size) {
   let blocks = [coreOf(kind, seed)], step = 0;
-  while (blocks.length <= size && step < size * 3) blocks = [...blocks, ...nextBlocks(blocks, kind, seed, step++)];
+  while (blocks.length <= size && step < size * 3) { blocks = [...blocks, ...nextBlocks(blocks, kind, seed, step++)]; yield; }
   return { blocks, step };
 }

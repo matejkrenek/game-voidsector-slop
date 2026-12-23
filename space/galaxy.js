@@ -1,6 +1,6 @@
 // A far galaxy from its row and a seed: a tilted disc with arms wound around a bright core
 import { noise, random } from 'engine';
-import { TAU, clamp, glowSprite, twinkle, twinkler, wave } from './glow.js';
+import { PIECE, TAU, clamp, glowSprite, twinkle, twinkler, wave } from './glow.js';
 
 export const GALAXIES = { spiral: 'Spiral', barred: 'Barred spiral', ring: 'Ring', smooth: 'Smooth' };
 
@@ -25,16 +25,15 @@ export function galaxySprite(row, seed = 1) {
     return [(disc * rim + core) * (1 - clamp(lane)), clamp(1.25 - r * 2.4 + core)];
   }
   let field = null, stars = null;
-  function make() {
+  function* make() {
     field = []; stars = [];
-    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const [p, hue] = at(x, y); if (p > 0.03) field.push([x, y, p * row.bright, hue, n(x / 9 + 50, y / 9) * 12]); }
+    for (let y = 0; y < H; y++, yield) for (let x = 0; x < W; x++) { const [p, hue] = at(x, y); if (p > 0.03) field.push([x, y, p * row.bright, hue, n(x / 9 + 50, y / 9) * 12]); }
     for (let i = 0; i < row.stars * R * 2 && field.length; i++) { const [x, y, p, hue] = rnd.pick(field); if (rnd() < p * 3 + 0.05) stars.push(twinkler(rnd, x, y, 0.25 + rnd() * 0.35, hue)); }
   }
   return glowSprite({
-    id: `galaxy-${row.id}-${seed}`, name: row.name, w: W, h: H, colors: [row.color, row.second],
-    light(frame, put) {
-      if (!field) make();
-      for (const [x, y, p, hue, phase] of field) put(x, y, p * (1 + 0.07 * wave(frame, 1, phase)), hue);
+    id: `galaxy-${row.id}-${seed}`, name: row.name, w: W, h: H, colors: [row.color, row.second], make,
+    *light(frame, put) {
+      for (let i = 0; i < field.length; i++) { const [x, y, p, hue, phase] = field[i]; put(x, y, p * (1 + 0.07 * wave(frame, 1, phase)), hue); if (i % PIECE === PIECE - 1) yield; }
       twinkle(stars, frame, put);
     }
   });

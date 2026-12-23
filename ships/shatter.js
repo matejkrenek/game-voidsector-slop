@@ -15,6 +15,17 @@ export function shatter(id, count, how = 'pieces') {
   if (!sets.has(key)) sets.set(key, cut(s, count, how, `${id}-${key}`));
   return sets.get(key);
 }
+// Gets all of them ready, a chore
+export function* shattered(gfx, id, count, how = 'pieces') {
+  const s = spriteOf(id);
+  if (!s) return;
+  if (!kept.has(s)) kept.set(s, new Map());
+  const sets = kept.get(s);
+  for (const key of how === 'slices' ? [how] : Array.from({ length: WAYS }, (_, i) => how + i)) {
+    if (!sets.has(key)) { sets.set(key, cut(s, count, how, `${id}-${key}`)); yield; }
+    yield* gfx.warm(sets.get(key).pieces.map(p => p.sprite));
+  }
+}
 function cut(s, count, how, name) {
   const whole = picture({ ...s, turns: 0 }), { width: w, height: h } = whole, { data } = whole.getContext('2d').getImageData(0, 0, w, h), solid = [], groups = Array.from({ length: count }, () => []);
   for (let i = 0; i < w * h; i++) if (data[i * 4 + 3]) solid.push([i % w, Math.floor(i / w)]);
