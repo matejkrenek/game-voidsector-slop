@@ -1,5 +1,5 @@
 // Blueprints: what the player has to find, scan and study before it can be built or bought (game/blueprints.js). What no blueprint opens is known to everybody (corridors, the engine every ship starts with).
-// Large things are in more fragments, each in another place. `zone` is how deep in space they lie, 1 is around the start, what places its fragments reads it from here. Ids are stored in saved games, they must not change
+// Large things are in more fragments, each in another place. `zone` is how deep in space they lie (the table Zones), 1 is around the start, game/finds.js places its fragments by it. Ids are stored in saved games, they must not change
 import abilities from './abilities.js';
 import blocks from './blocks.js';
 import moves from './moves.js';
@@ -7,8 +7,8 @@ import parts from './parts.js';
 import robots from './robots.js';
 import sites from './sites.js';
 import sizes from './sizes.js';
+import zones from './zones.js';
 
-export const ZONES = ['1 Home', '2 Asteroid fields', '3 Titanium belt', '4 Radioactive cloud', '5 Graveyard of planets', '6 Cradle of stars'];
 // What a blueprint can open, `thing` is then the id of a row of that table
 export const OPENS = { room: ['A room of the base', blocks.rows.filter(r => r.role && r.role !== 'corridor' || ['home', 'factory'].includes(r.id))], part: ['A part of the ship', parts.rows], ability: ['An ability of the ship', [...moves.rows.filter(r => r.id === 'dash'), ...abilities.rows]], size: ['A size of the ship', sizes.rows], site: ['A mining site', sites.rows], robots: ['Robots of the base', robots.rows.filter(r => r.id === '1')] };
 // The column with the thing has the name of its kind, so that each has a list of its own
@@ -19,7 +19,7 @@ export default {
   fields: [
     { k: 'opens', label: 'Opens', type: 'select', options: Object.entries(OPENS).map(([id, [name]]) => [id, name]) }, ...Object.entries(OPENS).map(([k, [label, rows]]) => ({ k, label, type: 'select', options: rows.map(r => [r.id, r.name]), when: r => r.opens === k })),
     { k: 'start', label: 'Known from the start', type: 'check' }, { k: 'pieces', label: 'Fragments, each in another place', type: 'range', min: 1, max: 6, step: 1, when: r => !r.start },
-    { k: 'time', label: 'Research takes, at level 1 (s)', type: 'range', min: 5, max: 1800, step: 5, when: r => !r.start }, { k: 'zone', label: 'Lies in the zone', type: 'select', options: ZONES.map((name, i) => [i + 1, name]), when: r => !r.start }
+    { k: 'time', label: 'Research takes, at level 1 (s)', type: 'range', min: 5, max: 1800, step: 5, when: r => !r.start }, { k: 'zone', label: 'Lies in the zone', type: 'select', options: zones.rows.map(z => [+z.id, z.name]), when: r => !r.start }
   ],
   rows: [
     known('home', 'Home core', 'room', 'home'), known('store', 'Storage', 'room', 'store'), known('scanner', 'Scanner', 'part', 'scanner'), known('lab', 'Research centre', 'room', 'lab'),

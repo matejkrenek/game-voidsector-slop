@@ -16,7 +16,7 @@ const PAN = 420, ZOOM = [0.45, 2], AROUND = 1300, HOME = 520, EDGE = 80;   // px
 const ICON = 30, CELL = 16, CORE = 60;   // CORE: half of the Home core
 const far = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 
-export function createBuilder(stage, pilot, { base, sites, dock, robots, blueprints, scanner }) {
+export function createBuilder(stage, pilot, { base, sites, dock, robots, blueprints, finds }) {
   const { data, camera, input, sfx } = stage, ship = pilot.body, icons = new Map();
   let on = false, docked = false, inside = false, list = [], picked = '', first = null, tap = null, done = null, want = null, spot = null, key = '', wait = 0, zoom = 1, drag = null;
   // inside: kinds of turrets are offered instead of everything, they have one icon together. picked: id of an item. first: the square where a corridor begins. tap: where a finger has pointed, a mouse is read all the time. done: where something was just put down. want: what would be built at spot, as base.js and sites.js return it
@@ -111,10 +111,10 @@ export function createBuilder(stage, pilot, { base, sites, dock, robots, bluepri
   // What would be built where the pointer is. A room next to a planet or a mine has no place there, only the base knows about the rest
   function propose(item, { x, y }) {
     if (item.kind === 'demolish') return demolition.look(x, y);
-    if (item.kind === 'core') { const at = base.core(x, y); return at.ok && scanner.near(x, y, CORE) ? { ...at, ok: false, why: 'PŘEKÁŽÍ ÚLOMEK' } : at; }
-    if (item.kind === 'ring' || item.kind === 'outpost') return sites.look(item.kind, x, y);
+    if (item.kind === 'core') { const at = base.core(x, y); return at.ok && finds.near(x, y, CORE) ? { ...at, ok: false, why: 'PŘEKÁŽÍ ÚLOMEK' } : at; }
+    if (item.kind === 'ring' || item.kind === 'outpost') { const at = sites.look(item.kind, x, y); return at?.ok && item.kind === 'outpost' && finds.near(x, y, CORE) ? { ...at, ok: false, why: 'NĚCO TU PŘEKÁŽÍ' } : at; }
     if (item.kind === 'corridor') return first ? base.corridor(first, base.under(x, y).square) : null;
-    const place = base.room(item.row, x, y), taken = place.ok && (scanner.near(place.x, place.y, place.r) || sites.near(place.x, place.y, place.r) || !docked && Math.abs(ship.x - place.x) < place.r + ship.r && Math.abs(ship.y - place.y) < place.r + ship.r);
+    const place = base.room(item.row, x, y), taken = place.ok && (finds.near(place.x, place.y, place.r) || sites.near(place.x, place.y, place.r) || !docked && Math.abs(ship.x - place.x) < place.r + ship.r && Math.abs(ship.y - place.y) < place.r + ship.r);
     return taken ? { ...place, ok: false, why: 'NĚCO TU PŘEKÁŽÍ' } : place;
   }
   function aim() {

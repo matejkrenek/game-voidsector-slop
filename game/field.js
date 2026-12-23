@@ -26,11 +26,11 @@ const TAU = Math.PI * 2, between = (a, b) => a + Math.random() * (b - a), known 
 const materialOf = id => (id && rowOf('materials', id)) || PLAIN;
 const toughness = (r, id) => (0.35 + r * 0.07) * materialOf(id).hard;   // seconds of the beam
 
-// crash = from crash.js, what a blow does to the ship. Without it asteroids only stop it
-export function createField(stage, pilot, { crash = () => null, onOre } = {}) {
+// crash = from crash.js, what a blow does to the ship. Without it asteroids only stop it. onOpen(find, x, y) = an asteroid with something inside has fallen apart (plant)
+export function createField(stage, pilot, { crash = () => null, onOre, onOpen = () => {} } = {}) {
   const { fx, sfx, camera, particles, data } = stage, ship = pilot.body, ores = createPool(), shapes = new Map(), pieces = new Map(), made = new Set(), whole = new Map(), grid = createGrid(96);
   let seed = 1, cells = new Map(), left = new Map(), changed = new Set(), rocks = [], planets = [], old = 0, beam = null, target = null, tick = 0, told = false, biomes = null, scatter = null, alone = null, eye = null;   // eye: { x, y } the middle of what is known instead of the ship, alone: a biome shown on its own in the Biomes view
-  const visited = new Set(), guessed = new Map();   // what is in cells where nobody has been, for the sensor
+  const visited = new Set(), planted = new Map(), guessed = new Map();   // planted: { row, look, x, y, find } by the cell they lie in, see plant(). guessed: what is in cells where nobody has been, for the sensor
   stage.track(ores);
   onTable(() => { guessed.clear(); shapes.clear(); whole.clear(); pieces.clear(); made.clear(); if (biomes && !alone) lay(); });
 
@@ -47,8 +47,16 @@ export function createField(stage, pilot, { crash = () => null, onOre } = {}) {
       ok(x, y, t) { const at = biomes.at(x, y); return at?.row.id === t.row.id && t.edge < at.deep * EDGE; }
     });
   }
-  // The usual space with biomes over it
+  // Space as the seed gives it, and what was planted there, for which others make room
   function fill(cx, cy) {
+    const list = scenery(cx, cy);
+    for (const p of planted.get(cx + ',' + cy) ?? []) grow(list, p);
+    return list;
+  }
+  const seedling = ({ row, look, x, y, find }) => rock(Math.round(x / CELL) + ',' + Math.round(y / CELL), row, look, x, y, { find });
+  function grow(list, p) { const o = seedling(p); list.rocks = [...list.rocks.filter(q => Math.hypot(q.x - o.x, q.y - o.y) > q.r + o.r + 4), o]; }
+  // The usual space with biomes over it
+  function scenery(cx, cy) {
     const list = alone ? { rocks: [], planets: [] } : usual(cx, cy);
     if (alone) { const rnd = random('worlds', seed, cx, cy); if (rnd() < worldsAt(cx, cy)) world(list, cx, cy, rnd, []); }
     if (!biomes.near(cx * CELL, cy * CELL, CELL * 0.71).length) return list;
@@ -212,9 +220,10 @@ export function createField(stage, pilot, { crash = () => null, onOre } = {}) {
     if (o.spots) return;
     const rest = o.stones.filter(t => t.i !== s.i && has(o, t.i)).map(t => t.i);
     if (s.i === 0 || !rest.length) {   // nothing holds the others together any more
+      if (o.find) onOpen(o.find, x, y);
       rocks = rocks.filter(r => r !== o);
       for (const i of rest) {
-        const t = o.stones[i], [tx, ty] = placeOf(o, t), a = Math.atan2(ty - y, tx - x), v = between(14, 34), part = { ...o, keep: [i], spin: between(-1.2, 1.2), vx: o.vx + Math.cos(a) * v, vy: o.vy + Math.sin(a) * v };
+        const t = o.stones[i], [tx, ty] = placeOf(o, t), a = Math.atan2(ty - y, tx - x), v = between(14, 34), part = { ...o, find: null, keep: [i], spin: between(-1.2, 1.2), vx: o.vx + Math.cos(a) * v, vy: o.vy + Math.sin(a) * v };
         shapeUp(part);
         rocks.push(part);
       }
@@ -328,12 +337,12 @@ export function createField(stage, pilot, { crash = () => null, onOre } = {}) {
       } else if (d > CELL * REACH) ores.remove(p);
     }
   }
-  // What the player has changed, as plain data: cell: { rocks: [[row, look, x, y, vx, vy, rot, spin, stones it has or null, health of stones or null]], spots: [[health of places] of every planet] }
+  // What the player has changed, as plain data: cell: { rocks: [[row, look, x, y, vx, vy, rot, spin, stones it has or null, health of stones or null, what is inside or null]], spots: [[health of places] of every planet] }
   function changes() {
     const all = {}, short = v => Math.round(v * 100) / 100;
     for (const key of changed) {
       const list = cells.has(key) ? { rocks: rocks.filter(o => o.cell === key), planets: planets.filter(o => o.cell === key) } : left.get(key);
-      if (list) all[key] = { rocks: list.rocks.map(o => [o.row.id, o.look, ...[o.x, o.y, o.vx, o.vy, o.rot, o.spin].map(short), o.keep, o.stones ? o.stones.some(s => s.health < s.full) ? o.stones.map(s => short(s.health)) : null : o.worn ?? null]), spots: list.planets.map(o => o.spots.map(s => short(s.health))) };
+      if (list) all[key] = { rocks: list.rocks.map(o => [o.row.id, o.look, ...[o.x, o.y, o.vx, o.vy, o.rot, o.spin].map(short), o.keep, o.stones ? o.stones.some(s => s.health < s.full) ? o.stones.map(s => short(s.health)) : null : o.worn ?? null, o.find ?? null]), spots: list.planets.map(o => o.spots.map(s => short(s.health))) };
     }
     return all;
   }
@@ -342,7 +351,7 @@ export function createField(stage, pilot, { crash = () => null, onOre } = {}) {
       const { planets } = fill(...key.split(',').map(Number));
       planets.forEach((o, i) => o.spots.forEach((s, j) => { s.health = spots[i]?.[j] ?? s.health; }));
       changed.add(key);
-      left.set(key, { planets, rocks: rocks.filter(([id]) => rowOf('asteroids', id)).map(([id, look, x, y, vx, vy, rot, spin, keep, worn]) => rock(key, rowOf('asteroids', id), look, x, y, { vx, vy, rot, prot: rot, spin, keep, worn })) });
+      left.set(key, { planets, rocks: rocks.filter(([id]) => rowOf('asteroids', id)).map(([id, look, x, y, vx, vy, rot, spin, keep, worn, find]) => rock(key, rowOf('asteroids', id), look, x, y, { vx, vy, rot, prot: rot, spin, keep, worn, find })) });
     }
   }
   // Large soft glows over a whole patch, always in the same places
@@ -376,7 +385,7 @@ export function createField(stage, pilot, { crash = () => null, onOre } = {}) {
     // only = a row of Biomes, then there is nothing but one patch of it at 0, 0.
     // old = how far from the start space was already known before it had suns, see cosmos.js. A new game: other asteroids and planets, empty hold. A saved one has its state
     enter({ seed: next = Math.floor(Math.random() * 1e9), changes = {}, old: known = 0, only = null } = {}) {
-      seed = next; old = known; alone = only; lay(); cells.clear(); left.clear(); changed.clear(); guessed.clear(); visited.clear(); change(changes); rocks = []; planets = []; beam = target = null;
+      seed = next; old = known; alone = only; lay(); cells.clear(); left.clear(); changed.clear(); guessed.clear(); visited.clear(); planted.clear(); change(changes); rocks = []; planets = []; beam = target = null;
       ores.clear();
       for (const m of rowsOf('materials')) data[m.id] = 0;
       const tool = rowOf('tools', 'beam');
@@ -423,6 +432,19 @@ export function createField(stage, pilot, { crash = () => null, onOre } = {}) {
       planet(list, cell, row, ship.x + Math.cos(ship.rot) * (r + ship.r + 20), ship.y + Math.sin(ship.rot) * (r + ship.r + 20), random('settled', Math.random()));
       planets.push(...list.planets);
     },
+    // Asteroids with something inside: [{ row, look, x, y, find: what the game knows it by, fresh: it has just been put there, so a place that the player has changed gets it too }]. Those that are there already stay as they are
+    plant(list) {
+      guessed.clear();
+      for (const p of list) {
+        const key = Math.round(p.x / CELL) + ',' + Math.round(p.y / CELL), all = planted.get(key) ?? [];
+        if (all.some(o => o.find === p.find)) continue;
+        planted.set(key, [...all, p]);
+        if (changed.has(key) && !p.fresh) continue;   // as the player left it, perhaps broken
+        if (cells.has(key)) { const here = { rocks }; grow(here, p); ({ rocks } = here); } else if (left.has(key)) grow(left.get(key), p);
+      }
+    },
+    // The asteroid around the ship with a planted thing, or null
+    holder: find => rocks.find(o => o.find === find) ?? null,
     // Planets around the ship
     get planets() { return planets; },
     // Asteroids with ore nearer than r to a place

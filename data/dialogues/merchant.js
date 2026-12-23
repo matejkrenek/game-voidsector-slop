@@ -1,5 +1,5 @@
 // What merchants say (game/merchants.js, game/trade.js). One child for each of them, id = that of data/merchants.js. lines: one is said at random, asks: what the player can ask, to any depth, do: what the game does after the answer. Ids must not change.
-// <id>-hail: heard when one arrives, <id>-idle: said by themselves, <id>-talk: the talk, -thanks: something was bought, -poor: the player cannot pay, -bye: the end.
+// <id>-hail: heard when one arrives, <id>-idle: said by themselves, <id>-talk: the talk, -thanks: something was bought, -trail: a trail to a fragment of a blueprint was bought, -poor: the player cannot pay, -bye: the end.
 // The game fills in {where} (na severovýchod…), {far} (a number, as in the HUD) and {what} (a material, always in the nominative: železo, temná hmota). <id>-ore is offered only with something to mine nearby and <id>-home only when the base stands
 export default { id: 'merchant', name: 'Merchants', kids: [
   { id: 'zib', name: 'Zib', kids: [
@@ -24,6 +24,10 @@ export default { id: 'merchant', name: 'Merchants', kids: [
       'Klasika! Má to v každé domácnosti. V každé tam, odkud jsem.',
       'Prodáno. Záruka platí jenom v téhle dimenzi.',
       'Nádhera. V doku ti to připevní. Kdyby to bručelo, bruč taky.'
+    ] },
+    { id: 'zib-trail', name: 'A trail was bought', note: 'The way to a fragment of a blueprint. {where} = the direction, {far} = how far', lines: [
+      'Úlomek leží {where} odsud, vzdálenost {far}. Moje tykadla ho cítí. Voní jako spálený toustovač.',
+      'Prodáno. Leť {where}, je to {far}. Když tam nebude, je v jiném vesmíru a to nereklamuju.'
     ] },
     { id: 'zib-poor', name: 'The player cannot pay', lines: [
       'Chybí ti hmota. U malých forem života je to běžné.',
@@ -73,6 +77,10 @@ export default { id: 'merchant', name: 'Merchants', kids: [
       'Vynikající vkus. Mizerné smlouvání. Můj nejoblíbenější druh zákazníka.',
       'Je to tvoje! V doku ti to nasadí. Já jen prodávám, po křídlech nelezu.'
     ] },
+    { id: 'osso-trail', name: 'A trail was bought', note: 'The way to a fragment of a blueprint. {where} = the direction, {far} = how far', lines: [
+      'Leť {where}, je to {far}. Viděl jsem to z karavany. Zvednout jsem to nemohl, mám plno baněk.',
+      'Tady máš stopu: {where} odsud, vzdálenost {far}. A ode mě to nemáš.'
+    ] },
     { id: 'osso-poor', name: 'The player cannot pay', lines: [
       'Kapsy ti zejí prázdnotou, příteli. Něco vykopej a vrať se.',
       'Za tohle ti můžu prodat tak prázdnou krabici.'
@@ -120,6 +128,10 @@ export default { id: 'merchant', name: 'Merchants', kids: [
       'Jé, to ti bude moc slušet. Řekni v doku, ať to pověsí pořádně.',
       'Krásný výběr, zlatíčko. Přibalila jsem ti sušenku.',
       'Tak. Teď bude mít někdo radost, že letíš.'
+    ] },
+    { id: 'quill-trail', name: 'A trail was bought', note: 'The way to a fragment of a blueprint. {where} = the direction, {far} = how far', lines: [
+      'Leží to {where} odsud, zlatíčko, tak {far}. A nesahej na ostré hrany.',
+      'Leť {where}, je to {far}. Napsala jsem si to na ubrousek, abych nezapomněla.'
     ] },
     { id: 'quill-poor', name: 'The player cannot pay', lines: [
       'Nic se neděje, zlatíčko. Schovám ti to pod pultem.',
@@ -169,6 +181,10 @@ export default { id: 'merchant', name: 'Merchants', kids: [
       'Je to tvoje. Možná to tvoje bylo vždycky a já to jen nesl.',
       'Dobře. Někdo ztracený to tam venku uvidí.'
     ] },
+    { id: 'tamm-trail', name: 'A trail was bought', note: 'The way to a fragment of a blueprint. {where} = the direction, {far} = how far', lines: [
+      'Leží to {where} odsud, vzdálenost {far}. Kdysi to někomu patřilo. Zacházej s tím hezky.',
+      'Leť {where}, je to {far}. Dlouho to čeká. Teď čeká na tebe.'
+    ] },
     { id: 'tamm-poor', name: 'The player cannot pay', lines: [
       'Máš méně, než kolik to stojí. To není selhání, jenom číslo.',
       'Trpělivost. Kameny jsou plné a já jsem pomalý.'
@@ -216,6 +232,10 @@ export default { id: 'merchant', name: 'Merchants', kids: [
       'Ty jo, tak o tomhle mluvím! Hoď to na loď a pluj pomalu.',
       'Styl zajištěnej. V doku ti to namontujou, brácho.',
       'Koukej na sebe! Ten lesk uviděj o dva sektory dál.'
+    ] },
+    { id: 'quasar-trail', name: 'A trail was bought', note: 'The way to a fragment of a blueprint. {where} = the direction, {far} = how far', lines: [
+      'Je to {where} odsud, tak {far} daleko, brácho. Žhavej tip, čerstvej jak můj lak.',
+      'Leť {where}, je to {far}. Naskenuj to a pak se přijeď pochlubit.'
     ] },
     { id: 'quasar-poor', name: 'The player cannot pay', lines: [
       'Kapsy nějaký lehký, brácho. Jdi rozbít pár šutrů a vrať se.',

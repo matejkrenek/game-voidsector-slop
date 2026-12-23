@@ -101,6 +101,7 @@ export const screens = () => [
       ['h-tow', 'tow', { show: 'powered', name: 'Out of fuel: robots or self-destruct', action: 'do:home', ...at('cc', 0, 52, 200, 28) }],
       ['h-trader', 'trader', { show: 'powered', name: 'Merchant nearby', ...at('lt', 90, 51, 120, 12) }],
       ['h-sensor', 'sensor', { show: 'powered', name: 'What the sensor has found', ...at('lt', 84, 35, 120, 12) }],
+      ['h-trail', 'trail', { show: 'powered', name: 'Way to a fragment', ...at('lt', 18, 67, 160, 12) }],
       ['h-sun', 'sun', { show: 'powered', name: 'The nearest sun', ...at('lt', 18, 51, 120, 12) }],
       ['h-sun-name', 'sunname', { show: 'powered', name: 'Name of a sun near the ship', ...at('ct', 0, 62, 300, 30) }],
       ['h-burning', 'burning', { show: 'powered', name: 'The hull burns', ...at('cc', 0, -58, 160, 16) }],

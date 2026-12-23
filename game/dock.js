@@ -22,6 +22,7 @@ import { canPay, costFrom, costOf, pay } from './price.js';
 import { ROBOT } from './robot.js';
 import { filled, hands, levelRow, loadOf, missing, take } from './robots.js';
 import { strength, wholeBlock } from './turrets.js';
+import { SIGNAL } from './sensor.js';
 
 const SERVICES = { armory: ['bullets', 'rockets'], hangar: ['repair', 'fuel'] };
 export const SOLD = { armory: ['gun', 'rocket'], hangar: ['wing', 'engine', 'extra'], '': ['scanner'] };
@@ -246,7 +247,8 @@ export function createDock(stage, pilot, base, sites, decor, sensor, robots, blu
   }
   // What the sensor looks for
   const many = n => n ? n + (n === 1 ? ' MÍSTO' : n < 5 ? ' MÍSTA' : ' MÍST') : 'NIC';
-  const seeking = mark => rowsOf('materials').map(m => { const on = mark.block.seeks === m.id; return { as: 'tile', group: 'Hledat', icon: m.ore, sign: m.id, name: nameOf('materials', m), cost: [], can: true, fitted: on && 'HLEDÁ SE', tag: many(sensor.count(mark, m.id)), about: rarityName(m.rarity) + (on ? ', přestat hledat' : ', ukáže cestu k nejbližšímu'), tone: rowOf('rarities', m.rarity)?.color, run() { sensor.seek(mark.block, m.id); sfx.play(on ? 'lock-search' : 'lock-on'); } }; });
+  const looking = mark => { const on = mark.block.seeks === SIGNAL; return { as: 'tile', group: 'Hledat', sign: 'scan', name: 'Signál blueprintu', cost: [], can: true, fitted: on && 'HLEDÁ SE', tag: many(sensor.count(mark, SIGNAL)), about: on ? 'Přestat hledat' : 'Ukáže směr a zhruba vzdálenost', run() { sensor.seek(mark.block, SIGNAL); sfx.play(on ? 'lock-search' : 'lock-on'); } }; };
+  const seeking = mark => [looking(mark), ...rowsOf('materials').map(m => { const on = mark.block.seeks === m.id; return { as: 'tile', group: 'Hledat', icon: m.ore, sign: m.id, name: nameOf('materials', m), cost: [], can: true, fitted: on && 'HLEDÁ SE', tag: many(sensor.count(mark, m.id)), about: rarityName(m.rarity) + (on ? ', přestat hledat' : ', ukáže cestu k nejbližšímu'), tone: rowOf('rarities', m.rarity)?.color, run() { sensor.seek(mark.block, m.id); sfx.play(on ? 'lock-search' : 'lock-on'); } }; })];
   // The research centre. Clicking puts a blueprint into the queue or takes it out
   const clock = s => Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
   function pictureOf(b) {

@@ -1,4 +1,4 @@
-// What can be done with a merchant (merchants.js) while talking: buying decorations of its kind for the ship and the base, and asking. Paid with materials from the hold and the storage of the base (price.js), what is bought waits in the dock (decor.js).
+// What can be done with a merchant (merchants.js) while talking: buying decorations of its kind for the ship and the base, asking, and a trail to a fragment of a blueprint (finds.js), one at a time, priced by the zone it lies in (the table Zones). Paid with materials from the hold and the storage of the base (price.js), what is bought waits in the dock (decor.js).
 // The screen Trade reads data.trade, a panel of the same shape as data.dock (dock.js): { title, icon, rows, at, use(), hover(i), back() }
 import { dialogueOf, lineOf, rowOf, rowsOf, spriteOf } from 'engine';
 import { wayTo } from './merchants.js';
@@ -12,7 +12,7 @@ const SHOPS = [['ship', 'Na loď'], ['base', 'Na základnu']];
 const ORDER = PLACES.map(([k]) => k);
 
 // close() = the talk ends
-export function createTrade(stage, { player, field, base, decor, radio, close }) {
+export function createTrade(stage, { player, field, base, decor, finds, radio, close }) {
   const { data, sfx } = stage;
   let who = null, shop = '', at = 0, rows = [], node = null, asks = [], asked = new Set();   // shop: '' = the first list, node: whose questions are offered
   const say = (id, fill) => { radio.finish(); radio.say(who, lineOf(id, fill), 0); };
@@ -47,11 +47,20 @@ export function createTrade(stage, { player, field, base, decor, radio, close })
       pay(cost, data); decor.add(r.id); sfx.play('merchant-sale'); say(who.id + '-thanks');
     } };
   });
+  function trails() {
+    const o = finds.offer(player);
+    if (!o) return [];
+    const cost = costOf(o.row, data), can = canPay(cost);
+    return [{ as: 'tile', sign: 'scan', name: 'Stopa: ' + o.name, about: 'Ukáže cestu k úlomku', cost, can, run() {
+      if (!canPay(costOf(o.row, data))) { say(who.id + '-poor'); return false; }
+      pay(cost, data); finds.trail(o.key); sfx.play('merchant-sale'); say(who.id + '-trail', wayTo(player, o));
+    } }];
+  }
   function list() {
     if (!who) return;
     const pictures = { ship: player.sprite, base: 'block-home' };
     rows = shop ? goods(shop) : [
-      ...SHOPS.map(([id, name]) => ({ as: 'tile', icon: pictures[id], name, cost: [], can: true, run() { shop = id; at = 0; } })),
+      ...SHOPS.map(([id, name]) => ({ as: 'tile', icon: pictures[id], name, cost: [], can: true, run() { shop = id; at = 0; } })), ...trails(),
       ...asks.map(a => ({ as: 'ask', group: 'Zeptat se', name: a.ask, cost: [], can: true, run: () => ask(a) })),
       { sign: 'back', name: 'Rozloučit se', cost: [], can: true, run: close }
     ];

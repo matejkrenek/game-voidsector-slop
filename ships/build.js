@@ -37,14 +37,15 @@ export function fit(build, path, id, both = false) {
   return tidy({ ...build, parts: next });
 }
 export const choices = socket => socket.kinds.flatMap(partsOf).filter(p => fits(p, socket));
-export function randomBuild(hull) {
+// rnd = where chance comes from, random(seed) gives the same ship every time
+export function randomBuild(hull, rnd = Math.random) {
   let build = { ...starter(hull), parts: {} };
   const seen = new Set();
   for (let s; (s = socketsOf(build).find(s => !seen.has(s.path)));) {
     seen.add(s.path);
     if (twin(s.path)) seen.add(twin(s.path));
     const list = choices(s);
-    if (list.length && (s.kinds.some(k => k.endsWith('engine')) || Math.random() < 0.8)) build = fit(build, s.path, list[Math.random() * list.length | 0].id, true);
+    if (list.length && (s.kinds.some(k => k.endsWith('engine')) || rnd() < 0.8)) build = fit(build, s.path, list[rnd() * list.length | 0].id, true);
   }
   return build;
 }
