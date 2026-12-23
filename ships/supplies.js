@@ -1,5 +1,5 @@
 // Health, fuel, ammo and cargo of the player's ship in the game. They are kept in the data of the stage, where the HUD reads them: hp, fuel, bullets and rockets (what is loaded), each with max_, spare_bullets and spare_rockets, reload_bullets and reload_rockets (0 to 1, 0 = no reloading), cargo.
-// Nothing refills them yet but a new ship and the debug menu. Their rules are in the Database, table Fuel and ammo
+// They are refilled in the base (game/dock.js), by a new ship and in the debug menu. Their rules are in the Database, table Fuel and ammo
 import { rowOf, rowsOf } from 'engine';
 
 export const AMMO = ['bullets', 'rockets'];
