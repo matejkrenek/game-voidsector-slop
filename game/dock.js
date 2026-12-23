@@ -1,5 +1,5 @@
-// What can be done in the dock of the base (base.js): rooms are built to it, the armoury sells ammo and weapons, the garage repairs and refuels, the hangar sells wings, engines and equipment, a storage makes room for more materials. Everything is paid with materials from the hold and the storage of the base.
-// The core alone unloads the cargo into the storage and tops the ship up a little, for nothing. All numbers are in the Database: Building blocks (rooms, storage), Base services, Ship parts (their prices).
+// What can be done in the dock of the base (base.js): rooms are built to it, the armoury sells ammo and weapons, the garage repairs and refuels, the hangar sells wings, engines and equipment, the factory makes the chosen material all the time, also when the ship is away, until the storage is full, a storage makes room for more materials. Everything is paid with materials from the hold and the storage of the base.
+// The core alone unloads the cargo into the storage and tops the ship up a little, for nothing. All numbers are in the Database: Building blocks (rooms, storage), Materials (how fast they are made), Base services, Ship parts (their prices).
 // The screens Dock and Place (ui/screens.js) read data.dock: { title, at, rows: [{ sign, name, cost, can, full: 0 to 1, count, note, open }], gain, use(), hover(i), move(by), back(), leave(), place: { move(dx, dy), put() } } and data.store, data.stored, data.max_store.
 // gain = what the chosen row would add, shown around the ship like the numbers of an ally: { key, at, r, from: places in parts of the picture, list: [{ id: of a sign, now, next, most, unit }] or { id, name } for what a room makes possible }
 import { assemble, partsOf, rowOf, rowsOf, twin } from 'engine';
@@ -11,12 +11,12 @@ import { AMMO } from '../ships/supplies.js';
 import { canPay, costOf, pay } from './price.js';
 
 const SERVICES = { armory: ['bullets', 'rockets'], garage: ['repair', 'fuel'] }, SOLD = { armory: ['gun', 'rocket'], hangar: ['wing', 'engine', 'extra'] };
-const SIGNS = { armory: 'cannon', garage: 'wrench', hangar: 'wing', wing: 'wing', storage: 'cargo', engine: 'nitro', extra: 'build', repair: 'hp', gun: 'cannon', rocket: 'rockets' };
+const SIGNS = { armory: 'cannon', garage: 'wrench', hangar: 'wing', factory: 'build', wing: 'wing', storage: 'cargo', engine: 'nitro', extra: 'build', repair: 'hp', gun: 'cannon', rocket: 'rockets' };
 const ASIDE = 34;   // how far beside the ship the camera looks, because the list is on the left
 
 export function createDock(stage, pilot, base) {
   const { data, camera, particles, sfx } = stage, ship = pilot.body;
-  let on = false, page = '', at = 0, rows = [], wait = 0, gain = null, eye = { x: 0, y: 0 };   // page: '' = the base, else the role of an open room
+  let on = false, page = '', at = 0, rows = [], wait = 0, gain = null, makes = '', made = 0, eye = { x: 0, y: 0 };   // page: '' = the base, else the role of an open room. makes: the material of the factory, made: how much of the next piece is done
 
   // --- Supplies of the ship: loaded and in reserve together
   const keysOf = id => id === 'repair' ? ['hp'] : AMMO.includes(id) ? [id, 'spare_' + id] : [id];
@@ -58,10 +58,25 @@ export function createDock(stage, pilot, base) {
     const was = abilityOf(build.hull, build.parts), will = abilityOf(build.hull, next), places = [path, twin(path)].filter(Boolean).map(p => placeOn(ship, socketAt(build.hull, next, p)));
     return { from: places.sort((p, q) => q[0] - p[0])[0], list: Object.keys(was).filter(id => was[id] !== will[id]).map(id => ({ id, now: was[id], next: will[id], most: Math.max(was[id], will[id]) })) };
   }
+  // --- The factory
+  const madeOf = id => rowOf('materials', id)?.made ?? 0, products = () => rowsOf('materials').filter(m => m.made > 0);
+  function produce(dt) {
+    if (!base.blocks.some(b => b.role === 'factory')) return;
+    if (!madeOf(makes)) makes = products()[0]?.id ?? '';
+    measureStore();
+    if (!makes || data.stored >= data.max_store) return;
+    made += dt * madeOf(makes) / 60;
+    const n = Math.min(Math.floor(made), data.max_store - data.stored);
+    if (n > 0) { made %= 1; data.store[makes] = (data.store[makes] ?? 0) + n; }
+  }
+  const product = m => ({ sign: m.id, name: m.name, cost: [], can: true, full: m.id === makes ? data.stored >= data.max_store ? 1 : made : undefined,
+    gain: () => ({ list: m.id === makes ? [{ id: m.id, name: m.made + '/min' }] : [...new Set([madeOf(makes) ? makes : m.id, m.id])].map(id => ({ id, now: id === makes ? madeOf(id) : 0, next: id === m.id ? m.made : 0, most: Math.max(m.made, madeOf(makes)), unit: '/min' })) }),
+    run() { if (m.id === makes) return false; makes = m.id; made = 0; sfx.play('part-install'); } });
   // What a room makes possible: supplies against what the core does alone, what is sold there, more storage
   function use(row) {
     const list = (SERVICES[row.role] ?? []).map(id => ({ id: SIGNS[id] ?? id, now: Math.round((rowOf('services', id).core ?? 0) * 100), next: 100, most: 100, unit: '%' }));
     for (const kind of SOLD[row.role] ?? []) list.push({ id: SIGNS[kind], name: KINDS[kind] });
+    if (row.role === 'factory') for (const m of products()) list.push({ id: m.id, name: m.made + '/min' });
     if (row.storage) list.push({ id: 'cargo', now: data.max_store, next: data.max_store + row.storage, most: data.max_store + row.storage });
     return { list };
   }
@@ -73,7 +88,7 @@ export function createDock(stage, pilot, base) {
     return { sign: 'build', name: row.name, cost, can, count, gain: () => use(row), run() { if (!can || !base.rooms.start(row)) return false; stage.show('place'); } };
   }
   function list() {
-    rows = page ? [...(SERVICES[page] ?? []).flatMap(service), ...(SOLD[page] ?? []).flatMap(partsOf).flatMap(fitting), { sign: 'back', name: 'Back', cost: [], can: true, run: back }]
+    rows = page ? [...(SERVICES[page] ?? []).flatMap(service), ...(SOLD[page] ?? []).flatMap(partsOf).flatMap(fitting), ...(page === 'factory' ? products().map(product) : []), { sign: 'back', name: 'Back', cost: [], can: true, run: back }]
       : [...rowsOf('blocks').filter(r => r.role).map(room), { sign: 'back', name: 'Leave', cost: [], can: true, run: base.leave }];
     at = Math.min(at, rows.length - 1);
     measureStore();
@@ -93,12 +108,16 @@ export function createDock(stage, pilot, base) {
   return {
     // Before every picture, the camera moves
     draw() { data.dock.gain = on && gain && { ...gain, at: spot([ship.x, ship.y]), r: ship.r * camera.zoom / camera.h, from: spot(gain.from ?? [ship.x, ship.y]) }; },
-    reset() { on = false; gain = null; page = ''; at = 0; base.peek(false); data.store = {}; data.stored = data.max_store = 0; },
+    // Plain data of the factory for the saved game
+    get state() { return { makes, made }; },
+    load(was) { makes = was?.makes ?? ''; made = was?.made ?? 0; },
+    reset() { on = false; makes = ''; made = 0; gain = null; page = ''; at = 0; base.peek(false); data.store = {}; data.stored = data.max_store = 0; },
     // The ship has come, or it is leaving
     open() { on = true; page = ''; at = 0; serve(); list(); eye = { x: base.at.x - ASIDE, y: base.at.y }; camera.follow(eye, { smooth: 5, now: false }); },
     close() { on = false; },
     // placing = the screen Place is open. Whatever is built is watched from further away
     update(dt, placing) {
+      produce(dt);
       if (!on) return;
       if (!placing) base.rooms.stop();
       const room = base.rooms.at;   // while a room is placed the camera looks between it and the ship
