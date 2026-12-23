@@ -7,10 +7,11 @@ import { elements } from './ui/elements.js';
 import { screens } from './ui/screens.js';
 import * as data from './ui/data.js';
 import { soundFolders, uiSounds } from './sound/sounds.js';
+import { showcase } from './ships/pictures.js';
 import { SONGS, SITUATIONS } from './sound/music.js';
 
 extend({
-  project: { hide: ['model', 'world', 'cutscenes'], empty: true, ui: 'smooth', ground: GREEN.back },
+  project: { hide: ['model', 'world', 'cutscenes'], empty: true, ui: 'smooth', ground: GREEN.back, showcase, sheet: { back: '#060d09', ink: GREEN.ink, main: GREEN.main, dim: GREEN.dim, line: GREEN.line, font: '"Share Tech Mono", monospace' } },
   views: [
     { id: 'game', name: 'Game', icon: 'play', root: 'game', load: () => import('./game/view.js').then(m => m.createGameView) },
     { id: 'ships', name: 'Ships', icon: 'pad', root: 'ships', load: () => import('./ships/view.js').then(m => m.createShipsView) }
