@@ -5,6 +5,7 @@ import { drawLogo } from './logo.js';
 import { drawCompass } from './compass.js';
 import { drawRadar } from './radar.js';
 import { drawAlly, drawBars, drawRadio } from './radio.js';
+import { drawCores, drawGoal } from './goal.js';
 import { SOLID, sign } from './signs.js';
 import { SETTINGS, setSetting, settings, uiVolume } from './data.js';
 
@@ -202,6 +203,15 @@ export const elements = {
     draw: drawRadar
   },
   compass: { name: 'Compass', size: [80, 80], make: {}, props: [], draw: drawCompass },
+  // The core ships of a new game, the ship itself is drawn by the game in the middle of it
+  cores: {
+    name: 'Core ships', size: [380, 230], make: { action: 'go:hud' }, props: [ACTION],
+    at: (el, b, host, [x]) => Math.abs(x - b.x - b.w / 2) > b.w / 2 - 50 ? { key: x < b.x + b.w / 2 ? 'left' : 'right', by: x < b.x + b.w / 2 ? -1 : 1 } : null,
+    press(el, b, host, { by }) { host.data.core?.turn(by); },
+    step(el, host, dx) { if (!dx) return false; host.data.core?.turn(dx); return true; },
+    draw: drawCores
+  },
+  goal: { name: 'Goal: the base', size: [120, 12], make: { action: 'do:build' }, props: [ACTION], draw: drawGoal },
   message: { name: 'Radio message', size: [300, 48], make: { font: 'small', back: 1 }, props: [FONT, { k: 'back', label: 'Dark behind it', type: 'num', min: 0, max: 1 }], draw: drawRadio },
   ally: { name: 'About an ally', size: [60, 40], full: true, make: {}, props: [], draw: drawAlly },
   bars: { name: 'Film bars', size: [60, 40], full: true, make: { top: 30, bottom: 84 }, props: [{ k: 'top', label: 'Top', type: 'num', min: 0, max: 180 }, { k: 'bottom', label: 'Bottom', type: 'num', min: 0, max: 180 }], draw: drawBars },

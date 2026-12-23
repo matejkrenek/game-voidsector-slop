@@ -50,6 +50,14 @@ export default [
     { shape: 'dot', n: 12, speed: [15, 80], life: [0.6, 1.4], size: [2, 1], colors: ['#ffb35c', '#4a5650', '#2c3632'], drag: 1, inherit: 0.6, area: 5 },
     smoke(8, { at: 0.1, spread: 360, speed: [6, 30], life: [0.6, 1.2], size: [3, 7], area: 8, alpha: [0.5, 0] })
   ] },
+  { id: 'base-weld', name: 'Welding of the base', folder: 'Base', parts: [
+    flash('#7af0a4', 10, 0.12), sparks(['#ffffff', '#c8ffd8', '#3fdc78'], 6, { spread: 360, speed: [30, 120], life: [0.1, 0.35], size: [4, 1] }),
+    { shape: 'dot', n: 3, speed: [8, 40], life: [0.4, 0.9], size: [1, 1], colors: GREEN, drag: 1.5, add: 1 }
+  ] },
+  { id: 'base-done', name: 'Base is finished', folder: 'Base', sound: 'base-done', vol: 1, parts: [
+    flash('#3fdc78', 90, 0.5), { shape: 'ring', n: 1, ...still, life: [0.9, 0.9], size: [30, 150], width: 2, colors: GREEN, alpha: [0.9, 0], add: 1 },
+    { shape: 'dot', n: 50, speed: [30, 110], life: [0.6, 1.4], size: [2, 1], colors: GREEN, alpha: [1, 0], add: 1, drag: 1.2, area: 45 }
+  ] },
   { id: 'trail-dash', name: 'Dash trail', folder: 'Maneuvers', lasting: true, parts: [
     { shape: 'line', rate: 70, speed: [120, 260], dir: 180, spread: 6, life: [0.15, 0.35], size: [16, 4], colors: ION, alpha: [0.7, 0], add: 1, area: 14 },
     wake(ION, { rate: 110, speed: [0, 20], life: [0.3, 0.8], area: 5 })

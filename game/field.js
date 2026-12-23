@@ -149,9 +149,9 @@ export function createField(stage, pilot) {
       }
     } else { o.keep = rest; o.spin += between(-0.3, 0.3); shapeUp(o); }
   }
-  function cut(dt, tool) {
+  function cut(dt, tool, idle) {
     const wants = stage.input.down('mine') || stage.input.way === 'touch' && !stage.input.aim;   // on a touch screen it works by itself
-    target = pilot.move === 'loop' ? null : aim(tool.reach);
+    target = idle || pilot.move === 'loop' ? null : aim(tool.reach);
     const on = !!(wants && target);
     if (on !== !!beam) { const id = on ? tool.on : tool.off; if (id) sfx.play(id, { x: ship.x, y: ship.y, vol: 0.8 }); beam = on ? { t: 0 } : null; tick = 0; }
     if (!on) return;
@@ -233,7 +233,21 @@ export function createField(stage, pilot) {
         changed.add(o.cell);
       }
     },
-    update(dt) {
+    piece,
+    // Is there anything within r?
+    crowded: (x, y, r) => [...rocks, ...planets].some(o => Math.hypot(o.x - x, o.y - y) < r + (o.r ?? o.row.size / 2)),
+    // Asteroids do not get closer than r
+    keepOut(x, y, r) {
+      for (const o of rocks) {
+        const dx = o.x - x, dy = o.y - y, d = Math.hypot(dx, dy) || 1, deep = r + (o.r ?? o.row.size / 2) - d;
+        if (deep <= 0) continue;
+        o.x += dx / d * deep; o.y += dy / d * deep; changed.add(o.cell);
+        const into = Math.min(0, o.vx * dx / d + o.vy * dy / d) * 1.4;
+        o.vx -= dx / d * into; o.vy -= dy / d * into;
+      }
+    },
+    // idle = the ship does nothing here now, it is in the base
+    update(dt, idle) {
       const tool = rowOf('tools', 'beam');
       look();
       let busy = false;
@@ -246,7 +260,7 @@ export function createField(stage, pilot) {
       for (const o of [...planets, ...rocks]) if (!o.sprite && camera.sees(o.x, o.y, o.r + NEAR) && (!busy || camera.sees(o.x, o.y, o.r))) { show(o); busy = true; }
       if (pilot.move !== 'loop') for (const o of rocks) if (o.sprite) touch(o);
       for (const s of pilot.shots) if (!s.dead) shot(s);
-      cut(dt, tool);
+      cut(dt, tool, idle);
       collect(dt, tool.pull);
       const near = o => Math.hypot(o.x - ship.x, o.y - ship.y), dot = kind => o => ({ x: (o.x - ship.x) / RANGE, y: (o.y - ship.y) / RANGE, kind });
       // Asteroids in range and the three nearest planets, those out of range wait at its rim and show the way

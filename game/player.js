@@ -2,14 +2,14 @@
 // At zero the ship explodes, a while later it is back in the same place with full health
 const AWAY = 1.8;   // seconds before it is back
 
-export function createPlayer(stage, pilot) {
+export function createPlayer(stage, pilot, safe = () => false) {
   const { data, particles } = stage, { body } = pilot;
   let left = 0;   // until it is back, 0 = it flies
   return {
     body,
     get dead() { return left > 0; },
-    // Shots pass a ship that is rolling over or looping
-    get evades() { return pilot.move === 'roll' || pilot.move === 'loop'; },
+    // Shots pass a ship that is rolling over or looping, and one in the base. safe() = it is there
+    get evades() { return pilot.move === 'roll' || pilot.move === 'loop' || safe(); },
     hurt(damage, x, y) {
       if (left > 0) return;
       data.hp = Math.max(0, data.hp - damage);

@@ -12,6 +12,8 @@ const FAR = 108, ROOM = 12, WIDE = 1.35, COMES = 260;   // how far from the pilo
 const PIECES = 7, LOW = 20 / 360;   // the free picture between the film bars is this much above the middle
 const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), mix = (a, b, k) => a + (b - a) * k, ease = u => { u = clamp(u); return u * u * (3 - 2 * u); }, part = (t, a, b) => ease((t - a) / (b - a)), between = (a, b) => a + Math.random() * (b - a), any = list => list[Math.floor(Math.random() * list.length)], turnTo = (a, b) => Math.atan2(Math.sin(b - a), Math.cos(b - a));
 
+// Where it shoots from. A ship without weapons, such as the one a game begins with, has a small gun in its nose for this
+function gunsOf(ship) { const guns = ship.marks.filter(m => m.name === 'muzzle'); return guns.length ? guns : [{ name: 'muzzle', effect: 'fire-cannon', x: ship.r, y: 0 }]; }
 // Breaks the picture of a ship into pieces: [{ sprite, x, y (its middle from that of the ship, nose to the right) }]
 function shatter(ship) {
   const s = spriteOf(ship.sprite), whole = picture({ ...s, turns: 0 }), { width: w, height: h } = whole, from = whole.getContext('2d').getImageData(0, 0, w, h), solid = [];
@@ -44,7 +46,7 @@ export function createExecution(stage, { allies, pilot, radio, after }) {
       const x = victim.x + Math.cos(side + a) * r, y = victim.y + Math.sin(side + a) * r, ship = i ? left.reduce((best, s) => Math.hypot(s.x - x, s.y - y) < Math.hypot(best.x - x, best.y - y) ? s : best) : body;
       if (i) left.splice(left.indexOf(ship), 1);
       const dx = ship.x - victim.x, dy = ship.y - victim.y, d = Math.min(r + COMES, Math.hypot(dx, dy)), from = Math.atan2(dy, dx);
-      return { ship, r, a, from: { r: d, a: turnTo(side, from) }, late: i ? between(0, 0.4) : 0, fires: i ? ALL + between(0, 0.35) : FIRE, ready: new Map() };
+      return { ship, guns: gunsOf(ship), r, a, from: { r: d, a: turnTo(side, from) }, late: i ? between(0, 0.4) : 0, fires: i ? ALL + between(0, 0.35) : FIRE, ready: new Map() };
     });
     return { victim, squad, side, u: Math.cos(side), at: [victim.x, victim.y], high: Math.max(...squad.map(s => Math.abs(Math.sin(s.a) * s.r) + s.ship.r)), deep: Math.max(...squad.map(s => s.r + s.ship.r)), edge: Math.max(...squad.map(s => Math.abs(s.a))) };
   }
@@ -62,9 +64,9 @@ export function createExecution(stage, { allies, pilot, radio, after }) {
   const pose = (ship, vx, vy) => Object.assign(ship, { vx, vy, bx: 0, by: 0, roll: 0, proll: 0, pitch: 0, ppitch: 0, boost: 0 });
   function shoot(s) {
     if (t < s.fires || !film.victim) return;
-    const { ship, ready } = s, [vx, vy] = film.at;
-    ship.marks.forEach((m, i) => {
-      if (m.name !== 'muzzle' || stage.time < (ready.get(i) ?? 0)) return;
+    const { ship, guns, ready } = s, [vx, vy] = film.at;
+    guns.forEach((m, i) => {
+      if (stage.time < (ready.get(i) ?? 0)) return;
       const w = { ...weaponAt(m), spread: 0 }, [x, y] = placeOn(ship, m);
       ready.set(i, stage.time + Math.max(0.12, w.every));
       shootFrom({ ...ship, rot: Math.atan2(vy + between(-4, 4) - y, vx - x), vx: 0, vy: 0 }, m, w, shots, fx.play, { v: Math.max(320, w.speed) }, [x, y]);
@@ -165,7 +167,7 @@ export function createExecution(stage, { allies, pilot, radio, after }) {
       if (!film.victim || t < ROW) return;   // muzzles light up before the shots
       g.layer('shots');
       const k = part(t, ROW, FIRE);
-      for (const { ship, fires } of film.squad) if (t < fires) for (const m of ship.marks) if (m.name === 'muzzle') g.glow(...placeOn(ship, m), 3 + 5 * k, '#ffd08a', { alpha: k * (0.5 + 0.2 * Math.sin(t * 23 + m.y)) });
+      for (const { ship, guns, fires } of film.squad) if (t < fires) for (const m of guns) g.glow(...placeOn(ship, m), 3 + 5 * k, '#ffd08a', { alpha: k * (0.5 + 0.2 * Math.sin(t * 23 + m.y)) });
       for (const s of shots) g.object(s, alpha);
     }
   };

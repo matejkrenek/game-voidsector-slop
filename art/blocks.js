@@ -1,5 +1,6 @@
 // Blocks of buildings, seen from above, one square = 16 pixels (engine/2d/building.js). They leave two pixels free on each side, `link` joins them.
 // Green is the default colour, a plan paints them in the colour of its faction. Ids are stored in plans, they must not change
+import { COLORS } from './colors.js';
 import { any, beam, box, disc, every, octagon, ring, shaped } from './shapes.js';
 
 export const CELL = 16;
@@ -16,7 +17,24 @@ const ribs = (n, at = 0) => (u, v, d) => d > 2 && every(n, at)(u) ? 'M' : null; 
 
 export const LINK = { id: 'block-link', name: 'Joint', folder: 'Corridors', ...shaped(8, 16, false, ({ piece, fill }) => { piece(box(0, -7, 3, 7), '#KJ'); fill('M', box(0, -4, 2, -4), box(0, 4, 2, 4)); }) };
 
+// One leaf of the glass roof over the bay of the Home core, four of them slide over each other (game/base.js)
+export const ROOF = { id: 'home-roof', name: 'Roof of the bay', folder: 'Building cores', ...shaped(15, 73, false, ({ piece, fill }) => { piece(box(0, -36, 7, 36), '#J'); for (let v = -33; v < 33; v += 11) fill('G', box(0, v, 4, v + 8)); }) };
+ROOF.colors = { ...COLORS, G: '#4c8a6424' };
+
 export default [
+  // The base of the player begins with it (game/base.js knows where its bay is). A ship flies in from below
+  block('core', 'home', 'Home core', 7, 7, ({ piece, fill, dot }) => {
+    piece(box(0, -27, 31, 48), 'KKKJ', (u, v, d) => d > 2 && (every(12, 8)(v) || every(10)(u)) ? 'K' : null);
+    piece(ring(0, 8, 20, 22), 'M');
+    piece(box(0, -53, 50, -27, 12), '#KKMJJL', (u, v, d) => d > 4 && every(8, 4)(u) ? 'M' : null);
+    piece(box(30, -42, 53, 50, 7), '#KKMJL', (u, v, d) => d > 3 && every(9, 8)(v) ? 'M' : null);
+    piece(disc(0, -40, 11), '#KMJ');
+    piece(box(37, -30, 47, -14, 3), '#KMK');
+    for (const v of [-4, 14]) piece(box(37, v, 47, v + 13, 2), '#KJ', seams(4, v + 2));
+    piece(disc(42, 40, 5), '#KM');
+    fill('P', disc(0, -40, 4), box(40, -23, 44, -22), box(30, -20, 30, -12), box(30, 36, 30, 48), disc(42, 40, 1.4));
+    dot('P', [22, -40], [23, -40], [26, -40], [27, -40], [51, 0], [51, 1], [51, 22], [51, 23]);
+  }, { ports: 'new' }),
   // --- Cores
   block('core', 'core', 'Command core', 3, 3, ({ piece, fill, dot }) => {
     piece(octagon(21), '#KMJJL', (u, v, d) => d > 2 && v === 0 ? 'M' : null);
