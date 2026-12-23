@@ -7,6 +7,7 @@ import { drawCompass } from './compass.js';
 import { drawRadar } from './radar.js';
 import { drawAlly, drawBars, drawRadio } from './radio.js';
 import { drawCores, drawGoal, drawTow } from './goal.js';
+import { GROUPS, ROW, drawControls, drawTally } from './controls.js';
 import { drawOutage } from './outage.js';
 import { drawDock, drawGain, drawYard, markAt, rowAt } from './dock.js';
 import { SOLID, sign } from './signs.js';
@@ -233,6 +234,8 @@ export const elements = {
     draw: drawDock
   },
   gain: { name: 'What it adds', size: [60, 40], full: true, make: {}, props: [], draw: drawGain },
+  controls: { name: 'Controls', size: [230, ROW * 8], make: { of: 'flight' }, props: [{ k: 'of', label: 'Shows', type: 'select', options: GROUPS.map(k => [k, k[0].toUpperCase() + k.slice(1)]) }], draw: drawControls },
+  tally: { name: 'Statistics of the game', size: [190, ROW * 6], make: {}, props: [], draw: drawTally },
   message: { name: 'Radio message', size: [300, 48], make: { font: 'small', back: 1 }, props: [FONT, { k: 'back', label: 'Dark behind it', type: 'num', min: 0, max: 1 }], draw: drawRadio },
   ally: { name: 'About an ally', size: [60, 40], full: true, make: {}, props: [], draw: drawAlly },
   bars: { name: 'Film bars', size: [60, 40], full: true, make: { top: 30, bottom: 84 }, props: [{ k: 'top', label: 'Top', type: 'num', min: 0, max: 180 }, { k: 'bottom', label: 'Bottom', type: 'num', min: 0, max: 180 }], draw: drawBars },

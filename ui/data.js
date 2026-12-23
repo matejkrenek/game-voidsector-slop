@@ -32,6 +32,7 @@ export const sample = d => Object.assign(d, {
   core: { at: 0, turn() {}, list: [{ id: 'arrow', name: 'Arrow', hp: 0.3, cargo: 0.2, fuel: 0.4, nitro: 1 }, { id: 'dart', name: 'Dart', hp: 0.4, cargo: 0.3, fuel: 0.5, nitro: 0.9 }] },
   goal: { cost: [{ id: 'iron', have: 18, need: 30 }, { id: 'crystal', have: 10, need: 10 }], ready: false, home: null, tow: { cargo: 45 } },
   dock: { marks: [{ key: 'a', kind: 'block', name: 'Armoury', sign: 'cannon', x: 0.6, y: 0.5, w: 0.2, h: 0.36 }, { key: 'b', kind: 'free', name: 'Build', x: 0.8, y: 0.4, w: 0.04, h: 0.07 }], lit: 'a', panel: true, title: 'Armoury', at: 1, gain: { key: 'sample', at: [0.64, 0.5], r: 0.1, from: [0.66, 0.46], list: [{ id: 'nitro', now: 215, next: 208, most: 215 }, { id: 'bullets', now: 20, next: 120, most: 120 }, { id: 'cannon', now: 0, next: 59, most: 59 }] }, rows: [{ sign: 'bullets', name: 'Gun ammo', can: true, full: 0.4, cost: [{ id: 'iron', have: 30, need: 4 }] }, { sign: 'cannon', name: 'Twin cannon', can: true, note: 'Cannon', cost: [{ id: 'iron', have: 30, need: 20 }, { id: 'crystal', have: 9, need: 5 }] }] },
+  tally: [['Time', '1:12:40'], ['Distance', '84.2 km'], ['Enemies destroyed', 17], ['Ore collected', 640], ['Allies', 2], ['Base modules', 4]],
   store: { iron: 30, crystal: 9 }, stored: 39, max_store: 100,
   saved: true, title: true, studio: { t: 2.6 },
   powered: true, outage: { done: 0.6, held: true, touch: false, left: 8 },

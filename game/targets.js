@@ -11,12 +11,13 @@ const AIM = 0.2, WARMUP = 0.6;   // how exactly they have to aim before they sho
 const SHIELD = '#8ae0ff', HEALTH = '#ff4d40', INK = '#ffe0d8', OURS = '#ffb52e';   // OURS: damage of the player and allies
 
 // ours(): whom they shoot at, each { body, hurt(damage, x, y), evades (shots pass it now), dead }
-export function createTargets(stage, ours) {
+// lost() = the player has destroyed one
+export function createTargets(stage, ours, lost = () => {}) {
   const pool = createPool(), fire = createPool(), builds = openBuilds();
   let numbers = [], armed = false;
   stage.track(pool, fire);
   const known = () => rowsOf('enemies').filter(e => hullOf(e.hull));
-  function hurt(t, damage, x, y) {
+  function hurt(t, damage, x, y, mine = true) {
     if (t.dead || !(damage > 0)) return;
     const shielded = Math.min(t.shield, damage);
     t.shield -= shielded; t.health -= damage - shielded; if (t.lit < 0.1) t.lit = 0.6;
@@ -24,6 +25,7 @@ export function createTargets(stage, ours) {
     if (shielded) { stage.particles.play('hit', x, y); stage.sfx.play(t.shield > 0 ? 'hit-shield' : 'shield-down', { x, y }); } else stage.fx.play('hit', x, y);
     if (t.health > 0) return;
     pool.remove(t);
+    if (mine) lost();
     const scale = Math.max(0.8, t.r / 16);
     if (t.boss) { stage.particles.play('explosion', t.x, t.y, { scale }); stage.sfx.play('explosion-large', { x: t.x, y: t.y }); if (stage.camera.sees(t.x, t.y, t.r)) stage.camera.shake(0.7); } else stage.fx.play('explosion', t.x, t.y, { scale });
   }
@@ -65,13 +67,13 @@ export function createTargets(stage, ours) {
     clear() { pool.clear(); fire.clear(); numbers = []; },
     // Everything a wave from x, y reaches
     wave(x, y, { radius, damage }) { for (const t of pool) if (Math.hypot(t.x - x, t.y - y) < radius + t.r * 0.6) hurt(t, damage, t.x, t.y); },
-    // pools = shots of the player and of allies, after they moved
+    // pools = shots of the player first, then of allies, after they moved
     update(dt, ...pools) {
       for (const shots of pools) for (const s of shots) {
         if (s.dead) continue;
         for (const t of pool) {
           const at = !t.dead && meets(t, s);
-          if (at) { shots.remove(s); hurt(t, s.kind.damage ?? 10, ...at); break; }
+          if (at) { shots.remove(s); hurt(t, s.kind.damage ?? 10, ...at, shots === pools[0]); break; }
         }
       }
       for (const t of pool) if (armed && !t.dead) attack(t, dt);

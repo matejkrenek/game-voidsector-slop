@@ -19,7 +19,7 @@ const materialOf = id => (id && rowOf('materials', id)) || PLAIN;
 const toughness = (r, id) => (0.35 + r * 0.07) * materialOf(id).hard;   // seconds of the beam
 
 // crash = from crash.js, what a blow does to the ship. Without it asteroids only stop it
-export function createField(stage, pilot, { crash = () => null } = {}) {
+export function createField(stage, pilot, { crash = () => null, onOre } = {}) {
   const { fx, sfx, camera, particles, data } = stage, ship = pilot.body, ores = createPool(), shapes = new Map(), pieces = new Map(), made = new Set();
   let seed = 1, cells = new Map(), left = new Map(), changed = new Set(), rocks = [], planets = [], beam = null, target = null, tick = 0, told = false;
   stage.track(ores);
@@ -239,6 +239,7 @@ export function createField(stage, pilot, { crash = () => null } = {}) {
         room -= n; p.n -= n;
         if (!p.n) ores.remove(p);
         data[p.material] = (data[p.material] ?? 0) + n;
+        onOre?.(n);
         if (m?.pickup) sfx.play(m.pickup, { x: p.x, y: p.y });
         particles.say('+' + n, p.x, p.y - 8, { color: m?.color, font: 'tiny', rise: 18 });
       } else if (d > CELL * REACH) ores.remove(p);
