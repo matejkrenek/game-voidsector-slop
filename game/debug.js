@@ -1,14 +1,14 @@
 // The debug menu over the running game: try music, another ship, how much of everything it has, enemies to shoot at, and pilots who can be recruited. Opened by the button on the left or the key under Esc, the game does not stop.
-// Create it before the stage, so that it gets its key first. on: { situations: [{ id, name }], enemies(): [{ id, name }], picture(id): canvas, tune(id), ship(), gauges: [{ name, min, max(), get(), set(v), text(v) }], refill(), unload(), outage(), grant(), materials(): [{ id, name }], ore(material): canvas, give(id, amount), enemy(id), clear(), allies(): [{ id, name }], allyPicture(id): canvas, ally(id), dismiss(), merchant(), decorations(), roaming(), roam(), armed(), arm(), after() }
+// Create it before the stage, so that it gets its key first. on: { situations: [{ id, name }], enemies(): [{ id, name }], picture(id): canvas, tune(id), ship(), gauges: [{ name, min, max(), get(), set(v), text(v) }], refill(), unload(), outage(), grant(), materials(): [{ id, name }], ore(material): canvas, give(id, amount), enemy(id), clear(), allies(): [{ id, name }], allyPicture(id): canvas, ally(id), dismiss(), merchants: [{ id, name }], merchantPicture(id): canvas, merchant(id), decorations(), roaming(), roam(), armed(), arm(), after() }
 const GIVE = 50;   // of a material by one click
 
 export function createDebug(root, on) {
   const box = document.createElement('div');
   box.className = 'debug';
   box.hidden = true;
-  box.innerHTML = '<button type="button" data-do="toggle" aria-expanded="false">DEBUG</button><div class="body" hidden><h2>Music</h2><div class="music"></div><h2>Ship</h2><button type="button" data-do="ship">Random ship</button><div class="gauges"></div><button type="button" data-do="refill">Refill all</button> <button type="button" data-do="unload">Empty the cargo</button> <button type="button" data-do="outage">Power outage</button> <button type="button" data-do="grant">Materials for the base</button><h2>Give materials</h2><div class="materials crafts"></div><h2>Enemies</h2><button type="button" data-do="arm" aria-pressed="false">Enemies fly and shoot</button><div class="enemies crafts"></div><button type="button" data-do="clear">Remove all enemies</button><h2>Pilots, F near them to talk</h2><button type="button" data-do="roam" aria-pressed="false">Recruited roam free (G)</button><div class="allies crafts"></div><button type="button" data-do="dismiss">Remove all pilots</button><h2>Merchants</h2><button type="button" data-do="merchant">Call a merchant</button> <button type="button" data-do="decorations">All decorations +1</button></div>';
+  box.innerHTML = '<button type="button" data-do="toggle" aria-expanded="false">DEBUG</button><div class="body" hidden><h2>Music</h2><div class="music"></div><h2>Ship</h2><button type="button" data-do="ship">Random ship</button><div class="gauges"></div><button type="button" data-do="refill">Refill all</button> <button type="button" data-do="unload">Empty the cargo</button> <button type="button" data-do="outage">Power outage</button> <button type="button" data-do="grant">Materials for the base</button><h2>Give materials</h2><div class="materials crafts"></div><h2>Enemies</h2><button type="button" data-do="arm" aria-pressed="false">Enemies fly and shoot</button><div class="enemies crafts"></div><button type="button" data-do="clear">Remove all enemies</button><h2>Pilots, F near them to talk</h2><button type="button" data-do="roam" aria-pressed="false">Recruited roam free (G)</button><div class="allies crafts"></div><button type="button" data-do="dismiss">Remove all pilots</button><h2>Merchants</h2><div class="merchants crafts"></div><button type="button" data-do="decorations">All decorations +1</button></div>';
   root.append(box);
-  const [toggle, body] = box.children, music = box.querySelector('.music'), materials = box.querySelector('.materials'), enemies = box.querySelector('.enemies'), allies = box.querySelector('.allies'), arm = box.querySelector('[data-do=arm]'), roam = box.querySelector('[data-do=roam]');
+  const [toggle, body] = box.children, music = box.querySelector('.music'), materials = box.querySelector('.materials'), enemies = box.querySelector('.enemies'), allies = box.querySelector('.allies'), merchants = box.querySelector('.merchants'), arm = box.querySelector('[data-do=arm]'), roam = box.querySelector('[data-do=roam]');
   const button = (attribute, id, name) => { const b = document.createElement('button'); b.type = 'button'; b.dataset[attribute] = id; b.append(name); return b; };
   music.append(...on.situations.map(s => button('music', s.id, s.name)));
   const crafts = (what, list, picture) => list.map(e => { const b = button(what, e.id, e.name); b.prepend(picture(e.id)); return b; });
@@ -34,16 +34,18 @@ export function createDebug(root, on) {
     materials.replaceChildren(...on.materials().map(m => { const b = button('give', m.id, `${m.name} +${GIVE}`); b.prepend(on.ore(m)); return b; }));
     enemies.replaceChildren(...crafts('enemy', on.enemies(), on.picture));
     allies.replaceChildren(...crafts('ally', on.allies(), on.allyPicture));
+    merchants.replaceChildren(...crafts('merchant', on.merchants, on.merchantPicture));
   }
   box.addEventListener('click', e => {
     const b = e.target.closest('button');
     if (!b) return;
-    const { do: what, music, enemy, ally, give } = b.dataset;
+    const { do: what, music, enemy, ally, give, merchant } = b.dataset;
     if (what === 'toggle') open(body.hidden);
     else if (music) on.tune(music);
     else if (give) on.give(give, GIVE);
     else if (enemy) on.enemy(enemy);
     else if (ally) on.ally(ally);
+    else if (merchant) on.merchant(merchant);
     else on[what]();
     refresh();
     on.after();

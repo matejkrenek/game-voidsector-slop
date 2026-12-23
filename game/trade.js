@@ -1,4 +1,4 @@
-// What can be done with a merchant (merchants.js) while talking: buying decorations for the ship and the base, and asking. Paid with materials from the hold and the storage of the base (price.js), what is bought waits in the dock (decor.js).
+// What can be done with a merchant (merchants.js) while talking: buying decorations of its kind for the ship and the base, and asking. Paid with materials from the hold and the storage of the base (price.js), what is bought waits in the dock (decor.js).
 // The screen Trade reads data.trade, a panel of the same shape as data.dock (dock.js): { title, icon, rows, at, use(), hover(i), back() }
 import { dialogueOf, lineOf, rowOf, rowsOf, spriteOf } from 'engine';
 import { wayTo } from './merchants.js';
@@ -40,7 +40,7 @@ export function createTrade(stage, { player, field, base, decor, radio, close })
     else if (node.id !== who.id + '-talk') offer(dialogueOf(who.id + '-talk'));
     else { const fresh = node.asks.filter(o => o.ask.trim() && !asked.has(o.id) && !asks.includes(o) && facts(o.id)); asks = asks.flatMap(o => o !== a ? [o] : fresh.length ? [fresh[Math.floor(Math.random() * fresh.length)]] : []); }
   }
-  const goods = side => rowsOf('decorations').filter(r => decor.sideOf(r) === side && (r.make !== 'sprite' || spriteOf(r.sprite))).sort((p, q) => ORDER.indexOf(p.place) - ORDER.indexOf(q.place)).map(r => {
+  const goods = side => rowsOf('decorations').filter(r => r.kind === who.kind && decor.sideOf(r) === side && (r.make !== 'sprite' || spriteOf(r.sprite))).sort((p, q) => ORDER.indexOf(p.place) - ORDER.indexOf(q.place)).map(r => {
     const cost = costOf(r, data), can = canPay(cost);
     return { as: 'good', group: placeOf(r.place), ...lookOf(r), name: r.name, cost, can, count: decor.owned(r.id), good: r, run() {
       if (!canPay(costOf(r, data))) { say(who.id + '-poor'); return false; }
@@ -79,7 +79,7 @@ export function createTrade(stage, { player, field, base, decor, radio, close })
       const s = spriteOf(r.sprite), x = who.x + who.r + 26, y = who.y - 6, { time } = stage, float = Math.sin(time * 2) * 1.5;
       g.layer('merchant-good', { z: 1000 });
       g.glow(x, y, 34, r.color1 ?? '#ffb84d', { alpha: 0.35 });
-      if (r.make === 'sprite' && s) return g.sprite(r.sprite, x, y + float, { scale: Math.max(s.w, s.h) > 13 ? 1 : 2 });
+      if (s) return g.sprite(r.sprite, x, y + float, { scale: Math.max(s.w, s.h) > 13 ? 1 : 2 });
       for (let i = 0; i < 12; i++) {
         const a = i / 12 * Math.PI * 2 + time * 0.3, u = x + Math.cos(a) * 15, v = y + Math.sin(a) * 15, color = r.make === 'snow' ? '#ffffff' : r['color' + (i % 4 + 1)], on = r.make === 'snow' || Math.sin(time * 2.6 - i * 1.9) > -0.2 ? 1 : 0.4;
         g.glow(u, v, 7, color, { alpha: 0.6 * on }); g.rect(u - 1, v - 1, 2, 2, color, { alpha: on });
