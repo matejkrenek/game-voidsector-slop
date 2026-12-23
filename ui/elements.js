@@ -8,7 +8,7 @@ import { drawRadar } from './radar.js';
 import { drawAlly, drawBars, drawRadio } from './radio.js';
 import { drawCores, drawGoal, drawTow } from './goal.js';
 import { drawOutage } from './outage.js';
-import { drawDock, drawGain, rowAt } from './dock.js';
+import { drawDock, drawGain, drawYard, markAt, rowAt } from './dock.js';
 import { SOLID, sign } from './signs.js';
 import { SETTINGS, setSetting, settings, uiVolume } from './data.js';
 
@@ -217,20 +217,22 @@ export const elements = {
   goal: { name: 'Goal: the base', size: [120, 12], make: { action: 'do:build' }, props: [ACTION], draw: drawGoal },
   tow: { name: 'Out of fuel', size: [140, 14], make: { action: 'do:build' }, props: [ACTION], draw: drawTow },
   outage: { name: 'Power outage', size: [200, 50], make: {}, props: [], draw: drawOutage },
-  // In the dock: the list with its own controls, and placing a room, which the game draws itself
+  // In the dock: modules, free places and mounts to point at, and the list of the chosen one
+  yard: {
+    name: 'What can be pointed at in the dock', size: [60, 40], full: true, make: { action: 'do:dock' }, props: [ACTION],
+    at(el, b, host, p) { const { dock } = host.data, mark = dock && markAt(dock, b, p); return mark ? { key: mark.key } : dock?.panel ? { key: '' } : null; },   // aside closes the list
+    press(el, b, host, { key }) { host.data.dock.pick?.(key); },
+    step(el, host, dx, dy) { host.data.dock?.move?.(dx, dy); return true; },
+    draw: drawYard
+  },
   dock: {
     name: 'List in the dock', size: [232, 230], make: { action: 'do:dock' }, props: [ACTION],
     at: (el, b, host, [, y]) => host.data.dock?.rows[rowAt(b, y)] ? { key: 'row' + rowAt(b, y), i: rowAt(b, y) } : null,
     press(el, b, host, { i }) { host.data.dock.hover?.(i); if (host.data.dock.use?.() === false) host.sound?.play('deny'); },
-    step(el, host, dx, dy) { if (!dy) return true; host.data.dock?.move?.(dy); return true; },
+    step(el, host, dx, dy) { host.data.dock?.move?.(dx, dy); return true; },
     draw: drawDock
   },
   gain: { name: 'What it adds', size: [60, 40], full: true, make: {}, props: [], draw: drawGain },
-  spot: {
-    name: 'Placing a room', size: [60, 40], full: true, make: { action: 'do:put' }, props: [ACTION],
-    at: () => ({ key: 'spot' }), press(el, b, host) { if (host.data.dock?.place?.put() === false) host.sound?.play('deny'); },
-    step(el, host, dx, dy) { host.data.dock?.place?.move(dx, dy); return true; }, draw() {}
-  },
   message: { name: 'Radio message', size: [300, 48], make: { font: 'small', back: 1 }, props: [FONT, { k: 'back', label: 'Dark behind it', type: 'num', min: 0, max: 1 }], draw: drawRadio },
   ally: { name: 'About an ally', size: [60, 40], full: true, make: {}, props: [], draw: drawAlly },
   bars: { name: 'Film bars', size: [60, 40], full: true, make: { top: 30, bottom: 84 }, props: [{ k: 'top', label: 'Top', type: 'num', min: 0, max: 180 }, { k: 'bottom', label: 'Bottom', type: 'num', min: 0, max: 180 }], draw: drawBars },

@@ -1,4 +1,4 @@
-// The list in the dock of the base (game/dock.js): rooms, supplies and weapons with their prices
+// The dock of the base (game/dock.js): what can be pointed at and the list of the chosen one, with prices
 import { drawText, measure, rowOf, skinOf } from 'engine';
 import { GAUGES, GREEN } from './look.js';
 import { leadsOf } from './radio.js';
@@ -7,6 +7,30 @@ import { sign } from './signs.js';
 const HEAD = 20, ROW = 17;
 const write = (g, text, x, y, w, h, o) => drawText(g, String(text), x, y, w + 40, h, { edge: 'none', ...o });
 export const rowAt = (b, y) => Math.floor((y - b.y - HEAD) / ROW);
+// The smallest mark under the pointer, of equal ones the nearest
+export const markAt = (dock, b, [x, y]) => dock.marks.filter(m => Math.abs((x - b.x) / b.w - m.x) < m.w / 2 && Math.abs((y - b.y) / b.h - m.y) < m.h / 2).sort((p, q) => Math.round((p.w * p.h - q.w * q.h) * 1e6) || Math.hypot(p.x - (x - b.x) / b.w, p.y - (y - b.y) / b.h) - Math.hypot(q.x - (x - b.x) / b.w, q.y - (y - b.y) / b.h))[0] ?? null;
+// Corners around what can be chosen: a module with its sign, a free place, a mount of the ship. The one pointed at shines and has a name
+export function drawYard(g, b, el, c) {
+  const { dock } = c.data, m = c.memory, p = c.pointer?.join();
+  if (!dock?.marks) return;
+  if (p !== m.p) { m.p = p; const mark = p && markAt(dock, b, c.pointer); if (mark) dock.look?.(mark.key); }
+  for (const a of dock.marks) {
+    const lit = a.key === dock.lit, x = b.x + a.x * b.w, y = b.y + a.y * b.h, w = a.w * b.w / 2, h = a.h * b.h / 2, k = Math.min(9, w * 0.6, h * 0.6);
+    g.save();
+    g.globalAlpha *= lit ? 1 : dock.panel ? 0.25 : a.kind === 'mount' ? a.on ? 0.35 : 0.9 : a.kind === 'free' ? 0.5 + 0.2 * Math.sin(c.time * 3) : 0.6;
+    g.strokeStyle = lit ? GREEN.main : GREEN.dim; g.lineWidth = lit ? 1.5 : 1; g.beginPath();
+    if (lit || a.kind !== 'mount' || a.on) for (const s of [-1, 1]) for (const t of [-1, 1]) { g.moveTo(x + s * w, y + t * (h - k)); g.lineTo(x + s * w, y + t * h); g.lineTo(x + s * (w - k), y + t * h); }
+    if (a.kind === 'free' || a.kind === 'mount' && !a.on) { const r = Math.min(3.5, w * 0.5); g.moveTo(x - r, y); g.lineTo(x + r, y); g.moveTo(x, y - r); g.lineTo(x, y + r); }
+    g.stroke();
+    if (a.sign) { g.fillStyle = GREEN.back + 'c8'; g.fillRect(x - 9, y - 9, 18, 18); sign(g, a.sign, x - 5, y - 5, 10, lit ? GREEN.main : GREEN.ink); }
+    g.restore();
+  }
+  const a = !dock.panel && dock.marks.find(a => a.key === dock.lit);
+  if (!a) return;
+  const text = a.name.toUpperCase(), wide = measure(text, 'tiny'), x = b.x + a.x * b.w - wide / 2, y = Math.max(b.y + 2, b.y + (a.y - a.h / 2) * b.h - 17);
+  g.fillStyle = GREEN.back + 'd8'; g.fillRect(x - 5, y, wide + 10, 13);
+  write(g, text, x, y, wide, 13, { font: 'tiny', color: GREEN.main });
+}
 export function drawDock(g, b, el, c) {
   const { dock } = c.data, s = skinOf(c.skin), m = c.memory;
   if (!dock) return;
@@ -25,6 +49,8 @@ export function drawDock(g, b, el, c) {
     let x = b.x + b.w - 8;
     const put = (text, color) => { x -= measure(text, 'micro'); write(g, text, x, y, 60, ROW, { font: 'micro', color }); };
     if (r.open) put('>', color);
+    if (r.fitted) put('FITTED', GREEN.dim);
+    if (r.amount !== undefined) put(String(r.amount), color);
     for (const { id, have, need } of [...r.cost].reverse()) { put(String(need), have >= need ? GAUGES.ink : GAUGES.low); x -= 9; sign(g, id, x, mid - 3.5, 7, rowOf('materials', id)?.color ?? GAUGES.ink); x -= 6; }
     const after = b.x + 28 + measure(r.name.toUpperCase(), 'tiny');
     if (r.count) write(g, 'x' + r.count, after, y, 60, ROW, { font: 'micro', color: s.accent });

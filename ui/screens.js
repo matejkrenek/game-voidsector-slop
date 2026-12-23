@@ -77,28 +77,21 @@ export const screens = () => [
       crt('h-crt')
     ])
   },
-  // The ship stands in the base (game/dock.js), the game goes on behind it. Esc and W work without a hint
+  // The ship stands in the base (game/dock.js), the game goes on behind it. W works without a hint
   {
     id: 'dock', name: 'Dock', music: 'docked', els: make([
+      ['d-yard', 'yard', { name: 'What can be pointed at', lock: true, action: 'do:dock' }],
       ['d-gain', 'gain', { name: 'What it adds', lock: true }],
-      ['d-list', 'dock', { name: 'List', action: 'do:dock', ...at('lt', 18, 88, 232, 230) }],
+      ['d-list', 'dock', { name: 'List', action: 'do:dock', show: 'panel', ...at('lt', 18, 88, 232, 230) }],
       ['d-store', 'hold', { name: 'Storage of the base', of: 'base', ...at('rt', -18, 13, 200, 11) }],
       ['d-hold', 'hold', { name: 'Materials and cargo', ...at('rt', -18, 27, 200, 11) }],
       ['d-hull', 'bar', { name: 'Hull', value: 'hp', parts: 0, ...at('lb', 18, -14, 104, 9) }],
       ['d-fuel', 'bar', { name: 'Fuel', value: 'fuel', parts: 0, ...at('lb', 18, -26, 104, 9) }],
       ['d-ammo', 'ammo', { name: 'Ammo', ...at('rb', -18, -14, 70, 24) }],
-      ['d-back', 'button', { name: 'Back', text: 'BACK', look: 'none', key: 'Esc', action: 'do:back', ...at('lt', 0, 0, 0, 0), snd: { press: 'back' } }],
+      ['d-back', 'button', { name: 'Back', text: 'BACK', look: 'hint', key: 'Esc', action: 'do:back', ...at('lt', 18, 13, 62, 15), snd: { press: 'back' } }],
       ['d-leave', 'button', { name: 'Leave', text: 'LEAVE', look: 'none', key: 'W', action: 'do:leave', ...at('lt', 0, 0, 0, 0), snd: { press: 'back' } }],
       fps('d-fps'),
       crt('d-crt')
-    ])
-  },
-  {
-    id: 'place', name: 'Place a room', els: make([
-      ['p-spot', 'spot', { name: 'Placing', lock: true, action: 'do:put' }],
-      ['p-store', 'hold', { name: 'Storage of the base', of: 'base', ...at('rt', -18, 13, 200, 11) }],
-      ['p-back', 'button', { name: 'Cancel', text: 'CANCEL', look: 'hint', key: 'Esc', action: 'go:dock', ...at('lt', 18, 13, 76, 15), snd: { press: 'back' } }],
-      crt('p-crt')
     ])
   },
   {

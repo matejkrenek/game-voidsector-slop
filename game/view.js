@@ -56,7 +56,7 @@ export function createGameView(root) {
   ];
   function refill() { for (const k of ['hp', 'fuel', ...AMMO.flatMap(k => [k, 'spare_' + k])]) stage.data[k] = stage.data['max_' + k]; }
   const debug = createDebug(root, {
-    gauges, refill, unload() { for (const m of rowsOf('materials')) stage.data[m.id] = 0; stage.data.cargo = 0; }, materials: () => rowsOf('materials'), ore: m => picture(spriteOf(m.ore)),
+    gauges, refill, unload, materials: () => rowsOf('materials'), ore: m => picture(spriteOf(m.ore)),
     give(id, n) { const to = stage.ui.screen === 'dock' ? stage.data.store : stage.data; to[id] = (to[id] ?? 0) + n; },   // more than the hold can take is fine here
     grant: () => base.grant(), outage: () => crash.outage(),
     situations: SITUATIONS, enemies: () => targets.known(), picture: id => targets.picture(id),
@@ -66,7 +66,7 @@ export function createGameView(root) {
     after: () => stage.paper.focus({ preventScroll: true })
   });
   const stage = createStage2d(root, {
-    height: 270, background: GREEN.back, bloom: 0.5, live: ['hud', 'talk', 'execution', 'rescue', 'opening'], behind: ['studio', 'menu', 'settings', 'core'], over: ['dock', 'place', 'over'], muffled: ['talk', 'dock', 'place', 'over'], actions: { ...ACTIONS, talk: ['KeyF', 'Pad8'], order: ['KeyG', 'Pad10'] }, hearing: { reach: 900 },
+    height: 270, background: GREEN.back, bloom: 0.5, live: ['hud', 'talk', 'execution', 'rescue', 'opening'], behind: ['studio', 'menu', 'settings', 'core'], over: ['dock', 'over'], muffled: ['talk', 'dock', 'over'], actions: { ...ACTIONS, talk: ['KeyF', 'Pad8'], order: ['KeyG', 'Pad10'] }, hearing: { reach: 900 },
     update(dt, stage) {
       if (!menu) return;
       makeRoom(dt);
@@ -79,7 +79,7 @@ export function createGameView(root) {
       const alive = !player.dead, moves = alive || player.phase === 'dying';   // a lost ship still drifts for a while
       talk.update(dt, base.busy || crash.out, crash.out && moves);
       if (!talk.partner && stage.input.hit('order')) allies.order();
-      if (moves) { pilot.update(dt, { ...stage, time: stage.time, input: crash.input ?? base.input ?? talk.input }); base.update(dt, !talk.partner && !crash.out); dock.update(dt, stage.ui.screen === 'place'); field.update(dt, base.busy || crash.out); }
+      if (moves) { pilot.update(dt, { ...stage, time: stage.time, input: crash.input ?? base.input ?? talk.input }); base.update(dt, !talk.partner && !crash.out); dock.update(dt); field.update(dt, base.busy || crash.out); }
       if (alive) save.update(dt);
       allies.update(dt, targets.pool, targets.fire, talk.partner);
       targets.update(dt, pilot.shots, allies.shots);
@@ -144,7 +144,7 @@ export function createGameView(root) {
     if (yes) { dock.open(); stage.show('dock'); return; }
     dock.close(); pilot.watch(false); stage.camera.zoomTo(1); stage.show('hud');
   }
-  function unload() { for (const m of rowsOf('materials')) stage.data[m.id] = 0; }
+  function unload() { for (const m of rowsOf('materials')) stage.data[m.id] = 0; stage.data.cargo = 0; }
   // Without fuel: robots come for the ship, the picture is black by now
   function fetch() { dark = 0; stage.show('rescue'); stage.tune(mood = rescue.song); rescue.begin({ wait: stage.music.prepare([rescue.song]) }); }
   // Back to the base at once, whatever was in the hold is lost
@@ -174,7 +174,7 @@ export function createGameView(root) {
   }
   // From the menu to the game and back. was = a saved game
   function turn(id, was) {
-    const game = ['core', 'hud', 'talk', 'execution', 'rescue', 'dock', 'place', 'over'].includes(id);
+    const game = ['core', 'hud', 'talk', 'execution', 'rescue', 'dock', 'over'].includes(id);
     if (id === 'hud') tune();
     if (!menu) return;
     if (id !== 'opening') opening.end();
