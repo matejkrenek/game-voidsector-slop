@@ -1,5 +1,5 @@
-// The films of an execution, all cut to the same music (execution.js plays them). A film says where everybody is and what the camera sees, chance chooses the side, the tilt, the order and the shots, so that none is twice the same.
-// { id, name, stage(f): { victim(c): [x, y, rot], place(i, c): [x, y, rot, or none = facing the victim], cuts: [[until, shot]], late(i): how long after the first shot the ship i begins } }
+// The films of an execution, each cut to its own song, which all have the same plan of bars (execution.js plays them). A film says where everybody is and what the camera sees, chance chooses the side, the tilt, the order and the shots, so that none is twice the same.
+// { id, name, song (situation of the music), stage(f): { victim(c): [x, y, rot], place(i, c): [x, y, rot, or none = facing the victim], cuts: [[until, shot]], late(i): how long after the first shot the ship i begins } }
 //   f = { n (ships, 0 is the player), far (how near they may come), gap (between two of them), home: [x, y] of the victim, turn: its rotation, side: the angle from which the player comes, rnd(a, b), any(list) }
 //   All times are those of the original cut, whatever the table Cutscenes says: execution.js runs them faster or slower.
 //   c = seconds of the game: those of the film, but it runs slowly in slow motion. A shot: (k: 0 to 1 how much of it is over, c, see) => [x, y, zoom], see = the helpers in cameras()
@@ -60,14 +60,14 @@ export function cameras({ f, view, now, ahead, close }) {
 
 export const FILMS = [
   // They stand in a line in front of the victim
-  { id: 'wall', name: 'Firing line', stage(f) {
+  { id: 'wall', name: 'Firing line', song: 'betrayal', stage(f) {
     const a = f.side + f.rnd(-0.3, 0.3), spots = arc(f, 1.35), order = spots.map((_, i) => i).filter(i => spots[i].r < f.far + 1).sort((p, q) => spots[p].a - spots[q].a);
     if (f.rnd(0, 1) < 0.5) order.reverse();
     return { victim: facing(f, a), place: i => polar(f.home, a + spots[i].a, spots[i].r), late: () => f.rnd(0, 0.35),
       cuts: see => [[T.row, see.words()], [T.aim, f.any([see.pan(order), see.pan(order), see.crew()])], [T.close, f.any([see.wide(1, 1.12), see.pair(0, 2)])]] };
   } },
   // They circle around it, then stop and turn their guns inwards
-  { id: 'ring', name: 'The circle', stage(f) {
+  { id: 'ring', name: 'The circle', song: 'requiem', stage(f) {
     const way = f.any([1, -1]), inner = Math.max(f.far - 12, Math.min(f.n, 12) * f.gap / TAU), start = f.side + f.rnd(-0.5, 0.5), speed = f.rnd(0.24, 0.36) * way, stop = T.aim + 0.5;
     const spun = c => { const left = Math.max(0, stop - c), slow = 1.6; return left > slow ? -speed * (left - slow / 2) : -speed * left * left / slow / 2; };   // slows down at the end
     const at = (i, c) => { const row = Math.floor(i / 12), n = Math.min(12, f.n - row * 12); return polar(f.home, start + (i % 12) / n * TAU + spun(c) * (row % 2 ? -1 : 1), inner + row * f.gap); };
@@ -75,7 +75,7 @@ export const FILMS = [
       cuts: see => [[T.row, see.words()], [T.aim, f.any([see.wide(0.95, 1.15), see.crew()])], [T.close, see.wide(1.1, 1.25)]] };
   } },
   // It is let go. It nearly believes it
-  { id: 'escape', name: 'Let go', stage(f) {
+  { id: 'escape', name: 'Let go', song: 'mercy', stage(f) {
     const a = f.side + f.rnd(-0.3, 0.3), top = f.rnd(120, 150), go = 10.2, back = a + Math.PI, weave = f.rnd(8, 15), rhythm = f.rnd(1.8, 2.4);
     const free = s => s <= 0 ? 0 : top * (s - (1 - Math.exp(-1.2 * s)) / 1.2), fast = s => top * (1 - Math.exp(-1.2 * s)), whole = BANG - go;
     const gone = c => c < BANG ? free(c - go) : free(whole) + fast(whole) * (1 - Math.exp(-1.2 * (c - BANG))) / 1.2;   // after the shots everything slows down
@@ -89,7 +89,7 @@ export const FILMS = [
     };
   } },
   // It has to fly between two rows of them to the player at the end
-  { id: 'corridor', name: 'Between the rows', stage(f) {
+  { id: 'corridor', name: 'Between the rows', song: 'march', stage(f) {
     const a = (Math.cos(f.side) < 0 ? Math.PI : 0) + f.rnd(-0.16, 0.16), crew = f.n - 1, long = Math.min(5, Math.ceil(crew / 2)), step = f.gap + 6, half = f.gap * 0.5 + 26, trip = Math.max(60, long * step), end = trip + f.far * 0.95, one = f.any([1, -1]);
     const gone = c => trip * part(c, 9.7, 15);
     return {
@@ -100,7 +100,7 @@ export const FILMS = [
     };
   } },
   // They fly over it one after another, then all come back shooting
-  { id: 'dive', name: 'The dive', stage(f) {
+  { id: 'dive', name: 'The dive', song: 'descent', stage(f) {
     const a = f.side + f.rnd(-0.25, 0.25), from = f.far + 48, order = Array.from({ length: f.n }, (_, i) => i).sort(() => f.rnd(-1, 1)), begins = i => 9.7 + (f.n > 1 ? order.indexOf(i) / (f.n - 1) * 1.9 : 0.6), long = 1.35;
     const side = i => { const j = middle(i % 7); return [j * f.gap, Math.floor(i / 7) * f.gap + Math.abs(j) * 9]; }, speed = 122, turnBack = 14.95;
     const flown = c => { const s = Math.max(0, c - turnBack), slow = 2; return s < slow ? speed * Math.min(s, slow) : speed * (slow + (1 - Math.exp(-1.5 * (s - slow))) / 1.5); };

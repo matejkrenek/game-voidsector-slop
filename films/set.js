@@ -24,7 +24,7 @@ export function createSet(stage) {
   const { camera, data } = stage, background = createBackground(SPACE), pilot = createPilot(stage, 'flown-ship-film'), ship = pilot.body, field = createField(stage, pilot), radio = createRadio(stage), builds = openBuilds(), nobody = createPool();
   const allies = createAllies(stage, ship, field, radio);
   const execution = createExecution(stage, { allies, pilot, radio, after() {} });
-  const talk = createTalk(stage, { allies, radio, player: { dead: false }, watch: pilot.watch, execute() {} });
+  const talk = createTalk(stage, { allies, radio, player: { dead: false }, watch: pilot.watch, song: () => execution.song, execute() {} });
   let docked = false, inside = false, ally = null;   // inside: is the base in this film
   const base = createBase(stage, pilot, field, { name: 'film-home', onTow() {}, onDock(yes) { docked = yes; if (yes) camera.zoomTo(rowOf('films', 'dock').zoom); else { pilot.watch(false); camera.zoomTo(1); } } });
   stage.gfx.background = background.color;
@@ -39,8 +39,8 @@ export function createSet(stage) {
 
   const films = [
     // The game draws one of them, all have the lengths of the same row
-    ...FILMS.map(({ id, name }) => ({
-      id: 'execution-' + id, name: 'Execution: ' + name, row: 'execution', song: 'betrayal', options: ['who', 'crew', 'take'],
+    ...FILMS.map(({ id, name, song }) => ({
+      id: 'execution-' + id, name: 'Execution: ' + name, row: 'execution', song, options: ['who', 'crew', 'take'],
       parts: [part('execution', 'gather', 'Lining up'), part('execution', 'words', 'Last words'), part('execution', 'guns', 'Along the guns'), part('execution', 'aim', 'Aiming'), part('execution', 'fire', 'Shots'), part('execution', 'after', 'Aftermath'), part('execution', 'dark', 'Dark')],
       moments: () => { const at = executionTimes(); return [[at.say, 'Pilot speaks'], [at.fire, 'You shoot'], [at.all, 'All shoot'], [at.end, 'Explosion'], [at.last, 'One of the others speaks']]; },
       begin({ who, crew, take }) {

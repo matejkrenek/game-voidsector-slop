@@ -9,7 +9,8 @@ import { isRocket, weaponAt } from '../ships/weapons.js';
 const FASTEST = 400;   // FASTEST: the speed that fills the gauge
 const ROCKETS = ['Mouse2', 'Pad6', 'Pad2'];   // these always shoot rockets
 
-export function createTalk(stage, { allies, radio, player, watch, execute }) {
+// song() = the music that an execution would start with, it is loaded meanwhile
+export function createTalk(stage, { allies, radio, player, watch, song, execute }) {
   const { data, camera, input } = stage;
   let partner = null, near = null, felt = 0;   // felt = health of the player in the last step
   data.ally = null;
@@ -32,7 +33,7 @@ export function createTalk(stage, { allies, radio, player, watch, execute }) {
       radio.say(ally);
       felt = data.hp;
       data.ally = about();   // the screen asks at once what to show
-      stage.music.prepare(['betrayal']);
+      stage.music.prepare([song()]);
       camera.follow(ally, { smooth: 4, now: false });
       camera.zoomTo(rowOf('films', 'talk').zoom);
       stage.show('talk');

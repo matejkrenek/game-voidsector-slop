@@ -18,7 +18,11 @@ export const SONGS = [
   song('cathedral', 'The Cathedral', 'Boss: gothic waltz', 150, ALL, { pad: 'Choir and organ', arp: 'Organ and bells', lead: 'Strings' }),
   song('twin', 'Glitch Twin', 'Boss: chip tune in seven', 168, ALL),
   song('star', 'Last Star Standing', 'Boss: the last fight', 150, ALL, { pad: 'Strings and choir', arp: 'Guitars', lead: 'Solo guitar' }),
-  { ...song('betrayal', 'One of Ours', 'Execution of an ally', 72, ALL, { pad: 'Strings and choir', bass: 'Drone and basses', arp: 'Piano', lead: 'Cello', drums: 'Heartbeat and war drums' }), fresh: true }   // the scene is cut to it, see game/execution.js
+  { ...song('betrayal', 'One of Ours', 'Execution of an ally', 72, ALL, { pad: 'Strings and choir', bass: 'Drone and basses', arp: 'Piano', lead: 'Cello', drums: 'Heartbeat and war drums' }), fresh: true },   // the scene is cut to it, see game/execution.js. Those below have the same plan, one for each film (game/films.js)
+  { ...song('requiem', 'Closing In', 'Execution: the circle', 54, ALL, { pad: 'Choir and organ', bass: 'Organ pedal', arp: 'Music box and bells', lead: 'Far voice and strings', drums: 'War drums' }), fresh: true },
+  { ...song('mercy', 'You Can Go', 'Execution: let go', 144, ALL, { pad: 'Strings', bass: 'Low strings', arp: 'Guitar and piano', lead: 'Flute and cello', drums: 'Running heart' }), fresh: true },
+  { ...song('march', 'Between the Rows', 'Execution: two rows', 72, ALL, { pad: 'Strings and brass', bass: 'Basses', arp: 'Tolling bells', lead: 'Lone trumpet', drums: 'Field drums' }), fresh: true },
+  { ...song('descent', 'No Way Home', 'Execution: the dive', 144, ALL, { pad: 'Strings and guitars', bass: 'Machine bass', lead: 'Far voice and solo guitar' }), fresh: true }
 ];
 const mix = (song, m) => ({ song, pad: 0, bass: 0, arp: 0, lead: 0, drums: 0, tone: 18000, pixel: 0, ...m });
 export const SITUATIONS = [
@@ -38,5 +42,9 @@ export const SITUATIONS = [
   { id: 'boss-cathedral', name: 'The Cathedral', mix: mix('cathedral', { pad: 0.7, bass: 0.7, arp: 0.6, lead: 0.75, drums: 0.8 }) },
   { id: 'boss-twin', name: 'Glitch Twin', mix: mix('twin', { pad: 0.45, bass: 0.8, arp: 0.5, lead: 0.65, drums: 0.9, pixel: 0.12 }) },
   { id: 'boss-star', name: 'Last Star Standing', mix: mix('star', { pad: 0.6, bass: 0.75, arp: 0.75, lead: 0.75, drums: 0.95 }) },
-  { id: 'betrayal', name: 'Execution', mix: mix('betrayal', { pad: 0.8, bass: 0.7, arp: 0.75, lead: 0.95, drums: 0.8 }) }
+  { id: 'betrayal', name: 'Execution: line', mix: mix('betrayal', { pad: 0.8, bass: 0.7, arp: 0.75, lead: 0.95, drums: 0.8 }) },
+  { id: 'requiem', name: 'Execution: circle', mix: mix('requiem', { pad: 0.8, bass: 0.7, arp: 0.8, lead: 0.9, drums: 0.8 }) },
+  { id: 'mercy', name: 'Execution: let go', mix: mix('mercy', { pad: 0.75, bass: 0.7, arp: 0.85, lead: 0.95, drums: 0.75 }) },
+  { id: 'march', name: 'Execution: rows', mix: mix('march', { pad: 0.75, bass: 0.7, arp: 0.7, lead: 0.95, drums: 0.85 }) },
+  { id: 'descent', name: 'Execution: dive', mix: mix('descent', { pad: 0.75, bass: 0.8, arp: 0.7, lead: 0.85, drums: 0.9 }) }
 ];

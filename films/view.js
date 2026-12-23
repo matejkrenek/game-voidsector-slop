@@ -174,7 +174,7 @@ export function createFilmsView(root, onHash) {
 
   // --- Timeline, always the whole film
   const lanes = $('lanes'), scale = () => lanes.clientWidth / Math.max(1, length + 0.3);
-  const beats = () => { if (film.song !== 'betrayal') return 0; return 60 / 72; };
+  const beats = () => { return film.row === 'execution' ? 60 / 72 : 0; };
   function drawPlay() { $('play').querySelector('use').setAttribute('href', playing ? '#i-pause' : '#i-play'); $('play').setAttribute('aria-label', playing ? 'Pause' : 'Play'); }
   function clock() {
     const f = v => v.toFixed(2).padStart(5, '0');
