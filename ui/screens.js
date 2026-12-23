@@ -8,7 +8,7 @@ const fps = id => [id, 'fps', { name: 'Frames per second', ...at('ct', 0, 8, 60,
 
 export const screens = () => [
   // Before everything, once (game/studio.js)
-  { id: 'studio', name: 'Studio', els: make([['u-logo', 'studio', { name: 'Logo of the studio', lock: true }], crt('u-crt')]) },
+  { id: 'studio', name: 'Studio', els: make([['u-logo', 'studio', { name: 'Logo of the studio', lock: true }]]) },
   {
     id: 'menu', name: 'Main menu', music: 'menu', els: make([
       ['m-logo', 'logo', { name: 'Logo', ...at('lc', 44, -43, 146, 66) }],
