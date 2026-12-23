@@ -221,7 +221,7 @@ export function createGameView(root) {
   openTables();
   setVolume();
   onSetting.add(setVolume);
-  const studio = createStudio(root, stage, () => stage.show('menu'));
+  const studio = createStudio(root, stage, uiVolume, () => stage.show('menu'));
   addEventListener('pagehide', save.now);
   return {
     show() { const first = !stage.ui.screen; stage.start(stage.ui.screen ?? 'studio').then(() => { if (first) studio.begin(); }); if (first) stage.music.prepare(['menu', 'exile']); stage.ready.then(open); },
