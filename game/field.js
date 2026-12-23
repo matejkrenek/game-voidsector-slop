@@ -294,6 +294,10 @@ export function createField(stage, pilot, { crash = () => null, onOre } = {}) {
       }
     },
     piece, placeOf, burn,
+    // Planets around the ship
+    get planets() { return planets; },
+    // Asteroids with ore nearer than r to a place
+    ores: (x, y, r) => rocks.filter(o => Math.hypot(o.x - x, o.y - y) < r && rich(o)),
     // --- For allies who roam (roam.js)
     get reach() { return rowOf('tools', 'beam').reach; },
     // How much more the player's ship can carry
