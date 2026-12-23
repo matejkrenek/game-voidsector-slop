@@ -1,18 +1,18 @@
-// What can be done with a merchant (merchants.js) while talking: buying decorations of its kind for the ship and the base, asking, and a trail to a fragment of a blueprint (finds.js), one at a time, priced by the zone it lies in (the table Zones). Paid with materials from the hold and the storage of the base (price.js), what is bought waits in the dock (decor.js).
+// What can be done with a merchant (merchants.js) while talking: buying the decorations it has brought for the ship and the base, one piece of each, asking, and a trail to a fragment of a blueprint (finds.js), one at a time, priced by the zone it lies in (the table Zones). What it has and its main currency are other every time (market.js). Paid with materials from the hold and the storage of the base (price.js), what is bought waits in the dock (decor.js).
 // The screen Trade reads data.trade, a panel of the same shape as data.dock (dock.js): { title, icon, rows, at, use(), hover(i), back() }
-import { dialogueOf, lineOf, rowOf, rowsOf, spriteOf } from 'engine';
+import { dialogueOf, lineOf, rowOf, spriteOf } from 'engine';
 import { wayTo } from './merchants.js';
 import { PLACES } from '../data/decorations.js';
 import { PLACE_NAMES, nameOf } from '../data/names.js';
 import { lookOf } from './decor.js';
-import { canPay, costOf, pay } from './price.js';
+import { canPay, pay } from './price.js';
 
 const ASKED = 4, SEEK = 1500;   // how many questions are offered at a time, how far they know about ore
 const SHOPS = [['ship', 'Na loď'], ['base', 'Na základnu']];
 const ORDER = PLACES.map(([k]) => k);
 
 // close() = the talk ends
-export function createTrade(stage, { player, field, base, decor, finds, radio, close }) {
+export function createTrade(stage, { player, field, base, decor, finds, market, radio, close }) {
   const { data, sfx } = stage;
   let who = null, shop = '', at = 0, rows = [], node = null, asks = [], asked = new Set();   // shop: '' = the first list, node: whose questions are offered
   const say = (id, fill) => { radio.finish(); radio.say(who, lineOf(id, fill), 0); };
@@ -40,27 +40,31 @@ export function createTrade(stage, { player, field, base, decor, finds, radio, c
     else if (node.id !== who.id + '-talk') offer(dialogueOf(who.id + '-talk'));
     else { const fresh = node.asks.filter(o => o.ask.trim() && !asked.has(o.id) && !asks.includes(o) && facts(o.id)); asks = asks.flatMap(o => o !== a ? [o] : fresh.length ? [fresh[Math.floor(Math.random() * fresh.length)]] : []); }
   }
-  const goods = side => rowsOf('decorations').filter(r => r.kind === who.kind && decor.sideOf(r) === side && (r.make !== 'sprite' || spriteOf(r.sprite))).sort((p, q) => ORDER.indexOf(p.place) - ORDER.indexOf(q.place)).map(r => {
-    const cost = costOf(r, data), can = canPay(cost);
+  const priceOf = row => market.price(row, who), stock = side => who.stock.map(id => rowOf('decorations', id)).filter(r => r && decor.sideOf(r) === side);
+  const goods = side => stock(side).sort((p, q) => ORDER.indexOf(p.place) - ORDER.indexOf(q.place)).map(r => {
+    const cost = priceOf(r), can = canPay(cost);
     return { as: 'good', group: PLACE_NAMES[r.place] ?? '', ...lookOf(r), name: nameOf('decorations', r), cost, can, count: decor.owned(r.id), good: r, run() {
-      if (!canPay(costOf(r, data))) { say(who.id + '-poor'); return false; }
-      pay(cost, data); decor.add(r.id); sfx.play('merchant-sale'); say(who.id + '-thanks');
+      if (!canPay(priceOf(r))) { say(who.id + '-poor'); return false; }
+      pay(cost, data); decor.add(r.id); who.stock.splice(who.stock.indexOf(r.id), 1); sfx.play('merchant-sale'); say(who.id + '-thanks');
     } };
   });
+  const currency = () => nameOf('materials', rowOf('materials', who.wants)).toLowerCase();
   function trails() {
     const o = finds.offer(player);
     if (!o) return [];
-    const cost = costOf(o.row, data), can = canPay(cost);
+    const cost = priceOf(o.row), can = canPay(cost);
     return [{ as: 'tile', sign: 'scan', name: 'Stopa: ' + o.name, about: 'Ukáže cestu k úlomku', cost, can, run() {
-      if (!canPay(costOf(o.row, data))) { say(who.id + '-poor'); return false; }
+      if (!canPay(priceOf(o.row))) { say(who.id + '-poor'); return false; }
       pay(cost, data); finds.trail(o.key); sfx.play('merchant-sale'); say(who.id + '-trail', wayTo(player, o));
     } }];
   }
   function list() {
     if (!who) return;
     const pictures = { ship: player.sprite, base: 'block-home' };
+    if (shop && !stock(shop).length) { at = SHOPS.findIndex(s => s[0] === shop); shop = ''; }   // all is sold
+    const main = 'Platí se hlavně: ' + currency(), empty = id => !stock(id).length;
     rows = shop ? goods(shop) : [
-      ...SHOPS.map(([id, name]) => ({ as: 'tile', icon: pictures[id], name, cost: [], can: true, run() { shop = id; at = 0; } })), ...trails(),
+      ...SHOPS.map(([id, name]) => ({ as: 'tile', group: main, icon: pictures[id], name, cost: [], tag: empty(id) ? 'VYPRODÁNO' : '', can: !empty(id), run() { if (empty(id)) return false; shop = id; at = 0; } })), ...trails().map(r => ({ ...r, group: main })),
       ...asks.map(a => ({ as: 'ask', group: 'Zeptat se', name: a.ask, cost: [], can: true, run: () => ask(a) })),
       { sign: 'back', name: 'Rozloučit se', cost: [], can: true, run: close }
     ];
@@ -94,7 +98,7 @@ export function createTrade(stage, { player, field, base, decor, finds, radio, c
         g.glow(u, v, 7, color, { alpha: 0.6 * on }); g.rect(u - 1, v - 1, 2, 2, color, { alpha: on });
       }
     },
-    hello: m => lineOf(m.id + '-talk'),
+    hello: m => [lineOf(m.id + '-talk'), lineOf(m.id + '-wants', { what: currency() })].filter(Boolean).join(' '),
     bye(m) { radio.finish(); radio.say(m, lineOf(m.id + '-bye'), 0); },
     close() { who = null; shop = ''; },
     update() { list(); }   // prices and what the player has change meanwhile

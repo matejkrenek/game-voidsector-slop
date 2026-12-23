@@ -30,6 +30,7 @@ import { createFactory } from './factory.js';
 import { createFinds } from './finds.js';
 import { createWorkshop } from './workshop.js';
 import MERCHANTS, { KINDS } from '../data/merchants.js';
+import { createMarket } from './market.js';
 import { createMerchants } from './merchants.js';
 import { createMood } from './mood.js';
 import { createOwnScene } from './own-scene.js';
@@ -302,7 +303,7 @@ export function createGameView(root) {
   function state() {
     if (!menu || !flying() || young && save.time) return null;
     const { build } = pilot, at = visiting.from ?? pilot.body;
-    return { abilities: owned.state, ship: { ...build, x: at.x, y: at.y, rot: at.rot }, supplies: supplies.state, field: field.state, base: base.state, sites: sites.state, strongholds: strongholds.state, store: stage.data.store, robots: robots.level, blueprints: blueprints.state, factory: factory.state, finds: finds.state, archive: archive.state, pins: pins.state, works: dock.works, allies: allies.state, decor: decor.state, grown: dock.grown, tally: tally.state };
+    return { abilities: owned.state, ship: { ...build, x: at.x, y: at.y, rot: at.rot }, supplies: supplies.state, field: field.state, base: base.state, sites: sites.state, strongholds: strongholds.state, store: stage.data.store, robots: robots.level, blueprints: blueprints.state, factory: factory.state, finds: finds.state, archive: archive.state, pins: pins.state, works: dock.works, allies: allies.state, decor: decor.state, merchants: merchants.state, grown: dock.grown, tally: tally.state };
   }
   const save = createSave(state, yes => { const first = yes && !stage.data.saved; stage.data.saved = yes; if (first && stage.ui.screen === 'menu') stage.ui.show('menu'); if (menu && playing === false && save.time !== shown) behind(); });
   // The saved game that can be continued, null = there is none
@@ -388,7 +389,7 @@ export function createGameView(root) {
     crash.prepare();
     stage.music.prepare(['blackout', 'limbo', 'light', 'arrival']);
     decor.load(was?.decor);
-    merchants.reset();
+    merchants.reset(was?.merchants);
     base.reset();
     turrets.reset();
     sensor.reset(); scanner.reset();
@@ -450,11 +451,12 @@ export function createGameView(root) {
       execution = createExecution(stage, { allies, pilot, radio, tune: stage.tune, after() { pilot.watch(); targets.arm(); if (stage.ui.screen === 'hud') { feel.mourn(); stage.music.linger(RINGS); tune(); } } });
       rescue = createRescue(stage, { pilot, field, base, arrived: unload });
       opening = createOpening(stage, { radio, after: () => stage.show('hud') });
-      merchants = createMerchants(stage, pilot.body, field, radio, {
+      const market = createMarket(stage.data, pilot.body, decor, () => owned.level('beam'));
+      merchants = createMerchants(stage, pilot.body, field, radio, market, {
         danger: () => strongholds.near(pilot.body.x, pilot.body.y, 300) || targets.pool.list.some(e => !e.dead && Math.hypot(e.x - pilot.body.x, e.y - pilot.body.y) < 440 + e.r),
         away: () => base.busy || player.dead || waking.on || crash.out || pilot.light.flying
       });
-      trade = createTrade(stage, { player: pilot.body, field, base, decor, finds, radio, close() { const { one } = merchants; stage.show('hud'); if (one) trade.bye(one); } });
+      trade = createTrade(stage, { player: pilot.body, field, base, decor, finds, market, radio, close() { const { one } = merchants; stage.show('hud'); if (one) trade.bye(one); } });
       talk = createTalk(stage, { allies, merchants, trade, player, watch: pilot.watch, radio, song: () => execution.song, execute: execution.begin });
       targets = createTargets(stage, field, blasts, () => [player, ...allies.foes], () => tally.add('kills'), t => strongholds.deliver(t));
       strongholds = createStrongholds(stage, pilot, field, targets, { foes: () => [player, ...allies.foes], own: (x, y, r) => base.near(x, y, r) || sites.at(x, y, r) || finds.near(x, y, r - BESIDE), onFall: (row, ...at) => finds.drop(row.fragments ?? 0, ...at), crash: () => crash });

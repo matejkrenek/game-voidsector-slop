@@ -38,7 +38,7 @@ export const sample = d => Object.assign(d, {
   scan: { x: 0.62, y: 0.4, r: 0.04, part: 0.6, able: true, inside: false, lost: false, web: null }, archive: { title: 'Materiály', at: 0, rows: [{ as: 'tile', icon: 'ore-iron', sign: 'iron', name: 'Železo', can: true, cost: [], about: 'Běžné' }, { as: 'tile', sign: 'unknown', name: '???', can: false, cost: [], about: 'Vytěž nebo naskenuj' }], entry: { key: 'materials/iron', icon: 'ore-iron', title: 'ŽELEZO', sub: 'Běžné', color: '#e8a56c', lines: [{ id: 'beam', name: 'Těžička', value: 'I' }, { id: 'cargo', name: 'V lodi', value: '30', side: 1 }] } }, notice: { id: 'research', title: 'VYZKOUMÁNO: KANÓN', text: '', t: 1, long: 5 },
   sun: { name: 'Výheň', color: '#ff8a30', angle: 0.4, far: 12400, said: 1 }, heat: { value: 0.62, limit: 0.5, degrees: 950, burns: true },
   visit: 'NAVŠTÍVIT', depth: 'NÍŽ',
-  trader: { angle: 0.6, far: 480, near: false },
+  trader: { angle: 0.6, far: 480, near: false, wants: 'crystal' },
   trade: { title: 'Osso', icon: 'xmas-bauble', at: 1, rows: [{ as: 'good', group: 'Konce křídel', icon: 'xmas-cane', name: 'Lízátka', can: true, cost: [{ id: 'iron', have: 30, need: 8 }] }, { as: 'good', group: 'Konce křídel', icon: 'xmas-bauble', name: 'Baňky', can: true, count: 1, cost: [{ id: 'iron', have: 30, need: 8 }, { id: 'crystal', have: 9, need: 2 }] }, { as: 'ask', group: 'Zeptat se', name: 'Odkud jsi?', cost: [], can: true }] },
   tally: [['Čas', '1:12:40'], ['Vzdálenost', '84,2 km'], ['Zničení nepřátelé', 17], ['Vytěžená ruda', 640], ['Spojenci', 2], ['Moduly základny', 4]],
   store: { iron: 30, crystal: 9 }, stored: 39, max_store: 100,
