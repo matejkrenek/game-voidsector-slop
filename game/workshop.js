@@ -39,7 +39,7 @@ export function createWorkshop({ data, sfx }, { factory, blueprints, owned, robo
     const all = rowsOf('goods'), known = g => factory.held(g.id) > 0 || oresOf(factory, g.id).every(m => (m.beam ?? 1) <= owned.level('beam')), rest = all.filter(g => !known(g)).length;
     return [...[1, 2].flatMap(layer => all.filter(g => Number(g.layer) === layer && known(g)).map(g => {
       const p = factory.plan({ [g.id]: 1 }, factory.held, true), can = !p.lacks.length;
-      return { as: 'tile', group: layer === 1 ? 'Fabrikáty' : 'Polotovary', icon: pictureOf(g), sign: g.id, name: wareName(g.id), tag: 'MÁŠ ' + factory.held(g.id), cost: [], can, why: can ? '' : short(p.lacks), about: 'Vyrobit 1, ' + clock(factory.seconds(p.steps)), tree: () => tree(wareName(g.id), { [g.id]: 1 }, true), run: () => { if (!factory.order(g.id)) return false; sfx.play('part-install', { vol: 0.6 }); } };
+      return { as: 'tile', group: layer === 1 ? 'Fabrikáty' : 'Polotovary', icon: pictureOf(g), sign: g.id, name: wareName(g.id), tag: 'MÁŠ ' + factory.held(g.id), cost: [], recipe: partsOfGood(g).map(([id, need]) => ({ id, need })), can, why: can ? '' : short(p.lacks), about: 'Vyrobit 1, ' + clock(factory.seconds(p.steps)), tree: () => tree(wareName(g.id), { [g.id]: 1 }, true), run: () => { if (!factory.order(g.id)) return false; sfx.play('part-install', { vol: 0.6 }); } };
     })), ...(rest ? [{ as: 'tile', group: 'Polotovary', sign: 'unknown', name: 'Další', tag: rest + '×', about: 'Chtějí rudu pro lepší těžičku', cost: [], can: false, run: () => false }] : [])];
   }
   // --- Things to be built
@@ -47,7 +47,7 @@ export function createWorkshop({ data, sfx }, { factory, blueprints, owned, robo
     const cost = costOf(row, data), goals = Object.fromEntries(cost.map(c => [c.id, c.need]));
     if (!cost.some(c => isGood(c.id))) return [];
     const have = id => factory.held(id) + factory.coming(id), all = cost.reduce((n, c) => n + c.need, 0), there = cost.reduce((n, c) => n + Math.min(c.need, c.have), 0), missing = cost.filter(c => isGood(c.id) && have(c.id) < c.need), p = factory.plan(goals, id => factory.held(id) + (goals[id] ? factory.coming(id) : 0));
-    return [{ as: 'tile', group, ...look, name, cost: [], can: true, tag: there < all ? there + '/' + all : 'HOTOVO', why: missing.length && p.lacks.length ? short(p.lacks) : '', about: there >= all ? 'Všechno máš' : missing.length ? 'Vyrobit chybějící, ' + clock(factory.seconds(p.steps)) : 'Vyrábí se', tree: () => tree(name, goals), run() {
+    return [{ as: 'tile', group, ...look, name, cost: [], recipe: cost, can: true, tag: there < all ? there + '/' + all : 'HOTOVO', why: missing.length && p.lacks.length ? short(p.lacks) : '', about: there >= all ? 'Všechno máš' : missing.length ? 'Vyrobit chybějící, ' + clock(factory.seconds(p.steps)) : 'Vyrábí se', tree: () => tree(name, goals), run() {
       // Simple goods first. What the thing itself needs is not used up for the others
       const made = missing.reduce((n, c) => n + factory.order(c.id, c.need - have(c.id), goals), 0);
       if (!made) return false;

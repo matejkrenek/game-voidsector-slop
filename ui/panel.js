@@ -217,6 +217,7 @@ export function drawPanel(g, b, list, c) {
     const box = { ...boxes[i], x: b.x + boxes[i].x, y: top + boxes[i].y }, lit = i === list.at, as = r.as ?? 'line';
     if (box.y > b.y + HEAD + seen || box.y + box.h < b.y + HEAD) return;
     if (as !== 'store' && (lit || !FLAT.has(as))) { g.fillStyle = lit ? LIT : GREEN.fill + 'b0'; g.fillRect(box.x, box.y, box.w, box.h); }
+    if (as === 'tile' && c.data.pins?.some(p => p.name === (r.pin ?? r.name))) sign(g, 'pin', box.x + box.w - 10, box.y + 3, 7, GREEN.main);
     shapes[as](g, r, box, lit, lit && c.pointer && rowAt(list, b, c.pointer) === i ? sideAt(b, c.pointer[0]) : 0);
   });
   g.restore();

@@ -12,6 +12,7 @@ import { drawBurning, drawHeat, drawSunName, drawSunWay } from './sun.js';
 import { drawBoot, drawOutage } from './outage.js';
 import { drawNotice, drawScan } from './scan.js';
 import { drawEntry } from './archive.js';
+import { drawPins } from './pins.js';
 import { drawBuilder, tileAt } from './builder.js';
 import { drawDock, drawGain, drawYard, listOf, markAt } from './dock.js';
 import { inPanel, rowAt, sideAt, walk } from './panel.js';
@@ -222,6 +223,7 @@ export const elements = {
     draw: drawRadar
   },
   compass: { name: 'Compass', size: [80, 80], make: {}, props: [], draw: drawCompass },
+  pins: { name: 'Pinned recipes', size: [200, 75], make: {}, props: [], draw: drawPins },
   goal: { name: 'Goal: the base', size: [140, 12], make: {}, props: [], draw: drawGoal },
   trader: { name: 'Merchant nearby', size: [120, 12], make: {}, props: [], draw: drawTrader },
   sensor: { name: 'What the sensor has found', size: [120, 12], make: {}, props: [], draw: drawSensor },
