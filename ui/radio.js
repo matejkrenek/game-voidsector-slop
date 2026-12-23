@@ -26,16 +26,12 @@ function lines(text, font, width) {
   for (const word of text.split(' ')) { const more = out.at(-1) ? out.at(-1) + ' ' + word : word; if (measure(more, font) > width && out.at(-1)) out.push(word); else out[out.length - 1] = more; }
   return out;
 }
-// What the ally is, written around the ship: thin lines lead from its own parts to signs, one after another. Weapons on the left, hull and engine on the right
-export function drawAlly(g, b, el, c) {
-  const a = c.data.ally, m = c.memory;
-  if (!a) return;
-  m.t = c.live ? (m.t ?? -0.7) + c.dt : 9;   // it waits for the camera
-  const at = ([x, y]) => [b.x + x * b.w, b.y + y * b.h], [cx, cy] = at(a.at), far = a.r * b.h + 16, wide = 44;
+// Thin lines around a ship, drawn one after another as t goes on. about: { at: its middle, r }, in parts of the picture. Returns lead(from, side, dy, draw(x, y)): from a place on the ship to the height of a sign and then aside, the sign after it
+export function leadsOf(g, b, about, t0) {
+  const at = ([x, y]) => [b.x + x * b.w, b.y + y * b.h], [cx, cy] = at(about.at), far = about.r * b.h + 16;
   let n = 0;
-  // The line goes from the part to the height of the sign and then aside. It is drawn first, the sign after it
-  const lead = (from, side, dy, draw) => {
-    const t = Math.max(0, Math.min(1, (m.t - n++ * 0.16) / 0.4)), k = 1 - (1 - t) ** 3, [x, y] = at(from), tx = cx + side * far, ty = cy + dy, bend = tx - side * Math.min(Math.abs(ty - y), Math.max(4, Math.abs(tx - x) - 4));
+  return (from, side, dy, draw) => {
+    const t = Math.max(0, Math.min(1, (t0 - n++ * 0.16) / 0.4)), k = 1 - (1 - t) ** 3, [x, y] = at(from), tx = cx + side * far, ty = cy + dy, bend = tx - side * Math.min(Math.abs(ty - y), Math.max(4, Math.abs(tx - x) - 4));
     if (!t) return;
     g.save();
     g.beginPath(); g.moveTo(x, y); g.lineTo(x + (bend - x) * Math.min(1, k * 2), y + (ty - y) * Math.min(1, k * 2)); if (k > 0.5) g.lineTo(bend + (tx - bend) * (k * 2 - 1), ty);
@@ -45,6 +41,13 @@ export function drawAlly(g, b, el, c) {
     draw(tx + side * 5, ty);
     g.restore();
   };
+}
+// What the ally is, written around the ship: thin lines lead from its own parts to signs, one after another. Weapons on the left, hull and engine on the right
+export function drawAlly(g, b, el, c) {
+  const a = c.data.ally, m = c.memory;
+  if (!a) return;
+  m.t = c.live ? (m.t ?? -0.7) + c.dt : 9;   // it waits for the camera
+  const lead = leadsOf(g, b, a, m.t), wide = 44;
   const gauge = (id, v, color) => (x, y) => { g.fillStyle = GREEN.back + 'b0'; g.fillRect(x - 3, y - 6, wide + 19, 12); sign(g, id, x, y - 4, 8, color); g.fillStyle = GAUGES.track; g.fillRect(x + 13, y - 1.5, wide, 3); g.fillStyle = color; g.fillRect(x + 13, y - 1.5, wide * v, 3); };
   a.weapons.forEach((w, i) => lead(w.at, -1, (i - (a.weapons.length - 1) / 2) * 18 - 12, (x, y) => {
     sign(g, w.id, x - 8, y - 4, 8, GAUGES[w.id]);
