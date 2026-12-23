@@ -29,12 +29,14 @@ export function createRadio({ data, fx, sfx }) {
       sfx.play('radio-rasp', { vol: between([0.45, 0.8]), rate: between([0.75, 1.2]) });
       return;
     }
-    if (Math.random() > LOST) sfx.play(VOICES[Math.floor(Math.random() * VOICES.length)], { vol: between([0.2, 0.5]), rate: scrap.pitch * between([0.85, 1.1]) });
+    if (Math.random() > LOST) sfx.play(VOICES[Math.floor(Math.random() * VOICES.length)], { vol: between([0.45, 0.8]), rate: scrap.pitch * between([0.85, 1.1]) });
     else if (Math.random() < 0.5) sfx.play('radio-rasp', { vol: 0.35, rate: between([1.1, 1.5]) });
     scrap.t = --scrap.left ? SYLLABLE * between([0.8, 1.5]) : between(RASP);
   }
   const api = {
-    // speaker: { name, pitch (1 = as recorded), dead }. Without text it is the next line. Nobody is heard without power
+    // Is a voice heard now? Music makes room for it (view.js)
+    get speaking() { return !!data.radio?.on || scrap?.left > 0; },
+    // speaker: { name, voice (its pitch, 1 = as recorded; `pitch` of a ship is how it is tilted), dead }. Without text it is the next line. Nobody is heard without power
     say(speaker, text = line()) {
       if (scrap) return;
       who = speaker; voice = 0; left = READ + text.length * LETTER;
@@ -69,7 +71,7 @@ export function createRadio({ data, fx, sfx }) {
         r.shown = Math.min(r.text.length, r.shown + SPEED * dt);
         r.on = r.shown < r.text.length;
         const now = r.text[Math.floor(r.shown)];
-        if ((voice -= dt) <= 0 && r.on && /[a-z]/i.test(now)) { voice = SYLLABLE * (0.8 + Math.random() * 0.5); sfx.play(VOICES[now.toLowerCase().charCodeAt(0) % VOICES.length], { vol: 0.5, rate: who.pitch * (0.92 + Math.random() * 0.16) }); }
+        if ((voice -= dt) <= 0 && r.on && /[a-z]/i.test(now)) { voice = SYLLABLE * (0.8 + Math.random() * 0.5); sfx.play(VOICES[now.toLowerCase().charCodeAt(0) % VOICES.length], { vol: 0.75, rate: who.voice * (0.92 + Math.random() * 0.16) }); }
       } else if ((left -= dt) <= 0) { if (partner) api.say(partner); else api.stop(); }
     }
   };
