@@ -86,9 +86,9 @@ export function createTargets(stage, field, blasts, ours, lost = () => {}, deliv
     },
     // The whole ship as a picture, nose up
     picture(id) { const hull = hullOf(rowOf('enemies', id).hull); return compose(hull, builds.get(hull).parts).canvas; },
-    // Puts an enemy in front of a ship, next to those who already stand there, or to a place = { x, y, rot, den: around what it lives, home: its building, tough, fierce: how many times more health and damage it has }
+    // Puts an enemy in front of a ship, next to those who already stand there, or to a place = { x, y, rot, den: around what it lives, home: its building, tough, fierce: how many times more health and damage it has, craft: { hull, parts, look(sprite) } instead of the ship of its row }
     add(id, ship, place) {
-      const row = rowOf('enemies', id), hull = hullOf(row.hull), s = craftSprite('target-' + id, hull, builds.get(hull).parts), r = Math.max(s.w, s.h) / 2, tough = place?.tough ?? 1, health = Math.round(row.health * tough), shield = Math.round(row.shield * tough);
+      const row = rowOf('enemies', id), hull = place?.craft?.hull ?? hullOf(row.hull), s = craftSprite('target-' + id, hull, place?.craft?.parts ?? builds.get(hull).parts, place?.craft?.look), r = Math.max(s.w, s.h) / 2, tough = place?.tough ?? 1, health = Math.round(row.health * tough), shield = Math.round(row.shield * tough);
       let { x, y } = place ?? {};
       if (!place) for (let i = 0; i < 60; i++) {   // in front, then to the sides, then farther
         const angle = ship.rot + Math.ceil(i % 7 / 2) * (i % 2 ? 1 : -1) * 0.45, d = GAP + r + Math.floor(i / 7) * 45;

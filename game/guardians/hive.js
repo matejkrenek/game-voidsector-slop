@@ -1,7 +1,7 @@
 // The Hive Queen. Her shell is closed and nothing gets through, until she opens it to let her swarm out: only for that while she can be hurt. Everything she does is announced: spit by glowing shoulders, the swarm by a ring that closes around her, a charge by a line on the ground.
 // Under half of her health she is angry: the swarm is larger, the spit wider, and between swarms she charges. When a rock stops her, the shell bursts open at once.
-import { shootFrom, placeOn } from '../../ships/craft.js';
-import { weaponAt } from '../../ships/weapons.js';
+import { placeOn } from '../../ships/craft.js';
+import { clamp, muzzles, turnTo, volley } from './common.js';
 
 const HALF = 0.5, KEEPS = 210, PUSH = 170, TURN = 1.3, WIDE = 34;   // when she gets angry, how far from the ship she stays (px), her acceleration (px/s²), turning (rad/s), her size against rocks
 const ARRIVES = 2.6, SHUT = [4.6, 3.4], OPENS = 1.3, OPEN = 5, ANGER = 2, AIMS = 1.05, HOLDS = 0.35;   // seconds: arrives, stays closed before a swarm (calm, angry), the sign before it, stays open, gets angry, aims a charge and the last part of it in which the line does not move any more
@@ -10,7 +10,6 @@ const CHARGE = 430, RUNS = 1.9, BLOW = 22, KNOCK = 260;   // speed of a charge (
 const SWARMS = [[['mite', 3], ['tick', 1]], [['mite', 4], ['tick', 2]]], MOST = 8;   // who flies out, how many there can be at once
 const NEST = -24, AMBER = '#ffb52e', RED = '#ff4d40', HOT = '#fff0c0';
 const WORDS = { arrive: '', shut: 'KRUNÝŘ ZAVŘENÝ', sign: 'VYPOUŠTÍ ROJ', open: 'ZRANITELNÁ', anger: 'ZUŘÍ', aim: 'VÝPAD!', charge: 'VÝPAD!' };
-const turnTo = (a, b) => Math.atan2(Math.sin(b - a), Math.cos(b - a)), clamp = v => Math.max(0, Math.min(1, v));
 
 export function createHive(stage, boss, arena) {
   const { fx, sfx, camera, particles } = stage, { ship } = arena;
@@ -38,14 +37,7 @@ export function createHive(stage, boss, arena) {
     go('open');
   }
   // From both shoulders, a fan when she is angry
-  function shoot() {
-    const at = Math.atan2(ship.y - boss.y, ship.x - boss.x), fan = angry ? [-FAN, 0, FAN] : [0];
-    for (const m of boss.marks) {
-      const w = m.name === 'muzzle' && weaponAt(m);
-      if (w?.id !== 'boss-spitter') continue;
-      for (const a of fan) shootFrom({ ...boss, rot: at + a }, m, w, arena.fire, a ? particles.play : fx.play, { damage: w.damage * 0.6 }, placeOn(boss, m));
-    }
-  }
+  const shoot = () => volley(stage, arena, boss, 'boss-spitter', { fan: angry ? [-FAN, 0, FAN] : [0], damage: 0.6 });
   // Around the ship at her distance
   function drift(dt, k = 1) {
     const dx = ship.x - boss.x, dy = ship.y - boss.y, d = Math.hypot(dx, dy) || 1, to = d > KEEPS + 30 ? 1 : d < KEEPS - 30 ? -0.8 : 0;
@@ -105,7 +97,7 @@ export function createHive(stage, boss, arena) {
       }
       if (phase === 'sign') { const k = clamp(t / OPENS); for (const o of [0, 0.35]) { const q = (k * 1.6 + o) % 1; g.ring(boss.x, boss.y, 120 - 88 * q, AMBER, { width: 2, alpha: 0.25 + 0.7 * q, add: 1 }); } }
       if (phase === 'open') { const q = time * 0.9 % 1; g.ring(x, y, 26 + 40 * q, HOT, { width: 1.5, alpha: 0.7 * (1 - q), add: 1 }); }
-      if (phase === 'shut' && spit < GLOWS) for (const m of boss.marks) if (m.name === 'muzzle' && weaponAt(m)?.id === 'boss-spitter') { const [u, v] = placeOn(boss, m), k = 1 - spit / GLOWS; g.glow(u, v, 8 + 18 * k, '#ff6fd8', { alpha: 0.4 + 0.6 * k }); g.glow(u, v, 5 * k, '#ffffff', { alpha: k }); }
+      if (phase === 'shut' && spit < GLOWS) for (const m of muzzles(boss, 'boss-spitter')) { const [u, v] = placeOn(boss, m), k = 1 - spit / GLOWS; g.glow(u, v, 8 + 18 * k, '#ff6fd8', { alpha: 0.4 + 0.6 * k }); g.glow(u, v, 5 * k, '#ffffff', { alpha: k }); }
     }
   };
 }

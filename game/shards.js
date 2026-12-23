@@ -9,10 +9,11 @@ const LOOK = 0.5, SEEN = 60;   // seconds between looks at who holds them, how f
 const far = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 
 // lair(zone id) = null, or { x, y, name, dead } of somebody else who holds the shard of the zone and gives it with give(). onGet(zone, how many there are now) = one was taken
-export function createShards(stage, pilot, strongholds, { lair = () => null, onGet = () => {} } = {}) {
+export function createShards(stage, pilot, strongholds, { lair: lairOf = () => null, onGet = () => {} } = {}) {
   const { camera, particles, sfx } = stage, ship = pilot.body;
   let have = new Set(), spots = new Map(), wait = 0;   // spots: zone id: { x, y, loose: it floats free }
   const rows = () => rowsOf('drive').filter(s => rowOf('zones', String(s.zone))), spriteFor = row => 'shard-' + row.id;
+  const lair = id => spots.get(id)?.loose ? null : lairOf(id);   // one that already floats free stays there
   const holder = id => strongholds.site('main-' + id);
   // Where the shard of a zone is now, null = the player has it
   function spot(row) {
@@ -26,7 +27,7 @@ export function createShards(stage, pilot, strongholds, { lair = () => null, onG
   function look() {
     for (const row of rows()) {
       const id = String(row.zone), at = spots.get(id);
-      if (have.has(id) || at?.loose || lair(id)) continue;
+      if (have.has(id) || at?.loose || lairOf(id)) continue;
       const s = holder(id) ?? (at ? null : strongholds.main(rowOf('zones', id)));
       if (s) spots.set(id, { x: s.x, y: s.y, loose: false }); else at.loose = true;
     }
