@@ -1,9 +1,9 @@
-// Kinds of asteroids. The shape is made by space/asteroid.js, every seed gives another one
+// Kinds of asteroids, generated sprites in the Sprites view. The shape is made by space/asteroid.js, every seed gives another one
 import { asteroidSprite } from '../space/asteroid.js';
 
 const kind = (id, name, size, stones, materials = {}, more) => ({ id, name, size, stones, long: 1.15, corners: 9, rough: 0.14, craters: 0, ore: 0.8, materials, ...more });
 export default {
-  id: 'asteroids', name: 'Asteroids', one: 'Asteroid', looks: 6,
+  id: 'asteroids', name: 'Asteroids', one: 'Asteroid', folder: 'Asteroids', looks: 6,
   fields: [
     { k: 'size', label: 'Size', type: 'range', min: 5, max: 110, step: 1 }, { k: 'stones', label: 'Joined stones', type: 'range', min: 1, max: 7, step: 1 },
     { k: 'long', label: 'Length', type: 'range', min: 1, max: 2 }, { k: 'corners', label: 'Corners', type: 'range', min: 5, max: 16, step: 1 }, { k: 'rough', label: 'Roughness', type: 'range', min: 0, max: 0.35 },
