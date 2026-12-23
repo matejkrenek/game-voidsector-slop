@@ -25,7 +25,8 @@ const ABILITIES = ['nitro', 'light', 'pulse', 'cannon', 'rockets'], AMMO = [['bu
 // Switches of the settings: is it on, null = it cannot be used here
 const SWITCHES = {
   fullscreen: ['Fullscreen', () => document.fullscreenEnabled ? !!document.fullscreenElement : null],
-  fps: ['Show FPS', () => settings.fps > 0]
+  fps: ['Show FPS', () => settings.fps > 0],
+  mouse: ['Steer with the mouse', () => settings.mouse > 0]
 };
 
 function ammoLine(g, k, end, y, c) {
