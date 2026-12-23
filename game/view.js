@@ -1,5 +1,5 @@
 // The Game view: the menu and settings with a fight behind them, and the game. So far the game is flying through endless space with a random ship and mining what is there (field.js). The debug menu adds enemies.
-// Level and experience in the HUD are samples, the rest is real. Nothing hurts the ship yet but the debug menu
+// Level and experience in the HUD are samples, the rest is real. Only enemies armed in the debug menu hurt the ship (player.js)
 import { SCREENS, SITUATIONS, createStage2d, openTables, partsOf, rowsOf } from 'engine';
 import { GREEN } from '../ui/look.js';
 import { effectsVolume, musicVolume, onSetting, uiVolume } from '../ui/data.js';
@@ -10,6 +10,7 @@ import { createBackground } from '../space/background.js';
 import { createDebug } from './debug.js';
 import { createMenuScene } from './menu-scene.js';
 import { createField } from './field.js';
+import { createPlayer } from './player.js';
 import { createTargets } from './targets.js';
 
 // What is around the start. Its look is in the Sprites view: Space (Behind the menu), Planets and Asteroids
@@ -26,7 +27,7 @@ const SPACE = {
 };
 
 export function createGameView(root) {
-  let background = null, menu = null, pilot = null, field = null, targets = null, playing = null;   // playing: is the game on, or the menu. null = neither yet
+  let background = null, menu = null, pilot = null, field = null, targets = null, player = null, playing = null;   // playing: is the game on, or the menu. null = neither yet
   let song = SCREENS.find(s => s.id === 'hud').music;   // the situation that plays in the game, chosen in the debug menu
   // What the debug menu changes on the ship. text(value) is written next to the slider
   const filled = (id, name) => ({ name, max: () => stage.data['max_' + id], get: () => stage.data[id], set: v => { stage.data[id] = v; }, text: v => `${Math.ceil(v)} / ${stage.data['max_' + id]}` });
@@ -41,6 +42,7 @@ export function createGameView(root) {
     gauges, refill, unload() { for (const m of rowsOf('materials')) stage.data[m.id] = 0; stage.data.cargo = 0; },
     situations: SITUATIONS, enemies: () => targets.known(), picture: id => targets.picture(id),
     tune(id) { song = id; tune(); }, ship: anyShip, enemy: id => targets.add(id, pilot.body), clear: () => targets.clear(),
+    armed: () => targets.armed, arm: () => targets.arm(!targets.armed),
     after: () => stage.paper.focus({ preventScroll: true })
   });
   const stage = createStage2d(root, {
@@ -48,9 +50,9 @@ export function createGameView(root) {
     update(dt, stage) {
       if (!menu) return;
       if (!playing) return menu.update(dt);
-      pilot.update(dt, stage);
-      field.update(dt);
+      if (!player.dead) { pilot.update(dt, stage); field.update(dt); }
       targets.update(dt, pilot.shots);
+      if (player.update(dt)) targets.arm();
       stage.data.heading = pilot.body.rot + Math.PI / 2;
     },
     draw(g, alpha, stage) {
@@ -61,7 +63,7 @@ export function createGameView(root) {
       background.draw(g, stage.time, { light: 0.6 });   // so that the HUD can be read and ships are seen
       field.draw(g, alpha);
       targets.draw(g, alpha);
-      pilot.draw(g, alpha, stage);
+      pilot.draw(g, alpha, stage, player.dead);
     },
     onScreen: turn
   });
@@ -90,6 +92,7 @@ export function createGameView(root) {
     stage.particles.clear();
     if (!game) return menu.enter();
     targets.clear();
+    player.reset();
     anyShip();
     pilot.enter(0, 0);
     field.enter();
@@ -103,7 +106,8 @@ export function createGameView(root) {
       menu = createMenuScene(stage, background);
       pilot = createPilot(stage, 'flown-ship-game', { supplies: createSupplies(stage), onWave(x, y, row) { targets.wave(x, y, row); field.wave(x, y, row); } });
       field = createField(stage, pilot);
-      targets = createTargets(stage);
+      player = createPlayer(stage, pilot);
+      targets = createTargets(stage, player);
       turn(stage.ui.screen);
     }
     menu.refresh();

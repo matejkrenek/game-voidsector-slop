@@ -14,7 +14,7 @@ export const ACTIONS = { fire: ['Space', 'Mouse0', 'Pad7', 'Pad0'], rocket: ['Ke
 // supplies = from supplies.js, the ship then burns fuel and uses up ammo. Without them it has no end of both
 // A stage calls update and draw, the ship has to be chosen first
 export function createPilot(stage, id = 'flown-ship', { onWave, supplies } = {}) {
-  const ship = { x: 0, y: 0, px: 0, py: 0, vx: 0, vy: 0, rot: -Math.PI / 2, prot: -Math.PI / 2, sprite: id, thrust: 0, lit: 0 }, shots = createPool();
+  const ship = { x: 0, y: 0, px: 0, py: 0, vx: 0, vy: 0, rot: -Math.PI / 2, prot: -Math.PI / 2, sprite: id, thrust: 0, lit: 0, hurt: 0 }, shots = createPool();
   let marks = [], nose = 0, hull = null, fly = null, shock = null, ready = new Map(), wave = 0, asked = new Set(), parts = {}, stats = null, extra = 0;   // extra: weight added in the debug menu
   const moves = createMoves(ship), engine = createEngineSound(ship), place = ({ x, y }) => moves.at(x, y);
   stage.track(shots);
@@ -53,7 +53,7 @@ export function createPilot(stage, id = 'flown-ship', { onWave, supplies } = {})
     // Changes the ship, it flies on from where it is
     ship(sprite, fitted) { const s = wholeSprite(ship.sprite, sprite.name, sprite, fitted); makeSprite(s); moves.look(s); moves.paint(sprite); marks = s.marks; nose = s.w / 2 - 1; ship.r = Math.max(s.w, s.h) * 0.4; hull = sprite.id; parts = fitted; extra = 0; ready.clear(); tune(true); },
     // A new start: the ship stands at a place, nothing of what it did before is left
-    enter(x, y) { jump(ship, x, y, -Math.PI / 2); Object.assign(ship, { vx: 0, vy: 0, bx: 0, by: 0, thrust: 0 }); engine.reset(); shots.clear(); asked.clear(); },
+    enter(x, y) { jump(ship, x, y, -Math.PI / 2); Object.assign(ship, { vx: 0, vy: 0, bx: 0, by: 0, thrust: 0, hurt: 0 }); engine.reset(); shots.clear(); asked.clear(); },
     // The camera follows it
     watch() { stage.camera.follow(ship, { smooth: 7, lead: 0.12 }); },
     // 'rocket', 'wave', 'roll', 'dash' or 'loop', for buttons on the screen
@@ -77,7 +77,7 @@ export function createPilot(stage, id = 'flown-ship', { onWave, supplies } = {})
       ship.x += ship.vx * dt; ship.y += ship.vy * dt;
       moves.trace(dt, turn, speed);
       engine.update(dt, { engines: marks.filter(m => m.name !== 'muzzle').map(effectAt).filter(Boolean), push, turn, speed, top: top() }, stage);
-      ship.lit = Math.max(0, ship.lit - dt * 4);
+      ship.lit = Math.max(0, ship.lit - dt * 4); ship.hurt = Math.max(0, ship.hurt - dt * 6);
 
       const over = moves.now === 'loop', want = { gun: !over && (input.down('fire') || !!input.aim), rocket: !over && (input.down('rocket') || asked.delete('rocket')) };   // no shooting upside down
       if (input.hit('reload')) supplies?.reload();
@@ -98,10 +98,12 @@ export function createPilot(stage, id = 'flown-ship', { onWave, supplies } = {})
         if (s.life <= 0 || !camera.sees(s.x, s.y, 80)) shots.remove(s);
       }
     },
-    draw(g, alpha, { time, particles }) {
+    // gone = without the ship itself, it has just exploded
+    draw(g, alpha, { time, particles }, gone = false) {
       g.layer('particles'); particles.draw(g);
       g.layer('shots'); for (const s of shots) g.object(s, alpha);
       g.layer('trails'); moves.drawTrails(g, alpha);
+      if (gone) return;
       g.layer('ship');
       const x = ship.px + (ship.x - ship.px) * alpha, y = ship.py + (ship.y - ship.py) * alpha, rot = ship.prot + (ship.rot - ship.prot) * alpha, c = Math.cos(rot), s = Math.sin(rot), { look, roll, pitch } = moves.pose(alpha), cu = Math.cos(pitch), cv = Math.cos(roll);
       if (ship.thrust > 0.05) for (const m of marks) {   // flames are drawn tips down and hang on the engine by their joint
@@ -110,7 +112,7 @@ export function createPilot(stage, id = 'flown-ship', { onWave, supplies } = {})
         const k = (0.5 + 0.5 * ship.thrust + 0.7 * ship.boost) * Math.abs(cu), [jx, jy] = f.joint ?? [f.w >> 1, 0], u = m.x * cu - (f.h / 2 - jy) * k * Math.sign(cu), v = m.y * cv - (f.w / 2 - 0.5 - jx) * k;
         g.sprite(m.name, x + u * c - v * s, y + u * s + v * c, { rot: rot + Math.PI / 2 * (cu < 0 ? -1 : 1), scale: k, t: time });
       }
-      g.sprite(look[0], x, y, { rot, frame: look[1], flash: ship.lit * 0.8, flashColor: '#7af0a4' });
+      g.sprite(look[0], x, y, { rot, frame: look[1], flash: Math.max(ship.lit, ship.hurt) * 0.8, flashColor: ship.hurt > ship.lit ? '#ff8a70' : '#7af0a4' });
     }
   };
 }
