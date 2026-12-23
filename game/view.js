@@ -28,12 +28,14 @@ import { createOpening } from './opening.js';
 import { createRadio } from './radio.js';
 import { createRescue } from './rescue.js';
 import { createSave } from './save.js';
+import { createSensor } from './sensor.js';
 import { createStart } from './start.js';
 import { createStudio } from './studio.js';
 import { createTalk } from './talk.js';
 import { createTally } from './tally.js';
 import { createTargets } from './targets.js';
 import { createTrade } from './trade.js';
+import { createTurrets } from './turrets.js';
 import { createWaking } from './waking.js';
 
 // What is around the start. Its look is in the Sprites view: Space (Behind the menu), Planets and Asteroids
@@ -54,7 +56,7 @@ const VEIL = 0.55;   // how dark the game is behind its menu
 const SPOKEN = 0.5;   // how loud the music is under a voice on the radio
 
 export function createGameView(root) {
-  let background = null, menu = null, pilot = null, field = null, targets = null, allies = null, talk = null, player = null, base = null, dock = null, sites = null, builder = null, start = null, execution = null, crash = null, waking = null, opening = null, rescue = null, supplies = null, decor = null, merchants = null, trade = null, playing = null;   // playing: is the game on, or the menu. null = neither yet
+  let background = null, menu = null, pilot = null, field = null, targets = null, allies = null, talk = null, player = null, base = null, dock = null, sites = null, turrets = null, sensor = null, builder = null, start = null, execution = null, crash = null, waking = null, opening = null, rescue = null, supplies = null, decor = null, merchants = null, trade = null, playing = null;   // playing: is the game on, or the menu. null = neither yet
   let aside = false;   // the menu of the game is open, or what was opened from it
   let dark = 0, then = null, towed = false;   // black over the picture, then() runs once it is complete
   let song = '', feel = null;   // the situation of the music chosen in the debug menu, '' = by what happens (mood.js)
@@ -99,7 +101,9 @@ export function createGameView(root) {
       if (moves) { pilot.update(dt, { ...stage, time: stage.time, input: waking.on ? IDLE : crash.input ?? base.input ?? talk.input }); base.update(dt, !talk.partner && !crash.out && !waking.on); sites.update(dt); dock.update(dt); field.update(dt, base.busy || crash.out || waking.on); }
       if (alive) { save.update(dt); tally.update(dt, pilot.body); }
       allies.update(dt, targets.pool, targets.fire, talk.partner);
-      targets.update(dt, pilot.shots, allies.shots);
+      turrets.update(dt);
+      sensor.update(dt);
+      targets.update(dt, pilot.shots, allies.shots, turrets.shots);
       merchants.update(dt);
       crash.update(dt);
       waking.update(dt);
@@ -124,7 +128,7 @@ export function createGameView(root) {
       background.draw(g, stage.time, { light: start.on ? 0.3 : 0.6 - 0.35 * crash.dark, small: !pilot.light.blind });   // so that the HUD can be read and ships are seen
       field.draw(g, alpha, rescue.on ? rescue.clear : execution.clear);
       if (rescue.on) { if (rescue.home) base.draw(g, alpha); rescue.draw(g, alpha); return pilot.draw(g, alpha, stage); }
-      if (!execution.on) { sites.draw(g, alpha); base.draw(g, alpha); }
+      if (!execution.on) { sensor.draw(g); sites.draw(g, alpha); base.draw(g, alpha); turrets.draw(g, alpha); }
       targets.draw(g, alpha);
       if (!execution.on) { merchants.draw(g, alpha, talk.partner && talk.partner !== merchants.one ? 0.2 : 1); trade.draw(g); }
       talk.draw();
@@ -153,7 +157,7 @@ export function createGameView(root) {
     const { body } = pilot;
     Object.assign(body, { px: body.x, py: body.y, prot: body.rot });
     pilot.rest(dt);
-    base.update(dt, false); sites.update(dt); dock.update(dt); field.update(dt, true);
+    base.update(dt, false); turrets.rest(dt); sites.update(dt); dock.update(dt); field.update(dt, true);
     save.update(dt);
     builder.update(dt);
   }
@@ -255,6 +259,8 @@ export function createGameView(root) {
     decor.load(was?.decor);
     merchants.reset();
     base.reset();
+    turrets.reset();
+    sensor.reset();
     dock.reset();
     sites.reset();
     tally.load(was?.tally);
@@ -280,9 +286,11 @@ export function createGameView(root) {
       pilot.body.decor = decor.ship;
       field = createField(stage, pilot, { crash: () => crash, onOre: n => tally.add('ore', n) });
       player = createPlayer(stage, pilot, { safe: () => base.busy, lose: () => crash.lose(), back: comeBack, awake });
-      base = createBase(stage, pilot, field, { onDock, onTow() { then ??= fetch; }, crash: () => crash, decor });
+      base = createBase(stage, pilot, field, { onDock, onTow() { then ??= fetch; }, crash: () => crash, decor, tops: (...a) => turrets.drawTops(...a) });
+      turrets = createTurrets(stage, base, { enemies: () => targets.pool });
+      sensor = createSensor(stage, base, field, pilot.body);
       sites = createSites(stage, pilot, field, base, { crash: () => crash, room: () => dock.room, store: (id, n) => dock.store(id, n) });
-      dock = createDock(stage, pilot, base, sites, decor);
+      dock = createDock(stage, pilot, base, sites, decor, sensor);
       builder = createBuilder(stage, pilot, { base, sites, dock });
       stage.paper.addEventListener('pointerdown', e => { if (builder.on) stage.input.way = e.pointerType === 'touch' ? 'touch' : 'mouse'; }, { capture: true });   // before the UI gets it
       start = createStart(stage, pilot);

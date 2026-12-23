@@ -1,10 +1,11 @@
 // Demolishing in the build mode (builder.js): what stands in the base (base.js) or as a mining site (sites.js) can go only when nothing depends on it, otherwise the player is told what does.
 // The core goes the last, after all modules and sites. The armoury stays while the ship has guns or rockets, the hangar while it has what is sold there, a storage while its materials have nowhere else to be, and a module or a corridor while it is the only way to another.
-// A part of the price comes back (column `back` of Building blocks and Mining sites), as much of it as fits into the storage, or into the ship after the core
+// A part of the price, also of higher levels, comes back (column `back` of Building blocks and Mining sites), as much of it as fits into the storage, or into the ship after the core
 import { rowsOf, spriteOf } from 'engine';
 import { nameOf } from '../data/names.js';
 import { heldOf } from '../ships/supplies.js';
 import { SOLD } from './dock.js';
+import { paidFor } from './levels.js';
 import { kitOf } from './start.js';
 import { hullOf } from '../ships/build.js';
 
@@ -36,7 +37,7 @@ export function createDemolition(stage, pilot, { base, sites, dock }) {
     look(x, y) {
       const block = base.pick(x, y), site = block ? null : sites.pick(x, y), what = block ?? site;
       if (!what) return null;
-      const room = dock.room, left = block?.core ? space() - Math.ceil(data.stored) : room - (block?.row?.storage ?? 0), why = block ? holds(block, left) : site.ordered ? 'JEŠTĚ SE STAVÍ' : '', { back, whole } = refund(what.row, block?.squares ?? 1, left), name = (what.row ? nameOf(block ? 'blocks' : 'sites', what.row) : 'Modul').toUpperCase();
+      const room = dock.room, left = block?.core ? space() - Math.ceil(data.stored) : room - (block?.row?.storage ?? 0), why = block ? holds(block, left) : site.ordered ? 'JEŠTĚ SE STAVÍ' : '', { back, whole } = refund(what.row && paidFor(what.row), block?.squares ?? 1, left), name = (what.row ? nameOf(block ? 'blocks' : 'sites', what.row) : 'Modul').toUpperCase();
       return { block, site, ok: !why, why, back, text: whole ? name : name + ', NĚCO SE NEVEJDE DO ' + (block?.core ? 'LODI' : 'SKLADU') };
     },
     show(want) { base.doom(want?.block ?? null, want?.ok); sites.doom(want?.site ?? null, want?.ok); },
