@@ -1,5 +1,4 @@
 // Values the UI shows and commands of its buttons
-export const MATERIALS = { iron: 'Iron', crystal: 'Crystal', plasma: 'Plasma', dark: 'Dark matter' };
 
 export const values = { hp: { name: 'Hull', max: 100, value: 72 }, xp: { name: 'Experience', max: 100, value: 35 } };
 export const numbers = { iron: ['Iron', 128, 999], crystal: ['Crystal', 46, 999], plasma: ['Plasma', 12, 999], dark: ['Dark matter', 3, 999] };
