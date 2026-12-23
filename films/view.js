@@ -48,7 +48,7 @@ export function createFilmsView(root, onHash) {
   }, true);
 
   const stage = createStage2d($('host'), {
-    height: 270, background: GREEN.back, bloom: 0.5, live: ['execution', 'talk', 'opening'], muffled: ['talk'], hearing: { reach: 900 }, sticks: false,
+    height: 270, background: GREEN.back, bloom: 0.5, live: ['execution', 'talk', 'rescue', 'opening'], muffled: ['talk'], hearing: { reach: 900 }, sticks: false,
     update(dt) {
       if (!film || !set) return;
       if (now >= length - 0.02) { if (!quiet) pause(); return; }
@@ -174,7 +174,7 @@ export function createFilmsView(root, onHash) {
 
   // --- Timeline, always the whole film
   const lanes = $('lanes'), scale = () => lanes.clientWidth / Math.max(1, length + 0.3);
-  const beats = () => { return film.row === 'execution' ? 60 / 72 : 0; };
+  const beats = () => { return film.row === 'execution' ? 60 / 72 : film.id === 'rescue' ? 60 / 96 : 0; };
   function drawPlay() { $('play').querySelector('use').setAttribute('href', playing ? '#i-pause' : '#i-play'); $('play').setAttribute('aria-label', playing ? 'Pause' : 'Play'); }
   function clock() {
     const f = v => v.toFixed(2).padStart(5, '0');
