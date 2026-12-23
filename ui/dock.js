@@ -1,5 +1,5 @@
 // The dock of the base (game/dock.js): what can be pointed at and the list of the chosen one, with prices
-import { drawText, measure, rowOf, skinOf } from 'engine';
+import { drawText, measure, rowOf, skinOf, spriteIcon, spriteOf } from 'engine';
 import { GAUGES, GREEN } from './look.js';
 import { leadsOf } from './radio.js';
 import { sign } from './signs.js';
@@ -35,27 +35,29 @@ export function drawYard(g, b, el, c) {
   }
   const a = !dock.panel && dock.marks.find(a => a.key === dock.lit);
   if (!a) return;
-  const text = a.name.toUpperCase(), wide = measure(text, 'tiny'), ship = a.kind === 'mount', xs = dock.marks.map(m => m.x);
+  const text = a.name.toUpperCase(), wide = measure(text, 'tiny'), ship = a.kind === 'mount' && !a.apart, xs = dock.marks.map(m => m.x);
   // The name of a mount is over the whole ship, so that it covers nothing
   const x = b.x + (ship ? (Math.min(...xs) + Math.max(...xs)) / 2 : a.x) * b.w - wide / 2, y = Math.max(b.y + 2, b.y + (ship ? Math.min(...dock.marks.map(m => m.y - m.h / 2)) : a.y - a.h / 2) * b.h - 17);
-  if (a.kind === 'block') { g.fillStyle = GREEN.back + 'd8'; g.fillRect(x - 5, y, wide + 10, 13); }
+  if (!ship) { g.fillStyle = GREEN.back + 'd8'; g.fillRect(x - 5, y, wide + 10, 13); }
   write(g, text, x, y, wide, 13, { font: 'tiny', color: GREEN.main });
 }
+// Which list an element shows: of the dock, or of a merchant (game/trade.js)
+export const listOf = (el, data) => el.of === 'trade' ? data.trade : data.dock;
 export function drawDock(g, b, el, c) {
-  const { dock } = c.data, s = skinOf(c.skin), m = c.memory;
+  const dock = listOf(el, c.data), s = skinOf(c.skin), m = c.memory;
   if (!dock) return;
   // The pointer chooses only when it moves, so that arrows work under it
   const p = c.pointer?.join();
   if (p !== m.p) { m.p = p; if (p && c.pointer[0] >= b.x && c.pointer[0] < b.x + b.w) dock.hover?.(rowAt(b, c.pointer[1])); }
   g.fillStyle = s.dark + 'd8'; g.fillRect(b.x, b.y, b.w, HEAD + dock.rows.length * ROW + 5);
-  g.fillStyle = s.trim[1]; g.fillRect(b.x, b.y, 2, HEAD + dock.rows.length * ROW + 5);
   write(g, dock.title.toUpperCase(), b.x + 10, b.y + 3, b.w, 15, { font: 'small', color: s.dim });
   const end = b.x + b.w;
   if (dock.rows.some(r => r.shift)) { sign(g, 'cargo', end - SHIP - 8, b.y + 7, 8, GAUGES.dim); sign(g, 'base', end - BASE - 8, b.y + 7, 8, GAUGES.dim); }
   dock.rows.forEach((r, i) => {
     const y = b.y + HEAD + i * ROW, mid = y + ROW / 2, lit = i === dock.at, color = lit ? s.accent : r.can ? s.ink : GAUGES.dim;
-    if (lit) { g.fillStyle = s.trim[0]; g.fillRect(b.x + 2, y, b.w - 2, ROW); }
-    sign(g, r.sign, b.x + 10, mid - 4, 8, GAUGES[r.sign] && r.sign !== 'cannon' ? GAUGES[r.sign] : color);
+    if (lit) { g.fillStyle = s.trim[0]; g.fillRect(b.x, y, b.w, ROW); }
+    if (r.icon && spriteOf(r.icon)) { g.save(); g.imageSmoothingEnabled = false; g.drawImage(spriteIcon(r.icon, 32), b.x + 7, mid - 7, 14, 14); g.restore(); }
+    else sign(g, r.sign, b.x + 10, mid - 4, 8, GAUGES[r.sign] && r.sign !== 'cannon' ? GAUGES[r.sign] : color);
     write(g, r.name.toUpperCase(), b.x + 24, y, b.w, ROW, { font: 'tiny', color });
     if (r.full !== undefined) { const x = b.x + 92, w = 44; g.fillStyle = GAUGES.track; g.fillRect(x, mid - 1.5, w, 3); g.fillStyle = GAUGES[r.sign] ?? s.accent; g.fillRect(x, mid - 1.5, w * Math.min(1, r.full), 3); }
     let x = b.x + b.w - 8;

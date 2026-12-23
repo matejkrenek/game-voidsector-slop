@@ -50,4 +50,5 @@ export function drawCraft(g, ship, alpha, time, o, { look = [ship.sprite, 0], ro
   }
   g.sprite(look[0], x, y, { rot, frame: look[1], flash: ship.lit * 0.8, ...o });
   if (rest) drawLights(g, ship, rest, x, y, rot, roll, o?.alpha);
+  ship.decor?.(g, { sprite: ship.sprite, x, y, rot, roll, pitch, time, alpha: o?.alpha, dim: ship.dim });   // Christmas decorations (game/decor.js)
 }

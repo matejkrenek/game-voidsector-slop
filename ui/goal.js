@@ -48,6 +48,17 @@ export function drawGoal(g, b, el, c) {
     x += measure(text, 'micro') + 17;
   }
 }
+// A merchant is around: a bauble and the way there, near them the key that opens the talk
+export function drawTrader(g, b, el, c) {
+  const t = c.data.trader, mid = b.y + b.h / 2;
+  if (!t) return;
+  sign(g, 'bauble', b.x, mid - 4, 8, GREEN.warn);
+  if (t.near) return write(g, '[F]', b.x + 15, b.y, 60, b.h, { font: 'micro', color: GREEN.warn });
+  g.save(); g.translate(b.x + 19, mid); g.rotate(t.angle);
+  g.beginPath(); g.moveTo(5, 0); g.lineTo(-3.5, 3.6); g.lineTo(-1.8, 0); g.lineTo(-3.5, -3.6); g.closePath(); g.fillStyle = GREEN.warn; g.fill();
+  g.restore();
+  write(g, Math.round(t.far / 10), b.x + 29, b.y, 60, b.h, { font: 'micro', color: GAUGES.dim });
+}
 // Out of fuel: the key that brings the ship to the base, and the cargo it costs
 export function drawTow(g, b, el, c) {
   const tow = c.data.goal?.tow;

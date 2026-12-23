@@ -6,11 +6,11 @@ import { drawStudio } from './studio.js';
 import { drawCompass } from './compass.js';
 import { drawRadar } from './radar.js';
 import { drawAlly, drawBars, drawRadio } from './radio.js';
-import { drawCores, drawGoal, drawTow } from './goal.js';
+import { drawCores, drawGoal, drawTow, drawTrader } from './goal.js';
 import { GROUPS, ROW, drawControls, drawTally } from './controls.js';
 import { drawBoot, drawOutage } from './outage.js';
 import { drawBuilder, tileAt } from './builder.js';
-import { drawDock, drawGain, drawYard, markAt, rowAt, sideAt } from './dock.js';
+import { drawDock, drawGain, drawYard, listOf, markAt, rowAt, sideAt } from './dock.js';
 import { SOLID, sign } from './signs.js';
 import { SETTINGS, setSetting, settings, uiVolume } from './data.js';
 
@@ -26,7 +26,8 @@ const ABILITIES = ['nitro', 'light', 'pulse', 'cannon', 'rockets'], AMMO = [['bu
 // Switches of the settings: is it on, null = it cannot be used here
 const SWITCHES = {
   fullscreen: ['Fullscreen', () => document.fullscreenEnabled ? !!document.fullscreenElement : null],
-  fps: ['Show FPS', () => settings.fps > 0]
+  fps: ['Show FPS', () => settings.fps > 0],
+  mouse: ['Steer with the mouse', () => settings.mouse > 0]
 };
 
 function ammoLine(g, k, end, y, c) {
@@ -217,8 +218,9 @@ export const elements = {
     draw: drawCores
   },
   goal: { name: 'Goal: the base', size: [120, 12], make: {}, props: [], draw: drawGoal },
+  trader: { name: 'Merchant nearby', size: [120, 12], make: {}, props: [], draw: drawTrader },
   tow: { name: 'Out of fuel', size: [140, 14], make: { action: 'do:build' }, props: [ACTION], draw: drawTow },
-  boot: { name: 'Waking ship', size: [132, 98], make: {}, props: [], draw: drawBoot },
+  boot: { name: 'Waking ship', size: [60, 40], full: true, make: {}, props: [], draw: drawBoot },
   outage: { name: 'Power outage', size: [200, 50], make: {}, props: [], draw: drawOutage },
   // The build mode: the row of things and the world over it. Pressed anywhere else it puts the thing there, or drags the picture
   builder: {
@@ -237,10 +239,10 @@ export const elements = {
     draw: drawYard
   },
   dock: {
-    name: 'List in the dock', size: [232, 230], make: { action: 'do:dock' }, props: [ACTION],
-    at: (el, b, host, [x, y]) => host.data.dock?.rows[rowAt(b, y)] ? { key: 'row' + rowAt(b, y), i: rowAt(b, y), side: sideAt(b, x) } : null,
-    press(el, b, host, { i, side }) { const { dock } = host.data; dock.hover?.(i); if ((side && dock.rows[i].shift ? dock.shift?.(side) : dock.use?.()) === false) host.sound?.play('deny'); },
-    step(el, host, dx, dy) { host.data.dock?.move?.(dx, dy); return true; },
+    name: 'List in the dock', size: [232, 230], make: { action: 'do:dock', of: '' }, props: [{ k: 'of', label: 'Shows', type: 'select', options: [['', 'The dock'], ['trade', 'A merchant']] }, ACTION],
+    at: (el, b, host, [x, y]) => listOf(el, host.data)?.rows[rowAt(b, y)] ? { key: 'row' + rowAt(b, y), i: rowAt(b, y), side: sideAt(b, x) } : null,
+    press(el, b, host, { i, side }) { const dock = listOf(el, host.data); dock.hover?.(i); if ((side && dock.rows[i].shift ? dock.shift?.(side) : dock.use?.()) === false) host.sound?.play('deny'); },
+    step(el, host, dx, dy) { listOf(el, host.data)?.move?.(dx, dy); return true; },
     draw: drawDock
   },
   gain: { name: 'What it adds', size: [60, 40], full: true, make: {}, props: [], draw: drawGain },
@@ -249,7 +251,7 @@ export const elements = {
   message: { name: 'Radio message', size: [300, 48], make: { font: 'small', back: 1 }, props: [FONT, { k: 'back', label: 'Dark behind it', type: 'num', min: 0, max: 1 }], draw: drawRadio },
   ally: { name: 'About an ally', size: [60, 40], full: true, make: {}, props: [], draw: drawAlly },
   bars: { name: 'Film bars', size: [60, 40], full: true, make: { top: 30, bottom: 84 }, props: [{ k: 'top', label: 'Top', type: 'num', min: 0, max: 180 }, { k: 'bottom', label: 'Bottom', type: 'num', min: 0, max: 180 }], draw: drawBars },
-  studio: { name: 'Logo of the studio', size: [640, 360], full: true, make: {}, props: [], draw(g, b, el, c) { drawStudio(g, b, c.live ? c.data.studio?.t ?? null : 2.6, c.time); } },
+  studio: { name: 'Logo of the studio', size: [640, 360], full: true, make: {}, props: [], draw(g, b, el, c) { drawStudio(g, b, c.live ? c.data.studio?.t ?? null : 4.4, c.time); } },
   logo: { name: 'Logo', size: [230, 104], make: {}, props: [], draw(g, b, el, c) { drawLogo(g, b, skinOf(c.skin).accent, c.live ? c.time : 3); } },
   crt: {
     name: 'CRT screen', size: [60, 40], full: true, make: {}, props: [],

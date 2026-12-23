@@ -35,8 +35,8 @@ export function createRadio({ data, fx, sfx }) {
   const api = {
     // Is a voice heard now? Music makes room for it (view.js)
     get speaking() { return !!data.radio?.on || sign > 0 || words.speaking || scrap?.left > 0; },
-    // speaker: { name, voice (its pitch, 1 = as recorded; `pitch` of a ship is how it is tilted), dead }. Without text it is the next line. Nobody is heard without power. signs = how often it ends with a word such as "roger", 0 to 1. An empty text is not said
-    say(speaker, text = lineOf('ally-chatter'), signs = SIGNS) {
+    // speaker: { name, voice (its pitch, 1 = as recorded; `pitch` of a ship is how it is tilted), dead, idle(): a line of their own }. Without text it is the next line. Nobody is heard without power. signs = how often it ends with a word such as "roger", 0 to 1. An empty text is not said
+    say(speaker, text = speaker.idle?.() ?? lineOf('ally-chatter'), signs = speaker.trader ? 0 : SIGNS) {
       if (scrap || !text) return;
       words.stop();
       who = speaker; voice = 0; sign = Math.random() < signs ? BREATH : 0; left = READ + text.length * LETTER;

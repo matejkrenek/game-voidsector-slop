@@ -32,6 +32,8 @@ export const screens = () => [
       ...['glow', 'scanlines'].map((value, i) => ['s-' + value, 'slider', { name: value[0].toUpperCase() + value.slice(1), value, ...at('cc', 115, -52 + i * 34, 200, 24) }]),
       ['s-full', 'toggle', { name: 'Fullscreen', value: 'fullscreen', ...at('cc', 115, 12, 200, 16) }],
       ['s-fps-on', 'toggle', { name: 'Show FPS', value: 'fps', action: 'do:fps', ...at('cc', 115, 34, 200, 16) }],
+      ['s-controls', 'text', { name: 'Controls', text: 'CONTROLS', font: 'tiny', tone: 'dim', edge: 'none', ...at('cc', 115, 64, 200, 14) }],
+      ['s-mouse', 'toggle', { name: 'Steer with the mouse', value: 'mouse', action: 'do:mouse', ...at('cc', 115, 84, 200, 16) }],
       ['s-back', 'button', { name: 'Back', text: 'BACK', font: 'small', look: 'solid', align: 0.5, key: 'Esc', action: 'go:menu', ...at('cc', -180, 100, 70, 20), snd: { press: 'back' } }],
       fps('s-fps'),
       crt('s-crt')
@@ -108,6 +110,7 @@ export const screens = () => [
       ['h-build', 'button', { show: 'free', name: 'Build', text: 'BUILD', look: 'hint', key: 'B', action: 'do:build', ...at('lt', 18, 13, 62, 15), snd: { press: 'click' } }],
       ['h-goal', 'goal', { show: 'powered', name: 'Goal: the base', ...at('lt', 18, 35, 120, 12) }],
       ['h-tow', 'tow', { show: 'powered', name: 'Out of fuel, back to the base', action: 'do:build', ...at('cc', 0, 52, 140, 14) }],
+      ['h-trader', 'trader', { show: 'powered', name: 'Merchant nearby', ...at('lt', 18, 51, 120, 12) }],
       ['h-hold', 'hold', { show: 'powered', name: 'Materials and cargo', ...at('rt', -18, 13, 200, 11) }],
       // Fuel over the hull on the left, ammo on the right, under it what the ship can do
       ['h-hull', 'bar', { show: 'powered', name: 'Hull', value: 'hp', parts: 0, ...at('lb', 18, -14, 104, 9) }],
@@ -117,7 +120,7 @@ export const screens = () => [
       ['h-compass', 'compass', { show: 'powered', name: 'Compass', hide: true, ...at('cb', 0, -12, 80, 80) }],
       ['h-radio', 'message', { show: 'powered', name: 'Radio of allies', ...at('cb', 0, -14, 300, 48) }],
       ['h-outage', 'outage', { name: 'Power outage', ...at('cc', 0, 67, 200, 50) }],
-      ['h-boot', 'boot', { name: 'Systems of a waking ship', ...at('cc', 132, 0, 132, 98) }],
+      ['h-boot', 'boot', { name: 'Systems of a waking ship', lock: true }],
       ['h-menu', 'button', { name: 'Menu', text: 'MENU', look: 'none', key: 'Esc', action: 'go:pause', ...at('rb', 0, 0, 0, 0), snd: { press: 'back' } }],
       fps('h-fps'),
       crt('h-crt')
@@ -172,6 +175,19 @@ export const screens = () => [
       ['t-next', 'button', { name: 'Next', text: 'NEXT', look: 'hint', key: 'F', action: 'do:next', ...at('rt', -84, 8, 52, 15) }],
       ['t-close', 'button', { name: 'Close', text: 'CLOSE', look: 'hint', key: 'Esc', action: 'go:hud', ...at('rt', -12, 8, 68, 15), snd: { press: 'back' } }],
       crt('t-crt')
+    ])
+  },
+  // Talking to a merchant (game/trade.js): what they sell and what can be asked
+  {
+    id: 'trade', name: 'Trade', music: 'shop', els: make([
+      ['v-bars', 'bars', { name: 'Film bars', lock: true }],
+      ['v-list', 'dock', { name: 'List', of: 'trade', action: 'do:trade', ...at('lt', 18, 40, 232, 230) }],
+      ['v-store', 'hold', { name: 'Storage of the base', of: 'base', show: 'stored', ...at('rt', -18, 48, 200, 11) }],
+      ['v-hold', 'hold', { name: 'Materials and cargo', ...at('rt', -18, 34, 200, 11) }],
+      ['v-radio', 'message', { name: 'What it says', font: 'text', back: 0, ...at('cb', 0, -14, 440, 58) }],
+      ['v-back', 'button', { name: 'Back', text: 'BACK', look: 'hint', key: 'Esc', action: 'do:tradeBack', ...at('lt', 18, 8, 62, 15), snd: { press: 'back' } }],
+      ['v-next', 'button', { name: 'Next', text: 'NEXT', look: 'hint', key: 'F', action: 'do:next', ...at('rt', -12, 8, 52, 15) }],
+      crt('v-crt')
     ])
   },
   // The way home without fuel (game/rescue.js), it starts its music itself
