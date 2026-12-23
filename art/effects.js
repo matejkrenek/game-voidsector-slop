@@ -27,6 +27,15 @@ export default [
   fire('fire-spitter', 'Plasma spitter', 'shot-turret', [flash('#ff4d40', 20, 0.14), { shape: 'ring', n: 1, ...still, life: [0.2, 0.2], size: [2, 10], colors: RED, alpha: [1, 0], add: 1 }]),
   fire('fire-lance', 'Beam lance', 'shot-rail', [flash('#ff4d40', 44, 0.25), { shape: 'ring', n: 1, ...still, life: [0.3, 0.3], size: [4, 24], colors: RED, alpha: [1, 0], add: 1 }, sparks(RED, 18, { spread: 26, speed: [140, 380], life: [0.12, 0.35], size: [9, 2] })], 1),
   fire('fire-hammer', 'Siege hammer', 'launch-torpedo', [flash('#ff7a3c', 36, 0.2), smoke(16, { speed: [20, 90], spread: 200, life: [0.4, 1], size: [2, 8] }), sparks(FIRE, 10, { spread: 40, speed: [100, 260] })], 1),
+  { id: 'hit', name: 'Hit', folder: 'Impacts', sound: 'hit-enemy', vol: 0.7, parts: [flash('#ffd08a', 9, 0.1), sparks(FIRE, 6, { spread: 360, speed: [40, 150], inherit: 0.3 })] },
+  { id: 'explosion', name: 'Ship explodes', folder: 'Impacts', sound: 'explosion-small', vol: 0.9, parts: [
+    flash('#ffb35c', 42, 0.3),
+    { shape: 'disc', n: 9, speed: [8, 55], life: [0.25, 0.55], size: [7, 1], colors: FIRE, area: 7, drag: 3, inherit: 0.4 },
+    { shape: 'ring', n: 1, ...still, inherit: 0.4, life: [0.35, 0.35], size: [4, 34], colors: FIRE, alpha: [0.8, 0], add: 1 },
+    sparks(FIRE, 16, { spread: 360, speed: [80, 230], life: [0.2, 0.5], size: [6, 2], drag: 3, inherit: 0.4 }),
+    { shape: 'dot', n: 12, speed: [15, 80], life: [0.6, 1.4], size: [2, 1], colors: ['#ffb35c', '#4a5650', '#2c3632'], drag: 1, inherit: 0.6, area: 5 },
+    smoke(8, { at: 0.1, spread: 360, speed: [6, 30], life: [0.6, 1.2], size: [3, 7], area: 8, alpha: [0.5, 0] })
+  ] },
   { id: 'shockwave', name: 'Shockwave', folder: 'Abilities', sound: 'shockwave', vol: 0.9, parts: [
     flash('#3fdc78', 46, 0.3),
     { shape: 'ring', n: 1, ...still, life: [0.55, 0.55], size: [6, 115], width: 3, colors: GREEN, alpha: [1, 0], add: 1 },

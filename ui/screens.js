@@ -1,4 +1,4 @@
-// Default screens of the game. The UI view edits them, an edited one wins over these
+// Default screens of the game. The menu and settings have no background, the space behind them is game/menu-scene.js. The UI view edits them, an edited one wins over these
 import { createElement } from 'engine';
 
 const make = list => list.map(([id, type, more]) => createElement(type, { id, ...more }));
@@ -8,8 +8,6 @@ const back = id => [id, 'space', { name: 'Simple space', lock: true }], crt = id
 export const screens = () => [
   {
     id: 'menu', name: 'Main menu', music: 'menu', els: make([
-      back('m-space'),
-      ['m-radar', 'radar', { name: 'Radar behind', ...at('rc', -40, 0, 270, 270), power: 0.35 }],
       ['m-logo', 'logo', { name: 'Logo', ...at('lc', 44, -76, 230, 104) }],
       ['m-play', 'button', { name: 'New game', text: 'NEW GAME', action: 'go:hud', ...at('lc', 44, 26, 230, 30), snd: { press: 'start-game' }, enter: 'fade' }],
       ['m-settings', 'button', { name: 'Settings', text: 'SETTINGS', action: 'go:settings', ...at('lc', 44, 62, 230, 30), enter: 'fade' }],
@@ -18,7 +16,6 @@ export const screens = () => [
   },
   {
     id: 'settings', name: 'Settings', music: 'menu', els: make([
-      back('s-space'),
       ['s-title', 'text', { name: 'Title', text: 'SETTINGS', font: 'text', edge: 'none', ...at('cc', -115, -112, 200, 24) }],
       ['s-sound', 'text', { name: 'Sound', text: 'SOUND', font: 'tiny', tone: 'dim', edge: 'none', ...at('cc', -115, -78, 200, 14) }],
       ...['master', 'music', 'effects', 'interface'].map((value, i) => ['s-' + value, 'slider', { name: value[0].toUpperCase() + value.slice(1), value, ...at('cc', -115, -52 + i * 34, 200, 24) }]),

@@ -10,6 +10,7 @@ export default {
     ...part('auroraCount', 'Number of auroras', 'auroras', 'Auroras', 3), ...part('galaxyCount', 'Number of galaxies', 'galaxies', 'Galaxies', 6), ...part('nebulaCount', 'Number of nebulae', 'nebulae', 'Nebulae', 5), ...part('starCount', 'Number of bright stars', 'stars', 'Bright stars', 12)
   ],
   rows: [
+    sky('menu', 'Behind the menu', '#04080e', { nebulae: { teal: 1, violet: 1, rose: 0.6, threads: 0.5 }, galaxies: { spiral: 1, grand: 0.6, edge: 0.5, far: 1 }, auroras: { polar: 1, ice: 0.5, violet: 0.6 }, starCount: 3, stars: { white: 1, blue: 0.3, gold: 0.5, cluster: 0.3 } }),
     sky('polar', 'Polar lights', '#04090d', { auroraCount: 2, auroras: { polar: 1, ice: 0.6 }, nebulaCount: 1, nebulae: { green: 1 }, galaxies: { far: 1 } }),
     sky('galaxy', 'Galaxy', '#05070f', { auroraCount: 0, galaxyCount: 3, galaxies: { spiral: 1, barred: 0.5, far: 1.5 }, nebulae: { violet: 1, teal: 0.5 } }),
     sky('clouds', 'Star clouds', '#090711', { auroraCount: 0, nebulaCount: 4, nebulae: { rose: 1, violet: 1, threads: 0.6 }, galaxies: { far: 1 }, starCount: 5, stars: { white: 1, gold: 0.6, cluster: 0.5 } }),
