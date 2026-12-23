@@ -1,6 +1,6 @@
 // The panel of the dock and of a merchant: what can be done with the thing that was pointed at. Every kind of choice has a shape of its own, so that they are told apart before they are read, and what belongs together stands together under its name.
 // Rows are from game/dock.js and game/trade.js, `as` is the shape and `group` the name over them:
-//   tile = a picture with a name and a price or a word (`tag`), `about` = a line on it at the bottom, in the colour `tone`, good = a small one with a price only, its name is at the bottom of the panel, gauge = supplies of the ship and what filling them costs,
+//   tile = a picture with a name and a price or a word (`tag`), `about` = a line on it at the bottom, in the colour `tone`, `limit` = the same in red before anything else, good = a small one with a price only, its name is at the bottom of the panel, gauge = supplies of the ship and what filling them costs,
 //   store and move = materials between the ship on the left and the base on the right, ask = a question, line (the usual one) = a sign and a name.
 // icon: id of a sprite or a canvas, without it `colors` of lamps or a sign. The panel scrolls by itself to the chosen row
 import { canvasOf, drawText, measure, picture, rowOf, spriteOf, wrap } from 'engine';
@@ -228,7 +228,7 @@ export function drawPanel(g, b, list, c) {
 // The name and the whole price of what is chosen, and what comes with it
 function drawFoot(g, r, x, y, w, h) {
   const short = r.cost.find(c => c.have < c.need), wide = r.cost.length ? wideOf(r.cost) : 0;
-  const note = short ? ['Chybí ' + nameOf('materials', rowOf('materials', short.id) ?? { id: short.id, name: short.id }).toLowerCase(), GAUGES.low] : r.why ? [r.why, GAUGES.low] : r.about ? [r.about, r.tone ?? GREEN.dim] : r.note ? ['Nahradí: ' + r.note, GREEN.warn] : r.count ? ['Máš ' + r.count, GREEN.dim] : r.fitted ? [r.hang ? 'Sundat' : 'Nasazeno', GREEN.dim] : null;
+  const note = r.limit ? [r.limit, GAUGES.low] : short ? ['Chybí ' + nameOf('materials', rowOf('materials', short.id) ?? { id: short.id, name: short.id }).toLowerCase(), GAUGES.low] : r.why ? [r.why, GAUGES.low] : r.about ? [r.about, r.tone ?? GREEN.dim] : r.note ? ['Nahradí: ' + r.note, GREEN.warn] : r.count ? ['Máš ' + r.count, GREEN.dim] : r.fitted ? [r.hang ? 'Sundat' : 'Nasazeno', GREEN.dim] : null;
   g.fillStyle = GREEN.fill; g.fillRect(x, y, w, h);
   write(g, r.name.toUpperCase(), x + PAD, y + (note ? 4 : 0), w, note ? 13 : h, { font: 'small', color: '#ffffff' });
   if (note) write(g, note[0], x + PAD, y + 17, w - PAD * 2 - wide, 11, { font: 'micro', color: note[1] });

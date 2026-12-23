@@ -6,7 +6,7 @@ import { drawStudio } from './studio.js';
 import { drawCompass } from './compass.js';
 import { drawRadar } from './radar.js';
 import { drawAlly, drawBars, drawRadio } from './radio.js';
-import { drawGoal, drawSensor, drawTow, drawTrader } from './goal.js';
+import { drawGoal, drawNeeds, drawSensor, drawTow, drawTrader } from './goal.js';
 import { GROUPS, ROW, drawControls, drawTally } from './controls.js';
 import { drawBurning, drawHeat, drawSunName, drawSunWay } from './sun.js';
 import { drawBoot, drawOutage } from './outage.js';
@@ -218,7 +218,8 @@ export const elements = {
   sunname: { name: 'Name of a sun', size: [300, 30], make: {}, props: [], draw: drawSunName },
   heat: { name: 'Heat of the hull', size: [104, 9], make: {}, props: [], draw: drawHeat },
   burning: { name: 'The hull burns', size: [160, 16], make: {}, props: [], draw: drawBurning },
-  tow: { name: 'Out of fuel', size: [140, 14], make: { action: 'do:build' }, props: [ACTION], draw: drawTow },
+  needs: { name: 'What outlines need', size: [60, 40], full: true, make: {}, props: [], draw: drawNeeds },
+  tow: { name: 'Out of fuel', size: [200, 28], make: { action: 'do:home' }, props: [ACTION], draw: drawTow },
   boot: { name: 'Waking ship', size: [60, 40], full: true, make: {}, props: [], draw: drawBoot },
   outage: { name: 'Power outage', size: [200, 50], make: {}, props: [], draw: drawOutage },
   // The build mode: the row of things and the world over it. Pressed anywhere else it puts the thing there, or drags the picture

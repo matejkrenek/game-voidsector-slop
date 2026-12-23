@@ -18,9 +18,10 @@ export function drawGoal(g, b, el, c) {
     write(g, Math.round(far / 10), b.x + 29, b.y, 60, b.h, { font: 'micro', color: GAUGES.dim });
   }
   if (!goal.cost.length) return;
-  sign(g, 'base', b.x, mid - 4, 8, goal.ready ? GREEN.main : GAUGES.dim);
-  write(g, GOAL, b.x + 13, b.y, 90, b.h, { font: 'micro', color: goal.ready ? GREEN.main : GAUGES.ink });
-  let x = b.x + 21 + measure(GOAL, 'micro');
+  const from = b.x + (goal.home ? 56 : 0);   // an outline of the core that is out of sight has its arrow first
+  sign(g, 'base', from, mid - 4, 8, goal.ready ? GREEN.main : GAUGES.dim);
+  write(g, GOAL, from + 13, b.y, 90, b.h, { font: 'micro', color: goal.ready ? GREEN.main : GAUGES.ink });
+  let x = from + 21 + measure(GOAL, 'micro');
   for (const { id, have, need } of goal.cost) {
     const text = Math.min(have, need) + '/' + need, done = have >= need;
     sign(g, id, x, mid - 3.5, 7, rowOf('materials', id)?.color ?? GAUGES.ink);
@@ -51,14 +52,26 @@ export function drawSensor(g, b, el, c) {
   g.restore();
   write(g, Math.round(s.far / 10), b.x + 29, b.y, 60, b.h, { font: 'micro', color: GAUGES.dim });
 }
-// Out of fuel: the key that brings the ship to the base, and the cargo it costs
+// Over every outline that is built by hand, and over parts of the ship in the dock: how much of what is missing. What the ship has in the hold is lit. data.needs: [{ x, y: parts of the picture, cost: [{ id, need, held }] }]
+export function drawNeeds(g, b, el, c) {
+  for (const { x, y, cost } of c.data.needs ?? []) {
+    const wide = cost.map(({ need }) => 9 + measure(String(need), 'micro') + 6), all = wide.reduce((n, w) => n + w, -6), top = b.y + y * b.h - 15;
+    let at = b.x + x * b.w - all / 2;
+    g.fillStyle = GREEN.back + 'c8'; g.fillRect(at - 4, top, all + 8, 12);
+    cost.forEach(({ id, need, held }, i) => { sign(g, id, at, top + 2.5, 7, rowOf('materials', id)?.color ?? GAUGES.ink); write(g, need, at + 9, top, 60, 12, { font: 'micro', color: held ? GREEN.main : GAUGES.ink }); at += wide[i]; });
+  }
+}
+// Out of fuel: the key that calls the robots, or the one that blows the ship up when they do not come, and the cargo it costs. The second line says why, or what comes after it
 export function drawTow(g, b, el, c) {
   const tow = c.data.goal?.tow;
   if (!tow) return;
-  const lost = tow.cargo ? '-' + tow.cargo : '', w = 46 + (lost && 18 + measure(lost, 'micro')), mid = b.y + b.h / 2, lit = !c.live || Math.floor(c.time * 3) % 2 > 0;
+  const blow = tow.way === 'blow', count = Math.ceil(tow.left ?? 0), text = blow ? count ? 'SEBEZNIČENÍ ZA ' + count : 'SEBEZNIČENÍ' : '', lost = tow.cargo ? '-' + tow.cargo : '', wide = blow ? measure(text, 'tiny') : 9, w = 36 + wide + (lost && 9 + 10 + measure(lost, 'micro')), h = 14, mid = b.y + h / 2, lit = !c.live || Math.floor(c.time * (count ? 6 : 3)) % 2 > 0;
   let x = b.x + (b.w - w) / 2;
   sign(g, 'fuel', x, mid - 4.5, 9, lit ? GAUGES.low : GAUGES.track);
-  write(g, '[B]', x + 15, b.y, 60, b.h, { font: 'tiny', color: GREEN.main });
-  sign(g, 'base', x + 36, mid - 4.5, 9, GREEN.main);
-  if (lost) { sign(g, 'cargo', x + 54, mid - 3.5, 7, GAUGES.low); write(g, lost, x + 64, b.y, 60, b.h, { font: 'micro', color: GAUGES.low }); }
+  write(g, blow ? '[K]' : '[B]', x + 15, b.y, 60, h, { font: 'tiny', color: blow ? GREEN.warn : GREEN.main });
+  if (blow) write(g, text, x + 36, b.y, 120, h, { font: 'tiny', color: count ? GAUGES.low : GREEN.warn }); else sign(g, 'base', x + 36, mid - 4.5, 9, GREEN.main);
+  if (lost) { sign(g, 'cargo', x + 45 + wide, mid - 3.5, 7, GAUGES.low); write(g, lost, x + 55 + wide, b.y, 60, h, { font: 'micro', color: GAUGES.low }); }
+  if (!blow) return;
+  const more = count ? '[K] ZRUŠIT' : tow.over ? 'BEZ SÍDLA KONČÍ HRA' : tow.far ? 'ROBŮTCI SEM NEDOLETÍ, PROBUDÍŠ SE V SÍDLE' : 'PROBUDÍŠ SE V SÍDLE';
+  write(g, more, b.x + (b.w - measure(more, 'micro')) / 2, b.y + 14, 200, 12, { font: 'micro', color: GAUGES.dim });
 }

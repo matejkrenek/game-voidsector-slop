@@ -1,5 +1,6 @@
 // The build mode (the button Build or B, in flight and in the dock): the player picks a thing from a row of icons and puts it anywhere with the pointer. The screen is Build (ui/screens.js, ui/builder.js).
 // The core comes first. A room put away from the others gets a corridor to them by itself, a corridor alone is led from one place to another (plan.js, base.js), rings and outposts are from sites.js. The last icon demolishes what stands (demolish.js).
+// Without robots (robots.js) things are put down as outlines whatever the player has, the ship then brings the materials (base.js), and rings and outposts are not offered.
 // Meanwhile the ship and everybody else wait, only robots build and mines work. The camera is moved by the keys of flight, by dragging and by the wheel, the right button and Esc go a step back.
 // The UI reads data.build: { items: [{ id, name, icon, cost, can, off: why it is not offered }], at: the picked one, over: the one pointed at, adds: signs of what it brings, say: { text, bad } or null, cost: with corridors, choose(i), hover(i), press(u, v), drag(u, v), back() }, u, v = place in the picture 0 to 1
 import { canvasOf, picture, rowOf, rowsOf, spriteOf } from 'engine';
@@ -14,7 +15,7 @@ const PAN = 420, ZOOM = [0.45, 2], AROUND = 1300, HOME = 520, EDGE = 80;   // px
 const ICON = 30, CELL = 16;
 const far = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 
-export function createBuilder(stage, pilot, { base, sites, dock }) {
+export function createBuilder(stage, pilot, { base, sites, dock, robots }) {
   const { data, camera, input, sfx } = stage, ship = pilot.body, icons = new Map();
   let on = false, docked = false, inside = false, list = [], picked = '', first = null, tap = null, done = null, want = null, spot = null, key = '', wait = 0, zoom = 1, drag = null;
   // inside: kinds of turrets are offered instead of everything, they have one icon together. picked: id of an item. first: the square where a corridor begins. tap: where a finger has pointed, a mouse is read all the time. done: where something was just put down. want: what would be built at spot, as base.js and sites.js return it
@@ -51,14 +52,14 @@ export function createBuilder(stage, pilot, { base, sites, dock }) {
   }
   function offer() {
     const rows = rowsOf('blocks'), core = rows.find(r => r.part === 'block-home'), rooms = rows.filter(r => r.role && spriteOf(r.part) && costOf(r, data).length).sort((a, b) => (ORDER.indexOf(a.role) + 99) % 99 - (ORDER.indexOf(b.role) + 99) % 99);
-    const item = (id, kind, row, icon, off = '') => { const cost = costOf(row, data); return { id, kind, row, name: nameOf(kind === 'ring' || kind === 'outpost' ? 'sites' : 'blocks', row), icon, cost, can: !off && canPay(cost), off }; }, locked = base.at ? '' : 'CHCE SÍDLO', { roles } = base;
-    const room = r => item(r.id, r.role === 'corridor' ? 'corridor' : 'room', r, r.role === 'corridor' ? icons.get('tube') ?? icons.set('tube', tubes()).get('tube') : iconOf(r.id, picture(spriteOf(wholeBlock(r)))), locked || (!REPEATED.includes(r.role) && roles.includes(r.role) ? 'HOTOVO' : '')), towers = rooms.filter(r => r.role === 'turret');
+    const item = (id, kind, row, icon, off = '') => { const cost = costOf(row, data); return { id, kind, row, name: nameOf(kind === 'ring' || kind === 'outpost' ? 'sites' : 'blocks', row), icon, cost, can: !off && (!robots.level || canPay(cost)), off }; }, locked = base.at ? '' : 'CHCE SÍDLO', manned = locked || (robots.level ? '' : 'JEN ROBŮTCI'), { roles } = base, stand = base.blocks.map(b => b.role);
+    const room = r => item(r.id, r.role === 'corridor' ? 'corridor' : 'room', r, r.role === 'corridor' ? icons.get('tube') ?? icons.set('tube', tubes()).get('tube') : iconOf(r.id, picture(spriteOf(wholeBlock(r)))), locked || (!REPEATED.includes(r.role) && roles.includes(r.role) ? stand.includes(r.role) ? 'HOTOVO' : 'STAVÍ SE' : '')), towers = rooms.filter(r => r.role === 'turret');
     if (inside) { list = data.build.items = [{ id: 'back', kind: 'back', name: 'Zpět', icon: icons.get('arrow') ?? icons.set('arrow', arrow()).get('arrow'), cost: [], can: true, off: '' }, ...towers.map(room)]; return; }
     list = [
       ...(base.at ? [] : [item('core', 'core', core, iconOf('core', picture(spriteOf(core.part))))]),
       ...rooms.filter(r => r.role !== 'turret').map(room),
       ...(towers.length ? [{ id: 'turrets', kind: 'group', name: 'Turety', icon: iconOf(towers[0].id, picture(spriteOf(wholeBlock(towers[0])))), cost: [], can: true, off: locked }] : []),
-      item('ring', 'ring', rowOf('sites', 'ring'), iconOf('ring', picture(spriteOf('ring-icon'))), locked), item('outpost', 'outpost', rowOf('sites', 'outpost'), iconOf('outpost', sites.icon), locked),
+      item('ring', 'ring', rowOf('sites', 'ring'), iconOf('ring', picture(spriteOf('ring-icon'))), manned), item('outpost', 'outpost', rowOf('sites', 'outpost'), iconOf('outpost', sites.icon), manned),
       ...(base.at ? [{ id: 'demolish', kind: 'demolish', name: 'Zbourat', icon: icons.get('cross') ?? icons.set('cross', cross()).get('cross'), cost: [], can: true, off: '' }] : [])
     ];
     data.build.items = list;
@@ -139,10 +140,10 @@ export function createBuilder(stage, pilot, { base, sites, dock }) {
   }
   function say() {
     const item = now();
-    if (!item) return null;
+    if (!item) return base.waits && !robots.level ? { text: 'DONES MATERIÁL LODÍ DO OBRYSU' } : null;
     if (want && !want.ok) return { text: want.why, bad: true };
     if (item.kind === 'demolish') return { text: want?.text ?? 'VYBER, CO ZBOURAT' };
-    if (want && !canPay(want.cost)) return { text: 'NEDOSTATEK MATERIÁLU', bad: true };
+    if (want && robots.level && !canPay(want.cost)) return { text: 'NEDOSTATEK MATERIÁLU', bad: true };
     if (item.kind === 'corridor') return { text: first ? 'BOD B' : 'BOD A' };
     return { text: item.kind === 'ring' ? 'VYBER PLANETU' : item.kind === 'outpost' ? 'K ASTEROIDŮM S RUDOU' : 'VYBER MÍSTO' };
   }

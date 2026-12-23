@@ -15,6 +15,7 @@ const NAMES = {
   },
   weapons: { cannon: 'Kanón', twin: 'Dvojkanón', gatling: 'Gatling', rail: 'Railgun', turret: 'Věžička', missile: 'Střela', pod: 'Raketomet', torpedo: 'Torpédo' },
   blocks: { home: 'Sídlo', armory: 'Zbrojnice', garage: 'Malá garáž', tube: 'Chodba', hall: 'Dlouhá chodba', plaza: 'Křižovatka', multi: 'Víceúčelový modul', store: 'Sklad', hangar: 'Hangár', sensor: 'Senzor', 'tower-gatling': 'Kulomet', 'tower-cannon': 'Dělo', 'tower-missile': 'Raketomet', 'tower-rail': 'Railgun' },
+  robots: { 1: 'Robůtci', 2: 'Robůtci II', 3: 'Robůtci III' },
   sites: { ring: 'Těžební prstenec', outpost: 'Těžební stanice' },
   services: { repair: 'Oprava', fuel: 'Palivo', bullets: 'Střelivo', rockets: 'Rakety' },
   biomes: { mix: 'Modulární biom', rocks: 'Pole asteroidů', garden: 'Galaktická zahrada', scrap: 'Titanový pás', fallout: 'Radioaktivní mračno', vein: 'Zlatá žíla', graveyard: 'Hřbitov planet', cradle: 'Kolébka hvězd' },

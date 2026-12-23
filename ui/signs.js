@@ -25,6 +25,8 @@ const SIGNS = {
   outpost: g => { g.moveTo(5, 0.6); g.lineTo(1, 9.2); g.moveTo(5, 0.6); g.lineTo(9, 9.2); g.moveTo(2.8, 5.4); g.lineTo(7.2, 5.4); g.moveTo(5, 5.4); g.lineTo(5, 9.4); },
   corridor: g => { g.moveTo(0.6, 3); g.lineTo(9.4, 3); g.moveTo(0.6, 7); g.lineTo(9.4, 7); g.moveTo(5, 3); g.lineTo(5, 7); },
   build: g => { g.rect(0.8, 0.8, 8.4, 8.4); g.moveTo(5, 3); g.lineTo(5, 7); g.moveTo(3, 5); g.lineTo(7, 5); },
+  // A robot of the base: a beetle with its feelers
+  robot: g => { g.moveTo(8, 6.2); g.arc(5, 6.2, 3, 0, 7); g.moveTo(3.4, 3.6); g.lineTo(2, 0.8); g.moveTo(6.6, 3.6); g.lineTo(8, 0.8); g.moveTo(2, 5.4); g.lineTo(0.2, 4.4); g.moveTo(8, 5.4); g.lineTo(9.8, 4.4); g.moveTo(2.2, 7.8); g.lineTo(0.6, 9.4); g.moveTo(7.8, 7.8); g.lineTo(9.4, 9.4); },
   wrench: g => { g.moveTo(1.2, 8.8); g.lineTo(5.6, 4.4); g.moveTo(9.2, 2.6); g.arc(6.8, 3.2, 2.5, -0.25, 4.5, false); },
   // The base: a turret, its strength, a sensor and how far something reaches
   turret: g => { g.moveTo(3.4, 5.2); g.lineTo(3.4, 0.6); g.moveTo(6.6, 5.2); g.lineTo(6.6, 0.6); g.moveTo(8.6, 7); g.arc(5, 7, 3, -0.6, 6.9 - 0.6 - 0.62); },

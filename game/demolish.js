@@ -1,5 +1,6 @@
 // Demolishing in the build mode (builder.js): what stands in the base (base.js) or as a mining site (sites.js) can go only when nothing depends on it, otherwise the player is told what does.
 // The core goes the last, after all modules and sites. The armoury stays while the ship has guns or rockets, the hangar while it has what is sold there, a storage while its materials have nowhere else to be, and a module or a corridor while it is the only way to another.
+// An outline that waits for materials (building without robots) can be given up at any time, everything that was brought there comes back to the ship.
 // A part of the price, also of higher levels, comes back (column `back` of Building blocks and Mining sites), as much of it as fits into the storage, or into the ship after the core
 import { rowsOf, spriteOf } from 'engine';
 import { nameOf } from '../data/names.js';
@@ -20,7 +21,9 @@ export function createDemolition(stage, pilot, { base, sites, dock }) {
     return (SOLD[role] ?? []).filter(kind => Object.entries(parts).some(([path, id]) => spriteOf(id)?.part === kind && kit[path] !== id));
   }
   // Why a block of the base has to stay, '' = it can go. left = how much more the storage takes without it
-  function holds({ row, core, others, ordered, cut }, left) {
+  function holds({ plan, outlined, row, core, others, ordered, cut }, left) {
+    if (plan) return cut.length ? 'ODŘÍZLO BY SE: ' + nameOf('blocks', cut.find(r => r.role !== 'corridor') ?? cut[0]).toUpperCase() : '';
+    if (outlined) return 'NEJDŘÍV ZRUŠ OBRYS';
     if (ordered) return 'JEŠTĚ SE STAVÍ';
     if (core) return others ? 'SÍDLO POTŘEBUJÍ OSTATNÍ MODULY' : sites.count ? 'SÍDLO POTŘEBUJÍ TĚŽEBNÍ STAVBY' : base.busy ? 'UVNITŘ JE LOĎ' : left < 0 ? 'MATERIÁL ZE SKLADU SE NEVEJDE DO LODI' : '';
     const kinds = base.roles.filter(role => role === row?.role).length > 1 ? [] : worn(row?.role), lost = cut.find(r => r.role !== 'corridor') ?? cut[0];
@@ -37,12 +40,17 @@ export function createDemolition(stage, pilot, { base, sites, dock }) {
     look(x, y) {
       const block = base.pick(x, y), site = block ? null : sites.pick(x, y), what = block ?? site;
       if (!what) return null;
+      if (block?.plan) {   // an outline gives back everything that was brought to it
+        const why = holds(block);
+        return { block, site, ok: !why, why, back: Object.entries(block.plan.got).map(([id, n]) => ({ id, n })), text: 'ZRUŠIT OBRYS: ' + nameOf('blocks', block.row).toUpperCase() };
+      }
       const room = dock.room, left = block?.core ? space() - Math.ceil(data.stored) : room - (block?.row?.storage ?? 0), why = block ? holds(block, left) : site.ordered ? 'JEŠTĚ SE STAVÍ' : '', { back, whole } = refund(what.row && paidFor(what.row), block?.squares ?? 1, left), name = (what.row ? nameOf(block ? 'blocks' : 'sites', what.row) : 'Modul').toUpperCase();
       return { block, site, ok: !why, why, back, text: whole ? name : name + ', NĚCO SE NEVEJDE DO ' + (block?.core ? 'LODI' : 'SKLADU') };
     },
     show(want) { base.doom(want?.block ?? null, want?.ok); sites.doom(want?.site ?? null, want?.ok); },
     run({ ok, block, site, back }) {
       if (!ok) return false;
+      if (block?.plan) { base.cancel(block); dock.giveBack(back); return true; }
       if (block?.core) for (const [id, n] of Object.entries(data.store)) { data[id] = (data[id] ?? 0) + n; data.store[id] = 0; }
       const load = block ? base.demolish(block) : sites.demolish(site);
       for (const { id, n } of back) if (block?.core) data[id] = (data[id] ?? 0) + n; else dock.store(id, n);
