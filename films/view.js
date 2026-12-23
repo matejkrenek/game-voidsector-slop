@@ -48,7 +48,7 @@ export function createFilmsView(root, onHash) {
   }, true);
 
   const stage = createStage2d($('host'), {
-    height: 270, background: GREEN.back, bloom: 0.5, live: ['execution', 'talk'], hearing: { reach: 900 }, sticks: false,
+    height: 270, background: GREEN.back, bloom: 0.5, live: ['execution', 'talk', 'opening'], hearing: { reach: 900 }, sticks: false,
     update(dt) {
       if (!film || !set) return;
       if (now >= length - 0.02) { if (!quiet) pause(); return; }

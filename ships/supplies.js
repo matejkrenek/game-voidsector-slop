@@ -13,7 +13,11 @@ export function createSupplies({ data, sfx, input }) {
     if (fresh || data[k] >= data['max_' + k]) data[k] = most;   // what was full stays full
     data['max_' + k] = most; data[k] = Math.min(data[k], most);
   }
+  const KEEPS = ['hp', 'fuel', ...AMMO.flatMap(k => [k, 'spare_' + k])];
   const api = {
+    // Everything the ship has as plain data. After fit() load() gives it back, within what the ship can take
+    get state() { return Object.fromEntries([...KEEPS, ...rowsOf('materials').map(m => m.id)].map(k => [k, data[k] ?? 0])); },
+    load(all) { for (const k of KEEPS) if (all[k] >= 0) data[k] = Math.min(all[k], data['max_' + k]); for (const { id } of rowsOf('materials')) data[id] = all[id] ?? 0; data.cargo = heldOf(data); },
     // Numbers from statsOf(). fresh = another ship, everything is full
     fit(stats, fresh) {
       limit('hp', stats.health, fresh); limit('fuel', stats.fuel, fresh);

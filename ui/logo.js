@@ -1,12 +1,12 @@
 // The logo: letters made of straight strokes like on a vector display. Grid 4 x 6, pairs of digits are x y
 const LETTERS = {
-  V: ['0003264340'], O: ['103041453616050110'], I: ['2026', '1030', '1636'], D: ['0030414536060 0'], S: ['41301001021343453616 05'], E: ['40000646', '0333'], C: ['4130100105163645'], T: ['0040', '2026'], R: ['060030414233 03', '2346']
+  V: ['0003264340'], O: ['103041453616050110'], I: ['2026', '1030', '1636'], D: ['0030414536060 0'], S: ['41301001021343453616 05'], E: ['40000646', '0333'], C: ['4130100105163645'], T: ['0040', '2026'], L: ['000646'], P: ['060030414233 03'], H: ['0006', '4046', '0343'], A: ['0602204246', '0444'], R: ['060030414233 03', '2346']
 };
 const paths = ch => LETTERS[ch].map(p => [...p.replace(/ /g, '').matchAll(/(\d)(\d)/g)].map(([, x, y]) => [+x, +y]));
 const cached = new Map();
 
 // One word stretched to a width
-function word(text, w, h, thick, color, k) {
+export function word(text, w, h, thick, color, k) {
   const key = [text, w, h, thick, color, k].join('|');
   if (cached.has(key)) return cached.get(key);
   if (cached.size > 12) cached.clear();

@@ -79,7 +79,7 @@ export function createField(stage, pilot) {
       o.x += dx; o.y += dy; o.px += dx; o.py += dy;
     }
     const was = o.stones;
-    o.stones = s.stones.map((t, i) => ({ ...t, i, health: was?.[i].health ?? toughness(t.r, t.material), full: toughness(t.r, t.material) }));
+    o.stones = s.stones.map((t, i) => ({ ...t, i, health: was?.[i].health ?? o.worn?.[i] ?? toughness(t.r, t.material), full: toughness(t.r, t.material) }));
     o.middle = s.middle; o.sprite = ready(s); o.r = Math.max(s.w, s.h) / 2;
   }
   function show(o) {
@@ -237,10 +237,29 @@ export function createField(stage, pilot) {
       } else if (d > CELL * REACH) ores.remove(p);
     }
   }
+  // What the player has changed, as plain data: cell: { rocks: [[row, look, x, y, vx, vy, rot, spin, stones it has or null, health of stones or null]], spots: [[health of places] of every planet] }
+  function changes() {
+    const all = {}, short = v => Math.round(v * 100) / 100;
+    for (const key of changed) {
+      const list = cells.has(key) ? { rocks: rocks.filter(o => o.cell === key), planets: planets.filter(o => o.cell === key) } : left.get(key);
+      if (list) all[key] = { rocks: list.rocks.map(o => [o.row.id, o.look, ...[o.x, o.y, o.vx, o.vy, o.rot, o.spin].map(short), o.keep, o.stones?.map(s => short(s.health)) ?? o.worn ?? null]), spots: list.planets.map(o => o.spots.map(s => short(s.health))) };
+    }
+    return all;
+  }
+  function change(all) {
+    for (const [key, { rocks, spots }] of Object.entries(all)) {
+      const { planets } = fill(...key.split(',').map(Number));
+      planets.forEach((o, i) => o.spots.forEach((s, j) => { s.health = spots[i]?.[j] ?? s.health; }));
+      changed.add(key);
+      left.set(key, { planets, rocks: rocks.filter(([id]) => rowOf('asteroids', id)).map(([id, look, x, y, vx, vy, rot, spin, keep, worn]) => rock(key, rowOf('asteroids', id), look, x, y, { vx, vy, rot, prot: rot, spin, keep, worn })) });
+    }
+  }
   const api = {
-    // A new game: other asteroids and planets, empty hold
-    enter(next = Math.floor(Math.random() * 1e9)) {
-      seed = next; cells.clear(); left.clear(); changed.clear(); rocks = []; planets = []; beam = target = null;
+    // Everything needed to have the same space again: { seed, changes }
+    get state() { return { seed, changes: changes() }; },
+    // A new game: other asteroids and planets, empty hold. A saved one has its state
+    enter({ seed: next = Math.floor(Math.random() * 1e9), changes = {} } = {}) {
+      seed = next; cells.clear(); left.clear(); changed.clear(); change(changes); rocks = []; planets = []; beam = target = null;
       ores.clear();
       for (const m of rowsOf('materials')) data[m.id] = 0;
       const tool = rowOf('tools', 'beam');

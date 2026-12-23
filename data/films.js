@@ -4,12 +4,15 @@ const number = (films, k, label, min, max, step) => ({ k, label, type: 'range', 
 export default {
   id: 'films', name: 'Cutscenes', one: 'Cutscene', note: 'The game knows only these, a new one does nothing.',
   fields: [
+    time('opening', 'squad', 'The squad', 2), time('opening', 'hole', 'Black hole', 2), time('opening', 'jump', 'Jump', 2), time('opening', 'alone', 'Alone', 1), time('opening', 'doubles', 'The doubles', 2), time('opening', 'home', 'Way home', 2), time('opening', 'title', 'Title', 1.5),
     time('execution', 'gather', 'Lining up', 1), time('execution', 'words', 'Last words', 1), time('execution', 'guns', 'Along the guns'), time('execution', 'aim', 'Aiming'), time('execution', 'fire', 'Shots'), time('execution', 'after', 'Aftermath', 1), time('execution', 'dark', 'Going dark', 0.2),
     time('dock', 'land', 'Landing', 0.2), time('dock', 'turn', 'Turning', 0.4),
     time('undock', 'open', 'Roof opens', 0.1, 5), number(['undock'], 'speed', 'Speed on the way out (px/s)', 20, 300, 5),
     number(['execution', 'talk', 'dock'], 'zoom', 'Camera zoom', 1, 6, 0.1), number(['execution'], 'slow', 'Speed of time at the explosion', 0.05, 1, 0.05)
   ],
   rows: [
+    // Cut to its music, bars of 3 s
+    { id: 'opening', name: 'Opening', squad: 12, hole: 9, jump: 9, alone: 6, doubles: 6, home: 6, title: 4 },
     // Cut to its music, 72 beats a minute: the explosion is where the sixth bar begins, at 16.67 s
     { id: 'execution', name: 'Execution', gather: 10 / 3, words: 9.6 - 10 / 3, guns: 3.5, aim: 2, fire: 50 / 3 - 15.1, after: 21.8 - 50 / 3, dark: 1.5, zoom: 3.8, slow: 0.2 },
     { id: 'talk', name: 'Talk to an ally', zoom: 3 },
