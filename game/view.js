@@ -1,12 +1,14 @@
-// The Game view: the menu and settings with a fight behind them, and the game. So far the game is flying through the endless background of space with a random ship, nothing else is there.
+// The Game view: the menu and settings with a fight behind them, and the game. So far the game is flying through the endless background of space with a random ship, nothing else is there but what the debug menu adds.
 // Values in the HUD are samples, only the compass and frames per second are real
-import { createStage2d, openTables, partsOf } from 'engine';
+import { SCREENS, SITUATIONS, createStage2d, openTables, partsOf } from 'engine';
 import { GREEN } from '../ui/look.js';
 import { effectsVolume, musicVolume, onSetting, uiVolume } from '../ui/data.js';
 import { randomBuild } from '../ships/build.js';
 import { ACTIONS, createPilot } from '../ships/pilot.js';
 import { createBackground } from '../space/background.js';
+import { createDebug } from './debug.js';
 import { createMenuScene } from './menu-scene.js';
+import { createTargets } from './targets.js';
 
 // What is around the start. Its look is in the Sprites view: Space (Behind the menu), Planets and Asteroids
 const SPACE = {
@@ -22,13 +24,20 @@ const SPACE = {
 };
 
 export function createGameView(root) {
-  let background = null, menu = null, pilot = null, playing = null;   // playing: is the game on, or the menu. null = neither yet
+  let background = null, menu = null, pilot = null, targets = null, playing = null;   // playing: is the game on, or the menu. null = neither yet
+  let song = SCREENS.find(s => s.id === 'hud').music;   // the situation that plays in the game, chosen in the debug menu
+  const debug = createDebug(root, {
+    situations: SITUATIONS, enemies: () => targets.known(), picture: id => targets.picture(id),
+    tune(id) { song = id; tune(); }, ship: anyShip, enemy: id => targets.add(id, pilot.body), clear: () => targets.clear(),
+    after: () => stage.paper.focus({ preventScroll: true })
+  });
   const stage = createStage2d(root, {
     height: 270, background: GREEN.back, bloom: 0.5, live: ['hud'], behind: ['menu', 'settings'], actions: ACTIONS, hearing: { reach: 900 },
     update(dt, stage) {
       if (!menu) return;
       if (!playing) return menu.update(dt);
       pilot.update(dt, stage);
+      targets.update(dt, pilot.shots);
       stage.data.heading = pilot.body.rot + Math.PI / 2;
     },
     draw(g, alpha, stage) {
@@ -37,6 +46,7 @@ export function createGameView(root) {
       if (!playing) return menu.draw(g, alpha);
       g.fade[1] = 0;
       background.draw(g, stage.time, { light: 0.6 });   // so that the HUD can be read and ships are seen
+      targets.draw(g, alpha);
       pilot.draw(g, alpha, stage);
     },
     onScreen: turn
@@ -50,15 +60,22 @@ export function createGameView(root) {
     if (time < 2000) stage.data.fps = Math.round(frames * 1000 / time);   // longer = the view was closed
     frames = 0; since = now;
   }
+  function tune() { stage.tune(song); debug.playing(song); }
+  function anyShip() {
+    const hulls = partsOf('hull'), hull = hulls[Math.floor(Math.random() * hulls.length)];
+    pilot.ship(hull, randomBuild(hull).parts);
+  }
   // From the menu to the game and back
   function turn(id) {
     const game = id === 'hud';
+    if (game) tune();
     if (!menu || game === playing) return;
     playing = game;
+    debug.show(game);
     stage.particles.clear();
     if (!game) return menu.enter();
-    const hulls = partsOf('hull'), hull = hulls[Math.floor(Math.random() * hulls.length)];
-    pilot.ship(hull, randomBuild(hull).parts);
+    targets.clear();
+    anyShip();
     pilot.enter(0, 0);
     pilot.watch();
   }
@@ -69,7 +86,8 @@ export function createGameView(root) {
       stage.gfx.background = background.color;
       stage.data.contacts = [];
       menu = createMenuScene(stage, background);
-      pilot = createPilot(stage, 'flown-ship-game');
+      pilot = createPilot(stage, 'flown-ship-game', { onWave: (x, y, row) => targets.wave(x, y, row) });
+      targets = createTargets(stage);
       turn(stage.ui.screen);
     }
     menu.refresh();
