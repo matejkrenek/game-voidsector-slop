@@ -29,8 +29,9 @@ const AWAY = { ...IDLE, down: action => action === 'up' };
 
 // onDock(yes) = the roof has closed over the ship, or it is leaving. onTow() = the player wants back without fuel
 // crash = from crash.js, what a blow into a wall does to the ship
+// decor = from decor.js, what hangs on it
 // name = of its pictures, two bases at once need different ones
-export function createBase(stage, pilot, field, { onDock, onTow, crash = () => null, name = 'home' }) {
+export function createBase(stage, pilot, field, { onDock, onTow, crash = () => null, decor = null, name = 'home' }) {
   const { data, fx, sfx, particles, camera, input } = stage, ship = pilot.body;
   const crew = createCrew(stage), glance = createGlance(stage, pilot);
   let home = null, job = null, walls = WALLS, room = null, places = new Map(), peek = false, placing = false, ghost = { x: 0, y: 0, blocked: true }, dock = null, roof = 0, opening = false, loads = [], size = { w: 0, h: 0, x: 0, y: 0 }, asked = false;
@@ -271,6 +272,7 @@ export function createBase(stage, pilot, field, { onDock, onTow, crash = () => n
           const blink = time % 1.6 < 0.16 ? 1 : 0.15;
           for (const s of [-1, 1]) g.glow(x + s * 42, y + 47, 9, opening ? LIGHT : GREEN, { alpha: opening ? 0.8 : blink });
           g.glow(x, y - 40, 20, GREEN, { alpha: 0.25 + 0.1 * Math.sin(time * 2) });
+          if (decor) { g.layer(covers ? 'base-decor-over' : 'base-decor', { z: covers ? 505 : -240 }); decor.base(g, { x, y, modules: home.blocks.map(b => middle(b)), sprite: name, px: x + size.x, py: y + size.y, bay: [-BAY.half - size.x, BAY.top - size.y, BAY.half * 2, HALF - BAY.top], time }); }
         }
         if (room) {
           const color = canPay(costOf(room.row, data)) ? GREEN : BLOCKED, u = x + room.x, v = y + room.y, w = room.w / 2, h = room.h / 2;
