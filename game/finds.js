@@ -157,6 +157,7 @@ export function createFinds(stage, pilot, field, blueprints, { taken, crash = ()
     get state() { return { places: Object.fromEntries(all().filter(p => p.set).map(p => [p.key, [p.kind, p.x, p.y]])), loose: Object.fromEntries([...loose].filter(([key]) => places.has(key) && wanted(places.get(key))).map(([key, at]) => [key, [at.x, at.y]])), trails: [...trails] }; },
     // After the field, bases and blueprints
     reset(was) {
+      for (const one of places.values()) stage.chores.remove(sketching(one));   // what was being drawn belongs to the world before, the new one has the same names
       places = new Map(Object.entries(was?.places ?? {}).map(([key, [kind, x, y]]) => { const [id, i] = key.split('/'); return [key, { key, id, i: Number(i), kind, x, y, set: true, awake: null }]; }));
       loose = new Map(Object.entries(was?.loose ?? {}).map(([key, [x, y]]) => [key, { x, y }])); trails = new Set(was?.trails); slots = []; ground = null; data.trail = null;
       plant(all(), false);

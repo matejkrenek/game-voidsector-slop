@@ -343,6 +343,7 @@ export function createStrongholds(stage, pilot, field, targets, { foes, own, onF
       return { age: Math.round(age), made, parts: [...parts], sites: living().map(s => ({ ...Object.fromEntries(['id', 'kind', 'seed', 'x', 'y', 'of', 'set', 'step', 'hit'].map(k => [k, s[k]])), stock: Object.fromEntries(Object.entries(s.stock).map(([k, v]) => [k, n(v)])), ...(s.hit && { blocks: s.blocks.map(b => [b.part, b.x, b.y, b.turn, n(b.hp)]) }) })) };
     },
     reset(was) {
+      for (const one of sites.values()) stage.chores.remove(sketching(one));   // what was being drawn belongs to the world before, the new one has the same names
       seed = field.state.seed; age = was?.age ?? 0; made = was?.made ?? 0; sites = new Map(); parts = new Set(was?.parts); slots = []; blasts = []; words = []; beat = 0;
       for (const s of was?.sites ?? []) site(s.id, s.kind, s.x, s.y, { ...s, blocks: s.blocks?.map(([part, x, y, turn, hp]) => ({ part, x, y, turn, hp })) ?? null });
       sfx.prepare(['explosion-large', 'pickup-iron']);
