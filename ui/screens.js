@@ -46,18 +46,19 @@ export const screens = () => [
   // Level and compass are hidden for now, the eye in the UI view shows them again. Esc works without a hint on the screen
   {
     id: 'hud', name: 'HUD', music: 'drift', els: make([
-      ['h-level', 'text', { name: 'Level', hide: true, text: 'LEVEL {level}', font: 'text', edge: 'none', ...at('lt', 18, 13, 90, 17) }],
-      ['h-xp', 'bar', { name: 'Experience', hide: true, value: 'xp', parts: 0, ...at('lt', 18, 33, 90, 3) }],
-      ['h-goal', 'goal', { name: 'Goal: the base', action: 'do:build', ...at('lt', 18, 13, 120, 12) }],
-      ['h-tow', 'tow', { name: 'Out of fuel, back to the base', action: 'do:build', ...at('cc', 0, 52, 140, 14) }],
-      ['h-hold', 'hold', { name: 'Materials and cargo', ...at('rt', -18, 13, 200, 11) }],
+      ['h-level', 'text', { show: 'powered', name: 'Level', hide: true, text: 'LEVEL {level}', font: 'text', edge: 'none', ...at('lt', 18, 13, 90, 17) }],
+      ['h-xp', 'bar', { show: 'powered', name: 'Experience', hide: true, value: 'xp', parts: 0, ...at('lt', 18, 33, 90, 3) }],
+      ['h-goal', 'goal', { show: 'powered', name: 'Goal: the base', action: 'do:build', ...at('lt', 18, 13, 120, 12) }],
+      ['h-tow', 'tow', { show: 'powered', name: 'Out of fuel, back to the base', action: 'do:build', ...at('cc', 0, 52, 140, 14) }],
+      ['h-hold', 'hold', { show: 'powered', name: 'Materials and cargo', ...at('rt', -18, 13, 200, 11) }],
       // Fuel over the hull on the left, ammo on the right, under it what the ship can do
-      ['h-hull', 'bar', { name: 'Hull', value: 'hp', parts: 0, ...at('lb', 18, -14, 104, 9) }],
-      ['h-fuel', 'bar', { name: 'Fuel', value: 'fuel', parts: 0, ...at('lb', 18, -26, 104, 9) }],
-      ['h-ammo', 'ammo', { name: 'Ammo', ...at('rb', -18, -36, 70, 24) }],
-      ['h-abilities', 'abilities', { name: 'Abilities', ...at('rb', -18, -12, 87, 18) }],
-      ['h-compass', 'compass', { name: 'Compass', hide: true, ...at('cb', 0, -12, 80, 80) }],
-      ['h-radio', 'message', { name: 'Radio of allies', ...at('cb', 0, -14, 300, 48) }],
+      ['h-hull', 'bar', { show: 'powered', name: 'Hull', value: 'hp', parts: 0, ...at('lb', 18, -14, 104, 9) }],
+      ['h-fuel', 'bar', { show: 'powered', name: 'Fuel', value: 'fuel', parts: 0, ...at('lb', 18, -26, 104, 9) }],
+      ['h-ammo', 'ammo', { show: 'powered', name: 'Ammo', ...at('rb', -18, -36, 70, 24) }],
+      ['h-abilities', 'abilities', { show: 'powered', name: 'Abilities', ...at('rb', -18, -12, 87, 18) }],
+      ['h-compass', 'compass', { show: 'powered', name: 'Compass', hide: true, ...at('cb', 0, -12, 80, 80) }],
+      ['h-radio', 'message', { show: 'powered', name: 'Radio of allies', ...at('cb', 0, -14, 300, 48) }],
+      ['h-outage', 'outage', { name: 'Power outage', ...at('cc', 0, 62, 200, 40) }],
       ['h-menu', 'button', { name: 'Back to menu', text: 'MENU', look: 'none', key: 'Esc', action: 'go:menu', ...at('rb', 0, 0, 0, 0), snd: { press: 'back' } }],
       fps('h-fps'),
       crt('h-crt')
