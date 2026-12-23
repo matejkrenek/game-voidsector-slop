@@ -141,7 +141,7 @@ export function createShipsView(root, onHash) {
       if (!s.part) { ctx.fillRect(x - 4 * u, y - u, 8 * u, 2 * u); ctx.fillRect(x - u, y - 4 * u, 2 * u, 8 * u); }
     }
     ctx.globalAlpha = 1;
-    const turn = Math.floor(now / 1000 * 8) % TURNS, img = turned[turn] ??= picture(whole, 0, turn), z = Math.max(1, Math.round(h / 360)), room = 120 * z;
+    const turn = Math.floor(now / 1000 * 8) % TURNS, img = turned[turn] ??= picture(whole, 0, turn), room = 120 * Math.max(1, Math.round(h / 360)), z = Math.min(room / 120, room / img.width);   // bosses are drawn smaller to fit in
     ctx.strokeStyle = '#33415f'; ctx.lineWidth = u; ctx.strokeRect(8 * u, h - room - 8 * u, room, room);
     ctx.drawImage(img, Math.round(8 * u + (room - img.width * z) / 2), Math.round(h - 8 * u - (room + img.height * z) / 2), img.width * z, img.height * z);
   }

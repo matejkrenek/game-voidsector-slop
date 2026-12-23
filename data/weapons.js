@@ -16,6 +16,10 @@ export default {
     weapon('torpedo', 'Torpedo', 'heavy-rocket', 1.6, 240, { from: 20, push: 160, trail: 'trail-torpedo', kick: 0.18 }),
     // Of enemies
     weapon('enemy-spike', 'Spike gun', 'bolt', 0.6, 300, { effect: 'fire-cannon' }), weapon('enemy-stinger', 'Stinger', 'beam', 2, 1100, { effect: 'fire-rail', kick: 0.1 }), weapon('enemy-maw', 'Maw', 'orb', 0.9, 200, { effect: 'fire-turret' }),
-    weapon('enemy-rack', 'Rocket rack', 'mini-rocket', 1.2, 320, { effect: 'fire-pod', from: 100, push: 400, trail: 'trail-rocket', spread: 10 })
+    weapon('enemy-rack', 'Rocket rack', 'mini-rocket', 1.2, 320, { effect: 'fire-pod', from: 100, push: 400, trail: 'trail-rocket', spread: 10 }),
+    // Of bosses
+    weapon('boss-battery', 'Triple battery', 'red-bolt', 0.45, 340, { effect: 'fire-battery', spread: 4 }), weapon('boss-turret', 'Heavy turret', 'red-bolt', 0.7, 300, { effect: 'fire-battery' }),
+    weapon('boss-spitter', 'Plasma spitter', 'plasma', 1.1, 150, { effect: 'fire-spitter', spread: 14 }), weapon('boss-lance', 'Beam lance', 'red-beam', 3, 1300, { effect: 'fire-lance', kick: 0.4 }),
+    weapon('boss-hammer', 'Siege hammer', 'shell', 2.4, 260, { effect: 'fire-hammer', kick: 0.35 }), weapon('boss-silo', 'Missile silo', 'heavy-rocket', 2.2, 280, { effect: 'fire-torpedo', from: 30, push: 220, trail: 'trail-rocket', spread: 24 })
   ]
 };

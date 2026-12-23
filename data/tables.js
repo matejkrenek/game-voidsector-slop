@@ -5,6 +5,7 @@ import weapons from './weapons.js';
 import ships from './ships.js';
 import abilities from './abilities.js';
 import enemies from './enemies.js';
+import blocks from './blocks.js';
 import asteroids from './asteroids.js';
 import planets from './planets.js';
 import auroras from './auroras.js';
@@ -13,4 +14,4 @@ import nebulae from './nebulae.js';
 import stars from './stars.js';
 import skies from './skies.js';
 
-export const tables = [materials, weapons, ships, abilities, enemies, asteroids, planets, skies, auroras, galaxies, nebulae, stars];
+export const tables = [materials, weapons, ships, abilities, enemies, blocks, asteroids, planets, skies, auroras, galaxies, nebulae, stars];
