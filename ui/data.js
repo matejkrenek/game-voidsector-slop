@@ -5,7 +5,7 @@ export const numbers = { iron: ['Iron', 128, 999], crystal: ['Crystal', 46, 999]
 
 // Settings: 0 to 1, remembered in the browser
 export const SETTINGS = { master: ['Celková hlasitost', 0.8], music: ['Hudba', 0.6], effects: ['Efekty', 0.8], interface: ['Rozhraní', 0.8], glow: ['Záře', 0.6], scanlines: ['Řádkování', 0.5] };
-const SWITCHED = { fps: 0, mouse: 1 };   // switches, 0 or 1. mouse: the ship turns to the pointer, else A and D turn it
+const SWITCHED = { fps: 0, mouse: 1, debug: 0 };   // switches, 0 or 1. mouse: the ship turns to the pointer, else A and D turn it. debug: the developer mode (game/debug.js), it has no switch on the screens
 const KEY = 'voidsector-settings';
 export const settings = { ...Object.fromEntries(Object.entries(SETTINGS).map(([k, [, v]]) => [k, v])), ...SWITCHED };
 try { for (const [k, v] of Object.entries(JSON.parse(localStorage.getItem(KEY)) ?? {})) if (k in settings && v >= 0 && v <= 1) settings[k] = v; } catch {}
