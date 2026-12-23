@@ -123,7 +123,8 @@ export function createTargets(stage, field, blasts, ours, lost = () => {}, deliv
       for (const n of numbers) { n.left -= dt; n.y -= 26 * dt; }
       numbers = numbers.filter(n => n.left > 0);
     },
-    draw(g, alpha) {
+    // film: health and numbers are not seen in it
+    draw(g, alpha, film) {
       for (const t of pool) if (t.beam && !t.dead) field.drawBeam(g, t.moves.at(t.nose, 0), t.beam);
       g.layer('targets', { z: -100 });   // over the background, under shots and sparks
       for (const t of pool) {
@@ -131,6 +132,7 @@ export function createTargets(stage, field, blasts, ours, lost = () => {}, deliv
         if (g.camera.sees(t.x, t.y, t.reach)) drawCraft(g, t, alpha, stage.time, undefined, t.moves?.pose(alpha));
       }
       g.layer('shots'); for (const s of fire) g.object(s, alpha);
+      if (film) return;
       g.layer('target-marks', { z: 1000 });
       for (const t of pool) drawHealth(g, t, HEALTH, { ink: INK, shield: SHIELD });
       for (const n of numbers) g.text(n.text, n.x, n.y, { font: 'small', color: n.color, edge: 'none', alpha: Math.min(1, n.left * 3) });

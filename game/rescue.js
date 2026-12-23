@@ -1,6 +1,6 @@
 // A ship without fuel is brought back to its base, a short film on the screen Rescue: it drifts alone, tiny robots fly in, take it in one of the ways in tows.js and pull it home, where the base docks it as usual (base.js).
 // It is cut to its song (rescue in sound/music/scenes.py, bars of 2.5 s), T says when what happens. How long the parts take is in the table Cutscenes.
-// The first part is where the ship really is, the rest of the world is not seen. Everything is given by the time of the film, chance only picks the side they come from
+// The first part is where the ship really is, everything around it is seen but stands still. Everything is given by the time of the film, chance only picks the side they come from
 import { picture, random, spriteOf } from 'engine';
 import { placeOn } from '../ships/craft.js';
 import { clamp, dealer, ease, mix, part, turnTo } from './films.js';
@@ -79,10 +79,8 @@ export function createRescue(stage, { pilot, field, base, arrived }) {
     get time() { return held > 0 ? 0 : t; },
     get on() { return !!film; },
     get tow() { return film?.tow.id; },
-    // Is the base in the picture? Before that nothing but the ship and its robots
+    // Has it come to the base? From here on the base and space around it move
     get home() { return !!film && t >= T.base; },
-    // How much of asteroids is seen
-    get clear() { return film ? t < T.base ? 0.12 : 0.6 : 1; },
     get fade() {
       if (!film) return null;
       if (held > 0) return ['#000000', 1];

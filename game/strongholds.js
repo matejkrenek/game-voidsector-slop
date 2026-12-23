@@ -4,15 +4,17 @@
 // Every block has its own health. What loses its way to the core goes with the block between them, with the core goes everything. What is left of a building is its ore and that of the builders.
 // site: { id, kind: 'outpost' | 'base', seed, x, y, blocks: [plan of a building and `hp`], step: of the architect, stock: { material: n }, of: id of the base, set: has its final place, hit: something of it was destroyed, dead }
 // site.awake: { slot, heads, marks, walls, r, next: seconds to a new ship, job: a block that grows, ... }, only near the player
-import { blockPicture, cellsOf, composeBuilding, createBiomes, makeSprite, random, rowOf, rowsOf, spriteOf } from 'engine';
+import { blockPicture, cellsOf, composeBuilding, makeSprite, random, rowOf, rowsOf, spriteOf } from 'engine';
 import { ENEMY } from '../buildings/outposts.js';
 import { shootFrom } from '../ships/craft.js';
 import { coreOf, design, nextBlocks } from './architect.js';
+import { createBiomeMap } from './biomes.js';
 import { FRAMES, growth } from './growth.js';
 import { meets } from './hits.js';
 import { cutOff } from './plan.js';
 import { bump } from './walls.js';
 
+const CROWDED = 20;   // asteroids in a cell of a biome that leave no room for a building
 const PART = 4400, CLEAR = 1900, FAR = [950, 1500], KNOWN = 1;   // size of a part of space, nothing is nearer to the start, how far outposts are from their base (px), how many parts around are known
 const WAKE = 1250, SLEEP = 1700, OWN = 520;   // from how near they wake up, from how far they fall asleep, how near the player's buildings they do not stand (px)
 const CELL = 16, TURN = 3.2, AIM = 0.12, KICK = 2.5, UP = Math.PI / 2;   // rad/s of a turret, how exactly it aims
@@ -58,9 +60,9 @@ export function createStrongholds(stage, pilot, field, targets, { foes, own, cra
   // Not over a planet, a crowded biome or a building of the player
   function settle(s) {
     s.set = true;
-    const r = reach(s), bad = (x, y) => field.crowded(x, y, r) || own(x, y, r + OWN) || biomes.near(x, y, r).length > 0 || living().some(o => o !== s && o.set && far(o, { x, y }) < r + 300);
+    const r = reach(s), bad = (x, y) => field.crowded(x, y, r) || own(x, y, r + OWN) || biomes.near(x, y, r).some(p => p.row.crowd > CROWDED) || living().some(o => o !== s && o.set && far(o, { x, y }) < r + 300);
     if (!bad(s.x, s.y)) return true;
-    for (let i = 1; i < 60; i++) { const a = i * 2.4, d = 90 * Math.sqrt(i) + 60, x = Math.round(s.x + Math.cos(a) * d), y = Math.round(s.y + Math.sin(a) * d); if (far({ x, y }, ship) > r + 420 && !bad(x, y)) { s.x = x; s.y = y; return true; } }
+    for (let i = 1; i < 500; i++) { const a = i * 2.4, d = 90 * Math.sqrt(i) + 60, x = Math.round(s.x + Math.cos(a) * d), y = Math.round(s.y + Math.sin(a) * d); if (far({ x, y }, ship) > r + 420 && !bad(x, y)) { s.x = x; s.y = y; return true; } }
     return false;
   }
   const reach = s => Math.max(...s.blocks.map(middle).map(m => Math.hypot(Math.abs(m.x) + m.w / 2, Math.abs(m.y) + m.h / 2)));
@@ -304,7 +306,7 @@ export function createStrongholds(stage, pilot, field, targets, { foes, own, cra
     },
     reset(was) {
       seed = field.state.seed; age = was?.age ?? 0; made = was?.made ?? 0; sites = new Map(); parts = new Set(was?.parts); slots = []; blasts = []; words = []; beat = 0;
-      biomes = createBiomes({ seed, rows: () => rowsOf('biomes') });
+      biomes = createBiomeMap({ seed });
       for (const s of was?.sites ?? []) site(s.id, s.kind, s.x, s.y, { ...s, blocks: s.blocks?.map(([part, x, y, turn, hp]) => ({ part, x, y, turn, hp })) ?? null });
       sfx.prepare(['explosion-large', 'pickup-iron']);
     },

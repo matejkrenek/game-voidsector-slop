@@ -17,7 +17,7 @@ const NAMES = {
   blocks: { home: 'Domovské jádro', armory: 'Zbrojnice', garage: 'Malá garáž', tube: 'Chodba', hall: 'Dlouhá chodba', plaza: 'Křižovatka', multi: 'Víceúčelový modul', store: 'Sklad', hangar: 'Hangár', sensor: 'Senzor', 'tower-gatling': 'Kulomet', 'tower-cannon': 'Dělo', 'tower-missile': 'Raketomet', 'tower-rail': 'Railgun' },
   sites: { ring: 'Těžební prstenec', outpost: 'Těžební stanice' },
   services: { repair: 'Oprava', fuel: 'Palivo', bullets: 'Střelivo', rockets: 'Rakety' },
-  biomes: { rocks: 'Pole asteroidů', garden: 'Galaktická zahrada', scrap: 'Titanový pás', fallout: 'Radioaktivní mračno', vein: 'Zlatá žíla', graveyard: 'Hřbitov planet', cradle: 'Kolébka hvězd' },
+  biomes: { mix: 'Modulární biom', rocks: 'Pole asteroidů', garden: 'Galaktická zahrada', scrap: 'Titanový pás', fallout: 'Radioaktivní mračno', vein: 'Zlatá žíla', graveyard: 'Hřbitov planet', cradle: 'Kolébka hvězd' },
   planets: { jupiter: 'Jupiter', moon: 'Měsíc', forest: 'Lesní planeta', ice: 'Ledová planeta', lava: 'Lávová planeta', desert: 'Pouštní planeta', giant: 'Obr s prstencem', metal: 'Kovová planeta', toxic: 'Toxická planeta', golden: 'Zlatá planeta', shattered: 'Rozlomená planeta', 'dead-star': 'Mrtvá hvězda', coral: 'Korálová planeta', lagoon: 'Laguna', amethyst: 'Ametystová planeta', honey: 'Medová planeta', mint: 'Mátová planeta' },
   enemies: { mite: 'Roztoč', tick: 'Klíště', needle: 'Jehla', moth: 'Můra', shard: 'Střep', fang: 'Tesák', crab: 'Krab', scythe: 'Kosa', lancer: 'Kopiník', brute: 'Hromotluk', hive: 'Královna úlu', leviathan: 'Leviatan', foundry: 'Slévárna nula', cathedral: 'Katedrála', star: 'Poslední hvězda' },
   blasts: { burst: 'Výbuch', chain: 'Řetěz výbuchů', core: 'Kolaps reaktoru', split: 'Rozlomení', tumble: 'Neřízený pád', dust: 'Rozpad na prach' },
@@ -49,6 +49,15 @@ const MOUNTS = { 'Added deck': 'Přídavná paluba', 'Added mount': 'Přídavný
 export function nameOf(table, row) {
   const was = tables.find(t => t.id === table)?.rows.find(r => r.id === row?.id);
   return was && was.name !== row.name ? row.name : NAMES[table]?.[row?.id] ?? row?.name ?? '';
+}
+// A modular biome is named after its modules: how space looks there (for a noun of each gender, the third one for neuter and plural too), what kind of place it is and what is in it
+const LOOKS = { polar: ['Polární', 'Polární', 'Polární'], violet: ['Fialový', 'Fialová', 'Fialové'], rose: ['Růžový', 'Růžová', 'Růžové'], storm: ['Bouřlivý', 'Bouřlivá', 'Bouřlivé'], steel: ['Ocelový', 'Ocelová', 'Ocelové'], acid: ['Zelený', 'Zelená', 'Zelené'], amber: ['Zlatavý', 'Zlatavá', 'Zlatavé'], inferno: ['Rudý', 'Rudá', 'Rudé'], rainbow: ['Duhový', 'Duhová', 'Duhové'], newborn: ['Tyrkysový', 'Tyrkysová', 'Tyrkysové'] };
+const GROUNDS = { deep: ['hlubina', 1], belt: ['pás', 0], whirl: ['vír', 0], cliffs: ['útesy', 2], maze: ['bludiště', 2], isles: ['souostroví', 2] };
+const RICHES = { iron: 'železa', crystal: 'krystalů', titanium: 'titanu', plasma: 'plazmy', uranium: 'uranu', gold: 'zlata', dark: 'temné hmoty', amber: 'krvavého jantaru', heart: 'hvězdných srdcí' };
+export function biomeName(row) {
+  if (!row.parts) return nameOf('biomes', row);
+  const [look, ground, riches] = row.parts.map(m => m.id.split('-')[1]), known = LOOKS[look] && GROUNDS[ground] && RICHES[riches];
+  return known ? `${LOOKS[look][GROUNDS[ground][1]]} ${GROUNDS[ground][0]} ${RICHES[riches]}` : row.name;
 }
 export const rarityName = id => { const row = rowsOf('rarities').find(r => r.id === id); return row ? nameOf('rarities', row) : ''; };
 export const named = (table, rows) => rows.map(r => ({ ...r, name: nameOf(table, r) }));
