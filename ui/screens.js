@@ -36,7 +36,7 @@ export const screens = () => [
       ['h-xp', 'bar', { name: 'Experience', value: 'xp', label: '', parts: 0, ...at('lt', 18, 33, 90, 3) }],
       ...['iron', 'crystal', 'plasma', 'dark'].map((value, i) => ['h-' + value, 'material', { name: value === 'dark' ? 'Dark matter' : value[0].toUpperCase() + value.slice(1), value, ...at('rt', -18, 13 + i * 15, 112, 15) }]),
       ['h-hull', 'bar', { name: 'Hull', value: 'hp', label: 'HULL', parts: 20, ...at('lb', 18, -18, 180, 34) }],
-      ['h-compass', 'compass', { name: 'Compass', ...at('cb', 0, -10, 124, 124) }],
+      ['h-compass', 'compass', { name: 'Compass', ...at('cb', 0, -12, 68, 68) }],
       ['h-menu', 'button', { name: 'Back to menu', text: 'MENU', look: 'hint', key: 'Esc', action: 'go:menu', ...at('rb', -18, -16, 62, 18), snd: { press: 'back' } }],
       crt('h-crt')
     ])

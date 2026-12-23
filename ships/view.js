@@ -1,9 +1,10 @@
 // Ships view: pick a hull, click its sockets and fit parts. Hulls and parts are sprites, so those drawn in the Sprites view show up here too.
 // Every hull remembers its own build (collection `ships`). Fly tries the ship out with its effects and sounds
-import { compose, createEffects, effectOf, frameCount, onSprite, openArt, openStore, picture, row, spriteIcon, spriteOf, twin, wholeSprite } from 'engine';
+import { compose, createDownload, createEffects, drawSheet, effectOf, enlarged, fileName, frameCount, onSprite, openArt, openStore, picture, pngOf, project, row, spriteIcon, spriteOf, twin, wholeSprite, zip } from 'engine';
 import { KINDS } from '../art/parts.js';
-import { choices, fit, hullOf, hulls, isBuild, randomBuild, starter } from './build.js';
+import { choices, fit, hullOf, hulls, isBuild, randomBuild, startOf, starter } from './build.js';
 import { createFlight } from './flight.js';
+import { allShips, shipPicture } from './pictures.js';
 import { effectsOf, isRocket } from './weapons.js';
 
 const el = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
@@ -17,7 +18,8 @@ export function createShipsView(root, onHash) {
   root.classList.add('ships');
   const list = el('div', { className: 'stories' }), tree = el('div', { className: 'stories sockets' }), foot = el('div', { className: 'foot' }), state = el('span');
   const canvas = el('canvas'), space = el('div', { className: 'space', hidden: true }), modes = el('div', { className: 'modes' }), keys = el('div', { className: 'keys', hidden: true }), stage = el('main', {}, canvas, space, modes, keys), title = el('div', { className: 'head' }), props = el('div', { className: 'parts' }), ctx = canvas.getContext('2d');
-  root.append(el('nav', { className: 'lib' }, el('h1', { textContent: 'Hulls' }), list, el('h1', { textContent: 'Sockets' }), tree, foot), stage, el('aside', { className: 'side' }, title, props));
+  const lib = el('nav', { className: 'lib' }, el('h1', { textContent: 'Hulls' }), list, el('h1', { textContent: 'Sockets' }), tree, foot);
+  root.append(lib, stage, el('aside', { className: 'side' }, title, props));
   canvas.setAttribute('aria-label', 'Ship, click a socket to change its part');
 
   let saved = new Map(), hull = hulls()[0], build = starter(hull), ship, whole, turned = [], picked = null, hover = null, both = true, active = false, raf = 0, stale = 0, k = 1, ox = 0, oy = 0, flying = false, flight = null;
@@ -25,7 +27,7 @@ export function createShipsView(root, onHash) {
   openArt();
   // A sprite was changed or drawn: the ship is put together again
   onSprite(id => { if (id !== 'flown-ship' && active && !stale) stale = requestAnimationFrame(() => { stale = 0; open(hull.id); }); });
-  const store = openStore(all => { saved = new Map(all.map(b => [b.id, b])); if (active && JSON.stringify(saved.get(hull.id)?.parts ?? hull.start) !== JSON.stringify(build.parts)) open(hull.id); }, s => { state.textContent = s; }, 'ships', isBuild);
+  const store = openStore(all => { saved = new Map(all.map(b => [b.id, b])); if (active && JSON.stringify(saved.get(hull.id)?.parts ?? startOf(hull)) !== JSON.stringify(build.parts)) open(hull.id); }, s => { state.textContent = s; }, 'ships', isBuild);
   const socket = path => ship.sockets.find(s => s.path === path);
 
   function open(id) {
@@ -75,6 +77,11 @@ export function createShipsView(root, onHash) {
     }));
     foot.replaceChildren(button('Random', () => change(randomBuild(hull))), button('Reset', () => change(starter(hull))), state);
   }
+  const downloads = createDownload(lib, () => [
+    'This ship', downloads.entry(`${nameOf(hull.id)}, PNG`, async () => [fileName(nameOf(hull.id)) + '.png', await pngOf(enlarged(shipPicture(build)))]),
+    'All ships', downloads.entry('One large picture', async () => [fileName(project(), 'ships') + '.png', await pngOf(await drawSheet(project(), [{ name: 'Ships', big: true, items: await allShips() }]))]),
+    downloads.entry('PNG in a ZIP', async () => [fileName(project(), 'ships') + '.zip', await zip(await Promise.all((await allShips()).map(async s => [s.name + '.png', await pngOf(enlarged(s.canvas))])))])
+  ]);
   function iconOf(id) {
     const c = el('canvas', { width: 64, height: 64 });
     c.getContext('2d').drawImage(spriteIcon(id, 64), 0, 0);
