@@ -36,6 +36,11 @@ export const screens = () => [
       ['h-xp', 'bar', { name: 'Experience', hide: true, value: 'xp', label: '', parts: 0, ...at('lt', 18, 33, 90, 3) }],
       ...['iron', 'crystal', 'plasma', 'dark'].map((value, i) => ['h-' + value, 'material', { name: value === 'dark' ? 'Dark matter' : value[0].toUpperCase() + value.slice(1), value, ...at('rt', -18, 13 + i * 15, 112, 15) }]),
       ['h-hull', 'bar', { name: 'Hull', value: 'hp', label: 'HULL', parts: 20, ...at('lb', 18, -16, 104, 20) }],
+      // Fuel over the hull on the left, ammo on the right, cargo under the materials
+      ['h-fuel', 'bar', { name: 'Fuel', value: 'fuel', label: 'FUEL', parts: 20, ...at('lb', 18, -42, 104, 20) }],
+      ['h-cargo', 'stock', { name: 'Cargo', value: 'cargo', ...at('rt', -18, 77, 112, 15) }],
+      ['h-bullets', 'stock', { name: 'Gun ammo', value: 'bullets', ...at('rb', -18, -31, 112, 15) }],
+      ['h-rockets', 'stock', { name: 'Rockets', value: 'rockets', ...at('rb', -18, -16, 112, 15) }],
       ['h-compass', 'compass', { name: 'Compass', hide: true, ...at('cb', 0, -12, 80, 80) }],
       ['h-menu', 'button', { name: 'Back to menu', text: 'MENU', look: 'none', key: 'Esc', action: 'go:menu', ...at('rb', 0, 0, 0, 0), snd: { press: 'back' } }],
       fps('h-fps'),

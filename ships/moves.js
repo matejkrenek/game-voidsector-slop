@@ -8,7 +8,7 @@ export const MOVES = ['roll', 'dash', 'loop'];
 export const moveEffects = () => MOVES.flatMap(id => [rowOf('moves', id).effect, rowOf('moves', id).trail]).filter(known);
 
 export function createMoves(ship) {
-  Object.assign(ship, { bx: 0, by: 0, roll: 0, proll: 0, pitch: 0, ppitch: 0, boost: 0 });
+  Object.assign(ship, { bx: 0, by: 0, roll: 0, proll: 0, pitch: 0, ppitch: 0, boost: 0, light: 1 });
   const tips = [1, -1].map(side => ({ side, ribbon: createRibbon({ life: 0.55, alpha: 0.8 }) }));
   let echoes = [], next = 0, now = null, wish = null, ready = {}, lean = 0, tip = [0, 10], tail = -10;
   const frameOf = (roll, pitch) => { const p = tumbleFrame(pitch), r = tumbleFrame(roll); return p ? [ship.sprite + '-pitch', p] : r ? [ship.sprite + '-roll', r] : [ship.sprite, 0]; };
@@ -16,8 +16,8 @@ export function createMoves(ship) {
   const at = (x, y) => { const c = Math.cos(ship.rot), s = Math.sin(ship.rot), u = x * Math.cos(ship.pitch), v = y * Math.cos(ship.roll); return [ship.x + u * c - v * s, ship.y + u * s + v * c]; };
 
   function begin({ id, side }, stage) {
-    const m = rowOf('moves', id), c = Math.cos(ship.rot), s = Math.sin(ship.rot), ahead = ship.bx * c + ship.by * s, moving = { vx: ship.bx, vy: ship.by };
-    now = { id, side, m, t: 0, c, s, from: ship.roll, ahead: Math.max(ahead, m.speed) };
+    const m = rowOf('moves', id), c = Math.cos(ship.rot), s = Math.sin(ship.rot), ahead = ship.bx * c + ship.by * s, moving = { vx: ship.bx, vy: ship.by }, speed = m.speed * ship.light;   // a heavy ship moves less
+    now = { id, side, m, speed, t: 0, c, s, from: ship.roll, ahead: Math.max(ahead, speed) };
     ready[id] = stage.time + Math.max(m.every, m.time);
     next = 0;
     if (id === 'dash') { ship.bx = c * Math.max(ahead, 0); ship.by = s * Math.max(ahead, 0); }   // slipping aside stops
@@ -59,9 +59,9 @@ export function createMoves(ship) {
       let mx = 0, my = 0;
       ship.boost = Math.max(0, ship.boost - dt * 4);
       if (now) {
-        const { id, m, side, c, s } = now, u = Math.min(1, (now.t += dt) / m.time), fade = Math.cos(u * PI / 2);
-        if (id === 'roll') { ship.roll = now.from + (side * 2 * PI - now.from) * (1 - (1 - u) ** 2); mx = -s * side * m.speed * fade; my = c * side * m.speed * fade; }
-        if (id === 'dash') { ship.boost = 1; ship.roll *= Math.exp(-dt * 12); mx = Math.cos(ship.rot) * m.speed * fade; my = Math.sin(ship.rot) * m.speed * fade; if (known(m.trail)) stage.fx.stream(m.trail, ...at(tail, 0), dt, { angle: ship.rot, vx: ship.vx, vy: ship.vy }); }
+        const { id, m, speed, side, c, s } = now, u = Math.min(1, (now.t += dt) / m.time), fade = Math.cos(u * PI / 2);
+        if (id === 'roll') { ship.roll = now.from + (side * 2 * PI - now.from) * (1 - (1 - u) ** 2); mx = -s * side * speed * fade; my = c * side * speed * fade; }
+        if (id === 'dash') { ship.boost = 1; ship.roll *= Math.exp(-dt * 12); mx = Math.cos(ship.rot) * speed * fade; my = Math.sin(ship.rot) * speed * fade; if (known(m.trail)) stage.fx.stream(m.trail, ...at(tail, 0), dt, { angle: ship.rot, vx: ship.vx, vy: ship.vy }); }
         if (id === 'loop') {
           const e = ease(u) * 2, v = now.ahead * Math.cos(Math.min(1, e) * PI);
           ship.bx = c * v; ship.by = s * v;

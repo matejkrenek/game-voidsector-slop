@@ -1,7 +1,7 @@
 // Values the UI shows and commands of its buttons
 
-export const values = { hp: { name: 'Hull', max: 100, value: 72 }, xp: { name: 'Experience', max: 100, value: 35 } };
-export const numbers = { iron: ['Iron', 128, 999], crystal: ['Crystal', 46, 999], plasma: ['Plasma', 12, 999], dark: ['Dark matter', 3, 999] };
+export const values = { hp: { name: 'Hull', max: 100, value: 72 }, xp: { name: 'Experience', max: 100, value: 35 }, fuel: { name: 'Fuel', max: 170, value: 96 }, bullets: { name: 'Gun ammo loaded', max: 80, value: 52 }, rockets: { name: 'Rockets loaded', max: 6, value: 4 }, cargo: { name: 'Cargo', max: 260, value: 189 } };
+export const numbers = { iron: ['Iron', 128, 999], crystal: ['Crystal', 46, 999], plasma: ['Plasma', 12, 999], dark: ['Dark matter', 3, 999], spare_bullets: ['Gun ammo in reserve', 320, 999], spare_rockets: ['Rockets in reserve', 24, 99] };
 
 // Settings: 0 to 1, remembered in the browser
 export const SETTINGS = { master: ['Master volume', 0.8], music: ['Music', 0.6], effects: ['Effects', 0.8], interface: ['Interface', 0.8], glow: ['Glow', 0.6], scanlines: ['Scanlines', 0.5] };
