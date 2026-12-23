@@ -51,5 +51,6 @@ export const SITUATIONS = [
   { id: 'mercy', name: 'Execution: let go', mix: mix('mercy', { pad: 0.75, bass: 0.7, arp: 0.85, lead: 0.95, drums: 0.75 }) },
   { id: 'march', name: 'Execution: rows', mix: mix('march', { pad: 0.75, bass: 0.7, arp: 0.7, lead: 0.95, drums: 0.85 }) },
   { id: 'descent', name: 'Execution: dive', mix: mix('descent', { pad: 0.75, bass: 0.8, arp: 0.7, lead: 0.85, drums: 0.9 }) },
-  { id: 'blackout', name: 'Power outage', mix: mix('blackout', { pad: 0.7, bass: 0.75, arp: 0.7, lead: 0.85, drums: 0.9 }) }
+  { id: 'blackout', name: 'Power outage', mix: mix('blackout', { pad: 0.7, bass: 0.75, arp: 0.7, lead: 0.85, drums: 0.9 }) },
+  { id: 'limbo', name: 'Ship lost', mix: mix('deep', { pad: 0.2, bass: 0.9, tone: 900 }) }
 ];
