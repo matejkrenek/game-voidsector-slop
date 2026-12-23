@@ -30,7 +30,8 @@ export default {
     planet('hive-world', 'Hive world', 72, 'cracks', '#4a3626', '#e08f24', { cover: 0.35, craters: 6, materials: { crystal: 1, plasma: 1 }, deposits: 0, common: 0, rarity: 'legendary' }),
     planet('foundry-world', 'Foundry world', 78, 'plates', '#3d3a3c', '#d8642a', { cover: 0.6, craters: 2, materials: { titanium: 1, iron: 1 }, deposits: 0, common: 0, rarity: 'legendary' }),
     planet('leviathan-world', 'Leviathan world', 88, 'swirl', '#1c3630', '#4f7f34', { cover: 0.3, materials: { uranium: 1, crystal: 1 }, deposits: 0, common: 0, rarity: 'legendary' }),
-    planet('cathedral-world', 'Cathedral world', 82, 'bands', '#2e2742', '#5a4688', { cover: 0.4, craters: 5, materials: { dark: 1, gold: 1 }, deposits: 0, common: 0, rarity: 'legendary' })
+    planet('cathedral-world', 'Cathedral world', 82, 'bands', '#2e2742', '#5a4688', { cover: 0.4, craters: 5, materials: { dark: 1, gold: 1 }, deposits: 0, common: 0, rarity: 'legendary' }),
+    planet('twin-world', 'Twin world', 74, 'caps', '#1f4148', '#3f8f86', { cover: 0.45, materials: { heart: 1, amber: 1 }, deposits: 0, common: 0, rarity: 'legendary' })
   ],
   look: planetSprite
 };

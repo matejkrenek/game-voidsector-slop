@@ -16,7 +16,7 @@ const FIERCE = 1.2, CALLS = 320;   // how much more than others small ones like 
 const SHIELD = '#8ae0ff', HEALTH = '#ff4d40', INK = '#ffe0d8', OURS = '#ffb52e';   // OURS: damage of the player and allies
 
 // blasts = how they are destroyed (ships/blast.js). ours(): whom they shoot at, each { body, hurt(damage, x, y), evades (shots pass it now), hidden (nobody looks for it), dead }
-// A boss with `mind` { update(dt), draw(g) } lives by it (arena.js) instead of only turning and shooting, `guarded` = nothing hurts it now.
+// A boss with `mind` { update(dt), draw(g) } lives by it (arena.js) instead of only turning and shooting, with `moves` it flies by helm.js too, `guarded` = nothing hurts it now.
 // lost(t) = the player has destroyed one, deliver(t) = one with a home has brought ore there (strongholds.js)
 export function createTargets(stage, field, blasts, ours, lost = () => {}, deliver) {
   const pool = createPool(), fire = createPool(), builds = openBuilds();
@@ -118,8 +118,8 @@ export function createTargets(stage, field, blasts, ours, lost = () => {}, deliv
           if (at) { shots.remove(s); hurt(t, s.damage ?? s.kind.damage ?? 10, ...at, shots === pools[0]); break; }
         }
       }
-      const foes = ours().map(prey).filter(o => !o.dead), small = pool.list.filter(t => t.moves && !t.dead), others = [...pool, ...ours().filter(o => !o.dead).map(o => o.body)];
-      for (const t of pool) if (!t.dead) { if (t.moves) live(t, dt, foes, small, others, pools); else if (t.mind) t.mind.update(dt); else if (armed) attack(t, dt); }
+      const foes = ours().map(prey).filter(o => !o.dead), small = pool.list.filter(t => t.moves && !t.boss && !t.dead), others = [...pool, ...ours().filter(o => !o.dead).map(o => o.body)];
+      for (const t of pool) if (!t.dead) { if (t.mind) t.mind.update(dt); else if (t.moves) live(t, dt, foes, small, others, pools); else if (armed) attack(t, dt); }
       for (const s of fire) {
         moveShot(s, dt, stage.fx.stream);
         let at = null;

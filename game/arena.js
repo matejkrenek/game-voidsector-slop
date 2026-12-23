@@ -13,10 +13,11 @@ import { createCathedral } from './guardians/cathedral.js';
 import { createFoundry } from './guardians/foundry.js';
 import { createHive } from './guardians/hive.js';
 import { createLeviathan } from './guardians/leviathan.js';
+import { createTwin } from './guardians/twin.js';
 import { drawHealth } from './hits.js';
 import { createTargets } from './targets.js';
 
-const MINDS = { hive: createHive, foundry: createFoundry, leviathan: createLeviathan, cathedral: createCathedral };
+const MINDS = { hive: createHive, foundry: createFoundry, leviathan: createLeviathan, cathedral: createCathedral, twin: createTwin };
 const APART = 150, SIDE = 0.3, ROCK = [26, 40];   // rocks: between two of them (px), how near the middle and the edge they stand (parts of the radius), their size
 const WIDER = 0.82;   // zoom of the camera in a fight
 const EDGE = 'rock', MASS = 1400;   // a crash into a cliff hurts like one into a large asteroid
@@ -31,7 +32,8 @@ export function createArena(stage, pilot, visiting, field, { player, crash, blas
   let row = null, boss = null, mind = null, rocks = [], things = [], won = null, t = 0, speaker = null;   // won: { t: seconds since the end, x, y: of the shard, said, taken }
   // Small enemies here know only rocks, there is nothing to mine
   const solid = () => [...rocks, ...things.filter(o => o.solid)];
-  const targets = createTargets(stage, { around: (x, y, r) => solid().filter(o => Math.hypot(o.x - x, o.y - y) < r + o.r), toss: field.toss, drawBeam() {}, seek: () => null, has: () => false, reach: 0 }, blasts, () => [player], shot);
+  const around = (x, y, r) => solid().filter(o => Math.hypot(o.x - x, o.y - y) < r + o.r);
+  const targets = createTargets(stage, { around, toss: field.toss, drawBeam() {}, seek: () => null, has: () => false, reach: 0 }, blasts, () => [player], shot);
   function shot(e) {
     onKill();
     if (e !== boss) refill(e);
@@ -110,7 +112,7 @@ export function createArena(stage, pilot, visiting, field, { player, crash, blas
     }
   }
   const tools = {
-    ship, pilot, say, smash, keep, drop, wear,
+    ship, pilot, say, smash, keep, bounce, around, drop, wear, refill,
     get things() { return things; },
     put(o) { const one = { most: o.health, solid: false, shut: false, lit: 0, ...o }; things.push(one); return one; },
     // The guardian is hurt through something else than its ship, whatever guards it
