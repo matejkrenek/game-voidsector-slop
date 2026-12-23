@@ -6,6 +6,8 @@
 .ships .modes,.ships .keys{position:absolute;left:10px;display:flex;flex-wrap:wrap;gap:2px}
 .ships .modes{top:10px;padding:3px;border-radius:6px;background:var(--head)}
 .ships .modes button[aria-pressed=true]{background:var(--pick);color:#fff}
+.ships .volume{position:absolute;top:10px;right:10px;display:flex;align-items:center;gap:8px;height:36px;padding:0 10px;border-radius:6px;background:var(--head);font-size:13px}
+.ships .volume input{width:90px}
 .ships .keys{right:10px;bottom:10px;justify-content:center;gap:4px 18px;color:#6fae87;font-size:13px;pointer-events:none}
 .ships .keys span,.ships .keys button{display:flex;align-items:center;gap:7px;min-height:28px;padding:0;pointer-events:auto}
 .ships .keys button{padding:0 6px;margin:0 -6px}

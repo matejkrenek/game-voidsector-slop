@@ -11,6 +11,11 @@ try { for (const [k, v] of Object.entries(JSON.parse(localStorage.getItem(KEY)) 
 export const uiVolume = () => settings.master * settings.interface;
 export const musicVolume = () => settings.master * settings.music;
 export const effectsVolume = () => settings.master * settings.effects;
+// Sets how loud the effects are heard, 0 to 1. The master volume goes up only when it is lower than that
+export function setEffectsVolume(v) {
+  if (v > settings.master) setSetting('master', v);
+  setSetting('effects', settings.master ? v / settings.master : 0);
+}
 export const onSetting = new Set();   // functions called after every change
 export function setSetting(key, value) {
   settings[key] = value;
