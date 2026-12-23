@@ -9,7 +9,7 @@ import { sizeOf } from '../ships/sizes.js';
 import { heldOf } from '../ships/supplies.js';
 import { anyWay, createCrew } from './crew.js';
 import { FRAMES, growth, workDone } from './growth.js';
-import { atLevel, highest } from './levels.js';
+import { again, atLevel, highest } from './levels.js';
 import { added, blockOn, canPass, cellOf, cutOff, isAt, isTile, newJoints, placeCorridor, placeRoom, REACH, stretch, tileOf, without } from './plan.js';
 import { canPay, costFrom, costOf, pay } from './price.js';
 import { filled, hands, loadOf, missing, take } from './robots.js';
@@ -347,6 +347,8 @@ export function createBase(stage, pilot, field, { onDock, onTow, onBlow = () => 
       draw(home.blocks); walls = wallsOf(home.blocks);
     },
     // Which rooms are there or ordered, by their own role
+    // The row of a room with the price of the next one
+    next(row) { return this.roles.includes(row.role) ? again(row) : row; },
     get roles() { return home ? planned().map(b => rowAt(b.part)?.role) : []; },
     // Is there anything of it within r?
     near: (x, y, r) => !!home && planned().map(middle).some(m => Math.abs(home.x + m.x - x) < m.w / 2 + r && Math.abs(home.y + m.y - y) < m.h / 2 + r),

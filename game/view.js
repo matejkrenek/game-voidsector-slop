@@ -26,7 +26,7 @@ import { createDecor } from './decor.js';
 import { createMenuScene } from './menu-scene.js';
 import { createExecution } from './execution.js';
 import { CELL, createField } from './field.js';
-import { createFactory } from './factory.js';
+import { createFactory, lineKey } from './factory.js';
 import { createFinds } from './finds.js';
 import { createWorkshop } from './workshop.js';
 import MERCHANTS, { KINDS } from '../data/merchants.js';
@@ -442,7 +442,7 @@ export function createGameView(root) {
       sensor = createSensor(stage, base, field, finds, pilot.body);
       pins = createPins(stage, blueprints);
       dock = createDock(stage, pilot, base, sites, decor, sensor, robots, blueprints, owned, () => workshop, pins);
-      factory = createFactory(stage, { dock, room: () => base.blocks.find(b => b.role === 'factory') ?? null, onDone: id => { blueprints.say(id, 'TOVÁRNA: HOTOVO', 'ČEKÁ VE SKLADU'); stage.sfx.play('unlock', { vol: 0.6 }); } });
+      factory = createFactory(stage, { dock, rooms: () => base.modules.filter(m => m.row.role === 'factory').map(m => ({ key: lineKey(m.block), row: m.row })), onDone: id => { blueprints.say(id, 'TOVÁRNA: HOTOVO', 'ČEKÁ VE SKLADU'); stage.sfx.play('unlock', { vol: 0.6 }); } });
       workshop = createWorkshop(stage, { factory, blueprints, owned, robots, pilot, base, sites, grown: () => dock.grown });
       builder = createBuilder(stage, pilot, { base, sites, dock, robots, blueprints, finds, pins });
       stage.paper.addEventListener('pointerdown', e => { if (builder.on) stage.input.way = e.pointerType === 'touch' ? 'touch' : 'mouse'; }, { capture: true });   // before the UI gets it

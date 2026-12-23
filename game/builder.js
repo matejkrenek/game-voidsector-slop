@@ -11,7 +11,7 @@ import { canPay, costOf } from './price.js';
 import { wholeBlock } from './turrets.js';
 
 const GREEN = '#3fdc78', LIGHT = '#7af0a4', BLOCKED = '#ff4d40';
-const ORDER = ['corridor', 'storage', 'research', 'factory', 'hangar', 'armory', 'sensor', 'multi'], REPEATED = ['corridor', 'storage', 'multi', 'turret'];   // roles from the left, those that can be built more times
+const ORDER = ['corridor', 'storage', 'research', 'factory', 'hangar', 'armory', 'sensor', 'multi'], REPEATED = ['corridor', 'storage', 'factory', 'multi', 'turret'];   // roles from the left, those that can be built more times
 const PAN = 420, ZOOM = [0.45, 2], AROUND = 1300, HOME = 520, EDGE = 80;   // px/s, limits of the zoom, how far from the ship and from the base the camera gets, free space around the whole base
 const ICON = 30, CELL = 16, CORE = 60;   // CORE: half of the Home core
 const far = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
@@ -60,7 +60,7 @@ export function createBuilder(stage, pilot, { base, sites, dock, robots, bluepri
   }
   const { knows } = blueprints;
   function offer() {
-    const rows = rowsOf('blocks'), core = rows.find(r => r.part === 'block-home'), rooms = rows.filter(r => r.role && spriteOf(r.part) && costOf(r, data).length).sort((a, b) => (ORDER.indexOf(a.role) + 99) % 99 - (ORDER.indexOf(b.role) + 99) % 99);
+    const rows = rowsOf('blocks'), core = rows.find(r => r.part === 'block-home'), rooms = rows.filter(r => r.role && spriteOf(r.part) && costOf(r, data).length).map(r => base.next(r)).sort((a, b) => (ORDER.indexOf(a.role) + 99) % 99 - (ORDER.indexOf(b.role) + 99) % 99);
     const item = (id, kind, row, icon, off = '') => { const cost = costOf(row, data); return { id, kind, row, name: nameOf(kind === 'ring' || kind === 'outpost' ? 'sites' : 'blocks', row), icon, cost, can: !off && (!robots.level || canPay(cost)), off }; }, locked = base.at ? '' : 'CHCE SÍDLO', manned = locked || (robots.level ? '' : 'JEN ROBŮTCI'), { roles } = base, stand = base.blocks.map(b => b.role);
     const room = r => item(r.id, r.role === 'corridor' ? 'corridor' : 'room', r, r.role === 'corridor' ? icons.get('tube') ?? icons.set('tube', tubes()).get('tube') : iconOf(r.id, picture(spriteOf(wholeBlock(r)))), locked || (!REPEATED.includes(r.role) && roles.includes(r.role) ? stand.includes(r.role) ? 'HOTOVO' : 'STAVÍ SE' : '')), towers = rooms.filter(r => r.role === 'turret' && knows('room', r.id)), hidden = [...rooms.filter(r => !knows('room', r.id)), ...['ring', 'outpost'].filter(id => !knows('site', id))].length;
     if (inside) { list = data.build.items = [{ id: 'back', kind: 'back', name: 'Zpět', icon: icons.get('arrow') ?? icons.set('arrow', arrow()).get('arrow'), cost: [], can: true, off: '' }, ...towers.map(room)]; return; }

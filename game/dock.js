@@ -21,6 +21,7 @@ import { isGood, pictureOf as pictureOfWare, wareName, wareOf, waresOf } from '.
 import { KIND_NAMES, mountName, nameOf, partName, rarityName, siteName, upgradeName, roomHelp } from '../data/names.js';
 import { lookOf } from './decor.js';
 import { SIGNS as LINE_SIGNS, blueprintName, signOf, thingOf } from './blueprints.js';
+import { lineKey } from './factory.js';
 import { atLevel, highest, raised } from './levels.js';
 import { BACK, canPay, costFrom, costOf, pay } from './price.js';
 import { ABILITIES, TOOLS } from './owned.js';
@@ -44,7 +45,7 @@ const ASIDE = 78, EDGE = 26;   // how far beside the middle of the picture a mod
 export function createDock(stage, pilot, base, sites, decor, sensor, robots, blueprints, owned, shop = () => null, pins = null) {
   const { data, camera, particles, sfx } = stage, ship = pilot.body;
   let on = false, dress = '', grown = 0, sizeKey = '', detail = false, open = '', sub = '', lit = '', marks = [], shade = 0, trial = null, at = 0, rows = [], wait = 0, gain = null, eye = { x: 0, y: 0 }, works = [], planned = '', flow = 0, clank = 0;   // works: what is being made by hand: { key: path of a mount, 'size' or 'level:' and what, id: of a part, a size or a row of Upgrades, need, got }, planned: what the picture of those parts was made from.
-  // detail: the ship is looked at instead of the base. open, lit: keys of marks, whose list is open and which is pointed at. sub: the list opened from that one, 'mining', 'levels' or 'targets' of the factory. trial: the ship as it would look with the chosen part, { key, box: of that part }. dress: what is being decorated, 'ship' or 'base'
+  // detail: the ship is looked at instead of the base. open, lit: keys of marks, whose list is open and which is pointed at. sub: the list opened from that one, 'mining', 'levels', or 'targets' or 'endless' of a factory. trial: the ship as it would look with the chosen part, { key, box: of that part }. dress: what is being decorated, 'ship' or 'base'
 
   // --- Supplies of the ship: loaded and in reserve together
   const keysOf = id => id === 'repair' ? ['hp'] : AMMO.includes(id) ? [id, 'spare_' + id] : [id];
@@ -334,10 +335,11 @@ export function createDock(stage, pilot, base, sites, decor, sensor, robots, blu
       ...known.map(b => ({ as: 'good', group: 'Umím', ...pictureOf(b), name: blueprintName(b), about: able(b) ? 'Vyzkoumáno' : 'Zatím nejde postavit', cost: [], can: true, run: () => false }))
     ];
   }
-  function work(role) {
+  const turnTo = name => { sub = name; at = 0; };   // of a factory
+  function work(role, mark) {
     if (role === 'storage') return goods();
     if (role === 'research') return studying();
-    if (role === 'factory') return shop()?.rows(() => { sub = 'targets'; at = 0; }) ?? [];
+    if (role === 'factory') return shop()?.rows(lineKey(mark.block), turnTo) ?? [];
     if (!role) return [...goods(), ...scanning(), ...helpers(), ...(sites.list.length ? [further('mining', { icon: 'ring-icon' }, 'Těžba')] : []), adorning('base'), { as: 'tile', sign: 'nitro', name: 'Odletět', cost: [], can: true, run: base.leave }];
     const services = (SERVICES[role] ?? []).flatMap(service), ship = { as: 'tile', icon: role === 'armory' ? 'gatling' : pilot.body.sprite, name: role === 'armory' ? 'Zbraně' : 'Vylepšit loď', cost: [], can: true, run: enter };
     return role === 'armory' ? [ship, ...services] : [ship, further('levels', { sign: 'nitro' }, 'Schopnosti a výbava'), adorning('ship'), ...sizing(), ...giveUp(works.find(w => w.key === 'size')), ...services];
@@ -355,9 +357,10 @@ export function createDock(stage, pilot, base, sites, decor, sensor, robots, blu
     }
     if (sub === 'mining') return mining();
     if (sub === 'levels') return climb();
-    if (sub === 'targets') return shop()?.targets() ?? [];
+    if (sub === 'targets') return shop()?.targets(lineKey(mark.block)) ?? [];
+    if (sub === 'endless') return shop()?.endless(lineKey(mark.block), turnTo) ?? [];
     const { role } = mark.row;
-    return [...(role === 'sensor' ? seeking(mark) : role === 'turret' ? [] : work(role)), ...(role ? raise(mark) : [])];
+    return [...(role === 'sensor' ? seeking(mark) : role === 'turret' ? [] : work(role, mark)), ...(role ? raise(mark) : [])];
   }
   function list() {
     measureStore();
@@ -371,7 +374,7 @@ export function createDock(stage, pilot, base, sites, decor, sensor, robots, blu
     tryOn(row?.next ?? null);
     decor.look(dress, open, row?.hang ?? null);
     gain = g?.list.length ? { key: open + sub + at + g.list.map(l => l.next).join(), about: g.close ? { ...mark, w: mark.w * g.close, h: mark.h * g.close } : mark, ...g } : null;
-    Object.assign(data.dock, { title: sub ? { mining: 'Těžba', levels: 'Schopnosti a výbava', targets: 'Vyrobit na…' }[sub] : mark?.name ?? '', icon: sub === 'mining' ? 'ring-icon' : mark?.kind === 'block' ? wholeBlock(mark.row) : null, help: sub || mark?.kind !== 'block' ? '' : roomHelp(mark.row), panel: !!mark, lit, rows, at, tree: row?.tree?.() ?? null });
+    Object.assign(data.dock, { title: sub ? { mining: 'Těžba', levels: 'Schopnosti a výbava', targets: 'Vyrobit na…', endless: 'Vyrábět pořád' }[sub] : mark?.name ?? '', icon: sub === 'mining' ? 'ring-icon' : mark?.kind === 'block' ? wholeBlock(mark.row) : null, help: sub || mark?.kind !== 'block' ? '' : roomHelp(mark.row), panel: !!mark, lit, rows, at, tree: row?.tree?.() ?? null });
   }
   // The chosen part is seen on the ship before it is paid
   function tryOn(next) {
@@ -462,10 +465,10 @@ export function createDock(stage, pilot, base, sites, decor, sensor, robots, blu
     // The storage of the base, also while the ship is away: how much it can still take, and putting something there, which returns how much of it fitted in
     get room() { measureStore(); return data.max_store - data.stored; },
     store: stash,
+    // Has a factory, a block of the plan, something to make?
+    making: block => !!shop()?.busy(block),
     // Materials [{ id, n }] of something that was given up
     giveBack,
-    // Is the factory at work?
-    get making() { return !!shop()?.busy; },
     // Things made by hand that are not finished, for the saved game, and what they need, as in base.js
     get works() { return works; }, set works(all) { works = (all ?? []).filter(w => w.key && w.id && w.need && w.got).map(w => ({ ...w })); },
     get needs() { return works.map(w => { const m = marks.find(m => m.key === w.key); return { x: m ? m.x + base.at.x : ship.x, y: m ? m.y + base.at.y - m.h / 2 : ship.y - ship.r, cost: missing(w).map(c => ({ ...c, held: (data[c.id] ?? 0) >= 1 })) }; }); },
