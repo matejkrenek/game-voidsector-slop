@@ -34,6 +34,8 @@ export function createMoves(ship, { shakes = true } = {}) {
     // How much the ship obeys the keys that turn it
     get steer() { return !now ? 1 : now.id === 'dash' ? 0.5 : 0; },
     at,
+    // A blow ends the maneuver, the ship goes on as fast as it was thrown
+    stop() { if (!now) return; now = wish = null; ship.bx = ship.vx; ship.by = ship.vy; ship.roll = ship.proll = ship.pitch = ship.ppitch = lean = 0; },
     // After every change of the ship: its turned pictures, tips of its wings and its colour
     look(s) {
       const flat = picture({ ...s, turns: 0 }), d = flat.getContext('2d').getImageData(0, 0, s.w, s.h).data;

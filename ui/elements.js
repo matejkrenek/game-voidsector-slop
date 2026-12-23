@@ -6,6 +6,7 @@ import { drawCompass } from './compass.js';
 import { drawRadar } from './radar.js';
 import { drawAlly, drawBars, drawRadio } from './radio.js';
 import { drawCores, drawGoal, drawTow } from './goal.js';
+import { drawOutage } from './outage.js';
 import { drawDock, drawGain, rowAt } from './dock.js';
 import { SOLID, sign } from './signs.js';
 import { SETTINGS, setSetting, settings, uiVolume } from './data.js';
@@ -214,6 +215,7 @@ export const elements = {
   },
   goal: { name: 'Goal: the base', size: [120, 12], make: { action: 'do:build' }, props: [ACTION], draw: drawGoal },
   tow: { name: 'Out of fuel', size: [140, 14], make: { action: 'do:build' }, props: [ACTION], draw: drawTow },
+  outage: { name: 'Power outage', size: [200, 40], make: {}, props: [], draw: drawOutage },
   // In the dock: the list with its own controls, and placing a room, which the game draws itself
   dock: {
     name: 'List in the dock', size: [232, 230], make: { action: 'do:dock' }, props: [ACTION],

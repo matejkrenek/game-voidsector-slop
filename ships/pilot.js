@@ -10,13 +10,16 @@ import { effectAt, effectsOf, isRocket, weaponAt } from './weapons.js';
 // For createStage2d
 export const ACTIONS = { fire: ['Space', 'Mouse0', 'Pad7', 'Pad0'], rocket: ['KeyF', 'Mouse2', 'Pad6', 'Pad2'], wave: ['KeyQ', 'Pad3'], mine: ['KeyR', 'Pad4'], reload: ['KeyC', 'Pad11'], build: ['KeyB', 'Pad9'], move: ['ShiftLeft', 'ShiftRight', 'KeyE', 'Pad5', 'Pad1'] };
 
+const LOOSE = 0.3;   // drag of a ship without power against the usual one
 const SLOW = 0.4;   // weapons that wait at least this long between shots show it in the HUD, the waiting of faster ones would only flicker
+
+const shade = dim => '#' + [1, 0.97, 1.1].map(k => Math.round(Math.min(255, 255 * (1 - dim) * k)).toString(16).padStart(2, '0')).join('');
 
 // id = of its sprite, every pilot has one of its own. onWave(x, y, row of the ability) = the shockwave went off.
 // supplies = from supplies.js, the ship then burns fuel and uses up ammo. Without them it has no end of both
 // A stage calls update and draw, the ship has to be chosen first
 export function createPilot(stage, id = 'flown-ship', { onWave, supplies } = {}) {
-  const ship = { x: 0, y: 0, px: 0, py: 0, vx: 0, vy: 0, rot: -Math.PI / 2, prot: -Math.PI / 2, sprite: id, thrust: 0, lit: 0, hurt: 0, marks: [] }, shots = createPool();
+  const ship = { x: 0, y: 0, px: 0, py: 0, vx: 0, vy: 0, rot: -Math.PI / 2, prot: -Math.PI / 2, sprite: id, thrust: 0, lit: 0, hurt: 0, spin: 0, adrift: false, dim: 0, marks: [] }, shots = createPool();
   let marks = [], nose = 0, hull = null, fly = null, shock = null, ready = new Map(), wave = 0, shot = { bullets: -1, rockets: -1 }, asked = new Set(), parts = {}, stats = null, extra = 0;   // extra: weight added in the debug menu
   const moves = createMoves(ship), engine = createEngineSound(ship), place = ({ x, y }) => moves.at(x, y);
   stage.track(shots);
@@ -48,7 +51,11 @@ export function createPilot(stage, id = 'flown-ship', { onWave, supplies } = {})
     body: ship, shots,   // a game removes the shots that hit something
     // Where the tip of its nose is in the world: [x, y]
     noseAt: () => place({ x: nose, y: 0 }),
+    // The end of the ship, where its engines are
+    tailAt: () => place({ x: -nose, y: 0 }),
     get move() { return moves.now; },
+    // A blow: it ends the maneuver and turns the ship, spin in rad/s. adrift (no power) is set by the game, dim = how dark the ship is
+    knock(spin) { moves.stop(); ship.spin = spin; },
     // For the HUD, the dash, the shockwave, guns and rockets: { on: in use now, wait: 1 to 0 until it can be used again, off: it cannot be used }, null = the ship has none
     get abilities() {
       const time = stage.time;
@@ -74,7 +81,7 @@ export function createPilot(stage, id = 'flown-ship', { onWave, supplies } = {})
     // Its hull and parts, as in builds
     get build() { return { id: hull, hull, parts }; },
     // A new start: the ship stands at a place, nothing of what it did before is left
-    enter(x, y) { jump(ship, x, y, -Math.PI / 2); Object.assign(ship, { vx: 0, vy: 0, bx: 0, by: 0, thrust: 0, hurt: 0 }); engine.reset(); shots.clear(); asked.clear(); },
+    enter(x, y) { jump(ship, x, y, -Math.PI / 2); Object.assign(ship, { vx: 0, vy: 0, bx: 0, by: 0, thrust: 0, hurt: 0, spin: 0 }); engine.reset(); shots.clear(); asked.clear(); },
     // The camera follows it. now = false: it flies there from where it is
     watch(now = true) { stage.camera.follow(ship, { smooth: 7, lead: 0.12, now }); },
     // In a film somebody else flies it (game/execution.js), only what it left behind fades
@@ -91,9 +98,10 @@ export function createPilot(stage, id = 'flown-ship', { onWave, supplies } = {})
       if (dead) push = 0;
       moves.ask({ key: !dead && input.hit('move'), side: Math.abs(turn) > 0.4 ? Math.sign(turn) : 0, back: input.down('down') && !stick, asked: dead ? undefined : quick }, time);
       turn *= moves.steer;
-      ship.rot += turn * fly.turn * dt;
+      ship.rot += (turn * fly.turn + ship.spin) * dt;
+      ship.spin *= Math.exp(-dt * (ship.adrift ? 0.5 : 4));
       ship.thrust += (push - ship.thrust) * Math.min(1, dt * 9);
-      const slow = Math.exp(-(fly.drag + (input.down('down') && !stick && !moves.now ? fly.brake : 0)) * dt);
+      const slow = Math.exp(-(fly.drag * (ship.adrift ? LOOSE : 1) + (input.down('down') && !stick && !moves.now ? fly.brake : 0)) * dt);
       ship.bx = (ship.bx + Math.cos(ship.rot) * fly.push * push * dt) * slow; ship.by = (ship.by + Math.sin(ship.rot) * fly.push * push * dt) * slow;
       const speed = moves.step(dt, turn, stage);
       supplies?.burn((fly.burn ?? 1) * (moves.now ? rowOf('moves', moves.now).fuel : push) * dt);
@@ -129,7 +137,7 @@ export function createPilot(stage, id = 'flown-ship', { onWave, supplies } = {})
       g.layer('trails'); moves.drawTrails(g, alpha);
       if (gone) return;
       g.layer('ship');
-      drawCraft(g, ship, alpha, time, { flash: Math.max(ship.lit, ship.hurt) * 0.8, flashColor: ship.hurt > ship.lit ? '#ff8a70' : '#7af0a4' }, moves.pose(alpha));
+      drawCraft(g, ship, alpha, time, { flash: Math.max(ship.lit, ship.hurt) * 0.8, flashColor: ship.hurt > ship.lit ? '#ff8a70' : '#7af0a4', tint: ship.dim ? shade(ship.dim) : undefined }, moves.pose(alpha));
     }
   };
 }
