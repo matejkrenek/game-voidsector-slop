@@ -1,5 +1,6 @@
 // Cutscenes of the game played outside of it, for the Cutscenes view: the same code as in the game (game/execution.js, talk.js, base.js) in empty space with ships made only for it.
 // A film: { id, name, song (situation of the music), parts, moments, options, begin(options), update(dt, t) }
+//   row      its row of the table Cutscenes, if that is not its id
 //   parts    [{ name, table, row, k }] one after another, k = the field of the row that says how long it takes. Without k it has a given length `time`, or nobody knows it ahead and it lasts until `until()` is true
 //   moments  (starts of parts) => [[seconds, name]] what happens inside of them
 import { SCREENS, createPool, partsOf, rowOf, rowsOf } from 'engine';
@@ -8,14 +9,14 @@ import { createPilot } from '../ships/pilot.js';
 import { createBackground } from '../space/background.js';
 import { createAllies } from '../game/allies.js';
 import { IDLE, createBase } from '../game/base.js';
-import { createExecution } from '../game/execution.js';
+import { createExecution, executionTimes } from '../game/execution.js';
 import { createField } from '../game/field.js';
+import { FILMS } from '../game/films.js';
 import { createRadio } from '../game/radio.js';
 import { createTalk } from '../game/talk.js';
 import { SPACE } from '../game/view.js';
 
 const HOLOGRAM = [0.5, 1.8], TALK = [0.8, 7, 1.2];   // seconds: when the hologram shows and when it is put down; before a talk, the talk, after it
-const EXECUTION = [10 / 3, 9.6, 13.1, 15.1, 50 / 3, 21.8, 23.3], SAID = [[4, 'Pilot speaks'], [15.1, 'You shoot'], [15.6, 'All shoot'], [50 / 3, 'Explosion'], [19, 'One of the others speaks']];   // seconds: ends of the parts of an execution and what happens in it, as in game/execution.js
 const BELOW = 190, SLOW = 75;   // how far under the base the ship comes from, how fast it flies in
 const HOME = { x: 0, y: 0 };
 
@@ -37,20 +38,20 @@ export function createSet(stage) {
   function withBase() { inside = true; base.reset(); }
 
   const films = [
-    {
-      id: 'execution', name: 'Execution', song: 'betrayal', options: ['who', 'crew'],
-      fixed: true,   // the game does not read its row of the table yet
-      parts: ['Lining up', 'Last words', 'Along the guns', 'Aiming', 'Shots', 'Aftermath', 'Dark'].map((name, i) => ({ name, time: EXECUTION[i] - (EXECUTION[i - 1] ?? 0) })),
-      moments: () => SAID,
-      begin({ who, crew }) {
+    // The game draws one of them, all have the lengths of the same row
+    ...FILMS.map(({ id, name }) => ({
+      id: 'execution-' + id, name: 'Execution: ' + name, row: 'execution', song: 'betrayal', options: ['who', 'crew', 'take'],
+      parts: [part('execution', 'gather', 'Lining up'), part('execution', 'words', 'Last words'), part('execution', 'guns', 'Along the guns'), part('execution', 'aim', 'Aiming'), part('execution', 'fire', 'Shots'), part('execution', 'after', 'Aftermath'), part('execution', 'dark', 'Dark')],
+      moments: () => { const at = executionTimes(); return [[at.say, 'Pilot speaks'], [at.fire, 'You shoot'], [at.all, 'All shoot'], [at.end, 'Explosion'], [at.last, 'One of the others speaks']]; },
+      begin({ who, crew, take }) {
         for (let i = 0; i < crew; i++) { const a = someone(i), row = Math.floor(i / 2) + 1, side = i % 2 ? 1 : -1; allies.recruit(place(a, side * row * 46, row * 42, -Math.PI / 2)); }
         const victim = place(someone(crew + 1), 20, -130, 0.6);
         if (who === 'ally') allies.recruit(victim);
         camera.follow(null); camera.jump(victim.x, victim.y); camera.zoom = rowOf('films', 'talk').zoom;
-        execution.begin(victim);
+        execution.begin(victim, { film: id, seed: take });
       },
       update(dt) { if (execution.on) execution.update(dt); }
-    },
+    })),
     {
       id: 'talk', name: 'Talk to an ally', song, options: ['who'],
       parts: [{ name: 'Nearby', time: TALK[0] }, { name: 'Talk', time: TALK[1] }, { name: 'Back', time: TALK[2] }],
