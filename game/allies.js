@@ -153,7 +153,7 @@ export function createAllies(stage, leader, field, radio) {
     stage.fx.play('explosion', a.x, a.y, { vx: a.vx, vy: a.vy, scale: Math.max(0.8, a.r / 14) });
   }
   const name = () => { const free = NAMES.filter(n => !pool.list.some(a => !a.dead && a.name === n)), from = free.length ? free : NAMES; return from[Math.floor(Math.random() * from.length)]; };
-  return {
+  const api = {
     shots,
     get crew() { return crew(); },
     get pilots() { return pilots(); },
@@ -187,7 +187,7 @@ export function createAllies(stage, leader, field, radio) {
         if (pool.list.every(o => o.dead || Math.hypot(o.x - x, o.y - y) > o.r + r + 14)) break;
       }
       const rot = leader.rot + between(-0.6, 0.6);
-      const a = createCraft({ x, y, px: x, py: y, rot, prot: rot, ours: false, den: { x, y }, sprite: s.id, marks: s.marks, r, reach: Math.hypot(s.w, s.h) / 2, fly: flightWith(hull.id, lightness(stats)), health: stats.health, most: stats.health, away: 0, out: 0, rest: 0, gave: 0, plain: 0, seen: new WeakSet(),
+      const a = createCraft({ ship: id, x, y, px: x, py: y, rot, prot: rot, ours: false, den: { x, y }, sprite: s.id, marks: s.marks, r, reach: Math.hypot(s.w, s.h) / 2, fly: flightWith(hull.id, lightness(stats)), health: stats.health, most: stats.health, away: 0, out: 0, rest: 0, gave: 0, plain: 0, seen: new WeakSet(),
         place: 0, lag: 0, rests: false, helm: 0, phase: between(0, 6.3), askew: between(-0.12, 0.12), face: rot, alert: 0, nose: s.w / 2 - 1, armed: s.marks.some(m => m.name === 'muzzle'),
         free: true, wants: true, obeys: 0, job: null, think: 0, hit: -9, done: new WeakSet(), beam: null, hold: {}, carries: Math.max(12, Math.min(MOST, Math.round(stats.cargo * HOLD))), thrown: 0, ...taste(),
         name: name(), pitch: between(0.8, 1.3) });
@@ -200,6 +200,9 @@ export function createAllies(stage, leader, field, radio) {
       return pool.add(a);
     },
     recruit(a) { Object.assign(a, { ours: true, free: false, wants: false, job: null, beam: null, place: crew().length }); a.lag = late(a); },
+    // Recruited ones as plain data, load() brings them back around the player
+    get state() { return crew().map(({ ship, name, pitch, health, hold }) => ({ ship, name, pitch, health, hold })); },
+    load(list) { for (const { ship, health, ...more } of list) if (hullOf(rowOf('ships', ship)?.hull)) { const a = api.add(ship); Object.assign(a, more, { health: Math.min(health, a.most) }); api.recruit(a); } },
     // Is gone, without anything to be seen
     remove: a => pool.remove(a),
     clear() { pool.clear(); formation.reset(); shots.clear(); fight = false; },
@@ -246,4 +249,5 @@ export function createAllies(stage, leader, field, radio) {
       for (const a of pool) drawHealth(g, a, a.ours ? HEALTH : STRANGER);
     }
   };
+  return api;
 }

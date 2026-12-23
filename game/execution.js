@@ -7,6 +7,7 @@ import { flamesOf, moveShot, placeOn, shootFrom } from '../ships/craft.js';
 import { effectAt, weaponAt } from '../ships/weapons.js';
 import { BAR, FILMS, T, cameras, clamp, mix, part, turnTo } from './films.js';
 import { meets } from './hits.js';
+import { partsNow, realTime } from './timeline.js';
 
 const ROOM = 12, FAR = 108, COMES = 260;   // the gap between ships, how far from the pilot they stand, from how far they are seen to come
 const PIECES = [6, 10], LOW = 20 / 360;   // the free picture between the film bars is this much above the middle
@@ -14,15 +15,9 @@ const USUAL = 3.8;   // camera zoom of the table for which the shots in films.js
 const PARTS = { gather: BAR, words: T.row, guns: T.aim, aim: T.fire, fire: T.end, after: T.fade, dark: T.out };   // the parts of the table Cutscenes and where they end in films.js
 const between = (a, b) => a + Math.random() * (b - a), any = list => list[Math.floor(Math.random() * list.length)];
 
-// The film is made for one length of its parts, the table Cutscenes may say others. [{ from, to (in films.js), at, long (really) }]
-function partsNow() {
-  const row = rowOf('films', 'execution');
-  let from = 0, at = 0;
-  return Object.entries(PARTS).map(([k, to]) => { const p = { from, to, at, long: row[k] }; from = to; at += p.long; return p; });
-}
 // When what happens, in real seconds of the film: { say, fire, all, end, last }
 export function executionTimes() {
-  const parts = partsNow(), real = t => { const p = parts.find(p => t < p.to) ?? parts.at(-1); return p.at + (t - p.from) / (p.to - p.from) * p.long; };
+  const parts = partsNow('execution', PARTS), real = t => realTime(parts, t);
   return { say: real(T.words), fire: real(T.fire), all: real(T.all), end: real(T.end), last: real(T.last) };
 }
 
@@ -71,7 +66,7 @@ export function createExecution(stage, { allies, pilot, radio, tune, after }) {
     // Where the camera leaves free room: towards those it speaks to
     const ahead = c => { const [x, y] = middle(c), [px, py] = now(c).ships[0], [ux, uy] = Math.hypot(x, y) > 25 ? [x, y] : [px - plan.victim(c)[0], py - plan.victim(c)[1]]; return Math.atan2(uy, ux); };
     const last = ahead(T.fire), row = rowOf('films', 'execution'), see = cameras({ f, view: camera, now, close: row.zoom / USUAL, ahead: c => c < T.fire ? ahead(c) : last });
-    return { victim, squad, plan, ahead: last, slow: row.slow, parts: partsNow(), wide: see.wide(1, 1), cuts: [...plan.cuts(see), [T.end, see.hit], [T.out + 1, see.after()]] };
+    return { victim, squad, plan, ahead: last, slow: row.slow, parts: partsNow('execution', PARTS), wide: see.wide(1, 1), cuts: [...plan.cuts(see), [T.end, see.hit], [T.out + 1, see.after()]] };
   }
   // To its place on a curve around the pilot, not through; then wherever the film leads it
   function fly({ ship, i, from, late }, dt) {

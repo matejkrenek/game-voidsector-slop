@@ -7,11 +7,14 @@ const crt = id => [id, 'crt', { name: 'CRT screen', lock: true }];
 const fps = id => [id, 'fps', { name: 'Frames per second', ...at('ct', 0, 8, 60, 12) }];
 
 export const screens = () => [
+  // Before everything, once (game/studio.js)
+  { id: 'studio', name: 'Studio', els: make([['u-logo', 'studio', { name: 'Logo of the studio', lock: true }], crt('u-crt')]) },
   {
     id: 'menu', name: 'Main menu', music: 'menu', els: make([
       ['m-logo', 'logo', { name: 'Logo', ...at('lc', 44, -43, 146, 66) }],
-      ['m-play', 'button', { name: 'New game', text: 'NEW GAME', font: 'text', action: 'go:core', ...at('lc', 44, 18, 146, 20), snd: { press: 'start-game' }, enter: 'fade' }],
-      ['m-settings', 'button', { name: 'Settings', text: 'SETTINGS', font: 'text', action: 'go:settings', ...at('lc', 44, 42, 146, 20), enter: 'fade' }],
+      ['m-continue', 'button', { name: 'Continue', text: 'CONTINUE', font: 'text', action: 'do:continue', show: 'saved', ...at('lc', 44, 18, 146, 20), snd: { press: 'start-game' }, enter: 'fade' }],
+      ['m-play', 'button', { name: 'New game', text: 'NEW GAME', font: 'text', action: 'go:opening', ...at('lc', 44, 42, 146, 20), snd: { press: 'start-game' }, enter: 'fade' }],
+      ['m-settings', 'button', { name: 'Settings', text: 'SETTINGS', font: 'text', action: 'go:settings', ...at('lc', 44, 66, 146, 20), enter: 'fade' }],
       fps('m-fps'),
       crt('m-crt')
     ])
@@ -30,7 +33,17 @@ export const screens = () => [
       crt('s-crt')
     ])
   },
-  // A new game begins here, the ship behind it is the real one (game/start.js). A and D do the same as the arrows
+  // The film before a new game (game/opening.js)
+  {
+    id: 'opening', name: 'Opening', music: 'exile', els: make([
+      ['i-bars', 'bars', { name: 'Film bars', lock: true, top: 44, bottom: 84 }],
+      ['i-radio', 'message', { name: 'What is said', font: 'text', back: 0, ...at('cb', 0, -14, 440, 58) }],
+      ['i-title', 'logo', { name: 'Title', show: 'title', ...at('cc', 0, -20, 230, 104) }],
+      ['i-skip', 'button', { name: 'Skip', text: 'SKIP', look: 'hint', key: 'Esc', action: 'go:core', ...at('rt', -12, 8, 62, 15), snd: { press: 'back' } }],
+      crt('i-crt')
+    ])
+  },
+  // Then the player chooses the ship, the one behind it is the real one (game/start.js). A and D do the same as the arrows
   {
     id: 'core', name: 'Choose the core', music: 'menu', els: make([
       ['c-title', 'text', { name: 'Title', text: 'CHOOSE YOUR CORE', font: 'text', align: 0.5, edge: 'none', ...at('ct', 0, 20, 240, 20) }],
