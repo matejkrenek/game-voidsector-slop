@@ -9,13 +9,10 @@ const write = (g, text, x, y, w, h, o) => drawText(g, String(text), x, y, w + 40
 export const rowAt = (b, y) => Math.floor((y - b.y - HEAD) / ROW);
 // The smallest mark under the pointer, of equal ones the nearest
 export const markAt = (dock, b, [x, y]) => dock.marks.filter(m => Math.abs((x - b.x) / b.w - m.x) < m.w / 2 && Math.abs((y - b.y) / b.h - m.y) < m.h / 2).sort((p, q) => Math.round((p.w * p.h - q.w * q.h) * 1e6) || Math.hypot(p.x - (x - b.x) / b.w, p.y - (y - b.y) / b.h) - Math.hypot(q.x - (x - b.x) / b.w, q.y - (y - b.y) / b.h))[0] ?? null;
-// A place on the ship: an empty one is a badge with a plus, a fitted one a frame around the part. The one pointed at is filled
-function drawMount(g, a, lit, x, y, w, h) {
-  const r = 5.5, color = lit ? GREEN.main : a.on ? GAUGES.nitro : GREEN.warn;
-  g.strokeStyle = color; g.lineWidth = lit ? 1.75 : 1.25;
-  if (a.on) { if (lit) { g.fillStyle = GREEN.main + '33'; g.fillRect(x - w, y - h, w * 2, h * 2); } g.strokeRect(x - w, y - h, w * 2, h * 2); return; }
-  g.fillStyle = lit ? GREEN.main : GREEN.back; g.fillRect(x - r, y - r, r * 2, r * 2); g.strokeRect(x - r, y - r, r * 2, r * 2);
-  g.strokeStyle = lit ? GREEN.back : color; g.beginPath(); g.moveTo(x - 3, y); g.lineTo(x + 3, y); g.moveTo(x, y - 3); g.lineTo(x, y + 3); g.stroke();
+// A place on the ship is only a dot: amber = empty, blue = something is fitted, the one pointed at is larger and green
+function drawMount(g, a, lit, x, y) {
+  const dot = (r, color) => { g.fillStyle = color; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); };
+  dot(lit ? 5 : 3.5, GREEN.back); dot(lit ? 3.75 : 2.25, lit ? GREEN.main : a.on ? GAUGES.nitro : GREEN.warn);
 }
 // Corners around what can be chosen: a module with its sign, a free place, a mount of the ship. The one pointed at shines and has a name
 export function drawYard(g, b, el, c) {
@@ -26,7 +23,7 @@ export function drawYard(g, b, el, c) {
     const lit = a.key === dock.lit, x = b.x + a.x * b.w, y = b.y + a.y * b.h, w = a.w * b.w / 2, h = a.h * b.h / 2, k = Math.min(9, w * 0.6, h * 0.6);
     g.save();
     g.globalAlpha *= lit ? 1 : a.kind === 'mount' ? dock.panel ? 0.55 : 1 : dock.panel ? 0.25 : a.kind === 'free' ? 0.5 + 0.2 * Math.sin(c.time * 3) : 0.6;
-    if (a.kind === 'mount') { drawMount(g, a, lit, x, y, w, h); g.restore(); continue; }
+    if (a.kind === 'mount') { drawMount(g, a, lit, x, y); g.restore(); continue; }
     g.strokeStyle = lit ? GREEN.main : GREEN.dim; g.lineWidth = lit ? 1.5 : 1; g.beginPath();
     for (const s of [-1, 1]) for (const t of [-1, 1]) { g.moveTo(x + s * w, y + t * (h - k)); g.lineTo(x + s * w, y + t * h); g.lineTo(x + s * (w - k), y + t * h); }
     if (a.kind === 'free') { const r = Math.min(4, w * 0.5); g.moveTo(x - r, y); g.lineTo(x + r, y); g.moveTo(x, y - r); g.lineTo(x, y + r); }
