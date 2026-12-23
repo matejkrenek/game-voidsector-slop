@@ -2,6 +2,16 @@
 .ships .lib,.ships .side{display:flex;flex-direction:column;min-height:0;background:var(--panel)}
 .ships main{position:relative;overflow:hidden;min-height:0}
 .ships main canvas{position:absolute;inset:0;touch-action:none}
+.ships .space{position:absolute;inset:0}
+.ships .modes,.ships .keys{position:absolute;left:10px;display:flex;flex-wrap:wrap;gap:2px}
+.ships .modes{top:10px;padding:3px;border-radius:6px;background:var(--head)}
+.ships .modes button[aria-pressed=true]{background:var(--pick);color:#fff}
+.ships .keys{right:10px;bottom:10px;justify-content:center;gap:4px 18px;color:#6fae87;font-size:13px;pointer-events:none}
+.ships .keys span,.ships .keys button{display:flex;align-items:center;gap:7px;min-height:28px;padding:0;pointer-events:auto}
+.ships .keys button{padding:0 6px;margin:0 -6px}
+.ships .keys b{padding:1px 6px;border:1px solid #2f5c42;border-radius:3px;color:#b4ffc4;font-weight:500}
+.ships .parts .row i{flex:none;align-self:center;padding-right:10px;color:var(--dim);font-style:normal;font-size:13px}
+.ships .parts .edit+h2{margin-top:18px}
 .ships .lib .stories{flex:none;padding:6px}
 .ships .lib .sockets{flex:1;overflow-y:auto;min-height:0}
 .ships .sockets .row{align-items:center}
