@@ -1,4 +1,4 @@
-// What the player has done in this game, shown in the pause. It is saved with the game
+// What the player has done in this game, shown in the menu of the game. It is saved with the game
 const NONE = { time: 0, way: 0, kills: 0, ore: 0 }, SCALE = 10;   // time in seconds, way in pixels. SCALE: pixels in a metre, the same as next to the arrow to the base
 
 export function createTally() {

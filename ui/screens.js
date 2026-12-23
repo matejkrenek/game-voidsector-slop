@@ -22,7 +22,7 @@ export const screens = () => [
       crt('m-crt')
     ])
   },
-  // Settings and controls open from the main menu and from the pause, so they have no music of their own. From the pause the game leads Back there
+  // Settings and controls open from the main menu and from the menu of the game, so they have no music of their own. The game leads Back to where they were opened
   {
     id: 'settings', name: 'Settings', els: make([
       ['s-title', 'text', { name: 'Title', text: 'SETTINGS', font: 'text', edge: 'none', ...at('cc', -115, -112, 200, 24) }],
@@ -64,10 +64,10 @@ export const screens = () => [
       crt('r-crt')
     ])
   },
-  // Over the game, which stands still. Its music goes on muffled
+  // The menu of the game, which goes on behind it, its music muffled
   {
-    id: 'pause', name: 'Pause', els: make([
-      ['p-title', 'text', { name: 'Title', text: 'PAUSED', font: 'title', edge: 'none', ...at('lc', 44, -62, 200, 34) }],
+    id: 'pause', name: 'Menu in the game', els: make([
+      ['p-title', 'text', { name: 'Title', text: 'MENU', font: 'title', edge: 'none', ...at('lc', 44, -62, 200, 34) }],
       ['p-continue', 'button', { name: 'Continue', text: 'CONTINUE', font: 'text', key: 'Esc', action: 'go:hud', ...at('lc', 44, -22, 146, 20), enter: 'fade' }],
       ['p-settings', 'button', { name: 'Settings', text: 'SETTINGS', font: 'text', action: 'go:settings', ...at('lc', 44, 2, 146, 20), enter: 'fade' }],
       ['p-controls', 'button', { name: 'Controls', text: 'CONTROLS', font: 'text', action: 'go:controls', ...at('lc', 44, 26, 146, 20), enter: 'fade' }],
@@ -117,7 +117,7 @@ export const screens = () => [
       ['h-radio', 'message', { show: 'powered', name: 'Radio of allies', ...at('cb', 0, -14, 300, 48) }],
       ['h-outage', 'outage', { name: 'Power outage', ...at('cc', 0, 67, 200, 50) }],
       ['h-boot', 'boot', { name: 'Systems of a waking ship', ...at('cc', 132, 0, 132, 98) }],
-      ['h-menu', 'button', { name: 'Pause', text: 'PAUSE', look: 'none', key: 'Esc', action: 'go:pause', ...at('rb', 0, 0, 0, 0), snd: { press: 'back' } }],
+      ['h-menu', 'button', { name: 'Menu', text: 'MENU', look: 'none', key: 'Esc', action: 'go:pause', ...at('rb', 0, 0, 0, 0), snd: { press: 'back' } }],
       fps('h-fps'),
       crt('h-crt')
     ])

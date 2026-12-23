@@ -3,7 +3,7 @@ import { drawText, measure, skinOf } from 'engine';
 
 // Keys as they are set in ships/pilot.js, game/view.js and the screens
 const CONTROLS = {
-  flight: [['Forward', 'W'], ['Turn', 'A  D'], ['Brake', 'S'], ['Dash, hold to boost', 'SHIFT'], ['Barrel roll', 'SHIFT + A / D'], ['Half loop', 'SHIFT + S'], ['Light speed', 'V'], ['Pause', 'ESC']],
+  flight: [['Forward', 'W'], ['Turn', 'A  D'], ['Brake', 'S'], ['Dash, hold to boost', 'SHIFT'], ['Barrel roll', 'SHIFT + A / D'], ['Half loop', 'SHIFT + S'], ['Light speed', 'V'], ['Menu', 'ESC']],
   weapons: [['Guns', 'SPACE / LEFT BUTTON'], ['Rockets', 'F / RIGHT BUTTON'], ['Shockwave', 'Q'], ['Reload', 'C']],
   world: [['Mine', 'R'], ['Build the base', 'B'], ['Leave the dock', 'W'], ['Talk to an ally', 'F'], ['Allies roam or return', 'G']]
 };
