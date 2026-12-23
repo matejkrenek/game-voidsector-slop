@@ -2,5 +2,6 @@
 import hulls from './hulls.js';
 import parts from './parts.js';
 import flames from './flames.js';
+import shots from './shots.js';
 
-export default [...hulls, ...parts, ...flames];
+export default [...hulls, ...parts, ...flames, ...shots];

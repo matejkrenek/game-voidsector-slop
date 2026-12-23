@@ -4,13 +4,14 @@ export const MATERIALS = { iron: 'Iron', crystal: 'Crystal', plasma: 'Plasma', d
 export const values = { hp: { name: 'Hull', max: 100, value: 72 }, xp: { name: 'Experience', max: 100, value: 35 } };
 export const numbers = { iron: ['Iron', 128, 999], crystal: ['Crystal', 46, 999], plasma: ['Plasma', 12, 999], dark: ['Dark matter', 3, 999] };
 
-// Settings: 0 to 1, remembered in the browser. Effects wait for the sounds of the game
+// Settings: 0 to 1, remembered in the browser
 export const SETTINGS = { master: ['Master volume', 0.8], music: ['Music', 0.6], effects: ['Effects', 0.8], interface: ['Interface', 0.8], glow: ['Glow', 0.6], scanlines: ['Scanlines', 0.5] };
 const KEY = 'voidsector-settings';
 export const settings = Object.fromEntries(Object.entries(SETTINGS).map(([k, [, v]]) => [k, v]));
 try { for (const [k, v] of Object.entries(JSON.parse(localStorage.getItem(KEY)) ?? {})) if (k in settings && v >= 0 && v <= 1) settings[k] = v; } catch {}
 export const uiVolume = () => settings.master * settings.interface;
 export const musicVolume = () => settings.master * settings.music;
+export const effectsVolume = () => settings.master * settings.effects;
 export const onSetting = new Set();   // functions called after every change
 export function setSetting(key, value) {
   settings[key] = value;

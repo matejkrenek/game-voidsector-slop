@@ -1,0 +1,32 @@
+// Effects of the player's ship with their sounds. Ids: `trail…` belong to the flames of engines, `fire-<part>` to weapons, see ships/weapons.js.
+// Format of the parts in engine/2d/particles.js, all of it can be changed in the Sprites view, tab Effects
+const FIRE = ['#fff0c0', '#ffb35c', '#ff7a3c', '#8a3424'], ION = ['#ffffff', '#8ae0ff', '#3c9cff', '#2440a0'], GREEN = ['#f0fff4', '#7af0a4', '#3fdc78', '#1f7a3c'], SMOKE = ['#5a6660', '#3a4540', '#252d2a'];
+const still = { speed: [0, 0], drag: 0, inherit: 1 };   // stays with the ship
+const flash = (color, size, life = 0.08) => ({ shape: 'glow', n: 1, ...still, life: [life, life], size: [size, size * 0.4], colors: [color], alpha: [0.9, 0], add: 1 });
+const sparks = (colors, n, o) => ({ shape: 'line', n, speed: [60, 170], spread: 50, life: [0.06, 0.16], size: [4, 1], colors, add: 1, drag: 5, inherit: 1, ...o });
+const smoke = (n, o) => ({ shape: 'disc', n, speed: [10, 45], dir: 180, spread: 50, life: [0.25, 0.6], size: [1.5, 4], colors: SMOKE, alpha: [0.7, 0], inherit: 0.3, ...o });
+const wake = (colors, o) => ({ shape: 'dot', rate: 60, speed: [15, 45], dir: 180, spread: 24, life: [0.2, 0.5], size: [2, 1], colors, alpha: [1, 0.2], add: 1, drag: 2, ...o });
+
+const flight = (id, name, sound, vol, parts) => ({ id, name, folder: 'Flight', sound, vol, lasting: true, parts });
+const fire = (id, name, sound, parts, vol = 0.8) => ({ id, name, folder: 'Shooting', sound, vol, parts });
+export default [
+  flight('trail', 'Engine trail', 'engine-loop', 0.6, [wake(FIRE), wake(FIRE.slice(2), { rate: 26, speed: [0, 6], spread: 360, life: [0.6, 1.1], size: [1, 1], alpha: [0.6, 0] })]),
+  flight('trail-big', 'Big engine trail', 'boost-loop', 0.55, [wake(FIRE, { shape: 'disc', rate: 70, speed: [30, 80], life: [0.2, 0.55], size: [3, 0.5], area: 2 }), wake(FIRE.slice(2), { rate: 40, speed: [0, 10], spread: 360, life: [0.7, 1.3], size: [2, 1], alpha: [0.6, 0], area: 2 })]),
+  flight('trail-ion', 'Ion trail', 'ion-loop', 0.8, [wake(ION, { spread: 6, life: [0.3, 0.7] }), { shape: 'ring', rate: 12, speed: [20, 20], dir: 180, spread: 0, life: [0.6, 0.6], size: [1, 5], colors: ION.slice(1), alpha: [0.8, 0], add: 1, drag: 1 }]),
+  { id: 'trail-rocket', name: 'Rocket trail', folder: 'Flight', lasting: true, parts: [wake(FIRE, { rate: 70, life: [0.08, 0.2] }), smoke(6, { rate: 45, speed: [2, 12], life: [0.4, 0.9] })] },
+  { id: 'trail-torpedo', name: 'Torpedo trail', folder: 'Flight', lasting: true, parts: [wake(ION, { rate: 90, size: [3, 1], life: [0.3, 0.8] })] },
+  fire('fire-cannon', 'Cannon', 'shot-cannon', [flash('#3fdc78', 12), sparks(GREEN, 5)]),
+  fire('fire-twin', 'Twin cannon', 'shot-twin', [flash('#b4f04a', 8, 0.06), sparks(['#f8ffe0', '#b4f04a', '#5a8a20'], 3, { spread: 16, speed: [120, 220] })]),
+  fire('fire-gatling', 'Gatling', 'shot-gatling', [flash('#ffa03c', 9, 0.05), sparks(FIRE, 2, { spread: 70 }), { shape: 'dot', n: 1, speed: [30, 60], dir: 100, spread: 40, life: [0.3, 0.5], size: [1, 1], colors: ['#d8a04a', '#6a4a24'], drag: 2, inherit: 0.8 }], 0.7),
+  fire('fire-rail', 'Railgun', 'shot-rail', [flash('#58b4ff', 26, 0.16), { shape: 'ring', n: 1, ...still, life: [0.22, 0.22], size: [2, 13], colors: ION, alpha: [1, 0], add: 1 }, sparks(ION, 12, { spread: 24, speed: [120, 320], life: [0.1, 0.3], size: [7, 2] }), smoke(4, { spread: 200 })]),
+  fire('fire-turret', 'Turret', 'shot-turret', [flash('#a078ff', 9), { shape: 'ring', n: 1, ...still, life: [0.12, 0.12], size: [1, 5], colors: ['#ffffff', '#c8a8ff', '#8a5cf0'], alpha: [1, 0], add: 1 }]),
+  fire('fire-missile', 'Missile', 'launch-missile', [flash('#ff7a3c', 10, 0.12), smoke(9)]),
+  fire('fire-pod', 'Rocket pod', 'launch-pod', [flash('#ffb35c', 7), smoke(3, { life: [0.15, 0.35], size: [1, 2.5] })]),
+  fire('fire-torpedo', 'Torpedo', 'launch-torpedo', [flash('#3c9cff', 18, 0.2), smoke(14, { speed: [15, 70], life: [0.4, 0.9], size: [2, 6] }), sparks(ION, 6, { dir: 180, spread: 60 })]),
+  { id: 'shockwave', name: 'Shockwave', folder: 'Abilities', sound: 'shockwave', vol: 0.9, parts: [
+    flash('#3fdc78', 46, 0.3),
+    { shape: 'ring', n: 1, ...still, life: [0.55, 0.55], size: [6, 115], width: 3, colors: GREEN, alpha: [1, 0], add: 1 },
+    { shape: 'ring', n: 1, ...still, life: [0.65, 0.65], size: [2, 84], colors: GREEN.slice(1), alpha: [0.6, 0], add: 1 },
+    { shape: 'dot', n: 64, speed: [150, 210], life: [0.35, 0.6], size: [2, 1], colors: GREEN, alpha: [1, 0.2], add: 1, drag: 0.6, inherit: 1, area: 6 }
+  ] }
+];

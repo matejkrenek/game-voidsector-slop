@@ -1,0 +1,81 @@
+// Trying a ship out: flying, shooting from its own guns and the shockwave in an empty space. Nothing else is here
+import { createBackdrop2d, createPool, createStage2d, makeSprite, spriteOf, wholeSprite } from 'engine';
+import { effectsVolume, onSetting } from '../ui/data.js';
+import { effectAt, isRocket, weaponAt } from './weapons.js';
+
+const FLY = { turn: 3, push: 280, drag: 1.3, brake: 5 }, WAVE = { every: 1.2, kick: 0.6 };
+export function createFlight(host) {
+  const ship = { x: 0, y: 0, px: 0, py: 0, vx: 0, vy: 0, rot: -Math.PI / 2, prot: -Math.PI / 2, sprite: 'flown-ship', thrust: 0, lit: 0 }, shots = createPool();
+  const sky = createBackdrop2d([{ parallax: 0.15, count: 9, size: [1, 1], colors: ['#2c4038', '#3c5a4c'] }, { parallax: 0.4, count: 4, size: [1, 2], colors: ['#48705c', '#6a9a80'] }], 'flight');
+  let marks = [], ready = new Map(), wave = 0, asked = new Set();
+  const place = ({ x, y }) => { const c = Math.cos(ship.rot), s = Math.sin(ship.rot); return [ship.x + x * c - y * s, ship.y + x * s + y * c]; };
+
+  function shoot(m, i, fx, camera) {
+    const w = weaponAt(m), key = m.path + '/' + i, [x, y] = place(m), rot = ship.rot + (Math.random() - 0.5) * (w.spread ?? 0), v = w.from ?? w.speed, c = Math.cos(rot), s = Math.sin(rot), half = (spriteOf(w.shot)?.w ?? 0) / 2;
+    ready.set(key, stage.time + w.every);
+    fx.play(effectAt(m), x, y, { angle: ship.rot, vx: ship.vx, vy: ship.vy });
+    shots.add({ x: x + c * half, y: y + s * half, rot, sprite: w.shot, v, kind: w, half, sx: ship.vx, sy: ship.vy, vx: 0, vy: 0, r: half, life: 2.5 });
+    if (w.kick) camera.shake(w.kick);
+  }
+  const stage = createStage2d(host, {
+    height: 270, background: '#060a0c', bloom: 0.5, live: [], hearing: { reach: 900 },
+    actions: { fire: ['Space', 'Mouse0', 'Pad7', 'Pad0'], rocket: ['KeyF', 'Mouse2', 'Pad6', 'Pad2'], wave: ['KeyQ', 'Pad3'] },
+    update(dt, { input, fx, camera, time }) {
+      Object.assign(ship, { px: ship.x, py: ship.y, prot: ship.rot });
+      const stick = input.fingers.find(f => f.stick === 'move') && input.move;   // a finger: the ship turns to where it points
+      let turn = input.down('right') - input.down('left'), push = +input.down('up');
+      if (stick) { const d = Math.atan2(stick.y, stick.x) - ship.rot; turn = Math.max(-1, Math.min(1, Math.atan2(Math.sin(d), Math.cos(d)) * 4)); push = Math.hypot(stick.x, stick.y); }
+      ship.rot += turn * FLY.turn * dt;
+      ship.thrust += (push - ship.thrust) * Math.min(1, dt * 9);
+      const slow = Math.exp(-(FLY.drag + (input.down('down') && !stick ? FLY.brake : 0)) * dt);
+      ship.vx = (ship.vx + Math.cos(ship.rot) * FLY.push * push * dt) * slow; ship.vy = (ship.vy + Math.sin(ship.rot) * FLY.push * push * dt) * slow;
+      ship.x += ship.vx * dt; ship.y += ship.vy * dt;
+      ship.lit = Math.max(0, ship.lit - dt * 4);
+
+      const want = { gun: input.down('fire') || !!input.aim, rocket: input.down('rocket') || asked.delete('rocket') };
+      marks.forEach((m, i) => {
+        if (m.name === 'muzzle') { if (want[isRocket(m) ? 'rocket' : 'gun'] && time >= (ready.get(m.path + '/' + i) ?? 0)) shoot(m, i, fx, camera); }
+        else if (ship.thrust > 0.05 && effectAt(m)) { const [x, y] = place(m); fx.stream(effectAt(m), x, y, dt * ship.thrust, { angle: ship.rot, vx: ship.vx, vy: ship.vy, level: ship.thrust }); fx.animate(m.name, x, y, ship.thrust); }
+      });
+      if ((input.hit('wave') || asked.delete('wave')) && time >= wave) {
+        wave = time + WAVE.every; ship.lit = 1;
+        fx.play('shockwave', ship.x, ship.y, { vx: ship.vx, vy: ship.vy });
+        camera.shake(WAVE.kick);
+      }
+      for (const s of shots) {
+        if (s.kind.push) s.v = Math.min(s.kind.speed, s.v + s.kind.push * dt);
+        const c = Math.cos(s.rot), n = Math.sin(s.rot);
+        s.vx = c * s.v + s.sx; s.vy = n * s.v + s.sy;
+        s.x += s.vx * dt; s.y += s.vy * dt;
+        if (s.kind.trail) fx.stream(s.kind.trail, s.x - c * s.half, s.y - n * s.half, dt, { angle: s.rot });
+        if ((s.life -= dt) <= 0 || !camera.sees(s.x, s.y, 80)) shots.remove(s);
+      }
+    },
+    draw(g, alpha, { time, particles }) {
+      sky.draw(g, time);
+      g.layer('particles'); particles.draw(g);
+      g.layer('shots'); for (const s of shots) g.object(s, alpha);
+      g.layer('ship');
+      const x = ship.px + (ship.x - ship.px) * alpha, y = ship.py + (ship.y - ship.py) * alpha, rot = ship.prot + (ship.rot - ship.prot) * alpha, c = Math.cos(rot), s = Math.sin(rot);
+      if (ship.thrust > 0.05) for (const m of marks) {   // flames are drawn tips down and hang on the engine by their joint
+        const f = m.name !== 'muzzle' && spriteOf(m.name);
+        if (!f) continue;
+        const k = 0.5 + 0.5 * ship.thrust, [jx, jy] = f.joint ?? [f.w >> 1, 0], u = m.x - (f.h / 2 - jy) * k, v = m.y - (f.w / 2 - 0.5 - jx) * k;
+        g.sprite(m.name, x + u * c - v * s, y + u * s + v * c, { rot: rot + Math.PI / 2, scale: k, t: time });
+      }
+      g.sprite(ship.sprite, x, y, { rot, flash: ship.lit * 0.8, flashColor: '#7af0a4' });
+    }
+  });
+  const volume = () => stage.sfx.volume(effectsVolume());
+  volume();
+  onSetting.add(volume);
+  stage.track(shots).camera.follow(ship, { smooth: 7, lead: 0.12 });
+  return {
+    // Changes the ship, it flies on from where it is
+    ship(hull, parts) { const s = wholeSprite(ship.sprite, hull.name, hull, parts); makeSprite(s); marks = s.marks; ready.clear(); },
+    // For buttons on the screen: 'rocket' or 'wave'
+    ask: what => asked.add(what),
+    start: () => stage.start(),
+    stop: () => stage.stop()
+  };
+}
