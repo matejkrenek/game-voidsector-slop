@@ -70,7 +70,7 @@ export function createGameView(root) {
     after: () => stage.paper.focus({ preventScroll: true })
   });
   const stage = createStage2d(root, {
-    height: 270, background: GREEN.back, bloom: 0.5, live: ['hud', 'talk', 'execution', 'rescue', 'opening'], behind: ['studio', 'menu', 'settings', 'controls', 'core'], over: ['dock', 'over'], muffled: ['talk', 'dock', 'over', 'pause'], actions: { ...ACTIONS, talk: ['KeyF', 'Pad8'], order: ['KeyG', 'Pad10'] }, hearing: { reach: 900 },
+    height: 270, background: GREEN.back, bloom: 0.5, live: ['hud', 'talk', 'execution', 'rescue', 'opening'], behind: ['studio', 'menu', 'settings', 'controls', 'credits', 'core'], over: ['dock', 'over'], muffled: ['talk', 'dock', 'over', 'pause'], actions: { ...ACTIONS, talk: ['KeyF', 'Pad8'], order: ['KeyG', 'Pad10'] }, hearing: { reach: 900 },
     update(dt, stage) {
       if (!menu) return;
       makeRoom(dt);
