@@ -231,6 +231,8 @@ export function createSites(stage, pilot, field, base, { crash = () => null, roo
     doom(what, ok) { doomed = what && { site: what.site, ok }; },
     demolish,
     get count() { return sites.length; },
+    // What mines a planet: { rings, mix }, null = nothing does
+    on(planet) { const site = on(planet); return site?.rings ? { rings: site.rings, mix: site.mix } : null; },
     get planets() { return field.planets.filter(free); },
     // What the ship can crash into, for ahead.js
     get barriers() { return sites.filter(s => s.kind !== 'ring' && far(s, ship) < FAR).map(s => ({ x: s.x, y: s.y, walls: shapes[s.plan].walls, r: girth() })); },

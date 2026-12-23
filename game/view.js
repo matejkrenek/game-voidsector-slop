@@ -175,6 +175,7 @@ export function createGameView(root) {
       if (aside && id === 'menu' && stage.ui.screen !== 'pause') { stage.uiSounds.use(el); stage.show('pause'); return false; }
       if (id === 'continue') { resume(); return false; }
       if (id === 'visit') { visiting.ask(); return false; }
+      if (id === 'depth') { visiting.depth(); return false; }
       if (id === 'skip') { if (visiting.on) visiting.skip(); else if (rescue.on) { dark = 1; recall(); } return false; }
       if (['next', 'recruit', 'execute'].includes(id)) { talk[id](); return false; } if (id === 'order') { allies.order(talk.partner); return false; } if (id === 'build') { if (stage.data.goal?.tow) base.ask(); else plan(); return false; }
     },
@@ -356,6 +357,7 @@ export function createGameView(root) {
       stage.sfx.prepare(blastSounds());
       field = createField(stage, pilot, { crash: () => crash, onOre: n => tally.add('ore', n) });
       visiting = createVisit(stage, pilot, field, {
+        mined: planet => sites.on(planet),
         begun() { if (stage.data.radio) radio.stop(); Object.assign(stage.data, { trader: null, sensor: null, goal: null, contacts: [] }); suns.leave(); grounded = true; stage.show('visit'); stage.music.linger(3); tune(); },
         landed: () => stage.show('hud'),
         leaves() { grounded = false; stage.show('visit'); stage.music.linger(4); tune(); },
