@@ -1,37 +1,58 @@
-// Enemies to shoot at: they stand still. Once armed (the debug menu) they turn to the nearest of the player and allies and shoot from their own guns, by the numbers of the Database. How much they endure is in the Database (data/enemies.js), what a shot takes in data/weapons.js.
+// Enemies. Small ones live a life of their own (roam.js) around the place where they appeared: they mine ore and take it away, fly around, and attack the player and allies whom they see, each kind in its own style (hunt.js), with the maneuvers of the player. Who is hit calls those nearby. Bosses only stand, turn to the nearest and shoot so far. The debug menu can stop all of them, then they are only something to shoot at. How much they endure is in the Database (data/enemies.js), what a shot takes in data/weapons.js.
 // The shield is taken first. Numbers of the damage fly off, below the ship is what is left
 import { compose, createPool, rowOf, rowsOf } from 'engine';
 import { hullOf, openBuilds } from '../ships/build.js';
 import { craftSprite, createCraft, drawCraft, moveShot, shootFrom } from '../ships/craft.js';
+import { createMoves } from '../ships/moves.js';
 import { weaponAt } from '../ships/weapons.js';
+import { between, createHelm } from './helm.js';
 import { drawHealth, meets } from './hits.js';
+import { createHunt, fighter } from './hunt.js';
+import { createRoam, heldBy, taste } from './roam.js';
 
 const GAP = 45, NUMBER = 0.8;   // how far in front of the player they appear; how long a number is seen, in seconds
 const AIM = 0.2, WARMUP = 0.6;   // how exactly they have to aim before they shoot, in radians; how long after being armed or added they wait
+const FIERCE = 1.2, CALLS = 320;   // how much more than others small ones like to fight than to mine, from how far they come to help (px)
 const SHIELD = '#8ae0ff', HEALTH = '#ff4d40', INK = '#ffe0d8', OURS = '#ffb52e';   // OURS: damage of the player and allies
 
-// ours(): whom they shoot at, each { body, hurt(damage, x, y), evades (shots pass it now), dead }
+// ours(): whom they shoot at, each { body, hurt(damage, x, y), evades (shots pass it now), hidden (nobody looks for it), dead }
 // lost() = the player has destroyed one
-export function createTargets(stage, ours, lost = () => {}) {
+export function createTargets(stage, field, ours, lost = () => {}) {
   const pool = createPool(), fire = createPool(), builds = openBuilds();
-  let numbers = [], armed = false;
+  let numbers = [], armed = true;
   stage.track(pool, fire);
   const known = () => rowsOf('enemies').filter(e => hullOf(e.hull));
+  const helm = createHelm(stage, field), hunt = createHunt(stage, helm, fire), roam = createRoam(stage, null, field, { fly: helm.fly, ...hunt, tell() {} });
+  // Whom they can attack, as something with a place and a speed
+  const preys = new WeakMap();
+  function prey(o) {
+    if (!preys.has(o)) preys.set(o, Object.defineProperties({}, { ...Object.fromEntries(['x', 'y', 'vx', 'vy', 'rot', 'r'].map(k => [k, { get: () => o.body[k] }])), dead: { get: () => o.dead || !!o.hidden } }));
+    return preys.get(o);
+  }
   function hurt(t, damage, x, y, mine = true) {
     if (t.dead || !(damage > 0)) return;
     const shielded = Math.min(t.shield, damage);
     t.shield -= shielded; t.health -= damage - shielded; if (t.lit < 0.1) t.lit = 0.6;
     number(damage, x, y, shielded ? SHIELD : INK);
     if (shielded) { stage.particles.play('hit', x, y); stage.sfx.play(t.shield > 0 ? 'hit-shield' : 'shield-down', { x, y }); } else stage.fx.play('hit', x, y);
+    if (t.moves) for (const o of pool) if (o.moves && Math.hypot(o.x - t.x, o.y - t.y) < CALLS) { if (stage.time > o.hit + 1) o.think = 0; o.hit = stage.time; }
     if (t.health > 0) return;
     pool.remove(t);
+    for (const [id, n] of Object.entries(t.hold ?? {})) for (let left = n; left > 0; left -= 3) field.toss(id, Math.min(3, left), t, { x: t.x + between(-1, 1), y: t.y + between(-1, 1) });   // what it has mined stays there
     if (mine) lost();
     const scale = Math.max(0.8, t.r / 16);
     if (t.boss) { stage.particles.play('explosion', t.x, t.y, { scale }); stage.sfx.play('explosion-large', { x: t.x, y: t.y }); if (stage.camera.sees(t.x, t.y, t.r)) stage.camera.shake(0.7); } else stage.fx.play('explosion', t.x, t.y, { scale });
   }
   const number = (damage, x, y, color) => numbers.push({ x: x + (Math.random() - 0.5) * 10, y: y - 6, left: NUMBER, text: String(Math.round(damage * 10) / 10), color });
-  const nearest = t => ours().reduce((best, o) => { const d = o.dead ? Infinity : Math.hypot(o.body.x - t.x, o.body.y - t.y); return d < best[0] ? [d, o.body] : best; }, [Infinity, null])[1];
-  // Turns to the nearest one and shoots with everything that is ready
+  const nearest = t => ours().reduce((best, o) => { const d = o.dead || o.hidden ? Infinity : Math.hypot(o.body.x - t.x, o.body.y - t.y); return d < best[0] ? [d, o.body] : best; }, [Infinity, null])[1];
+  // A step of a small one
+  function live(t, dt, foes, small, others, shots) {
+    const before = t.beam?.t;
+    if (armed) for (const s of shots) helm.dodge(t, s, rowOf('enemies', t.enemy).dodge);
+    helm.ride(t, dt, () => armed ? roam.update(t, dt, foes, small) : helm.fly(t, dt, { x: t.x, y: t.y }), others);
+    if (t.beam?.t === before) t.beam = null;
+  }
+  // Bosses: turns to the nearest one and shoots with everything that is ready
   function attack(t, dt) {
     const body = nearest(t);
     if (!body) return;
@@ -48,7 +69,7 @@ export function createTargets(stage, ours, lost = () => {}) {
   return {
     pool, fire, hurt, known,
     get armed() { return armed; },
-    // Whether they shoot. Called again it gives the player a moment
+    // Whether they live and shoot. Called again it gives the player a moment
     arm(yes = armed) { armed = yes; fire.clear(); for (const t of pool) t.calm = stage.time + WARMUP; },
     // The whole ship as a picture, nose up
     picture(id) { const hull = hullOf(rowOf('enemies', id).hull); return compose(hull, builds.get(hull).parts).canvas; },
@@ -62,7 +83,15 @@ export function createTargets(stage, ours, lost = () => {}) {
         if (pool.list.every(o => o.dead || Math.hypot(o.x - x, o.y - y) > o.r + r + 8)) break;
       }
       const rot = Math.atan2(ship.y - y, ship.x - x);
-      return pool.add(createCraft({ x, y, rot, enemy: id, sprite: s.id, marks: s.marks, calm: stage.time + WARMUP, r, reach: Math.hypot(s.w, s.h) / 2, boss: row.kind === 'boss', health: row.health, most: row.health, shield: row.shield, cover: row.shield }));
+      const t = createCraft({ x, y, rot, enemy: id, sprite: s.id, marks: s.marks, calm: stage.time + WARMUP, r, reach: Math.hypot(s.w, s.h) / 2, boss: row.kind === 'boss', health: row.health, most: row.health, shield: row.shield, cover: row.shield });
+      if (t.boss) return pool.add(t);
+      Object.assign(t, { r: Math.max(s.w, s.h) * 0.4, fly: row, jets: Math.min(95, row.push * 0.45), helm: 0, rest: 0, seen: new WeakSet(), nose: s.w / 2 - 1, armed: s.marks.some(m => m.name === 'muzzle'),
+        den: { x, y }, sight: row.sight, weak: 0, job: null, think: 0, hit: -9, done: new WeakSet(), beam: null, hold: {}, carries: row.cargo, ...taste(), ...fighter() });
+      t.fierce += FIERCE;
+      t.moves = createMoves(t, { shakes: false });
+      t.moves.look(s); t.moves.paint(hull);
+      Object.defineProperties(t, { room: { get: () => t.carries - heldBy(t) }, evades: { get: () => t.moves.now === 'roll' || t.moves.now === 'loop' } });   // shots pass it then, like the player
+      return pool.add(t);
     },
     clear() { pool.clear(); fire.clear(); numbers = []; },
     // Everything a wave from x, y reaches
@@ -72,11 +101,12 @@ export function createTargets(stage, ours, lost = () => {}) {
       for (const shots of pools) for (const s of shots) {
         if (s.dead) continue;
         for (const t of pool) {
-          const at = !t.dead && meets(t, s);
+          const at = !t.dead && !t.evades && meets(t, s);
           if (at) { shots.remove(s); hurt(t, s.kind.damage ?? 10, ...at, shots === pools[0]); break; }
         }
       }
-      for (const t of pool) if (armed && !t.dead) attack(t, dt);
+      const foes = ours().map(prey).filter(o => !o.dead), small = pool.list.filter(t => t.moves && !t.dead), others = [...pool, ...ours().filter(o => !o.dead).map(o => o.body)];
+      for (const t of pool) if (!t.dead) { if (t.moves) live(t, dt, foes, small, others, pools); else if (armed) attack(t, dt); }
       for (const s of fire) {
         moveShot(s, dt, stage.fx.stream);
         let at = null;
@@ -84,13 +114,17 @@ export function createTargets(stage, ours, lost = () => {}) {
         if (at) continue;
         if (s.life <= 0) fire.remove(s);   // allies fight out of the picture too
       }
-      for (const t of pool) { t.lit = Math.max(0, t.lit - dt * 7); const slow = Math.exp(-2.2 * dt); t.x += t.vx * dt; t.y += t.vy * dt; t.vx *= slow; t.vy *= slow; }   // thrown by a crash (crash.js)
+      for (const t of pool) if (!t.moves) { t.lit = Math.max(0, t.lit - dt * 7); const slow = Math.exp(-2.2 * dt); t.x += t.vx * dt; t.y += t.vy * dt; t.vx *= slow; t.vy *= slow; }   // thrown by a crash (crash.js)
       for (const n of numbers) { n.left -= dt; n.y -= 26 * dt; }
       numbers = numbers.filter(n => n.left > 0);
     },
     draw(g, alpha) {
+      for (const t of pool) if (t.beam && !t.dead) field.drawBeam(g, t.moves.at(t.nose, 0), t.beam);
       g.layer('targets', { z: -100 });   // over the background, under shots and sparks
-      for (const t of pool) if (g.camera.sees(t.x, t.y, t.reach)) drawCraft(g, t, alpha, stage.time);
+      for (const t of pool) {
+        t.moves?.drawTrails(g, alpha);
+        if (g.camera.sees(t.x, t.y, t.reach)) drawCraft(g, t, alpha, stage.time, undefined, t.moves?.pose(alpha));
+      }
       g.layer('shots'); for (const s of fire) g.object(s, alpha);
       g.layer('target-marks', { z: 1000 });
       for (const t of pool) drawHealth(g, t, HEALTH, { ink: INK, shield: SHIELD });

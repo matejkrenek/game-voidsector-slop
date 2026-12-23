@@ -1,6 +1,6 @@
-// The Game view: the name of the studio (studio.js), the menu and settings with a fight behind them, and the game. A new game begins with a film (opening.js) and choosing the core ship (start.js), Continue in the menu goes on with the saved one (save.js). So far the game is flying through endless space, mining what is there (field.js) and building a base to dock in (base.js), where the ship is supplied and more rooms are built (dock.js). A destroyed ship begins again in the base, without one the game is over. The debug menu adds enemies and allies.
+// The Game view: the name of the studio (studio.js), the menu and settings with a fight behind them, and the game. A new game begins with a film (opening.js) and choosing the core ship (start.js), Continue in the menu goes on with the saved one (save.js). So far the game is flying through endless space, mining what is there (field.js) and building a base to dock in (base.js), where the ship is supplied and more rooms are built (dock.js). A destroyed ship begins again in the base, without one the game is over. The debug menu adds enemies and allies, small enemies live a life of their own (targets.js, hunt.js).
 // Esc in the game opens its menu: the game goes on behind it, dark and without controls. It has statistics (tally.js), and settings and controls open from there too.
-// Level and experience in the HUD are samples, the rest is real. Only enemies armed in the debug menu hurt the ship (player.js)
+// Level and experience in the HUD are samples, the rest is real. Enemies from the debug menu hurt the ship (player.js)
 import { SCREENS, SITUATIONS, createStage2d, openDialogues, openTables, partsOf, picture, rowsOf, spriteOf } from 'engine';
 import { GREEN } from '../ui/look.js';
 import { effectsVolume, musicVolume, onSetting, uiVolume } from '../ui/data.js';
@@ -256,7 +256,7 @@ export function createGameView(root) {
       rescue = createRescue(stage, { pilot, field, base, arrived: unload });
       opening = createOpening(stage, { radio, after: () => stage.show('core') });
       talk = createTalk(stage, { allies, player, watch: pilot.watch, radio, song: () => execution.song, execute: execution.begin });
-      targets = createTargets(stage, () => [player, ...allies.foes], () => tally.add('kills'));
+      targets = createTargets(stage, field, () => [player, ...allies.foes], () => tally.add('kills'));
       crash = createCrash(stage, pilot, player, { targets, allies, safe: () => base.busy });
       waking = createWaking(stage, pilot, { allies });
       turn(stage.ui.screen);

@@ -19,6 +19,8 @@ export default {
     // Of enemies
     weapon('enemy-spike', 'Spike gun', 'bolt', 0.6, 300, { damage: 8, effect: 'fire-cannon' }), weapon('enemy-stinger', 'Stinger', 'beam', 2, 1100, { damage: 25, effect: 'fire-rail', kick: 0.1 }), weapon('enemy-maw', 'Maw', 'orb', 0.9, 200, { damage: 12, effect: 'fire-turret' }),
     weapon('enemy-rack', 'Rocket rack', 'mini-rocket', 1.2, 320, { damage: 14, effect: 'fire-pod', from: 100, push: 400, trail: 'trail-rocket', spread: 10 }),
+    // Built into the nose of a hull
+    weapon('enemy-needle', 'Nose of the Needle', 'bolt', 0.4, 400, { damage: 6, effect: 'fire-cannon' }), weapon('enemy-lancer', 'Lance of the Lancer', 'beam', 2, 1100, { damage: 18, effect: 'fire-rail', kick: 0.1 }),
     // Of bosses
     weapon('boss-battery', 'Triple battery', 'red-bolt', 0.45, 340, { damage: 12, effect: 'fire-battery', spread: 4 }), weapon('boss-turret', 'Heavy turret', 'red-bolt', 0.7, 300, { damage: 18, effect: 'fire-battery' }),
     weapon('boss-spitter', 'Plasma spitter', 'plasma', 1.1, 150, { damage: 25, effect: 'fire-spitter', spread: 14 }), weapon('boss-lance', 'Beam lance', 'red-beam', 3, 1300, { damage: 60, effect: 'fire-lance', kick: 0.4 }),

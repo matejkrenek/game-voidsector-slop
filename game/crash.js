@@ -105,7 +105,7 @@ export function createCrash(stage, pilot, player, { targets, allies, safe }) {
         return;
       }
       if (!player.dead && pilot.move !== 'loop' && pilot.move !== 'roll' && pilot.move !== 'light') {
-        for (const t of targets.pool) if (!t.dead) against(t, RAM, Infinity, (vx, vy) => { t.vx = vx; t.vy = vy; }, (n, x, y) => targets.hurt(t, n, x, y));
+        for (const t of targets.pool) if (!t.dead && !t.evades) against(t, RAM, Infinity, (vx, vy) => { if (t.moves) { t.bx += vx - t.vx; t.by += vy - t.vy; } t.vx = vx; t.vy = vy; }, (n, x, y) => targets.hurt(t, n, x, y));
         for (const { body, dead, evades, hurt } of allies.foes) if (!dead && !evades) against(body, 1, body.most, (vx, vy) => { body.bx += vx - body.vx; body.by += vy - body.vy; body.vx = vx; body.vy = vy; }, hurt);
       }
       flash = Math.max(0, flash - dt * 2.5);
