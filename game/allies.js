@@ -1,4 +1,4 @@
-// Allies: ships of the player's side with their builds from the Ships view. They fly in formation behind the player (formation.js) and attack enemies nearby, or roam by their own mind (roam.js): mine, fight and bring what they have mined. The player can talk to them (talk.js).
+// Allies: ships of the player's side with their builds from the Ships view. A new pilot lives a life of their own (roam.js: mines, fights, flies around) until the player talks to them (talk.js) and recruits them; `ours` then fly in formation behind the player (formation.js) and attack enemies nearby, or roam and bring what they have mined. Both can be executed (execution.js).
 // They know the maneuvers of the player (ships/moves.js): roll or dash away from shots, roll past an enemy, turn back with a half loop, catch up with a dash. Like at the player, shots pass them while they roll or loop
 // Flight, weight, health and weapons are from the Database, they never run out of ammo and fuel. Who falls is gone
 import { compose, createPool, rowOf, rowsOf } from 'engine';
@@ -20,7 +20,7 @@ const DODGE = 0.6, CALM = [1.5, 3.5], SOON = 0.45;   // the chance that a pilot 
 const BACKWARDS = 2.2, SHOW = [2.5, 5];   // turning by more than this, in radians, can be a half loop; how long they fly plainly between maneuvers of an attack (s)
 const TALK = 150;   // from how far they can be talked to
 const NAMES = ['Rook', 'Magpie', 'Dusty', 'Halo', 'Biscuit', 'Vega', 'Old Tom', 'Sprocket', 'Juno', 'Mole', 'Pepper', 'Echo', 'Nine', 'Turnip', 'Wren', 'Baron', 'Socks', 'Ember', 'Fidget', 'Moss', 'Captain Ruth', 'Lucky', 'Tin', 'Oslo'];
-const HEALTH = '#3dff74';
+const HEALTH = '#3dff74', STRANGER = '#9aaba6', GAP = 100;   // GAP: how far in front of the player a new pilot appears
 const turnTo = (from, to) => Math.atan2(Math.sin(to - from), Math.cos(to - from)), clamp = (v, most = 1) => Math.max(-most, Math.min(most, v)), between = (a, b) => a + Math.random() * (b - a);
 
 // leader = the player's ship
@@ -28,7 +28,7 @@ export function createAllies(stage, leader, field, radio) {
   const pool = createPool(), shots = createPool(), builds = openBuilds();
   let fight = false;   // are there enemies to attack
   stage.track(pool, shots);
-  const formation = createFormation(leader), crew = () => pool.list.filter(a => !a.dead);
+  const formation = createFormation(leader), pilots = () => pool.list.filter(a => !a.dead), crew = () => pool.list.filter(a => a.ours && !a.dead);
   const can = (a, id) => !a.moves.now && a.moves.wait(id, stage.time) <= 0, go = (a, id, side) => a.moves.ask({ asked: id, side }, stage.time);
   // The keys of the pilot, returns how much the ship really turns
   function control(a, fly, dt, turn, push) {
@@ -125,7 +125,7 @@ export function createAllies(stage, leader, field, radio) {
       shootFrom(a, m, w, shots, stage.fx.play, {}, a.moves.at(m.x, m.y));
     });
   }
-  const roam = createRoam(stage, leader, field, { fly, attack, shoot, tell: (a, what) => radio.tell(a, what, true) });
+  const roam = createRoam(stage, leader, field, { fly, attack, shoot, tell(a, what) { if (a.ours) radio.tell(a, what, true); } });
   // Nobody flies through another
   function apart(a, o, dt) {
     const x = a.x - o.x, y = a.y - o.y, l = Math.hypot(x, y) || 1, near = (a.r + o.r) * 0.8;
@@ -145,7 +145,8 @@ export function createAllies(stage, leader, field, radio) {
   const name = () => { const free = NAMES.filter(n => !pool.list.some(a => !a.dead && a.name === n)), from = free.length ? free : NAMES; return from[Math.floor(Math.random() * from.length)]; };
   return {
     shots,
-    get pilots() { return crew(); },
+    get crew() { return crew(); },
+    get pilots() { return pilots(); },
     // Do all of them roam?
     get roaming() { const all = crew(); return all.length > 0 && all.every(a => a.wants); },
     // Lets them roam, or calls them back when they all do. who = only this one. They obey one after another
@@ -158,20 +159,27 @@ export function createAllies(stage, leader, field, radio) {
     // The nearest one that has time to talk, or null. last = who it was, another has to be clearly nearer
     near(last) {
       if (fight) return null;
-      const all = crew().map(a => [Math.hypot(a.x - leader.x, a.y - leader.y) - (a === last ? 12 : 0), a]).filter(([d]) => d < TALK).sort((a, b) => a[0] - b[0]);
+      const all = pilots().map(a => [Math.hypot(a.x - leader.x, a.y - leader.y) - (a === last ? 12 : 0), a]).filter(([d]) => d < TALK).sort((a, b) => a[0] - b[0]);
       return all[0]?.[1] ?? null;
     },
     // Whom enemies can shoot at, see createTargets
-    get crew() { return pool.list.map(a => a.foe); },
+    get foes() { return pool.list.map(a => a.foe); },
     known: () => rowsOf('ships').filter(s => hullOf(s.hull)),
     // The whole ship as a picture, nose up
     picture(id) { const hull = hullOf(rowOf('ships', id).hull); return compose(hull, builds.get(hull).parts).canvas; },
-    // Joins the formation
+    // A pilot in front of the player, next to those who already wait there
     add(id) {
-      const hull = hullOf(rowOf('ships', id).hull), { parts } = builds.get(hull), s = craftSprite('ally-' + id, hull, parts), stats = statsOf(hull.id, parts), place = crew().length, { x, y } = formation.spot(place, 0);
-      const a = createCraft({ x, y, px: x, py: y, rot: leader.rot, prot: leader.rot, vx: leader.vx, vy: leader.vy, sprite: s.id, marks: s.marks, r: Math.max(s.w, s.h) * 0.4, reach: Math.hypot(s.w, s.h) / 2, fly: flightWith(hull.id, lightness(stats)), health: stats.health, most: stats.health, away: 0, out: 0, rest: 0, plain: 0, seen: new WeakSet(),
-        place, lag: 0, rests: false, helm: 0, phase: between(0, 6.3), askew: between(-0.12, 0.12), face: leader.rot, alert: 0, nose: s.w / 2 - 1, armed: s.marks.some(m => m.name === 'muzzle'),
-        free: false, wants: false, obeys: 0, job: null, think: 0, hit: -9, done: new WeakSet(), beam: null, hold: {}, carries: Math.max(12, Math.min(MOST, Math.round(stats.cargo * HOLD))), thrown: 0, ...taste(),
+      const hull = hullOf(rowOf('ships', id).hull), { parts } = builds.get(hull), s = craftSprite('ally-' + id, hull, parts), stats = statsOf(hull.id, parts), r = Math.max(s.w, s.h) * 0.4;
+      let x, y;
+      for (let i = 0; i < 60; i++) {
+        const angle = leader.rot + Math.ceil(i % 7 / 2) * (i % 2 ? 1 : -1) * 0.5, d = GAP + Math.floor(i / 7) * 60;
+        x = leader.x + Math.cos(angle) * d; y = leader.y + Math.sin(angle) * d;
+        if (pool.list.every(o => o.dead || Math.hypot(o.x - x, o.y - y) > o.r + r + 14)) break;
+      }
+      const rot = leader.rot + between(-0.6, 0.6);
+      const a = createCraft({ x, y, px: x, py: y, rot, prot: rot, ours: false, den: { x, y }, sprite: s.id, marks: s.marks, r, reach: Math.hypot(s.w, s.h) / 2, fly: flightWith(hull.id, lightness(stats)), health: stats.health, most: stats.health, away: 0, out: 0, rest: 0, plain: 0, seen: new WeakSet(),
+        place: 0, lag: 0, rests: false, helm: 0, phase: between(0, 6.3), askew: between(-0.12, 0.12), face: rot, alert: 0, nose: s.w / 2 - 1, armed: s.marks.some(m => m.name === 'muzzle'),
+        free: true, wants: true, obeys: 0, job: null, think: 0, hit: -9, done: new WeakSet(), beam: null, hold: {}, carries: Math.max(12, Math.min(MOST, Math.round(stats.cargo * HOLD))), thrown: 0, ...taste(),
         name: name(), pitch: between(0.8, 1.3) });
       a.moves = createMoves(a, { shakes: false });
       Object.assign(a, { bx: a.vx, by: a.vy, light: lightness(stats) });
@@ -181,12 +189,15 @@ export function createAllies(stage, leader, field, radio) {
       a.foe = { body: a, get dead() { return a.dead; }, get evades() { return a.moves.now === 'roll' || a.moves.now === 'loop'; }, hurt: (...hit) => hurt(a, ...hit) };
       return pool.add(a);
     },
+    recruit(a) { Object.assign(a, { ours: true, free: false, wants: false, job: null, beam: null, place: crew().length }); a.lag = late(a); },
+    // Is gone, without anything to be seen
+    remove: a => pool.remove(a),
     clear() { pool.clear(); formation.reset(); shots.clear(); fight = false; },
-    // enemies = the pool of targets, fire = the pool of their shots
-    update(dt, enemies, fire) {
-      const foes = enemies.list.filter(e => !e.dead), near = foes.filter(e => Math.hypot(e.x - leader.x, e.y - leader.y) < NOTICE + e.r), all = crew(), { time } = stage;
+    // enemies = the pool of targets, fire = the pool of their shots, partner = who talks to the player now: whoever roams stops for it
+    update(dt, enemies, fire, partner) {
+      const foes = enemies.list.filter(e => !e.dead), near = foes.filter(e => Math.hypot(e.x - leader.x, e.y - leader.y) < NOTICE + e.r), all = pilots(), { time } = stage;
       fight = near.length > 0;
-      formation.update(dt, time, all.filter(a => !a.free));
+      formation.update(dt, time, all.filter(a => a.ours && !a.free));
       for (const a of all) {
         if (a.free !== a.wants && time >= a.obeys) { a.free = a.wants; a.job = null; a.think = 0; a.away = 0; a.rests = false; }
         a.alert = near.length ? a.alert || time + between(...NOTE) : 0;
@@ -196,7 +207,7 @@ export function createAllies(stage, leader, field, radio) {
         dodge(a, fire);
         a.vx = a.bx; a.vy = a.by;   // steering changes only its own speed, that of a maneuver is added after it
         if (!foe && !a.free) a.away = 0;
-        const turn = a.free ? roam.update(a, dt, foes, all) : foe ? attack(a, foe, dt) : follow(a, dt);
+        const turn = a === partner && a.free ? fly(a, dt, { x: a.x, y: a.y, loose: 1, face: Math.atan2(leader.y - a.y, leader.x - a.x), look: true }) : a.free ? roam.update(a, dt, foes, all) : foe ? attack(a, foe, dt) : follow(a, dt);
         if (a.beam && a.beam.t === before) a.beam = null;
         a.bx = a.vx; a.by = a.vy;
         for (const o of [leader, ...pool, ...foes]) if (o !== a && !o.dead) apart(a, o, dt);
@@ -210,18 +221,18 @@ export function createAllies(stage, leader, field, radio) {
       }
       for (const s of shots) { moveShot(s, dt, stage.fx.stream); if (s.life <= 0) shots.remove(s); }
     },
-    // star = the one in the film, others are only shadows and nothing else is seen
-    draw(g, alpha, star) {
-      if (!star) for (const a of pool) if (a.beam && !a.dead) field.drawBeam(g, a.moves.at(a.nose, 0), a.beam);
+    // film(ally) = how much of it is seen in a film, 0 to 1, nothing else is seen then
+    draw(g, alpha, film) {
+      if (!film) for (const a of pool) if (a.beam && !a.dead) field.drawBeam(g, a.moves.at(a.nose, 0), a.beam);
       g.layer('allies', { z: -50 });   // over enemies, under the player
       for (const a of pool) {
-        if (!star) a.moves.drawTrails(g, alpha);
-        if (g.camera.sees(a.x, a.y, a.reach)) drawCraft(g, a, alpha, stage.time, star && a !== star ? { alpha: 0.2 } : undefined, a.moves.pose(alpha));
+        if (!film) a.moves.drawTrails(g, alpha);
+        if (g.camera.sees(a.x, a.y, a.reach)) drawCraft(g, a, alpha, stage.time, film && film(a) < 1 ? { alpha: film(a) } : undefined, a.moves.pose(alpha));
       }
       g.layer('shots'); for (const s of shots) g.object(s, alpha);
-      if (star) return;
+      if (film) return;
       g.layer('target-marks', { z: 1000 });
-      for (const a of pool) drawHealth(g, a, HEALTH);
+      for (const a of pool) drawHealth(g, a, a.ours ? HEALTH : STRANGER);
     }
   };
 }

@@ -14,6 +14,6 @@ export const soundFolders = { 'Interface': ui, 'Movement': movement, 'Shooting':
 // Which sound the UI plays when. The Sounds tab of the UI view can change it
 export const uiSounds = {
   common: { Buttons: { press: ['Press', 'click'], hover: ['Hover', 'hover'], tick: ['Slider step', 'slider-step'] }, Slots: { deny: ['Cannot be used', 'error'] }, 'In game': { hurt: ['Losing health', 'hit-hull'], heal: ['Gaining health', 'repair'], low: ['Low health', 'alarm-hull'], level: ['New level', 'level-up'] } },
-  open: { menu: 'open-window', settings: 'open-window', hud: 'open-window', talk: '', core: 'open-window' },
+  open: { menu: 'open-window', settings: 'open-window', hud: 'open-window', talk: '', execution: '', core: 'open-window' },
   hover: ['slider', 'toggle']
 };

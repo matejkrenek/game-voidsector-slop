@@ -28,7 +28,7 @@ export function setSetting(key, value) {
 export const sample = d => Object.assign(d, {
   radio: { name: 'Rook', text: 'I had a map of this sector. Then the sector moved.', shown: 99, on: true },
   order: 'ROAM FREE',
-  ally: { at: [0.5, 0.45], r: 0.14, health: 0.8, speed: 0.7, engine: [0.5, 0.56], weapons: [{ id: 'bullets', name: 'Cannon', at: [0.45, 0.42] }, { id: 'rockets', name: 'Missile', at: [0.44, 0.47] }] },
+  ally: { ours: false, at: [0.5, 0.45], r: 0.14, health: 0.8, speed: 0.7, engine: [0.5, 0.56], weapons: [{ id: 'bullets', name: 'Cannon', at: [0.45, 0.42] }, { id: 'rockets', name: 'Missile', at: [0.44, 0.47] }] },
   core: { at: 0, turn() {}, list: [{ id: 'arrow', name: 'Arrow', hp: 0.3, cargo: 0.2, fuel: 0.4, nitro: 1 }, { id: 'dart', name: 'Dart', hp: 0.4, cargo: 0.3, fuel: 0.5, nitro: 0.9 }] },
   goal: { cost: [{ id: 'iron', have: 18, need: 30 }, { id: 'crystal', have: 10, need: 10 }], ready: false, home: null },
   heading: 0.7, fps: 60, abilities: { nitro: { on: true, wait: 0.7 }, pulse: { wait: 0.35 }, cannon: { wait: 0 }, rockets: { wait: 0.8 } },
@@ -38,9 +38,14 @@ export const sample = d => Object.assign(d, {
   ]
 });
 
+// When an element is visible
+export const conditions = { stranger: ['Talking to a pilot not recruited yet', d => !d.ally?.ours], ours: ['Talking to a recruited pilot', d => !!d.ally?.ours] };
+
 export const commands = {
   next: { name: 'Next line of an ally' },   // game/talk.js
   order: { name: 'Ally roams or flies with you' },   // game/allies.js
+  recruit: { name: 'Recruit the pilot' },
+  execute: { name: 'Execute the pilot' },   // game/execution.js
   build: { name: 'Build the base' },   // game/base.js
   prevCore: { name: 'Previous core ship', run: d => { d.core?.turn(-1); } }, nextCore: { name: 'Next core ship', run: d => { d.core?.turn(1); } },
   fps: { name: 'FPS on or off', run() { setSetting('fps', settings.fps ? 0 : 1); } },

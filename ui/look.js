@@ -4,7 +4,8 @@ export const GREEN = { ink: '#b4ffc4', main: '#3dff74', dim: '#4fc474', line: '#
 export const GAUGES = { hp: '#ff5a64', fuel: '#ffb84d', bullets: '#ffe27a', rockets: '#ff8a4d', nitro: '#5ad1ff', pulse: '#c08bff', cannon: '#ffe27a', low: '#ff3b30', ink: '#e8f0ee', dim: '#9aaba6', track: '#ffffff26' };
 
 export const skins = {
-  phosphor: { name: 'Phosphor', accent: GREEN.main, on: GREEN.back, ink: GREEN.ink, dim: GREEN.dim, panel: GREEN.fill, dark: GREEN.back, trim: ['#12401f', GREEN.line, GREEN.main] }
+  phosphor: { name: 'Phosphor', accent: GREEN.main, on: GREEN.back, ink: GREEN.ink, dim: GREEN.dim, panel: GREEN.fill, dark: GREEN.back, trim: ['#12401f', GREEN.line, GREEN.main] },
+  danger: { name: 'Danger', accent: '#ff5a4d', on: '#120302', ink: '#ffc4bc', dim: '#d0564c', panel: '#2a0c0a', dark: '#0a0303', trim: ['#40140f', '#7a2a22', '#ff5a4d'] }
 };
 
 // size, cap and line are in game pixels (the screen is 360 high). The families are loaded in index.html
