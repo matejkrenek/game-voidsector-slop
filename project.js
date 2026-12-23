@@ -3,6 +3,8 @@ import { start, extend } from 'engine';
 import sprites from './art/sprites.js';
 import effects from './art/effects.js';
 import { KINDS, MARKS } from './art/parts.js';
+import { CELL, KINDS as BLOCKS, LINK } from './art/blocks.js';
+import { COLORS, RED } from './art/colors.js';
 import { tables } from './data/tables.js';
 import { GREEN, fonts, skins } from './ui/look.js';
 import { elements } from './ui/elements.js';
@@ -16,9 +18,11 @@ extend({
   project: { hide: ['model', 'world', 'cutscenes'], empty: true, ui: 'smooth', ground: GREEN.back, showcase, sheet: { back: '#060d09', ink: GREEN.ink, main: GREEN.main, dim: GREEN.dim, line: GREEN.line, font: '"Share Tech Mono", monospace' } },
   views: [
     { id: 'game', name: 'Game', icon: 'play', root: 'game', load: () => import('./game/view.js').then(m => m.createGameView) },
-    { id: 'ships', name: 'Ships', icon: 'pad', root: 'ships', load: () => import('./ships/view.js').then(m => m.createShipsView) }
+    { id: 'ships', name: 'Ships', icon: 'pad', root: 'ships', load: () => import('./ships/view.js').then(m => m.createShipsView) },
+    { id: 'buildings', name: 'Buildings', icon: 'cube', root: 'buildings', load: () => import('./buildings/view.js').then(m => m.createBuildingsView) }
   ],
   parts: { kinds: KINDS, marks: MARKS },
+  building: { cell: CELL, kinds: BLOCKS, link: LINK.id, looks: { [RED.P]: Object.fromEntries(Object.entries(COLORS).map(([k, c]) => [c, RED[k]])) } },
   tables, sprites, effects, soundFolders, songs: SONGS, situations: SITUATIONS,
   fonts, skins, skin: 'phosphor', elements, screens, sounds: uiSounds,
   values: data.values, numbers: data.numbers, commands: data.commands, sample: data.sample
