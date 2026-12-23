@@ -15,12 +15,14 @@ export const screens = () => [
       ['m-continue', 'button', { name: 'Continue', text: 'CONTINUE', font: 'text', action: 'do:continue', show: 'saved', ...at('lc', 44, 18, 146, 20), snd: { press: 'start-game' }, enter: 'fade' }],
       ['m-play', 'button', { name: 'New game', text: 'NEW GAME', font: 'text', action: 'go:opening', ...at('lc', 44, 42, 146, 20), snd: { press: 'start-game' }, enter: 'fade' }],
       ['m-settings', 'button', { name: 'Settings', text: 'SETTINGS', font: 'text', action: 'go:settings', ...at('lc', 44, 66, 146, 20), enter: 'fade' }],
+      ['m-controls', 'button', { name: 'Controls', text: 'CONTROLS', font: 'text', action: 'go:controls', ...at('lc', 44, 90, 146, 20), enter: 'fade' }],
       fps('m-fps'),
       crt('m-crt')
     ])
   },
+  // Settings and controls open from the main menu and from the pause, so they have no music of their own. From the pause the game leads Back there
   {
-    id: 'settings', name: 'Settings', music: 'menu', els: make([
+    id: 'settings', name: 'Settings', els: make([
       ['s-title', 'text', { name: 'Title', text: 'SETTINGS', font: 'text', edge: 'none', ...at('cc', -115, -112, 200, 24) }],
       ['s-sound', 'text', { name: 'Sound', text: 'SOUND', font: 'tiny', tone: 'dim', edge: 'none', ...at('cc', -115, -78, 200, 14) }],
       ...['master', 'music', 'effects', 'interface'].map((value, i) => ['s-' + value, 'slider', { name: value[0].toUpperCase() + value.slice(1), value, ...at('cc', -115, -52 + i * 34, 200, 24) }]),
@@ -31,6 +33,33 @@ export const screens = () => [
       ['s-back', 'button', { name: 'Back', text: 'BACK', font: 'small', look: 'solid', align: 0.5, key: 'Esc', action: 'go:menu', ...at('cc', -180, 100, 70, 20), snd: { press: 'back' } }],
       fps('s-fps'),
       crt('s-crt')
+    ])
+  },
+  {
+    id: 'controls', name: 'Controls', els: make([
+      ['k-title', 'text', { name: 'Title', text: 'CONTROLS', font: 'text', edge: 'none', ...at('cc', -125, -112, 220, 24) }],
+      ['k-flight-title', 'text', { name: 'Flight', text: 'FLIGHT', font: 'tiny', tone: 'dim', edge: 'none', ...at('cc', -125, -78, 220, 14) }],
+      ['k-flight', 'controls', { name: 'Controls of flight', of: 'flight', ...at('cc', -125, 6, 220, 136) }],
+      ['k-weapons-title', 'text', { name: 'Weapons', text: 'WEAPONS', font: 'tiny', tone: 'dim', edge: 'none', ...at('cc', 125, -78, 220, 14) }],
+      ['k-weapons', 'controls', { name: 'Controls of weapons', of: 'weapons', ...at('cc', 125, -28, 220, 68) }],
+      ['k-world-title', 'text', { name: 'Base and allies', text: 'BASE AND ALLIES', font: 'tiny', tone: 'dim', edge: 'none', ...at('cc', 125, 24, 220, 14) }],
+      ['k-world', 'controls', { name: 'Controls of the base and allies', of: 'world', ...at('cc', 125, 82, 220, 85) }],
+      ['k-back', 'button', { name: 'Back', text: 'BACK', font: 'small', look: 'solid', align: 0.5, key: 'Esc', action: 'go:menu', ...at('cc', -200, 110, 70, 20), snd: { press: 'back' } }],
+      fps('k-fps'),
+      crt('k-crt')
+    ])
+  },
+  // Over the game, which stands still. Its music goes on muffled
+  {
+    id: 'pause', name: 'Pause', els: make([
+      ['p-title', 'text', { name: 'Title', text: 'PAUSED', font: 'title', edge: 'none', ...at('lc', 44, -62, 200, 34) }],
+      ['p-continue', 'button', { name: 'Continue', text: 'CONTINUE', font: 'text', key: 'Esc', action: 'go:hud', ...at('lc', 44, -22, 146, 20), enter: 'fade' }],
+      ['p-settings', 'button', { name: 'Settings', text: 'SETTINGS', font: 'text', action: 'go:settings', ...at('lc', 44, 2, 146, 20), enter: 'fade' }],
+      ['p-controls', 'button', { name: 'Controls', text: 'CONTROLS', font: 'text', action: 'go:controls', ...at('lc', 44, 26, 146, 20), enter: 'fade' }],
+      ['p-menu', 'button', { name: 'Main menu', text: 'MAIN MENU', font: 'text', action: 'go:menu', ...at('lc', 44, 50, 146, 20), snd: { press: 'back' }, enter: 'fade' }],
+      ['p-tally', 'tally', { name: 'Statistics', ...at('rc', -44, 19, 190, 102) }],
+      fps('p-fps'),
+      crt('p-crt')
     ])
   },
   // The film before a new game (game/opening.js)
@@ -72,7 +101,7 @@ export const screens = () => [
       ['h-compass', 'compass', { show: 'powered', name: 'Compass', hide: true, ...at('cb', 0, -12, 80, 80) }],
       ['h-radio', 'message', { show: 'powered', name: 'Radio of allies', ...at('cb', 0, -14, 300, 48) }],
       ['h-outage', 'outage', { name: 'Power outage', ...at('cc', 0, 67, 200, 50) }],
-      ['h-menu', 'button', { name: 'Back to menu', text: 'MENU', look: 'none', key: 'Esc', action: 'go:menu', ...at('rb', 0, 0, 0, 0), snd: { press: 'back' } }],
+      ['h-menu', 'button', { name: 'Pause', text: 'PAUSE', look: 'none', key: 'Esc', action: 'go:pause', ...at('rb', 0, 0, 0, 0), snd: { press: 'back' } }],
       fps('h-fps'),
       crt('h-crt')
     ])
