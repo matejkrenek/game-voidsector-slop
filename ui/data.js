@@ -18,7 +18,7 @@ export function setSetting(key, value) {
   for (const f of onSetting) f(key);
 }
 
-// Contacts of the compass: x, y from the ship (y down), kind 'rock' | 'enemy' | 'station'. heading in radians, 0 = north
+// Contacts of the compass: x, y from the ship (y down, 1 = the end of its range), kind 'rock' | 'enemy' | 'station'. heading in radians, 0 = north
 export const sample = d => Object.assign(d, {
   heading: 0.7,
   contacts: [
