@@ -1,14 +1,15 @@
 // The endless background of space, far behind the game: small stars, glowing things, planets and belts of asteroids, each in its own depth. It moves with the camera and is put together where the camera comes:
-// every depth is cut into cells and what is in a cell is given by its place and the seed, so on the way back everything is where it was. Neighbouring cells make a region with the look of one row of the table Space.
-// A glowing thing has many frames, so every kind has one shape, used again in other places and mirrored. Its frames are drawn ahead a few at a time and it appears once they are ready
+// every depth is cut into cells and what is in a cell is given by its place and the seed, so on the way back everything is where it was. Neighbouring cells make a region: mostly a void with nothing but small stars, sometimes with the look of a row of the table Space, thinned out.
+// A glowing thing has many frames, so every kind has one shape, used again in other places and mirrored. Its frames are drawn ahead one at a time and it appears once they are ready. On the screen they blend into each other, so that few frames move smoothly
 import { createBackdrop2d, frameCount, makeSprite, onTable, random, rowOf, rowsOf } from 'engine';
 import { LOOKS, skyThings } from './sky.js';
 import { asteroidSprite } from './asteroid.js';
 import { planetSprite } from './planet.js';
 
-const W = 320, H = 270, REGION = 3, KEEP = 160;   // size of a cell, how many cells wide a region is (2 high), how far around the picture things are made
+const W = 320, H = 270, REGION = 2, KEEP = 160;   // size of a cell, how many cells wide a region is, how far around the picture things are made
+const VOID = 0.6, STAY = { nebulae: 0.4, galaxies: 0.4, auroras: 0.25, stars: 0.5 }, PLANETS = 0.1;   // how many regions are empty, how much of a row is left in the others, how often a cell has a planet
 const DEPTH = [0.07, 0.09, 0.12, 0.15], FAR = [0.1, 0.14];   // parallax of nebulae, galaxies, auroras and stars; of small planets and of large ones
-const BUDGET = 5, PLANETS = 0.3, SHAPES = 3;   // milliseconds for frames ahead per picture of the screen, how often a cell has a planet, how many surfaces a planet can have
+const REST = 6, EVERY = 2, SHAPES = 3;   // rest after a frame drawn ahead, in multiples of the time it took; which frames of a thing are used; how many surfaces a planet can have
 const wrap = (v, span) => ((v + span / 2) % span + span) % span - span / 2;
 const shade = dim => { const v = Math.round(255 * (1 - dim)).toString(16).padStart(2, '0'); return '#' + v + v + v; };
 
@@ -20,7 +21,7 @@ export function createBackground({ seed = 1, home, belts = [] }) {
   function shape(table, id) {
     const key = table + '/' + id;
     let s = shapes.get(key);
-    if (!s) { const sprite = LOOKS[table](rowOf(table, id), seed); makeSprite(sprite); shapes.set(key, s = { id: sprite.id, w: sprite.w, h: sprite.h, frames: frameCount(sprite), done: 0, light: 0 }); }
+    if (!s) { const sprite = LOOKS[table](rowOf(table, id), seed); makeSprite(sprite); shapes.set(key, s = { id: sprite.id, w: sprite.w, h: sprite.h, frames: Math.ceil(frameCount(sprite) / EVERY), fps: sprite.fps / EVERY, done: 0, light: 0 }); }
     return s;
   }
   function ball(id, n) {
@@ -33,8 +34,8 @@ export function createBackground({ seed = 1, home, belts = [] }) {
   function fill(depth, cx, cy) {
     const x0 = (cx - 0.5) * W, y0 = (cy - 0.5) * H;
     if (depth < 4) {
-      const region = random('region', seed, Math.floor((cx + 1) / REGION), Math.floor(cy / 2)), row = atHome(cx, cy) ? back : region.pick(rowsOf('skies'));
-      return skyThings(row, [seed, cx, cy].join(), W, H, (table, id, r) => ({ shape: shape(table, id), flip: r() < 0.5, over: table !== 'auroras' && r() < 0.5 })).filter(t => t.depth === depth).map(t => ({ ...t.sprite, x: x0 + t.x, y: y0 + t.y }));
+      const region = random('region', seed, Math.floor(cx / REGION), cy), own = atHome(cx, cy), row = own ? back : region() < VOID ? null : region.pick(rowsOf('skies').filter(r => r.id !== 'all'));
+      return !row ? [] : skyThings(row, [seed, cx, cy].join(), W, H, (table, id, r) => ({ table, id, stay: own || r() < STAY[table], flip: r() < 0.5, over: table !== 'auroras' && r() < 0.5 })).filter(t => t.depth === depth && t.sprite.stay).map(t => ({ ...t.sprite, shape: shape(t.sprite.table, t.sprite.id), x: x0 + t.x, y: y0 + t.y }));
     }
     const r = random('planet', seed, depth, cx, cy), all = rowsOf('planets').filter(p => p.size > 56 === (depth === 5));
     if (atHome(cx, cy) || r() > PLANETS || !all.length) return [];
@@ -65,20 +66,27 @@ export function createBackground({ seed = 1, home, belts = [] }) {
     { parallax: 0.3, count: 3 * back.dust, size: [1, 2], colors: ['#8fa8c0', '#c8d8e8'], twinkle: 0.3 },
     { parallax: 0.65, count: 1.2 * back.dust, size: [1, 1], colors: ['#7f95ac', '#a8bccc'] }
   ], 'background' + seed);
-  let last = 0;
+  let last = 0, free = 0;   // free = when the next frame can be drawn ahead
   return {
     color: back.back,
     // light = brightness of glowing things, rocky: with asteroids
     draw(g, time, { light = 0.8, rocky = false } = {}) {
       if (stale) renew();
-      const dt = Math.max(0, Math.min(0.1, time - last)), until = performance.now() + BUDGET, seen = (s, x, y) => Math.abs(x - g.camera.w / 2) < (g.camera.w + s.w) / 2 && Math.abs(y - g.camera.h / 2) < (g.camera.h + s.h) / 2;
+      const dt = Math.max(0, Math.min(0.1, time - last)), seen = (s, x, y) => Math.abs(x - g.camera.w / 2) < (g.camera.w + s.w) / 2 && Math.abs(y - g.camera.h / 2) < (g.camera.h + s.h) / 2;
       last = time;
       dust.draw(g, time);
       g.layer('lights', { screen: true, z: -900 });
       DEPTH.forEach((parallax, depth) => near(g, depth, parallax, (t, x, y) => {
         const s = t.shape;
-        while (s.done < s.frames && performance.now() < until) g.sprite(s.id, -999, -999, { frame: s.done++ });
-        if (s.done === s.frames && seen(s, x, y)) g.sprite(s.id, x, y, { t: time, alpha: s.light * light, add: 1, flip: t.flip, rot: t.over ? Math.PI : 0 });
+        if (s.done < s.frames) {
+          const now = performance.now();
+          if (now < free) return;
+          g.sprite(s.id, -999, -999, { frame: EVERY * s.done++ });
+          free = performance.now() + (performance.now() - now) * REST;
+        } else if (seen(s, x, y)) {
+          const at = time * s.fps, part = at % 1;
+          for (const [n, k] of [[0, 1 - part], [1, part]]) g.sprite(s.id, x, y, { frame: (Math.floor(at) + n) % s.frames * EVERY, alpha: k * s.light * light, add: 1, flip: t.flip, rot: t.over ? Math.PI : 0 });
+        }
       }));
       for (const s of shapes.values()) if (s.done === s.frames) s.light = Math.min(1, s.light + dt * 0.7);
       g.layer('planets', { screen: true, z: -800 });

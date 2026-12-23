@@ -137,22 +137,29 @@ export const elements = {
   }
 };
 
-// Light spilling from everything drawn so far: the picture made small and laid over itself
+// Light spilling from everything drawn so far: the picture made small twice, both added up in the larger one and laid over at once, because a pass over the whole screen is what takes time
 const spare = [4, 14].map(by => ({ by, c: document.createElement('canvas') }));
 function glow(g, power) {
   if (!power) return;
-  const from = g.canvas;
+  const from = g.canvas, [near, wide] = spare;
   for (const { by, c } of spare) {
     const w = Math.ceil(from.width / by), h = Math.ceil(from.height / by), q = c.getContext('2d');
-    if (c.width !== w || c.height !== h) { c.width = w; c.height = h; } else q.clearRect(0, 0, w, h);
-    q.imageSmoothingQuality = 'high';
-    q.drawImage(by === 4 ? from : spare[0].c, 0, 0, w, h);
+    if (c.width !== w || c.height !== h) { c.width = w; c.height = h; }
+    q.globalCompositeOperation = 'copy';
+    q.globalAlpha = by === near.by ? 0.6 : 1;
+    q.drawImage(by === near.by ? from : near.c, 0, 0, w, h);
   }
+  const q = near.c.getContext('2d');
+  q.globalCompositeOperation = 'lighter';
+  q.globalAlpha = 1;
+  q.imageSmoothingQuality = 'medium';
+  q.drawImage(wide.c, 0, 0, near.c.width, near.c.height);
   g.save();
   g.setTransform(1, 0, 0, 1, 0, 0);
   g.globalCompositeOperation = 'lighter';
-  g.imageSmoothingQuality = 'high';
-  spare.forEach(({ c }, i) => { g.globalAlpha = power * [0.25, 0.42][i]; g.drawImage(c, 0, 0, from.width, from.height); });
+  g.imageSmoothingQuality = 'low';
+  g.globalAlpha = power * 0.42;
+  g.drawImage(near.c, 0, 0, from.width, from.height);
   g.restore();
 }
 // Dark lines and corners, drawn once for a size
