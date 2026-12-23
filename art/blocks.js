@@ -24,7 +24,9 @@ ROOF.colors = { ...COLORS, G: '#4c8a6424' };
 // Pieces of a mining ring around a planet, laid side by side along it, the planet is below them (game/sites.js)
 export const RING = [
   { id: 'ring-plate', name: 'Plate of a ring', folder: 'Mining', ...shaped(16, 9, false, ({ piece, fill }) => { piece(box(0, -4, 7, 4), '#KM'); fill('J', box(0, -1, 7, 1)); fill('L', box(3, -3, 3, 3)); }) },
-  { id: 'ring-drill', name: 'Laser of a ring', folder: 'Mining', ...shaped(16, 17, false, ({ piece, fill }) => { piece(box(0, -6, 7, 5, 2), '#KMJ'); piece(box(0, 4, 2, 8), '#L'); fill('P', box(0, -3, 3, -2), box(0, 8, 0, 8)); }) }
+  { id: 'ring-drill', name: 'Laser of a ring', folder: 'Mining', ...shaped(16, 17, false, ({ piece, fill }) => { piece(box(0, -6, 7, 5, 2), '#KMJ'); piece(box(0, 4, 2, 8), '#L'); fill('P', box(0, -3, 3, -2), box(0, 8, 0, 8)); }) },
+  // For the menu of the build mode (game/builder.js)
+  { id: 'ring-icon', name: 'Sign of a ring', folder: 'Mining', ...shaped(30, 30, true, ({ piece, fill }) => { piece(disc(0, 0, 7), 'KKMJ'); fill('M', disc(3, 1, 1)); piece(ring(0, 0, 11, 14), '#KM'); fill('L', box(12, 0, 13, 2)); fill('P', box(9, 0, 10, 0)); }) }
 ];
 
 export default [
@@ -92,6 +94,11 @@ export default [
   // --- Corridors
   block('hall', 'corridor', 'Corridor', 1, 1, ({ piece, fill }) => { piece(octagon(5, 1.7), '#KJ'); fill('P', box(0, 0, 0, 0)); }, { round: true }),
   block('hall', 'hall', 'Long corridor', 1, 3, ({ piece, dot }) => { piece(box(0, -21, 4, 21), '#KJ', (u, v) => every(6)(v) ? 'M' : null); dot('P', [2, -15], [2, 15], [2, -3], [2, 3]); }, { ports: 'ns' }),
+  // Tiles of corridors in the player's base, they lead only to some sides, the way between two rooms is put together from them (game/plan.js)
+  block('hall', 'tube', 'Tube', 1, 1, ({ piece, fill }) => { piece(box(0, -7, 3, 7), '#KJ'); fill('P', box(0, 0, 0, 0)); }, { ports: 'ns' }),
+  block('hall', 'bend', 'Tube, bend', 1, 1, ({ piece }) => { piece(octagon(4, 1.6), '#KJ'); }, { round: true, ports: 'ne' }),
+  block('hall', 'tee', 'Tube, three ways', 1, 1, ({ piece, fill }) => { piece(octagon(5, 1.6), '#KMJ'); fill('P', box(0, 0, 0, 0)); }, { round: true, ports: 'nes' }),
+  block('hall', 'cross', 'Tube, four ways', 1, 1, ({ piece, fill }) => { piece(octagon(5, 1.6), '#KMJ'); fill('P', box(0, 0, 1, 0)); }, { round: true }),
   block('hall', 'truss', 'Truss', 1, 3, ({ piece, fill }) => {
     piece(any(...[-20, -10, 0, 10].map(v => any(beam(0, v, 5, v + 5, 0.7), beam(5, v + 5, 0, v + 10, 0.7)))), 'M');
     piece(any(box(4, -21, 6, 21), box(0, -21, 6, -19), box(0, 19, 6, 21)), '#K');

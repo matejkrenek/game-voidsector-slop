@@ -107,9 +107,10 @@ export const screens = () => [
     id: 'hud', name: 'HUD', music: 'drift', els: make([
       ['h-level', 'text', { show: 'powered', name: 'Level', hide: true, text: 'LEVEL {level}', font: 'text', edge: 'none', ...at('lt', 18, 13, 90, 17) }],
       ['h-xp', 'bar', { show: 'powered', name: 'Experience', hide: true, value: 'xp', parts: 0, ...at('lt', 18, 33, 90, 3) }],
-      ['h-goal', 'goal', { show: 'powered', name: 'Goal: the base', action: 'do:build', ...at('lt', 18, 13, 120, 12) }],
+      ['h-build', 'button', { show: 'free', name: 'Build', text: 'BUILD', look: 'hint', key: 'B', action: 'do:build', ...at('lt', 18, 13, 62, 15), snd: { press: 'click' } }],
+      ['h-goal', 'goal', { show: 'powered', name: 'Goal: the base', ...at('lt', 18, 35, 120, 12) }],
       ['h-tow', 'tow', { show: 'powered', name: 'Out of fuel, back to the base', action: 'do:build', ...at('cc', 0, 52, 140, 14) }],
-      ['h-trader', 'trader', { show: 'powered', name: 'Merchant nearby', ...at('lt', 18, 29, 120, 12) }],
+      ['h-trader', 'trader', { show: 'powered', name: 'Merchant nearby', ...at('lt', 18, 51, 120, 12) }],
       ['h-hold', 'hold', { show: 'powered', name: 'Materials and cargo', ...at('rt', -18, 13, 200, 11) }],
       // Fuel over the hull on the left, ammo on the right, under it what the ship can do
       ['h-hull', 'bar', { show: 'powered', name: 'Hull', value: 'hp', parts: 0, ...at('lb', 18, -14, 104, 9) }],
@@ -137,9 +138,21 @@ export const screens = () => [
       ['d-fuel', 'bar', { name: 'Fuel', value: 'fuel', parts: 0, ...at('lb', 18, -26, 104, 9) }],
       ['d-ammo', 'ammo', { name: 'Ammo', ...at('rb', -18, -14, 70, 24) }],
       ['d-back', 'button', { name: 'Back', text: 'BACK', look: 'hint', key: 'Esc', action: 'do:back', ...at('lt', 18, 13, 62, 15), snd: { press: 'back' } }],
+      ['d-build', 'button', { name: 'Build', text: 'BUILD', look: 'hint', key: 'B', action: 'do:build', ...at('lt', 104, 13, 62, 15), snd: { press: 'click' } }],
       ['d-leave', 'button', { name: 'Leave', text: 'LEAVE', look: 'none', key: 'W', action: 'do:leave', ...at('lt', 0, 0, 0, 0), snd: { press: 'back' } }],
       fps('d-fps'),
       crt('d-crt')
+    ])
+  },
+  // The build mode (game/builder.js), in flight and in the dock
+  {
+    id: 'build', name: 'Build', els: make([
+      ['b-builder', 'builder', { name: 'What can be built', lock: true }],
+      ['b-store', 'hold', { name: 'Storage of the base', of: 'base', show: 'based', ...at('rt', -18, 13, 200, 11) }],
+      ['b-hold', 'hold', { name: 'Materials and cargo', ...at('rt', -18, 27, 200, 11) }],
+      ['b-back', 'button', { name: 'Back', text: 'BACK', look: 'hint', key: 'Esc', action: 'do:unbuild', ...at('lt', 18, 13, 62, 15), snd: { press: 'back' } }],
+      fps('b-fps'),
+      crt('b-crt')
     ])
   },
   {

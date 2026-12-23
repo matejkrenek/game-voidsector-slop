@@ -1,30 +1,28 @@
 // Mining sites of the player: rings around planets and outposts among asteroids. They mine by themselves, also when the player is away, and small robots carry everything to the storage of the base.
-// Rings are ordered in the dock (dock.js) or with B near a planet, outposts with B anywhere else, once the base stands. Both are shown as a hologram first, Space puts them down.
+// Both are put down in the build mode (builder.js), once there is a base, and built one after another.
 // A planet can have more rings, each mines as much as the first. What a site mines is given when it is built: by the planet, or by the asteroids in reach. Numbers and prices are in the Database, table Mining sites.
-// The HUD reads data.goal.site: null | { sign, cost, ready, placing, blocked, why }
 import { blocksOf, composeBuilding, makeSprite, rowOf } from 'engine';
 import { miningPlans } from '../buildings/mining.js';
 import { createCrew } from './crew.js';
-import { createGlance } from './glance.js';
 import { FRAMES, growth, workDone } from './growth.js';
 import { canPay, costOf, pay } from './price.js';
 import { drawRobot } from './robot.js';
 import { bump } from './walls.js';
 
 const GREEN = '#3fdc78', LIGHT = '#7af0a4', BLOCKED = '#ff4d40', TAU = Math.PI * 2, CELL = 16;
-const AHEAD = 135, BY = 80, ROOM = 66, APART = 190, HOME = 230;   // how far in front of the ship an outpost is put, from how near the edge of a planet it gets a ring, free space around an outpost, distance from other sites and from the base
+const BY = 60, ROOM = 66, APART = 190, HOME = 230;   // from how near the edge of a planet it can be pointed at, free space around an outpost, distance from other sites and from the core of the base
 const FIRST = 13, STEP = 14, PLATE = 13, SPIN = 0.07;   // of rings: from the planet to the first one, between them, length of a plate, rad/s
-const BUILDERS = 8, HINT = 4, FAR = 1600;   // robots, how long a price that cannot be paid is shown (s), sites farther than this are only counted
+const BUILDERS = 8, FAR = 1600;   // robots, sites farther than this are only counted
 const DOOR = -40, GAP = 13;   // where robots go into the base, distance between those that fly together
 const total = load => Object.values(load).reduce((n, v) => n + v, 0), far = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 const radius = (site, i) => site.r + FIRST + i * STEP;
 
 // crash = from crash.js. room() = how much the storage of the base can still take, store(id, n) puts it there and returns how much of it
 export function createSites(stage, pilot, field, base, { crash = () => null, room, store }) {
-  const { data, camera, input, sfx, fx } = stage, ship = pilot.body, crew = createCrew(stage), glance = createGlance(stage, pilot);
-  let sites = [], convoys = [], job = null, placing = false, want = null, hint = 0, asked = false, ghost = { x: 0, y: 0 }, plan = 0, shapes = [];
+  const { data, camera, sfx, fx } = stage, ship = pilot.body, crew = createCrew(stage);
+  let sites = [], convoys = [], job = null, queue = [], ghost = null, plan = 0, shapes = [];
   // site: { kind: 'ring' | 'outpost', x, y, name, mix: { material: part of 1 }, load: { material: n }, next: seconds, cell, r, rings (of a planet) | plan }
-  // convoy: { site, load, way: pixels flown, long }. job: { site, t, seconds, ends: boxes at the ends of a growing ring }. want: what B would build here, { kind, planet, site, cost, blocked, why }
+  // convoy: { site, load, way: pixels flown, long }. job: { site, t, seconds, ends: boxes at the ends of a growing ring }. queue: { site, door } waiting for the robots. ghost: a hologram, from look()
 
   // --- Pictures of outposts
   function prepare() {
@@ -41,31 +39,31 @@ export function createSites(stage, pilot, field, base, { crash = () => null, roo
   // --- What can be built
   const rowFor = kind => rowOf('sites', kind), on = planet => sites.find(s => s.kind === 'ring' && s.cell === planet.cell);
   const parts = mix => { const list = Object.entries(mix).filter(([id, n]) => n > 0 && rowOf('materials', id)), sum = list.reduce((n, [, v]) => n + v, 0); return Object.fromEntries(list.map(([id, n]) => [id, n / sum])); };
-  const free = planet => (on(planet)?.rings ?? 0) < rowFor('ring').most && Object.keys(parts(planet.row.materials ?? {})).length > 0;
-  function look() {
-    const planet = field.planets.filter(p => far(p, ship) < p.r + BY && free(p)).sort((a, b) => far(a, ship) - far(b, ship))[0];
-    if (planet) return { kind: 'ring', planet, x: planet.x, y: planet.y, cost: costOf(rowFor('ring'), data), blocked: !!job, why: '' };
-    const row = rowFor('outpost'), rocks = field.ores(ghost.x, ghost.y, row.reach);
-    const close = field.crowded(ghost.x, ghost.y, ROOM) || far(ghost, base.at) < HOME || sites.some(s => far(s, ghost) < APART + (s.r ?? 0));
-    return { kind: 'outpost', rocks, x: ghost.x, y: ghost.y, cost: costOf(row, data), blocked: !!job || close || !rocks.length, why: job ? '' : close ? 'TOO CLOSE' : rocks.length ? '' : 'NO ORE NEARBY' };
-  }
-  function aim(dt, now) {
-    const x = ship.x + Math.cos(ship.rot) * AHEAD, y = ship.y + Math.sin(ship.rot) * AHEAD, k = now ? 1 : 1 - Math.exp(-dt * 9);
-    ghost.x += (x - ghost.x) * k; ghost.y += (y - ghost.y) * k;
+  const waits = site => queue.filter(q => q.site === site).length + (job?.site === site ? 1 : 0), rings = planet => { const site = on(planet); return site ? site.rings + waits(site) : 0; };
+  const free = planet => rings(planet) < rowFor('ring').most && Object.keys(parts(planet.row.materials ?? {})).length > 0;
+  const mixOf = rocks => { const mix = {}; for (const o of rocks) for (const [id, n] of Object.entries(o.row.materials)) mix[id] = (mix[id] ?? 0) + n * o.r; return parts(mix); };
+  // What would be built at a point: { kind, x, y, ok, why, cost, mix, r, planet or rocks }
+  function look(kind, x, y) {
+    const cost = costOf(rowFor(kind), data);
+    if (kind === 'ring') {
+      const planet = field.planets.filter(p => far(p, { x, y }) < p.r + BY).sort((a, b) => far(a, { x, y }) - far(b, { x, y }))[0];
+      return planet ? { kind, planet, x: planet.x, y: planet.y, ok: free(planet), why: free(planet) ? '' : 'NO MORE RINGS HERE', cost, mix: parts(planet.row.materials ?? {}), r: radius(planet, rings(planet)) } : { kind, x, y, ok: false, why: 'PICK A PLANET', cost };
+    }
+    const rocks = field.ores(x, y, rowFor('outpost').reach), close = field.crowded(x, y, ROOM), near = far({ x, y }, base.at) < HOME || base.near(x, y, ROOM) || sites.some(s => far(s, { x, y }) < APART + (s.r ?? 0)), ship = !base.busy && far(pilot.body, { x, y }) < ROOM + 26;
+    return { kind, rocks, x, y, ok: !close && !near && !ship && rocks.length > 0, why: close ? 'A PLANET IS IN THE WAY' : near ? 'TOO CLOSE TO WHAT STANDS' : ship ? 'TOO CLOSE TO THE SHIP' : rocks.length ? '' : 'NO ORE NEARBY', cost, mix: mixOf(rocks), r: ROOM };
   }
   // Pays and starts building. door = where the robots come from
-  function begin({ kind, planet, rocks, x, y }, door) {
-    const row = rowFor(kind), cost = costOf(row, data);
-    if (job || !canPay(cost)) return false;
+  function begin({ kind, planet, x, y, mix, cost, ok }, door) {
+    const row = rowFor(kind);
+    if (!ok || !canPay(cost)) return false;
     pay(cost, data);
     let site = planet && on(planet);
     if (!site) {
-      const mix = {};
-      for (const o of rocks ?? []) for (const [id, n] of Object.entries(o.row.materials)) mix[id] = (mix[id] ?? 0) + n * o.r;
-      site = planet ? { kind, x: planet.x, y: planet.y, name: planet.row.name, mix: parts(planet.row.materials), load: {}, next: row.trip, cell: planet.cell, r: planet.r, rings: 0 } : { kind, x: Math.round(x), y: Math.round(y), name: 'Outpost', mix: parts(mix), load: {}, next: row.trip, plan };
+      site = planet ? { kind, x: planet.x, y: planet.y, name: planet.row.name, mix, load: {}, next: row.trip, cell: planet.cell, r: planet.r, rings: 0 } : { kind, x: Math.round(x), y: Math.round(y), name: 'Outpost', mix, load: {}, next: row.trip, plan };
       sites.push(site);
+      if (!planet) plan = Math.floor(Math.random() * shapes.length);   // the next one looks different
     }
-    work(site, 0, door);
+    if (job) queue.push({ site, door }); else work(site, 0, door);
     sfx.play('base-place', { x: site.x, y: site.y });
     return true;
   }
@@ -88,6 +86,7 @@ export function createSites(stage, pilot, field, base, { crash = () => null, roo
     if (job.t < 1) return;
     if (site.kind === 'ring') site.rings++; else site.done = true;
     job = null; crew.stop();
+    if (queue.length) { const { site, door } = queue.shift(); work(site, 0, door); }
     fx.play('base-done', site.x, site.y, { scale: site.r ? 1.2 : 1 });
   }
 
@@ -161,6 +160,17 @@ export function createSites(stage, pilot, field, base, { crash = () => null, roo
       light(g, from.x, from.y, x, y, rowOf('materials', stone.material)?.color ?? LIGHT);
     });
   }
+  // A planet under the pointer gets a ring, an outpost shows how far it reaches and which asteroids it would mine
+  function drawGhost(g) {
+    const { time } = stage, color = ghost.ok ? GREEN : BLOCKED, o = { alpha: 0.5 + 0.1 * Math.sin(time * 5), flash: 0.55, flashColor: color };
+    g.layer('sites', { z: -450 });
+    if (ghost.planet && ghost.ok) drawRing(g, ghost.planet, rings(ghost.planet), 1, o);
+    if (ghost.kind === 'ring') return;
+    const p = shapes[plan], { reach } = rowFor('outpost');
+    g.sprite(p.id, ghost.x + p.x, ghost.y + p.y, o);
+    for (let i = 0; i < 60; i++) { const a = (i / 60) * TAU + time * 0.05; g.rect(ghost.x + Math.cos(a) * reach - 1, ghost.y + Math.sin(a) * reach - 1, 2, 2, color, { alpha: 0.5 }); }
+    for (const r of ghost.rocks) g.line(ghost.x, ghost.y, r.x, r.y, color, { alpha: 0.35 });
+  }
   function drawConvoy(g, c) {
     const { x, y } = base.at, back = c.way > c.long, way = back ? c.long * 2 - c.way : c.way, dx = (x - c.site.x) / c.long, dy = (y + DOOR - c.site.y) / c.long, rot = Math.atan2(dy, dx) + (back ? Math.PI : 0);
     Object.keys(c.load).forEach((id, i) => {
@@ -175,35 +185,34 @@ export function createSites(stage, pilot, field, base, { crash = () => null, roo
   }
 
   return {
-    // Controls of the ship while something is being put down: the key that shoots puts it there
-    get input() { return placing ? Object.create(input, { down: { value: action => action !== 'fire' && input.down(action) } }) : null; },
-    ask() { asked = true; },
+    // For the build mode. show(): a hologram of what look() has returned, null = none. at = planets that can get a ring, `icon` = picture of an outpost
+    look, begin,
+    show(what) { ghost = what; },
+    get planets() { return field.planets.filter(free); },
+    near: (x, y, r) => sites.some(s => far(s, { x, y }) < r + (s.r ? radius(s, s.rings + waits(s)) : ROOM)) || field.planets.some(p => far(p, { x, y }) < p.r + r),
+    get icon() { return shapes[0].canvas; },
     // For the dock: sites that stand or are being built, { name, kind, rings, mix, rate: in a minute, n: what waits there, building }
-    get list() { return sites.map(s => { const row = rowFor(s.kind); return { name: s.name, kind: s.kind, rings: works(s), mix: s.mix, rate: row.rate * works(s), n: Math.floor(total(s.load)), building: job?.site === s }; }); },
-    get busy() { return !!job; },
-    // Planets around the base that can get a ring, the nearest first: { planet, name, away, rings, mix }
-    get planets() { return field.planets.filter(free).map(planet => ({ planet, name: planet.row.name, away: far(planet, base.at), rings: on(planet)?.rings ?? 0, mix: parts(planet.row.materials) })).sort((a, b) => a.away - b.away); },
-    ring: planet => begin({ kind: 'ring', planet }, [base.at.x, base.at.y + DOOR]),
+    get list() { return sites.map(s => { const row = rowFor(s.kind); return { name: s.name, kind: s.kind, rings: works(s), mix: s.mix, rate: row.rate * works(s), n: Math.floor(total(s.load)), building: waits(s) > 0 }; }); },
     // Plain data for the saved game. What is on the way is still at the site then
     get state() {
       return sites.map(({ done, ...s }) => {
         const load = { ...s.load };
         for (const c of convoys) if (c.site.x === s.x && c.site.y === s.y && !c.home) for (const [id, n] of Object.entries(c.load)) load[id] = (load[id] ?? 0) + n;
-        return { ...s, load, job: job && job.site.x === s.x && job.site.y === s.y ? job.t : null };
+        return { ...s, load, job: job && job.site.x === s.x && job.site.y === s.y ? job.t : null, queued: queue.filter(q => q.site.x === s.x && q.site.y === s.y).length };
       });
     },
     load(list = []) {
-      for (const { job: t, ...s } of list) {
-        const site = { ...s, plan: s.plan === undefined ? undefined : Math.min(s.plan, shapes.length - 1), done: s.kind === 'outpost' && t === null };
+      for (const { job: t, queued = 0, ...s } of list) {
+        const site = { ...s, plan: s.plan === undefined ? undefined : Math.min(s.plan, shapes.length - 1), done: s.kind === 'outpost' && t === null && !queued }, door = [site.x, site.y];
         sites.push(site);
-        if (t !== null) work(site, t, [site.x, site.y]);
+        for (let i = 0; i < queued; i++) queue.push({ site, door });
+        if (t !== null) work(site, t, door);
       }
+      if (!job && queue.length) { const { site, door } = queue.shift(); work(site, 0, door); }
     },
-    reset() { sites = []; convoys = []; job = want = null; placing = asked = false; hint = 0; crew.clear(); glance.drop(); prepare(); },
-    // After the base. free = the player can build now, taken = somebody else has the camera
-    update(dt, free, taken) {
-      const press = input.hit('build') || asked;
-      asked = false;
+    reset() { sites = []; convoys = []; queue = []; job = ghost = null; plan = 0; crew.clear(); prepare(); },
+    // After the base
+    update(dt) {
       for (const s of sites) mine(s, dt);
       if (convoys.length) fly(dt);
       if (job) build(dt);
@@ -214,25 +223,6 @@ export function createSites(stage, pilot, field, base, { crash = () => null, roo
         field.keepOut(s.x, s.y, ROOM);
         if (!base.busy && pilot.move !== 'loop' && pilot.move !== 'light') bump(ship, s, shapes[s.plan].walls, Math.min(24, ship.r * 0.75), (...blow) => { const [speed, x, y, nx, ny] = blow; crash()?.hit('base', speed, Infinity, x, y, nx, ny); });
       }
-      hint = Math.max(0, hint - dt);
-      if (!free || !base.built || data.fuel <= 0) { placing = false; want = null; hint = 0; }
-      else {
-        aim(dt, !placing);
-        want = look();
-        const ready = canPay(want.cost);
-        if (placing) {
-          if (!ready) placing = false;
-          else if (input.hit('fire') || press && input.way === 'touch') { if (!want.blocked && begin(want, [ship.x, ship.y])) placing = false; else sfx.play('error'); }
-          else if (press) placing = false;
-        } else if (press) {
-          if (ready && !job) { placing = true; plan = Math.floor(Math.random() * shapes.length); sfx.play('upgrade-offer', { vol: 0.6 }); } else { hint = HINT; sfx.play('error'); }
-        }
-      }
-      if (taken) glance.drop();
-      else if (!free) { if (glance.on) { glance.drop(); pilot.watch(false); } }
-      else glance.update(dt, placing ? want : job && far(job.site, ship) < (job.site.r ?? 0) + 200 ? job.site : null);
-      const shown = want && !job && (placing || hint > 0 || want.kind === 'ring');
-      if (data.goal) data.goal.site = shown ? { sign: want.kind, cost: want.cost, ready: canPay(want.cost), placing, blocked: want.blocked, why: want.why } : null;
     },
     draw(g, alpha) {
       const { time } = stage;
@@ -245,14 +235,10 @@ export function createSites(stage, pilot, field, base, { crash = () => null, roo
           if (s.rings) burnPlanet(g, s);
           for (let i = 0; i < s.rings; i++) drawRing(g, s, i, 1);
           if (growing) drawRing(g, s, s.rings, job.t);
-        } else if (growing) { const p = shapes[s.plan]; g.sprite('site-grows', s.x + p.x, s.y + p.y, { frame: Math.floor(job.t * (FRAMES - 1)) }); } else drawOutpost(g, s);
+          for (let i = s.rings + (growing ? 1 : 0); i < s.rings + waits(s); i++) drawRing(g, s, i, 1, { alpha: 0.3, flash: 0.4, flashColor: GREEN });
+        } else if (growing) { const p = shapes[s.plan]; g.sprite('site-grows', s.x + p.x, s.y + p.y, { frame: Math.floor(job.t * (FRAMES - 1)) }); } else if (waits(s)) { const p = shapes[s.plan]; g.sprite(p.id, s.x + p.x, s.y + p.y, { alpha: 0.3, flash: 0.4, flashColor: GREEN }); } else drawOutpost(g, s);
       }
-      if (placing && want) {
-        const o = { alpha: 0.5 + 0.1 * Math.sin(time * 5), flash: 0.55, flashColor: want.blocked ? BLOCKED : GREEN };
-        g.layer('sites', { z: -450 });
-        if (want.planet) drawRing(g, want.planet, on(want.planet)?.rings ?? 0, 1, o);
-        else { const p = shapes[plan]; g.sprite(p.id, want.x + p.x, want.y + p.y, o); }
-      }
+      if (ghost) drawGhost(g);
       if (convoys.length) { g.layer('convoys', { z: -260 }); for (const c of convoys) drawConvoy(g, c); }
       crew.draw(g, alpha);
     }

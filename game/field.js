@@ -10,7 +10,7 @@ import { MASS } from './crash.js';
 
 const CELL = 480, REGION = 3, REACH = 3;   // size of a cell, how many cells wide a region is, how many cells around the ship are known
 const REGIONS = [['void', 0.5], ['loose', 0.32], ['belt', 0.18]], ROCKS = { void: [0, 0, 0, 1], loose: [0, 1, 1, 2], belt: [2, 3, 4, 5] }, PLANETS = 0.05;   // kinds of regions, how many asteroids are in a cell of each, how often a cell has a planet
-const LOOKS = 8, SCALE = 1.5, NEAR = 160;   // shapes of each kind, planets against their size in the table, how far outside of the picture things are drawn ahead
+const LOOKS = 8, SCALE = 1.5, NEAR = 160, GLIDE = 4;   // shapes of each kind, planets against their size in the table, how far outside of the picture things are drawn ahead, pixels in a step by which asteroids are pushed out of a place
 const ALLY = 260;   // farther than this an ally loses the ore they have mined
 const RANGE = 750, SHOT = 0.004;   // range of the compass, how many seconds of the beam one point of damage is worth
 const PLAIN = { hard: 0.7, color: '#6a7a74', hit: 'rock-hit', breaks: 'rock-break', hitEffect: 'rock-hit', breakEffect: 'rock-dust' };   // stone without ore
@@ -335,14 +335,15 @@ export function createField(stage, pilot, { crash = () => null, onOre } = {}) {
       g.glow(nx, ny, 7, tool.color, { alpha: 0.8 * k });
       g.glow(x, y, 15 + 3 * k, color, { alpha: 0.8 * k });
     },
-    // Is there anything within r?
-    crowded: (x, y, r) => [...rocks, ...planets].some(o => Math.hypot(o.x - x, o.y - y) < r + (o.r ?? o.row.size / 2)),
-    // Asteroids do not get closer than r
+    // Is there a planet within r? Asteroids make room, see keepOut
+    crowded: (x, y, r) => planets.some(o => Math.hypot(o.x - x, o.y - y) < r + o.r),
+    // Asteroids do not get closer than r, those that are there already glide away
     keepOut(x, y, r) {
       for (const o of rocks) {
         const dx = o.x - x, dy = o.y - y, d = Math.hypot(dx, dy) || 1, deep = r + (o.r ?? o.row.size / 2) - d;
         if (deep <= 0) continue;
-        o.x += dx / d * deep; o.y += dy / d * deep; changed.add(o.cell);
+        const by = Math.min(deep, GLIDE);
+        o.x += dx / d * by; o.y += dy / d * by; changed.add(o.cell);
         const into = Math.min(0, o.vx * dx / d + o.vy * dy / d) * 1.4;
         o.vx -= dx / d * into; o.vy -= dy / d * into;
       }
