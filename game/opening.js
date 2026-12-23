@@ -38,7 +38,7 @@ function redden(s) {
 // radio = of the stage, after() = the film is over, however it ended
 export function createOpening(stage, { radio, after }) {
   const { camera, data, fx, sfx } = stage, shots = createPool(), builds = openBuilds();
-  let film = null, t = 0, real = 0, time = 0, dawn = 0, held = 0;   // t = seconds of the original cut, real = how long the last step was in them, time = really passed
+  let film = null, t = 0, real = 0, time = 0, held = 0;   // t = seconds of the original cut, real = how long the last step was in them, time = really passed
   data.title = false;
   stage.track(shots);
 
@@ -156,7 +156,7 @@ export function createOpening(stage, { radio, after }) {
     get space() { return !film || t < T.jump || t >= T.alone; },
     // Over the whole picture: [colour, 0 to 1]
     get fade() {
-      if (!film) return ['#000000', clamp(1 - (performance.now() - dawn) / 900)];
+      if (!film) return null;
       const white = Math.max(part(t, T.jump - 0.45, T.jump) * +(t < T.jump), t >= T.jump ? 1 - (t - T.jump) / 0.7 : 0) || 0, again = Math.max(part(t, T.alone - 0.5, T.alone) * +(t < T.alone), t >= T.alone ? 1 - (t - T.alone) / 1.6 : 0);
       if (t < 2) return ['#000000', 1 - part(t, 0, 2)];
       if (t > T.out - 1.2) return ['#000000', part(t, T.out - 1.2, T.out - 0.1)];
@@ -171,7 +171,7 @@ export function createOpening(stage, { radio, after }) {
     },
     end() {
       if (!film) return;
-      dawn = performance.now(); film = null; data.title = false;
+      film = null; data.title = false;
       shots.clear(); radio.stop(); stage.particles.clear();
       camera.zoom = 1; camera.wantZoom = null;
     },

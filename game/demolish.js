@@ -22,7 +22,7 @@ export function createDemolition(stage, pilot, { base, sites, dock }) {
   // Why a block of the base has to stay, '' = it can go. left = how much more the storage takes without it
   function holds({ row, core, others, ordered, cut }, left) {
     if (ordered) return 'JEŠTĚ SE STAVÍ';
-    if (core) return others ? 'JÁDRO POTŘEBUJÍ OSTATNÍ MODULY' : sites.count ? 'JÁDRO POTŘEBUJÍ TĚŽEBNÍ STAVBY' : base.busy ? 'UVNITŘ JE LOĎ' : left < 0 ? 'MATERIÁL ZE SKLADU SE NEVEJDE DO LODI' : '';
+    if (core) return others ? 'SÍDLO POTŘEBUJÍ OSTATNÍ MODULY' : sites.count ? 'SÍDLO POTŘEBUJÍ TĚŽEBNÍ STAVBY' : base.busy ? 'UVNITŘ JE LOĎ' : left < 0 ? 'MATERIÁL ZE SKLADU SE NEVEJDE DO LODI' : '';
     const kinds = base.roles.filter(role => role === row?.role).length > 1 ? [] : worn(row?.role), lost = cut.find(r => r.role !== 'corridor') ?? cut[0];
     return kinds.length ? 'LOĎ MÁ ' + kinds.map(k => MANY[k]).join(' A ') : left < 0 ? 'MATERIÁL ZE SKLADU BY SE NEVEŠEL' : lost ? 'ODŘÍZLO BY SE: ' + nameOf('blocks', lost).toUpperCase() : '';
   }

@@ -68,10 +68,10 @@ export function createDock(stage, pilot, base, sites, decor, sensor) {
       base.fitted(news); ship.lit = 0.8;
     } }];
   }
-  // Only the numbers that change. The lines lead from the mount
+  // Only the numbers that change, that of the dash once the ship has it. The lines lead from the mount
   function gainOf(build, next, mount) {
     const was = abilityOf(build.hull, build.parts), will = abilityOf(build.hull, next);
-    return { from: placeOn(ship, mount.at), list: Object.keys(was).filter(id => was[id] !== will[id]).map(id => ({ id, now: was[id], next: will[id], most: Math.max(was[id], will[id]), unit: id === 'boost' ? 's' : '' })) };
+    return { from: placeOn(ship, mount.at), list: Object.keys(was).filter(id => was[id] !== will[id] && (id !== 'boost' || pilot.abilities.nitro)).map(id => ({ id, now: was[id], next: will[id], most: Math.max(was[id], will[id]), unit: id === 'boost' ? 's' : '' })) };
   }
   // --- Sizes of the ship (ships/sizes.js). One is paid once, grown = the largest one so far, it and smaller ones are then free
   // Pictures of the ship in all sizes against each other

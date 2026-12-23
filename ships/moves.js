@@ -56,11 +56,14 @@ export function createMoves(ship, { shakes = true } = {}) {
       ship.color = mainOf([...count.keys()], [...count.values()], hull.main) ?? '#3fdc78';
       for (const t of tips) t.ribbon.colors = ['#ffffff', ship.color];
     },
-    // wants: { key: the key was pressed, side: -1, 0, 1, back, asked: id of a maneuver chosen by a button }
-    ask({ key, side, back, asked }, time) {
-      if (asked) wish = { id: asked, side: side || (Math.random() < 0.5 ? -1 : 1), t: time };
+    // wants: { key: the key was pressed, side: -1, 0, 1, back, asked: id of a maneuver chosen by a button, can(id): does the ship know it }
+    ask({ key, side, back, asked, can = () => true }, time) {
+      if (asked && can(asked)) wish = { id: asked, side: side || (Math.random() < 0.5 ? -1 : 1), t: time };
       else if (key) wish = { id: null, t: time };
-      if (wish && !wish.id && (side || back || time - wish.t >= WAIT)) { wish.id = back ? 'loop' : side ? 'roll' : 'dash'; wish.side = side || 1; }
+      if (wish && !wish.id && (side || back || time - wish.t >= WAIT)) {
+        const id = back ? 'loop' : side ? 'roll' : 'dash';
+        if (can(id)) { wish.id = id; wish.side = side || 1; } else if (time - wish.t > KEEP) wish = null;   // without the dash the key alone waits for a direction
+      }
     },
     step(dt, turn, stage) {
       ship.proll = ship.roll; ship.ppitch = ship.pitch;

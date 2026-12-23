@@ -39,15 +39,16 @@ export const screens = () => [
       crt('s-crt')
     ])
   },
+  // Only what the ship can do is listed (ui/controls.js), so weapons, which can be missing, are the last
   {
     id: 'controls', name: 'Controls', els: make([
       ['k-title', 'text', { name: 'Title', text: 'OVLÁDÁNÍ', font: 'text', edge: 'none', ...at('cc', -125, -112, 220, 24) }],
       ['k-flight-title', 'text', { name: 'Flight', text: 'LET', font: 'tiny', tone: 'dim', edge: 'none', ...at('cc', -125, -78, 220, 14) }],
       ['k-flight', 'controls', { name: 'Controls of flight', of: 'flight', ...at('cc', -125, 14, 220, 152) }],
-      ['k-weapons-title', 'text', { name: 'Weapons', text: 'ZBRANĚ', font: 'tiny', tone: 'dim', edge: 'none', ...at('cc', 125, -78, 220, 14) }],
-      ['k-weapons', 'controls', { name: 'Controls of weapons', of: 'weapons', ...at('cc', 125, -28, 220, 68) }],
-      ['k-world-title', 'text', { name: 'Base and allies', text: 'ZÁKLADNA A SPOJENCI', font: 'tiny', tone: 'dim', edge: 'none', ...at('cc', 125, 24, 220, 14) }],
-      ['k-world', 'controls', { name: 'Controls of the base and allies', of: 'world', ...at('cc', 125, 90, 220, 102) }],
+      ['k-world-title', 'text', { name: 'Base and allies', text: 'ZÁKLADNA A SPOJENCI', font: 'tiny', tone: 'dim', edge: 'none', ...at('cc', 125, -78, 220, 14) }],
+      ['k-world', 'controls', { name: 'Controls of the base and allies', of: 'world', ...at('cc', 125, -2, 220, 120) }],
+      ['k-weapons-title', 'text', { name: 'Weapons', text: 'ZBRANĚ', show: 'armed', font: 'tiny', tone: 'dim', edge: 'none', ...at('cc', 125, 74, 220, 14) }],
+      ['k-weapons', 'controls', { name: 'Controls of weapons', of: 'weapons', ...at('cc', 125, 124, 220, 68) }],
       ['k-back', 'button', { name: 'Back', text: 'ZPĚT', font: 'small', look: 'solid', align: 0.5, key: 'Esc', action: 'go:menu', ...at('cc', -200, 110, 70, 20), snd: { press: 'back' } }],
       fps('k-fps'),
       crt('k-crt')
@@ -79,29 +80,14 @@ export const screens = () => [
       crt('p-crt')
     ])
   },
-  // The film before a new game (game/opening.js)
+  // The film before a new game (game/opening.js), the flight begins right after it
   {
     id: 'opening', name: 'Opening', music: 'exile', els: make([
       ['i-bars', 'bars', { name: 'Film bars', lock: true, top: 44, bottom: 84 }],
       ['i-radio', 'message', { name: 'What is said', font: 'text', back: 0, ...at('cb', 0, -14, 440, 58) }],
       ['i-title', 'logo', { name: 'Title', show: 'title', ...at('cc', 0, -20, 230, 104) }],
-      ['i-skip', 'button', { name: 'Skip', text: 'PŘESKOČIT', look: 'hint', key: 'Esc', action: 'go:core', ...at('rt', -12, 8, 96, 15), snd: { press: 'back' } }],
+      ['i-skip', 'button', { name: 'Skip', text: 'PŘESKOČIT', look: 'hint', key: 'Esc', action: 'go:hud', ...at('rt', -12, 8, 96, 15), snd: { press: 'back' } }],
       crt('i-crt')
-    ])
-  },
-  // Then the player chooses the ship, the one behind it is the real one (game/start.js). A and D do the same as the arrows
-  {
-    id: 'core', name: 'Choose the core', music: 'menu', els: make([
-      ['c-title', 'text', { name: 'Title', text: 'VYBER SI JÁDRO A VELIKOST', font: 'text', align: 0.5, edge: 'none', ...at('ct', 0, 20, 240, 20) }],
-      ['c-cores', 'cores', { name: 'Core ships', action: 'go:hud', ...at('cc', 0, 0, 380, 250) }],
-      ['c-launch', 'button', { name: 'Launch', text: 'START', font: 'text', look: 'solid', align: 0.5, action: 'go:hud', ...at('cb', 0, -20, 120, 20), snd: { press: 'start-game' } }],
-      ['c-back', 'button', { name: 'Back', text: 'ZPĚT', font: 'small', look: 'solid', align: 0.5, key: 'Esc', action: 'go:menu', ...at('lb', 18, -20, 70, 20), snd: { press: 'back' } }],
-      ['c-prev', 'button', { name: 'Previous core', text: 'PŘEDCHOZÍ', look: 'none', key: 'A', action: 'do:prevCore', ...at('lt', 0, 0, 0, 0), snd: { press: 'part-install' } }],
-      ['c-next', 'button', { name: 'Next core', text: 'DALŠÍ', look: 'none', key: 'D', action: 'do:nextCore', ...at('lt', 0, 0, 0, 0), snd: { press: 'part-install' } }],
-      ['c-larger', 'button', { name: 'Larger ship', text: 'VĚTŠÍ', look: 'none', key: 'W', action: 'do:largerCore', ...at('lt', 0, 0, 0, 0), snd: { press: 'part-install' } }],
-      ['c-smaller', 'button', { name: 'Smaller ship', text: 'MENŠÍ', look: 'none', key: 'S', action: 'do:smallerCore', ...at('lt', 0, 0, 0, 0), snd: { press: 'part-remove' } }],
-      fps('c-fps'),
-      crt('c-crt')
     ])
   },
   // Level and compass are hidden for now, the eye in the UI view shows them again. Esc works without a hint on the screen
@@ -110,7 +96,7 @@ export const screens = () => [
       ['h-level', 'text', { show: 'powered', name: 'Level', hide: true, text: 'ÚROVEŇ {level}', font: 'text', edge: 'none', ...at('lt', 18, 13, 90, 17) }],
       ['h-xp', 'bar', { show: 'powered', name: 'Experience', hide: true, value: 'xp', parts: 0, ...at('lt', 18, 33, 90, 3) }],
       ['h-build', 'button', { show: 'free', name: 'Build', text: 'STAVĚT', look: 'hint', key: 'B', action: 'do:build', ...at('lt', 18, 13, 62, 15), snd: { press: 'click' } }],
-      ['h-goal', 'goal', { show: 'powered', name: 'Goal: the base', ...at('lt', 18, 35, 120, 12) }],
+      ['h-goal', 'goal', { show: 'powered', name: 'Goal: the base', ...at('lt', 18, 35, 140, 12) }],
       ['h-tow', 'tow', { show: 'powered', name: 'Out of fuel, back to the base', action: 'do:build', ...at('cc', 0, 52, 140, 14) }],
       ['h-trader', 'trader', { show: 'powered', name: 'Merchant nearby', ...at('lt', 90, 51, 120, 12) }],
       ['h-sensor', 'sensor', { show: 'powered', name: 'What the sensor has found', ...at('lt', 84, 35, 120, 12) }],
@@ -167,7 +153,7 @@ export const screens = () => [
   {
     id: 'over', name: 'Game over', music: 'deep', els: make([
       ['o-title', 'text', { name: 'Title', text: 'KONEC HRY', font: 'title', align: 0.5, edge: 'none', ...at('cc', 0, -30, 300, 34) }],
-      ['o-again', 'button', { name: 'New game', text: 'NOVÁ HRA', font: 'text', look: 'solid', align: 0.5, action: 'go:core', ...at('cc', 0, 14, 130, 20), snd: { press: 'start-game' } }],
+      ['o-again', 'button', { name: 'New game', text: 'NOVÁ HRA', font: 'text', look: 'solid', align: 0.5, action: 'do:again', ...at('cc', 0, 14, 130, 20), snd: { press: 'start-game' } }],
       ['o-menu', 'button', { name: 'Menu', text: 'MENU', font: 'text', look: 'solid', align: 0.5, key: 'Esc', action: 'go:menu', ...at('cc', 0, 40, 130, 20), snd: { press: 'back' } }],
       crt('o-crt')
     ])

@@ -14,7 +14,7 @@ const NAMES = {
     cone: 'Kuželový motor', double: 'Dvojitý motor', booster: 'Posilovač', ion: 'Iontový motor', turret: 'Věžička', shield: 'Jádro štítu', radar: 'Radar', cargo: 'Nákladový box'
   },
   weapons: { cannon: 'Kanón', twin: 'Dvojkanón', gatling: 'Gatling', rail: 'Railgun', turret: 'Věžička', missile: 'Střela', pod: 'Raketomet', torpedo: 'Torpédo' },
-  blocks: { home: 'Domovské jádro', armory: 'Zbrojnice', garage: 'Malá garáž', tube: 'Chodba', hall: 'Dlouhá chodba', plaza: 'Křižovatka', multi: 'Víceúčelový modul', store: 'Sklad', hangar: 'Hangár', sensor: 'Senzor', 'tower-gatling': 'Kulomet', 'tower-cannon': 'Dělo', 'tower-missile': 'Raketomet', 'tower-rail': 'Railgun' },
+  blocks: { home: 'Sídlo', armory: 'Zbrojnice', garage: 'Malá garáž', tube: 'Chodba', hall: 'Dlouhá chodba', plaza: 'Křižovatka', multi: 'Víceúčelový modul', store: 'Sklad', hangar: 'Hangár', sensor: 'Senzor', 'tower-gatling': 'Kulomet', 'tower-cannon': 'Dělo', 'tower-missile': 'Raketomet', 'tower-rail': 'Railgun' },
   sites: { ring: 'Těžební prstenec', outpost: 'Těžební stanice' },
   services: { repair: 'Oprava', fuel: 'Palivo', bullets: 'Střelivo', rockets: 'Rakety' },
   biomes: { mix: 'Modulární biom', rocks: 'Pole asteroidů', garden: 'Galaktická zahrada', scrap: 'Titanový pás', fallout: 'Radioaktivní mračno', vein: 'Zlatá žíla', graveyard: 'Hřbitov planet', cradle: 'Kolébka hvězd' },
@@ -32,6 +32,8 @@ const NAMES = {
     lock: 'Kubánský řetěz', medal: 'Řetěz s dolarem', gem: 'Diamantový řetěz', cap: 'Kšiltovka', shades: 'Zlaté brýle', grill: 'Zlatý grillz', crown: 'Koruna', boombox: 'Boombox', rim: 'Chromová kola', dollar: 'Dolary', underglow: 'Podsvícení', ice: 'Samý diamant',
     stack: 'Věž repráků', bust: 'Zlatý homie', disco: 'Diskokoule', neon: 'Neonový dolar', sub: 'Subwoofery', bars: 'Zlaté cihly', links: 'Obří zlatý řetěz', strip: 'Fialový neon', ingot: 'Zlaté střechy', spray: 'Střechy s graffiti'
   },
+  abilities: { shockwave: 'Rázová vlna', light: 'Rychlost světla', guard: 'Brzda před nárazem' },
+  moves: { roll: 'Výkrut', dash: 'Výpad', loop: 'Půlpřemet' },
   // Situations of the music (sound/music.js), chosen in the debug menu
   music: {
     menu: 'Menu', exile: 'Úvod', dock: 'Mapa', drift: 'Průzkum', mourning: 'Po popravě', fight: 'Boj', storm: 'Nabíjení pohonu', light: 'Rychlost světla', arrival: 'Rychlost světla: přílet', mining: 'Těžba', boss: 'Boss', shop: 'Obchod', docked: 'V doku', upgrade: 'Vylepšení', deep: 'Hluboký vesmír',

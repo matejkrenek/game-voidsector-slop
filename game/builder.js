@@ -51,7 +51,7 @@ export function createBuilder(stage, pilot, { base, sites, dock }) {
   }
   function offer() {
     const rows = rowsOf('blocks'), core = rows.find(r => r.part === 'block-home'), rooms = rows.filter(r => r.role && spriteOf(r.part) && costOf(r, data).length).sort((a, b) => (ORDER.indexOf(a.role) + 99) % 99 - (ORDER.indexOf(b.role) + 99) % 99);
-    const item = (id, kind, row, icon, off = '') => { const cost = costOf(row, data); return { id, kind, row, name: nameOf(kind === 'ring' || kind === 'outpost' ? 'sites' : 'blocks', row), icon, cost, can: !off && canPay(cost), off }; }, locked = base.at ? '' : 'CHCE JÁDRO', { roles } = base;
+    const item = (id, kind, row, icon, off = '') => { const cost = costOf(row, data); return { id, kind, row, name: nameOf(kind === 'ring' || kind === 'outpost' ? 'sites' : 'blocks', row), icon, cost, can: !off && canPay(cost), off }; }, locked = base.at ? '' : 'CHCE SÍDLO', { roles } = base;
     const room = r => item(r.id, r.role === 'corridor' ? 'corridor' : 'room', r, r.role === 'corridor' ? icons.get('tube') ?? icons.set('tube', tubes()).get('tube') : iconOf(r.id, picture(spriteOf(wholeBlock(r)))), locked || (!REPEATED.includes(r.role) && roles.includes(r.role) ? 'HOTOVO' : '')), towers = rooms.filter(r => r.role === 'turret');
     if (inside) { list = data.build.items = [{ id: 'back', kind: 'back', name: 'Zpět', icon: icons.get('arrow') ?? icons.set('arrow', arrow()).get('arrow'), cost: [], can: true, off: '' }, ...towers.map(room)]; return; }
     list = [
