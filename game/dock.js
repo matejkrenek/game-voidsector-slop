@@ -1,0 +1,85 @@
+// What can be done in the dock of the base (base.js): rooms are built to it, the armoury sells ammo and weapons, the garage repairs and refuels. Everything is paid with materials from the hold and the storage of the base.
+// The core alone unloads the cargo into the storage and tops the ship up a little, for nothing. All numbers are in the Database: Building blocks (rooms, storage), Base services, Ship parts (weapons).
+// The screens Dock and Place (ui/screens.js) read data.dock: { title, at, rows: [{ sign, name, cost, can, full: 0 to 1, count, note, open }], use(), hover(i), move(by), back(), leave(), place: { move(dx, dy), put() } } and data.store, data.stored, data.max_store
+import { assemble, partsOf, rowOf, rowsOf, twin } from 'engine';
+import { fit, hullOf } from '../ships/build.js';
+import { AMMO } from '../ships/supplies.js';
+import { canPay, costOf, pay } from './price.js';
+
+const SERVICES = { armory: ['bullets', 'rockets'], garage: ['repair', 'fuel'] }, SIGNS = { armory: 'cannon', garage: 'wrench', repair: 'hp', gun: 'cannon', rocket: 'rockets' };
+const ZOOM = 2, ASIDE = 34;   // of the camera, how far beside the ship it looks, because the list is on the left
+
+export function createDock(stage, pilot, base) {
+  const { data, camera, particles, sfx } = stage, ship = pilot.body;
+  let on = false, page = '', at = 0, rows = [], wait = 0;   // page: '' = the base, else the role of an open room
+
+  // --- Supplies of the ship: loaded and in reserve together
+  const keysOf = id => id === 'repair' ? ['hp'] : AMMO.includes(id) ? [id, 'spare_' + id] : [id];
+  const amount = id => keysOf(id).reduce((n, k) => n + (data[k] ?? 0), 0), most = id => keysOf(id).reduce((n, k) => n + (data['max_' + k] ?? 0), 0);
+  function add(id, n) { for (const k of keysOf(id)) { const m = Math.max(0, Math.min(n, data['max_' + k] - data[k])); data[k] += m; n -= m; } }
+  function sparks() { for (let i = 0; i < 5; i++) particles.play('base-weld', ship.x + (Math.random() - 0.5) * ship.r, ship.y + (Math.random() - 0.5) * ship.r); ship.lit = 0.8; }
+
+  // --- What the core does by itself when the ship comes
+  function measureStore() { data.max_store = base.blocks.reduce((n, b) => n + (b.storage ?? 0), 0); data.stored = Object.values(data.store).reduce((n, v) => n + v, 0); }
+  function serve() {
+    measureStore();
+    for (const { id } of rowsOf('materials')) { const n = Math.max(0, Math.min(data[id] ?? 0, data.max_store - data.stored)); data[id] -= n; data.store[id] = (data.store[id] ?? 0) + n; data.stored += n; }
+    for (const s of rowsOf('services')) { const n = Math.ceil(most(s.id) * (s.core ?? 0)) - amount(s.id); if (n > 0) { add(s.id, n); if (s.sound) sfx.play(s.sound); } }
+  }
+
+  // --- Rows of the list. run() returns false when it cannot be done
+  function service(id) {
+    const row = rowOf('services', id), full = most(id), missing = full - amount(id);
+    if (!row || !full) return [];
+    const one = costOf(row, data), units = Math.max(1, Math.min(Math.ceil(missing / row.per), ...one.map(c => Math.floor(c.have / c.need)))), cost = missing > 0 ? costOf(row, data, units) : [], can = missing > 0 && canPay(cost);
+    return [{ sign: SIGNS[id] ?? id, name: row.name, cost, can, full: amount(id) / full, run() { if (!can) return false; pay(cost, data); add(id, units * row.per); if (row.sound) sfx.play(row.sound); sparks(); } }];
+  }
+  // A weapon goes on a free mount, on both sides if there are two, else it takes the place of another one
+  function weapon(part) {
+    const { build } = pilot, row = rowsOf('parts').find(r => r.part === part.id), mounts = assemble(hullOf(build.hull), build.parts).sockets.filter(s => s.kinds.includes(part.part) && !s.path.endsWith('-l'));
+    const partAt = s => build.parts[s.path] ?? build.parts[twin(s.path)], to = mounts.find(s => !partAt(s)) ?? mounts.find(s => partAt(s) !== part.id), old = to && partAt(to);
+    if (!row || !mounts.length) return [];
+    const cost = to ? costOf(row, data) : [], can = !!to && canPay(cost);
+    return [{ sign: SIGNS[part.part], name: row.name, cost, can, count: Object.values(build.parts).filter(id => id === part.id).length, note: old ? rowsOf('parts').find(r => r.part === old)?.name : '', run() {
+      if (!can) return false;
+      pay(cost, data);
+      pilot.ship(hullOf(build.hull), fit(build, to.path, part.id, true).parts, false);
+      sfx.play('part-install'); sparks();
+    } }];
+  }
+  function room(row) {
+    const { job } = base, stands = base.blocks.some(b => b.id === row.id);
+    if (stands) return { sign: SIGNS[row.role], name: row.name, cost: [], can: true, open: true, run() { turn(row.role); } };
+    if (job?.row.id === row.id) return { sign: SIGNS[row.role], name: row.name, cost: [], can: false, full: job.t, run: () => false };
+    const cost = costOf(row, data), can = !job && canPay(cost);
+    return { sign: 'build', name: row.name, cost, can, run() { if (!can || !base.rooms.start(row)) return false; stage.show('place'); } };
+  }
+  function list() {
+    rows = page ? [...SERVICES[page].flatMap(service), ...(page === 'armory' ? [...partsOf('gun'), ...partsOf('rocket')].flatMap(weapon) : []), { sign: 'back', name: 'Back', cost: [], can: true, run: back }]
+      : [...rowsOf('blocks').filter(r => r.role).map(room), { sign: 'back', name: 'Leave', cost: [], can: true, run: base.leave }];
+    at = Math.min(at, rows.length - 1);
+    measureStore();
+    Object.assign(data.dock, { title: page ? rowsOf('blocks').find(r => r.role === page)?.name ?? '' : 'Base', rows, at });
+  }
+  function turn(to) { page = to; at = 0; base.peek(!!to); list(); }
+  function back() { if (page) turn(''); else base.leave(); }
+  data.dock = {
+    title: '', rows: [], at: 0,
+    use() { const ok = rows[at]?.run() !== false; if (on) list(); return ok; },
+    hover(i) { if (rows[i]) data.dock.at = at = i; }, move(by) { data.dock.at = at = (at + by + rows.length) % rows.length; }, back, leave: base.leave,
+    place: { move: base.rooms.move, put() { const ok = base.rooms.put(); if (ok) stage.show('dock'); return ok; } }
+  };
+  return {
+    reset() { on = false; page = ''; at = 0; base.peek(false); data.store = {}; data.stored = data.max_store = 0; },
+    // The ship has come, or it is leaving
+    open() { on = true; page = ''; at = 0; serve(); list(); camera.follow({ x: base.at.x - ASIDE, y: base.at.y }, { smooth: 5, now: false }); },
+    close() { on = false; },
+    // placing = the screen Place is open. Whatever is built is watched from further away
+    update(dt, placing) {
+      if (!on) return;
+      if (!placing) base.rooms.stop();
+      camera.zoomTo(placing || base.job ? 1 : ZOOM);
+      if ((wait -= dt) <= 0) { wait = 0.1; list(); }
+    }
+  };
+}

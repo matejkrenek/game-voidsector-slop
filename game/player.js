@@ -1,8 +1,8 @@
 // What damage does to the player's ship. Its health is stage.data.hp, whoever lowers it; the HUD shows it and the sounds of the UI are heard with it.
-// At zero the ship explodes, a while later it is back in the same place with full health
-const AWAY = 1.8;   // seconds before it is back
+// At zero the ship explodes. What comes a while later is up to the game: back(), true = it flies again
+const AWAY = 1.8;   // seconds before that
 
-export function createPlayer(stage, pilot, safe = () => false) {
+export function createPlayer(stage, pilot, { safe = () => false, back }) {
   const { data, particles } = stage, { body } = pilot;
   let left = 0;   // until it is back, 0 = it flies
   return {
@@ -24,8 +24,8 @@ export function createPlayer(stage, pilot, safe = () => false) {
       if (left > 0) {
         left -= dt;
         if (left > 0) return false;
-        left = 0; data.hp = data.max_hp;
-        return true;
+        left = back() ? 0 : Infinity;
+        return !left;
       }
       if (data.max_hp > 0 && data.hp <= 0) {
         left = AWAY;

@@ -88,6 +88,24 @@ export default [
   }, { round: true }),
 
   // --- Rooms
+  // The ones that serve the ship in the dock, what they do is their role in data/blocks.js
+  block('room', 'armory', 'Armoury', 3, 3, ({ piece, fill, dot }) => {
+    piece(box(0, -21, 21, 21, 4), '#KKMJ', (u, v, d) => d > 3 && every(6)(u) ? 'M' : null);
+    piece(box(0, -17, 18, -2, 1), '#K');
+    for (const u of [1, 7, 13]) { piece(box(u, -14, u + 3, -4, 1), 'MJL'); fill('P', box(u + 1, -15, u + 2, -13)); }
+    piece(disc(0, 10, 8), '#KMJ');
+    fill('P', disc(0, 10, 1.6)); fill('K', box(4, 9, 5, 11));
+    piece(box(12, 3, 18, 9, 1), '#JL'); piece(box(12, 11, 18, 17, 1), '#JL');
+    dot('P', [15, 6], [15, 14]);
+  }),
+  block('room', 'garage', 'Garage', 4, 3, ({ piece, fill, dot }) => {
+    piece(box(0, -21, 29, 21, 5), '#KKMJL', (u, v, d) => d > 4 && every(7, 2)(v) ? 'M' : null);
+    piece(box(0, -15, 14, 15, 1), '#K', (u, v, d) => d && (every(5)(u) || every(6)(v)) ? 'J' : null);
+    piece(beam(13, -9, 5, -3, 1.6), '#M'); piece(beam(13, 9, 5, 3, 1.6), '#M');
+    for (const v of [-10, 9]) { piece(disc(22, v, 6), '#KMJ'); fill('P', disc(22, v, 1.6)); }
+    fill('P', box(4, -3, 5, -2), box(4, 2, 5, 3));
+    dot('P', [17, -1], [17, 0], [27, -1], [27, 0]);
+  }),
   block('room', 'habitat', 'Quarters', 3, 2, ({ piece, dot, fill }) => {
     piece(box(0, -13, 21, 13, 4), '#KMJL', seams(5));
     fill('K', box(0, -1, 17, 0));

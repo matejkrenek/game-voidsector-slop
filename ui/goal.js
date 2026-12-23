@@ -26,7 +26,7 @@ export function drawCores(g, b, el, c) {
   });
   core.list.forEach((_, i) => { g.fillStyle = i === core.at ? s.accent : s.trim[1]; g.fillRect(mid + (i - (core.list.length - 1) / 2) * 10 - 2, y + 36, 4, 4); });
 }
-// The sign of the base and what it still needs, then the key that builds it. Once it stands there is only an arrow back to it, when it is out of sight, and in the dock the key that leaves
+// The sign of the base and what it still needs, then the key that builds it. Once it stands there is only an arrow back to it, when it is out of sight
 export function drawGoal(g, b, el, c) {
   const goal = c.data.goal, blink = !c.live || Math.floor(c.time * 3) % 2 > 0, mid = b.y + b.h / 2;
   if (!goal) return;
@@ -38,7 +38,6 @@ export function drawGoal(g, b, el, c) {
     g.restore();
     write(g, Math.round(far / 10), b.x + 29, b.y, 60, b.h, { font: 'micro', color: GAUGES.dim });
   }
-  if (goal.docked) { sign(g, 'base', b.x, mid - 4, 8, GREEN.main); write(g, '[W]', b.x + 15, b.y, 60, b.h, { font: 'micro', color: GAUGES.dim }); }
   if (!goal.cost.length) return;
   sign(g, 'base', b.x, mid - 4, 8, goal.placing && goal.blocked ? GAUGES.low : goal.ready ? GREEN.main : GAUGES.dim);
   let x = b.x + 15;
@@ -49,4 +48,15 @@ export function drawGoal(g, b, el, c) {
     write(g, text, x + 9, b.y, 60, b.h, { font: 'micro', color: done ? GREEN.main : GAUGES.ink });
     x += measure(text, 'micro') + 17;
   }
+}
+// Out of fuel: the key that brings the ship to the base, and the cargo it costs
+export function drawTow(g, b, el, c) {
+  const tow = c.data.goal?.tow;
+  if (!tow) return;
+  const lost = tow.cargo ? '-' + tow.cargo : '', w = 46 + (lost && 18 + measure(lost, 'micro')), mid = b.y + b.h / 2, lit = !c.live || Math.floor(c.time * 3) % 2 > 0;
+  let x = b.x + (b.w - w) / 2;
+  sign(g, 'fuel', x, mid - 4.5, 9, lit ? GAUGES.low : GAUGES.track);
+  write(g, '[B]', x + 15, b.y, 60, b.h, { font: 'tiny', color: GREEN.main });
+  sign(g, 'base', x + 36, mid - 4.5, 9, GREEN.main);
+  if (lost) { sign(g, 'cargo', x + 54, mid - 3.5, 7, GAUGES.low); write(g, lost, x + 64, b.y, 60, b.h, { font: 'micro', color: GAUGES.low }); }
 }

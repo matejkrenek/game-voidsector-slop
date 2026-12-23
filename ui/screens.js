@@ -49,6 +49,7 @@ export const screens = () => [
       ['h-level', 'text', { name: 'Level', hide: true, text: 'LEVEL {level}', font: 'text', edge: 'none', ...at('lt', 18, 13, 90, 17) }],
       ['h-xp', 'bar', { name: 'Experience', hide: true, value: 'xp', parts: 0, ...at('lt', 18, 33, 90, 3) }],
       ['h-goal', 'goal', { name: 'Goal: the base', action: 'do:build', ...at('lt', 18, 13, 120, 12) }],
+      ['h-tow', 'tow', { name: 'Out of fuel, back to the base', action: 'do:build', ...at('cc', 0, 52, 140, 14) }],
       ['h-hold', 'hold', { name: 'Materials and cargo', ...at('rt', -18, 13, 200, 11) }],
       // Fuel over the hull on the left, ammo on the right, under it what the ship can do
       ['h-hull', 'bar', { name: 'Hull', value: 'hp', parts: 0, ...at('lb', 18, -14, 104, 9) }],
@@ -60,6 +61,37 @@ export const screens = () => [
       ['h-menu', 'button', { name: 'Back to menu', text: 'MENU', look: 'none', key: 'Esc', action: 'go:menu', ...at('rb', 0, 0, 0, 0), snd: { press: 'back' } }],
       fps('h-fps'),
       crt('h-crt')
+    ])
+  },
+  // The ship stands in the base (game/dock.js), the game goes on behind it. Esc and W work without a hint
+  {
+    id: 'dock', name: 'Dock', music: 'docked', els: make([
+      ['d-list', 'dock', { name: 'List', action: 'do:dock', ...at('lt', 18, 88, 232, 200) }],
+      ['d-store', 'hold', { name: 'Storage of the base', of: 'base', ...at('rt', -18, 13, 200, 11) }],
+      ['d-hold', 'hold', { name: 'Materials and cargo', ...at('rt', -18, 27, 200, 11) }],
+      ['d-hull', 'bar', { name: 'Hull', value: 'hp', parts: 0, ...at('lb', 18, -14, 104, 9) }],
+      ['d-fuel', 'bar', { name: 'Fuel', value: 'fuel', parts: 0, ...at('lb', 18, -26, 104, 9) }],
+      ['d-ammo', 'ammo', { name: 'Ammo', ...at('rb', -18, -14, 70, 24) }],
+      ['d-back', 'button', { name: 'Back', text: 'BACK', look: 'none', key: 'Esc', action: 'do:back', ...at('lt', 0, 0, 0, 0), snd: { press: 'back' } }],
+      ['d-leave', 'button', { name: 'Leave', text: 'LEAVE', look: 'none', key: 'W', action: 'do:leave', ...at('lt', 0, 0, 0, 0), snd: { press: 'back' } }],
+      fps('d-fps'),
+      crt('d-crt')
+    ])
+  },
+  {
+    id: 'place', name: 'Place a room', els: make([
+      ['p-spot', 'spot', { name: 'Placing', lock: true, action: 'do:put' }],
+      ['p-store', 'hold', { name: 'Storage of the base', of: 'base', ...at('rt', -18, 13, 200, 11) }],
+      ['p-back', 'button', { name: 'Cancel', text: 'CANCEL', look: 'hint', key: 'Esc', action: 'go:dock', ...at('lt', 18, 13, 76, 15), snd: { press: 'back' } }],
+      crt('p-crt')
+    ])
+  },
+  {
+    id: 'over', name: 'Game over', music: 'deep', els: make([
+      ['o-title', 'text', { name: 'Title', text: 'GAME OVER', font: 'title', align: 0.5, edge: 'none', ...at('cc', 0, -30, 300, 34) }],
+      ['o-again', 'button', { name: 'New game', text: 'NEW GAME', font: 'text', look: 'solid', align: 0.5, action: 'go:core', ...at('cc', 0, 14, 130, 20), snd: { press: 'start-game' } }],
+      ['o-menu', 'button', { name: 'Menu', text: 'MENU', font: 'text', look: 'solid', align: 0.5, key: 'Esc', action: 'go:menu', ...at('cc', 0, 40, 130, 20), snd: { press: 'back' } }],
+      crt('o-crt')
     ])
   },
   // Talking to an ally (game/talk.js), the game goes on behind it. It has no music, what plays in the game goes on

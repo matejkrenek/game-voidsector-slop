@@ -1,37 +1,51 @@
-// The player's base, the first goal of the game: its core is paid with materials, shown as a hologram in front of the ship, put down and built. Then the ship can fly in and dock.
-// The base is a plan of a building (engine/2d/building.js) with the block Home core (art/blocks.js), so that more blocks can be joined to it later. Its price is in the Database, table Building blocks.
-// Docking: the ship flies into the bay from below, the base takes it over, turns it to the way out and closes the roof. Up lets it out again.
-// The HUD reads data.goal: { cost: [{ id, have, need }], ready, placing, blocked, building, docked, home: null | { angle, far } }
-import { composeBuilding, makeSprite, random, rowOf, rowsOf, spriteOf } from 'engine';
+// The player's base, the first goal of the game: its core is paid with materials, shown as a hologram in front of the ship, put down and built. Then the ship can fly in and dock, and rooms are built to it from there (dock.js).
+// The base is a plan of a building (engine/2d/building.js) with the block Home core (art/blocks.js), rooms are more blocks of the same plan. Their prices are in the Database, table Building blocks.
+// Docking: the ship flies into the bay from below, the base takes it over, turns it to the way out and closes the roof, leave() lets it out again. Without fuel the ship can be brought back, but not its cargo.
+// The HUD reads data.goal: { cost: [{ id, have, need }], ready, placing, blocked, home: null | { angle, far }, tow: null | { cargo } }
+import { blocksOf, cellsOf, composeBuilding, hasRoom, linksOf, makeSprite, random, rowOf, rowsOf, spriteOf } from 'engine';
+import { heldOf } from '../ships/supplies.js';
+import { canPay, costOf, pay } from './price.js';
 
 const CORE = 'block-home', LEAF = 'home-roof';
 const BAY = { half: 30, top: -26, bottom: 46 }, PAD = 8, HALF = 56;   // of the block, in pixels from its middle. PAD = where the ship stands
 const WALLS = [[-51, -53, 51, -27], [-53, -40, -31, 50], [31, -40, 53, 50]];   // what the ship bumps into: left, top, right, bottom
 const AHEAD = 125, ROOM = 74, NEAR = 150;   // how far in front of the ship the hologram is, how much free space it needs, from how far the roof opens
-const BUILD = 6, CARRY = 0.45, FRAMES = 40;   // seconds of building, the part of it in which materials fly over, pictures of a growing base
+const CARRY = 0.45, FRAMES = 40, REACH = 14;   // the part of building in which materials fly over, pictures of a growing block, how many squares from the core rooms can be
 const OPEN = 0.7, LAND = 1.1, TURN = 1.3, OUT = 95;   // seconds: the roof, landing, turning; speed on the way out
 const UP = -Math.PI / 2, DOWN = Math.PI / 2;
 const GREEN = '#3fdc78', LIGHT = '#7af0a4', BLOCKED = '#ff4d40';
-const PLAN = { id: 'home', name: 'Home', blocks: [{ part: CORE, x: -3, y: -3, turn: 0 }] };
+const CELL = 16, FIRST = { part: CORE, x: -3, y: -3, turn: 0 }, planOf = blocks => ({ id: 'home', name: 'Home', blocks });
+const middle = b => { const [w, h] = cellsOf(spriteOf(b.part), b.turn); return { x: (b.x + w / 2) * CELL - 8, y: (b.y + h / 2) * CELL - 8, w: w * CELL, h: h * CELL }; };   // of a block, from the middle of the core
 const ease = t => t * t * (3 - 2 * t), clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), near = (a, b) => Math.atan2(Math.sin(b - a), Math.cos(b - a));
 export const IDLE = { fingers: [], move: { x: 0, y: 0 }, aim: null, way: 'mouse', down: action => action === 'down', hit: () => false };
 const AWAY = { ...IDLE, down: action => action === 'up' };
 
-// onDock(yes) = the roof has closed over the ship, or it is leaving
-export function createBase(stage, pilot, field, { onDock }) {
+// onDock(yes) = the roof has closed over the ship, or it is leaving. onTow() = the player wants back without fuel
+export function createBase(stage, pilot, field, { onDock, onTow }) {
   const { data, fx, sfx, particles, camera, input } = stage, ship = pilot.body;
-  let home = null, placing = false, ghost = { x: 0, y: 0, blocked: true }, dock = null, roof = 0, opening = false, loads = [], size = { w: 0, h: 0, x: 0, y: 0 }, tick = 0, asked = false, look = { x: 0, y: 0, k: 0 };
-  // home: { x, y, t: 0 to 1 how much of it is built }. dock: { step: 'land' | 'turn' | 'in' | 'open' | 'out', t, from }
+  let home = null, job = null, walls = WALLS, room = null, spots = [], seen = '', peek = false, placing = false, ghost = { x: 0, y: 0, blocked: true }, dock = null, roof = 0, opening = false, loads = [], size = { w: 0, h: 0, x: 0, y: 0 }, tick = 0, asked = false, look = { x: 0, y: 0, k: 0 };
+  // home: { x, y, done: the core is built, blocks: those of its plan }. job, what is being built: { block, row, t: 0 to 1, x, y, w, h: its middle from the middle of the core and size, at: picture against its middle }.
+  // room, being placed in the dock: { row, block }, spots: where it can be. dock: { step: 'land' | 'turn' | 'in' | 'open' | 'out', t, from }
 
   // --- Pictures, made again in every new game, because the block may have been changed in the Sprites view
   function prepare() {
-    const all = composeBuilding(PLAN), { canvas } = all, { width: w, height: h } = canvas, pad = [all.x + 8, all.y + 8 + PAD];
+    draw([FIRST]);
+    grow(FIRST);
+    stage.gfx.prepare([LEAF]);
+    sfx.prepare(['gate-open', 'gate-close', 'base-place', 'base-weld', 'base-done', 'turntable', 'dock', 'undock', 'error']);
+  }
+  function draw(blocks) {
+    const all = composeBuilding(planOf(blocks)), { canvas } = all, { width: w, height: h } = canvas;
     size = { w, h, x: w / 2 - all.x - 8, y: h / 2 - all.y - 8 };
     makeSprite({ id: 'home', name: 'Base', hidden: true, w, h, draw: g => g.drawImage(canvas, 0, 0) });
     // Everything but the bay, for what is under the roof
     makeSprite({ id: 'home-over', name: 'Base, over the ship', hidden: true, w, h, draw(g) { g.drawImage(canvas, 0, 0); g.clearRect(all.x + 8 - BAY.half, all.y + 8 + BAY.top, BAY.half * 2, HALF - BAY.top); } });
-    // Growing: first the frame, then the plating, both from the bay outwards. What has just been added shines
-    const from = canvas.getContext('2d').getImageData(0, 0, w, h).data, when = new Float32Array(w * h), rnd = random('home'), far = Math.hypot(w, h) / 2;
+    stage.gfx.prepare(['home', 'home-over']);
+  }
+  // Growing: first the frame, then the plating, both from the bay outwards, or from the core. What has just been added shines. Returns where the picture is against the middle of the core
+  function grow(block) {
+    const all = composeBuilding(planOf([block])), { canvas } = all, { width: w, height: h } = canvas, pad = [clamp(all.x + 8, 0, w), clamp(all.y + 8 + PAD, 0, h)];
+    const from = canvas.getContext('2d').getImageData(0, 0, w, h).data, when = new Float32Array(w * h), rnd = random(block.part), far = Math.hypot(w, h) / 2;
     const full = (x, y) => x >= 0 && y >= 0 && x < w && y < h && from[(y * w + x) * 4 + 3] > 0;
     for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
       const frame = (x + y) % 14 === 0 || (x - y + 280) % 14 === 0 || !full(x - 1, y) || !full(x + 1, y) || !full(x, y - 1) || !full(x, y + 1), d = Math.min(1, Math.hypot(x - pad[0], y - pad[1]) / far);
@@ -42,11 +56,10 @@ export function createBase(stage, pilot, field, { onDock }) {
       for (let i = 0; i < when.length; i++) if (from[i * 4 + 3] && when[i] <= t) { const hot = Math.max(0, 1 - (t - when[i]) * 14); for (let c = 0; c < 3; c++) img.data[i * 4 + c] = from[i * 4 + c] + ([190, 255, 210][c] - from[i * 4 + c]) * hot; img.data[i * 4 + 3] = 255; }
       g.putImageData(img, 0, 0);
     } });
-    stage.gfx.prepare(['home', 'home-over', 'home-grows', LEAF]);
-    sfx.prepare(['gate-open', 'gate-close', 'base-place', 'base-weld', 'base-done', 'turntable', 'dock', 'undock', 'error']);
+    stage.gfx.prepare(['home-grows']);
+    return { x: w / 2 - all.x - 8, y: h / 2 - all.y - 8 };
   }
-  const price = () => { const row = rowsOf('blocks').find(r => r.part === CORE) ?? {}; return rowsOf('materials').map(m => ({ id: m.id, have: Math.floor(data[m.id] ?? 0), need: Math.round(row['cost_' + m.id] ?? 0) })).filter(c => c.need > 0); };
-  const paid = () => price().every(c => c.have >= c.need);
+  const rowAt = part => rowsOf('blocks').find(r => r.part === part), price = () => costOf(rowAt(CORE), data), paid = () => canPay(price());
 
   // --- Putting it down
   function aim(dt, now) {
@@ -56,24 +69,34 @@ export function createBase(stage, pilot, field, { onDock }) {
   }
   function put() {
     if (ghost.blocked || !paid()) { sfx.play('error'); return; }
-    home = { x: Math.round(ghost.x), y: Math.round(ghost.y), t: 0 };
-    placing = false; tick = 0;
-    for (const { id, need } of price()) {
-      data[id] -= need;
-      for (let i = 0, n = Math.min(12, Math.ceil(need / 3)); i < n; i++) loads.push({ sprite: field.piece(id, i % 2 ? '-small' : ''), color: rowOf('materials', id).color, wait: Math.random() * BUILD * CARRY * 0.7, t: 0, x: ship.x, y: ship.y, to: [(Math.random() - 0.5) * 80, (Math.random() - 0.5) * 80], bend: (Math.random() - 0.5) * 60 });
+    home = { x: Math.round(ghost.x), y: Math.round(ghost.y), done: false, blocks: [] };
+    placing = false;
+    begin(FIRST, rowAt(CORE));
+  }
+  // Pays for a block and starts building it
+  function begin(block, row) {
+    const cost = costOf(row, data), seconds = Math.max(0.5, row?.time ?? 5);
+    pay(cost, data);
+    job = { block, row, t: 0, seconds, ...middle(block), at: grow(block) }; tick = 0;
+    for (const { id, need } of cost) {
+      for (let i = 0, n = Math.min(12, Math.ceil(need / 3)); i < n; i++) loads.push({ sprite: field.piece(id, i % 2 ? '-small' : ''), color: rowOf('materials', id).color, wait: Math.random() * seconds * CARRY * 0.7, t: 0, x: ship.x, y: ship.y, to: [job.x + (Math.random() - 0.5) * job.w * 0.7, job.y + (Math.random() - 0.5) * job.h * 0.7], bend: (Math.random() - 0.5) * 60 });
     }
-    sfx.play('base-place', { x: home.x, y: home.y });
+    sfx.play('base-place', { x: home.x + job.x, y: home.y + job.y });
   }
   function build(dt) {
-    const before = home.t;
-    home.t = Math.min(1, home.t + dt / BUILD);
+    const cx = home.x + job.x, cy = home.y + job.y, u = job.w / 2 - 6, v = job.h / 2 - 6;
+    job.t = Math.min(1, job.t + dt / job.seconds);
     if ((tick -= dt) <= 0) {   // welding at the edge of what is done
       tick = 0.07;
-      const a = Math.random() * Math.PI * 2, d = (home.t < 0.5 ? home.t * 2 : home.t) * 70, x = home.x + clamp(Math.cos(a) * d, -50, 50), y = home.y + clamp(PAD + Math.sin(a) * d, -50, 48);
+      const a = Math.random() * Math.PI * 2, d = (job.t < 0.5 ? job.t * 2 : job.t) * job.w * 0.62, x = cx + clamp(Math.cos(a) * d, -u, u), y = cy + clamp(Math.sin(a) * d, -v, v);
       particles.play('base-weld', x, y, { angle: a });
       if (Math.random() < 0.3) sfx.play('base-weld', { x, y, vol: 0.5, rate: 0.85 + Math.random() * 0.3 });
     }
-    if (before < 1 && home.t >= 1) { fx.play('base-done', home.x, home.y); camera.shake(0.35); }
+    if (job.t < 1) return;
+    home.blocks.push(job.block);
+    if (home.done) { draw(home.blocks); walls = [...walls, [job.x - job.w / 2 + 2, job.y - job.h / 2 + 2, job.x + job.w / 2 - 2, job.y + job.h / 2 - 2]]; }
+    home.done = true; job = null;
+    fx.play('base-done', cx, cy, { scale: u / 50 }); camera.shake(0.35);
   }
   function carry(dt) {
     for (const l of loads) {
@@ -84,9 +107,21 @@ export function createBase(stage, pilot, field, { onDock }) {
     loads = loads.filter(l => l.t < 1);
   }
 
+  // --- Rooms. They have to be joined to what stands and leave the way in free
+  function free(part) {
+    const list = [], n = home.blocks.length;
+    for (let y = -REACH; y <= REACH; y++) for (let x = -REACH; x <= REACH; x++) {
+      const block = { part, x, y, turn: 0 }, [w, h] = cellsOf(spriteOf(part));
+      if (x <= 3 && x + w > -3 && y + h > 4 || !hasRoom(planOf(home.blocks), block)) continue;
+      if (linksOf(blocksOf(planOf([...home.blocks, block]))).some(l => l.a.i === n || l.b.i === n)) list.push({ block, ...middle(block) });
+    }
+    return list;
+  }
+  const nearest = (x, y, list = spots) => list.reduce((best, s) => !best || Math.hypot(s.x - x, s.y - y) < Math.hypot(best.x - x, best.y - y) ? s : best, null);
+
   // While the base is being put down and built, the camera looks between it and the ship, if the ship is not far
   function show(dt) {
-    const at = placing ? ghost : home?.t < 1 && Math.hypot(home.x - ship.x, home.y - ship.y) < 220 ? home : null;
+    const at = placing ? ghost : home && !home.done && Math.hypot(home.x - ship.x, home.y - ship.y) < 220 ? home : null;
     if (!at && !look.at) return;
     if (at && !look.at) { look.k = 0; camera.follow(look, { smooth: 7, now: false }); }
     if (at) look.at = at;
@@ -98,7 +133,7 @@ export function createBase(stage, pilot, field, { onDock }) {
   // --- Flying in and out
   function bump() {
     const r = Math.min(BAY.half - 6, ship.r * 0.75);
-    for (const [l, t, right, b] of WALLS) {
+    for (const [l, t, right, b] of walls) {
       const x = ship.x - home.x, y = ship.y - home.y, cx = clamp(x, l, right), cy = clamp(y, t, b);
       let nx = x - cx, ny = y - cy, d = Math.hypot(nx, ny), deep = r - d;
       if (deep <= 0) continue;
@@ -126,10 +161,6 @@ export function createBase(stage, pilot, field, { onDock }) {
       if (dock.t >= TURN + 0.3) { next('in'); onDock(true); }
     } else if (dock.step === 'in') {
       hold(px, py, DOWN);
-      // Whoever still holds the key from flying in has to press it again. Without a key it is a finger
-      const finger = input.fingers.some(f => f.stick === 'move');
-      if (!finger) dock.calm = true;
-      if (input.hit('up') || input.hit('move') || finger && dock.calm) { next('open'); onDock(false); sfx.play('undock', { x: px, y: py }); }
     } else if (dock.step === 'open') {
       hold(px, py, DOWN);
       if (dock.t >= OPEN) next('out');
@@ -149,33 +180,54 @@ export function createBase(stage, pilot, field, { onDock }) {
     },
     // The button on the screen, does the same as the key
     ask() { asked = true; },
-    // Everything needed for the core, for the debug menu
-    grant() { for (const c of price()) data[c.id] = Math.max(c.have, c.need); },
-    reset() { home = dock = null; placing = asked = false; roof = 0; opening = false; loads = []; look.at = null; data.goal = null; prepare(); },
+    // Everything needed for the core, once it stands a full storage. For the debug menu
+    grant() { if (home) for (const m of rowsOf('materials')) data.store[m.id] = Math.max(100, data.store[m.id] ?? 0); else for (const c of price()) data[c.id] = Math.max(c.have, c.need); },
+    // Does it stand? Then a lost ship can come back to it
+    get built() { return !!home?.done; },
+    // Rows of the blocks it has, and { row, t } of the one being built
+    get blocks() { return home?.done ? home.blocks.map(b => rowAt(b.part)).filter(Boolean) : []; },
+    get job() { return job; },
+    get at() { return home; },
+    // The roof opens over a docked ship that is being worked on
+    peek(yes) { peek = yes; },
+    leave() { if (dock?.step !== 'in') return; peek = false; next('open'); onDock(false); sfx.play('undock', { x: ship.x, y: ship.y }); },
+    // The ship stands in the dock at once
+    recall() { pilot.enter(home.x, home.y + PAD); dock = {}; next('in'); hold(home.x, home.y + PAD, DOWN); roof = 0; opening = peek = false; onDock(true); },
+    // Placing a room from the dock: it jumps between the places where it can be, after the pointer or by arrows. put() = it is paid and being built
+    rooms: {
+      start(row) { spots = free(row.part); if (!spots.length) return false; room = { row, ...nearest(100, 0) }; seen = input.x + ',' + input.y; return true; },
+      move(dx, dy) { const list = spots.filter(s => (s.x - room.x) * dx + (s.y - room.y) * dy > Math.abs((s.x - room.x) * dy) + Math.abs((s.y - room.y) * dx)); if (list.length) Object.assign(room, nearest(room.x, room.y, list)); return !!list.length; },
+      stop() { room = null; },
+      put() { if (!room || job || !canPay(costOf(room.row, data))) return false; const { block, row } = room; room = null; begin(block, row); return true; }
+    },
+    reset() { home = dock = job = room = null; walls = WALLS; peek = false; placing = asked = false; roof = 0; opening = false; loads = []; look.at = null; data.goal = null; prepare(); },
     // After the ship has moved. free = it can dock and build now
     update(dt, free) {
-      const press = input.hit('build') || asked, ready = !home && paid();
+      const press = input.hit('build') || asked, ready = !home && paid(), stuck = home?.done && !dock && data.fuel <= 0;
       asked = false;
       if (!free || home || !ready) placing = false;
       if (!home && free) {
         if (placing) { aim(dt); if (input.hit('fire') || press && input.way === 'touch') put(); else if (press) placing = false; }
         else if (press) { if (ready) { placing = true; aim(0, true); sfx.play('upgrade-offer', { vol: 0.6 }); } else sfx.play('error'); }
       }
+      if (stuck && free && press) onTow();
+      if (room && seen !== input.x + ',' + input.y) { const p = input.pointer; seen = input.x + ',' + input.y; Object.assign(room, nearest(p.x - home.x, p.y - home.y)); }
       if (home) {
-        if (home.t < 1) build(dt);
+        if (job) build(dt);
         carry(dt);
         field.keepOut(home.x, home.y, ROOM);
+        for (const b of [...home.blocks.slice(1), ...(home.done && job ? [job.block] : [])]) { const m = middle(b); field.keepOut(home.x + m.x, home.y + m.y, Math.max(m.w, m.h) * 0.65); }
         if (dock) guide(dt);
         else if (pilot.move !== 'loop') {
-          if (home.t >= 1 && free && inBay()) { dock = {}; next('land'); }
+          if (home.done && free && inBay()) { dock = {}; next('land'); }
           else bump();
         }
-        const want = dock ? dock.step !== 'in' && !(dock.step === 'turn' && dock.t > 0.7) : home.t >= 1 && Math.hypot(ship.x - home.x, ship.y - home.y - BAY.bottom) < NEAR;
+        const want = dock ? dock.step === 'in' ? peek : !(dock.step === 'turn' && dock.t > 0.7) : home.done && Math.hypot(ship.x - home.x, ship.y - home.y - BAY.bottom) < NEAR;
         if (want !== opening) { opening = want; sfx.play(want ? 'gate-open' : 'gate-close', { x: home.x, y: home.y }); }
         roof = clamp(roof + (opening ? dt : -dt) / OPEN);
       }
       show(dt);
-      data.goal = { cost: home ? [] : price(), ready, placing, blocked: ghost.blocked, building: !!home && home.t < 1, docked: dock?.step === 'in', home: home && !camera.sees(home.x, home.y, 20) ? { angle: Math.atan2(home.y - ship.y, home.x - ship.x), far: Math.hypot(home.x - ship.x, home.y - ship.y) } : null };
+      data.goal = { cost: home ? [] : price(), ready, placing, blocked: ghost.blocked, tow: stuck ? { cargo: heldOf(data) } : null, home: home && !camera.sees(home.x, home.y, 20) ? { angle: Math.atan2(home.y - ship.y, home.x - ship.x), far: Math.hypot(home.x - ship.x, home.y - ship.y) } : null };
     },
     draw(g, alpha) {
       const { time } = stage;
@@ -191,21 +243,28 @@ export function createBase(stage, pilot, field, { onDock }) {
       const { x, y } = home;
       if (camera.sees(x, y, Math.max(size.w, size.h))) {
         g.layer('base', { z: -250 });
-        if (home.t < 1) g.sprite('home-grows', x + size.x, y + size.y, { frame: Math.floor(home.t * (FRAMES - 1)) });
-        else {
+        if (job) g.sprite('home-grows', x + job.at.x, y + job.at.y, { frame: Math.floor(job.t * (FRAMES - 1)) });
+        if (home.done) {
           g.sprite('home', x + size.x, y + size.y);
           // Lights that lead the ship in, or out
           const out = dock && ['open', 'out'].includes(dock.step);
           if (roof > 0) for (let i = 0; i < 4; i++) { const on = Math.max(0, 1 - ((time * 1.6 + (out ? i : 3 - i) / 4) % 1) * 1.6) * roof, v = y + 22 + i * 9; for (const s of [-1, 1]) { g.rect(x + s * 25 - 1, v, 2, 3, LIGHT, { alpha: 0.25 + 0.75 * on }); g.glow(x + s * 25, v + 1, 7, GREEN, { alpha: 0.5 * on }); } }
           if (dock) g.glow(x, y + PAD, 38, LIGHT, { alpha: 0.45 });   // the pad shines, so that the ship is seen through the glass
           // The roof lies under the ship while it flies in and over it once it stands
-          const covers = dock && dock.step !== 'land' && dock.step !== 'out';
+          const covers = dock && dock.step !== 'land' && dock.step !== 'out' && !peek;
           g.layer(covers ? 'base-roof' : 'base', { z: 500 });
           if (roof < 1) for (const s of [-1, 1]) for (const [at, far] of [[7.5, 30], [22.5, 15]]) g.sprite(LEAF, x + s * (at + ease(roof) * far), y + (BAY.top + BAY.bottom) / 2, { flip: s < 0 });
           g.sprite('home-over', x + size.x, y + size.y);
           const blink = time % 1.6 < 0.16 ? 1 : 0.15;
           for (const s of [-1, 1]) g.glow(x + s * 42, y + 47, 9, opening ? LIGHT : GREEN, { alpha: opening ? 0.8 : blink });
           g.glow(x, y - 40, 20, GREEN, { alpha: 0.25 + 0.1 * Math.sin(time * 2) });
+        }
+        if (room) {
+          const color = canPay(costOf(room.row, data)) ? GREEN : BLOCKED, u = x + room.x, v = y + room.y, w = room.w / 2, h = room.h / 2;
+          g.layer('base-room', { z: 510 });
+          for (const s of spots) g.rect(x + s.x - 1, y + s.y - 1, 2, 2, GREEN, { alpha: 0.35 });
+          g.sprite(room.block.part, u, v, { alpha: 0.75 + 0.15 * Math.sin(time * 5), flash: 0.4, flashColor: color });
+          for (const a of [-1, 1]) for (const b of [-1, 1]) { g.line(u + a * w, v + b * h, u + a * (w - 9), v + b * h, color); g.line(u + a * w, v + b * h, u + a * w, v + b * (h - 9), color); }
         }
       }
       g.layer('base-loads', { z: -190 });
