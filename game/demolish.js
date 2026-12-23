@@ -45,6 +45,7 @@ export function createDemolition(stage, pilot, { base, sites, dock }) {
       const load = block ? base.demolish(block) : sites.demolish(site);
       for (const { id, n } of back) if (block?.core) data[id] = (data[id] ?? 0) + n; else dock.store(id, n);
       for (const [id, n] of Object.entries(load ?? {})) dock.store(id, Math.floor(n));
+      if (block?.core) data.stored = data.max_store = 0;   // there is no storage any more
       data.cargo = Math.floor(heldOf(data));
       return true;
     }
