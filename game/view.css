@@ -9,6 +9,7 @@
 .debug h2:first-child{margin-top:0}
 .debug .music{display:grid;grid-template-columns:1fr 1fr;gap:4px}
 .debug .music button{justify-content:flex-start;overflow:hidden}
+.debug [data-do=arm]{margin-bottom:6px}
 .debug .enemies{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;margin-bottom:4px}
 .debug .enemies button{flex-direction:column;gap:3px;padding:6px 2px;font-size:11px;white-space:normal}
 .debug .enemies canvas{width:40px;height:40px;object-fit:contain;image-rendering:pixelated}

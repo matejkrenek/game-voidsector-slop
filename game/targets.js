@@ -7,7 +7,7 @@ import { weaponAt } from '../ships/weapons.js';
 
 const GAP = 45, NUMBER = 0.8;   // how far in front of the player they appear; how long a number is seen, in seconds
 const AIM = 0.2, WARMUP = 0.6;   // how exactly they have to aim before they shoot, in radians; how long after being armed or added they wait
-const SHIELD = '#8ae0ff', HEALTH = '#ff4d40', INK = '#ffe0d8';
+const SHIELD = '#8ae0ff', HEALTH = '#ff4d40', INK = '#ffe0d8', OURS = '#ffb52e';   // OURS: damage of the player
 
 // player: { body, hurt(damage, x, y), evades (shots pass it now), dead }
 export function createTargets(stage, player) {
@@ -43,13 +43,14 @@ export function createTargets(stage, player) {
     if (t.dead || !(damage > 0)) return;
     const shielded = Math.min(t.shield, damage);
     t.shield -= shielded; t.health -= damage - shielded; if (t.lit < 0.1) t.lit = 0.6;
-    numbers.push({ x: x + (Math.random() - 0.5) * 10, y: y - 6, left: NUMBER, text: String(Math.round(damage * 10) / 10), color: shielded ? SHIELD : INK });
+    number(damage, x, y, shielded ? SHIELD : INK);
     if (shielded) { stage.particles.play('hit', x, y); stage.sfx.play(t.shield > 0 ? 'hit-shield' : 'shield-down', { x, y }); } else stage.fx.play('hit', x, y);
     if (t.health > 0) return;
     pool.remove(t);
     const scale = Math.max(0.8, t.r / 16);
     if (t.boss) { stage.particles.play('explosion', t.x, t.y, { scale }); stage.sfx.play('explosion-large', { x: t.x, y: t.y }); stage.camera.shake(0.7); } else stage.fx.play('explosion', t.x, t.y, { scale });
   }
+  const number = (damage, x, y, color) => numbers.push({ x: x + (Math.random() - 0.5) * 10, y: y - 6, left: NUMBER, text: String(Math.round(damage * 10) / 10), color });
   // Turns to the player and shoots with everything that is ready
   function attack(t, dt) {
     const { body } = player, row = rowOf('enemies', t.enemy), to = Math.atan2(body.y - t.y, body.x - t.x), turn = Math.atan2(Math.sin(to - t.rot), Math.cos(to - t.rot)), most = row.turn * dt;
@@ -65,7 +66,8 @@ export function createTargets(stage, player) {
   return {
     pool, fire, hurt, known,
     get armed() { return armed; },
-    arm(yes) { armed = yes; for (const t of pool) t.calm = stage.time + WARMUP; },
+    // Whether they shoot. Called again it gives the player a moment
+    arm(yes = armed) { armed = yes; fire.clear(); for (const t of pool) t.calm = stage.time + WARMUP; },
     // The whole ship as a picture, nose up
     picture(id) { const hull = hullOf(rowOf('enemies', id).hull); return compose(hull, builds.get(hull).parts).canvas; },
     // Puts an enemy in front of a ship, next to those who already stand there
@@ -96,7 +98,7 @@ export function createTargets(stage, player) {
       for (const s of fire) {
         moveShot(s, dt, stage.fx.stream);
         const at = !player.dead && !player.evades && meets(player.body, s);
-        if (at) { fire.remove(s); player.hurt(s.damage, ...at); }
+        if (at) { fire.remove(s); player.hurt(s.damage, ...at); number(s.damage, ...at, OURS); }
         else if (s.life <= 0 || !stage.camera.sees(s.x, s.y, 200)) fire.remove(s);
       }
       for (const t of pool) t.lit = Math.max(0, t.lit - dt * 7);

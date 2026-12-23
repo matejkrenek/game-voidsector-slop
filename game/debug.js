@@ -1,12 +1,12 @@
 // The debug menu over the running game: try music, another ship, how much of everything it has, and enemies to shoot at. Opened by the button on the left or the key under Esc, the game does not stop.
-// Create it before the stage, so that it gets its key first. on: { situations: [{ id, name }], enemies(): [{ id, name }], picture(id): canvas, tune(id), ship(), gauges: [{ name, min, max(), get(), set(v), text(v) }], refill(), unload(), enemy(id), clear(), after() }
+// Create it before the stage, so that it gets its key first. on: { situations: [{ id, name }], enemies(): [{ id, name }], picture(id): canvas, tune(id), ship(), gauges: [{ name, min, max(), get(), set(v), text(v) }], refill(), unload(), enemy(id), clear(), armed(), arm(), after() }
 export function createDebug(root, on) {
   const box = document.createElement('div');
   box.className = 'debug';
   box.hidden = true;
-  box.innerHTML = '<button type="button" data-do="toggle" aria-expanded="false">DEBUG</button><div class="body" hidden><h2>Music</h2><div class="music"></div><h2>Ship</h2><button type="button" data-do="ship">Random ship</button><div class="gauges"></div><button type="button" data-do="refill">Refill all</button> <button type="button" data-do="unload">Empty the cargo</button><h2>Enemies, they stand still</h2><div class="enemies"></div><button type="button" data-do="clear">Remove all enemies</button></div>';
+  box.innerHTML = '<button type="button" data-do="toggle" aria-expanded="false">DEBUG</button><div class="body" hidden><h2>Music</h2><div class="music"></div><h2>Ship</h2><button type="button" data-do="ship">Random ship</button><div class="gauges"></div><button type="button" data-do="refill">Refill all</button> <button type="button" data-do="unload">Empty the cargo</button><h2>Enemies, they stand still</h2><button type="button" data-do="arm" aria-pressed="false">Enemies shoot</button><div class="enemies"></div><button type="button" data-do="clear">Remove all enemies</button></div>';
   root.append(box);
-  const [toggle, body] = box.children, music = box.querySelector('.music'), enemies = box.querySelector('.enemies');
+  const [toggle, body] = box.children, music = box.querySelector('.music'), enemies = box.querySelector('.enemies'), arm = box.querySelector('[data-do=arm]');
   const button = (attribute, id, name) => { const b = document.createElement('button'); b.type = 'button'; b.dataset[attribute] = id; b.append(name); return b; };
   music.append(...on.situations.map(s => button('music', s.id, s.name)));
   const gauges = on.gauges.map(gauge => {
@@ -20,6 +20,7 @@ export function createDebug(root, on) {
   // The sliders follow the game
   function refresh() {
     if (box.hidden || body.hidden) return;
+    arm.setAttribute('aria-pressed', on.armed());
     for (const { gauge, line, text, input } of gauges) { const max = gauge.max(), v = gauge.get(); line.hidden = !max; input.min = gauge.min ?? 0; input.max = max; input.value = v; text.textContent = gauge.text(v); }
   }
   function open(yes) {
