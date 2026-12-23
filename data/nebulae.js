@@ -11,7 +11,8 @@ export default {
   ],
   rows: [
     nebula('teal', 'Teal cloud', 'cloud', 130, '#2f9a9c', '#4660c0'), nebula('rose', 'Rose cloud', 'cloud', 130, '#c04a80', '#e08a50'), nebula('violet', 'Violet cloud', 'cloud', 150, '#6a48c8', '#c050a8', { detail: 0.8 }),
-    nebula('threads', 'Threads', 'threads', 120, '#48b8d8', '#b05ae0', { detail: 1.2 }), nebula('shell', 'Shell', 'shell', 90, '#e05a5a', '#5a8af0', { long: 1.1, bright: 1.3 }), nebula('green', 'Green haze', 'cloud', 130, '#2f9a5c', '#2a7a90', { bright: 0.8 })
+    nebula('threads', 'Threads', 'threads', 120, '#48b8d8', '#b05ae0', { detail: 1.2 }), nebula('shell', 'Shell', 'shell', 90, '#e05a5a', '#5a8af0', { long: 1.1, bright: 1.3 }), nebula('green', 'Green haze', 'cloud', 130, '#2f9a5c', '#2a7a90', { bright: 0.8 }),
+    nebula('gold', 'Golden cloud', 'cloud', 130, '#b8842c', '#c05a38'), nebula('steel', 'Steel cloud', 'cloud', 130, '#5a7a90', '#3f5a88', { bright: 0.8 })
   ],
   look: nebulaSprite
 };

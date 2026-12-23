@@ -1,7 +1,8 @@
-// Biomes view: kinds of space the endless world is made of. The list on the left, the values of one on the right (table Biomes, data/biomes.js), and in the middle a patch of it to fly through, with the real asteroids of the game (game/field.js) and the ship from the Ships view.
+// Biomes view: kinds of space the endless world is made of. The list on the left, the values of one on the right (table Biomes, data/biomes.js), and in the middle a patch of it to fly through, with the real asteroids of the game (game/field.js), the background it has there (space/background.js) and the ship from the Ships view.
 // Every change is seen at once, Overview shows the whole patch
-import { createBackdrop2d, createRowEditor, createStage2d, onTable, openArt, partsOf, row, rowOf, rowsOf, tableStatus } from 'engine';
+import { createRowEditor, createStage2d, onTable, openArt, partsOf, row, rowOf, rowsOf, tableStatus } from 'engine';
 import { createField } from '../game/field.js';
+import { READY, createBackground } from '../space/background.js';
 import { hullOf, openBuilds } from '../ships/build.js';
 import { ACTIONS, createPilot } from '../ships/pilot.js';
 import { effectsVolume, onSetting, settings } from '../ui/data.js';
@@ -11,12 +12,12 @@ const button = (text, click, props) => { const b = el('button', { type: 'button'
 const TABLE = 'biomes', EDGE = 1.24, AWAY = 90, WAIT = 250;   // how far the edge of a patch can reach against its radius, how far in front of it the ship starts (px), how long after a change the patch is made again (ms)
 
 function createSpace(host) {
-  const sky = createBackdrop2d([{ parallax: 0.15, count: 9, size: [1, 1], colors: ['#2c4038', '#3c5a4c'] }, { parallax: 0.4, count: 4, size: [1, 2], colors: ['#48705c', '#6a9a80'] }], 'biomes'), builds = openBuilds();
+  const sky = createBackground({ home: { sky: 'menu', planets: [] } }), builds = openBuilds();
   let shown = null, seed = 1, wide = false;
   const stage = createStage2d(host, {
     height: 270, background: '#060a0c', bloom: 0.5, live: [], hearing: { reach: 900 }, actions: ACTIONS,
     update(dt, stage) { if (!shown) return; pilot.update(dt, stage); field.update(dt); },
-    draw(g, alpha, stage) { if (!shown) return; g.fade = pilot.light.fade ?? ['#000000', 0]; if (!pilot.light.blind) sky.draw(g, stage.time); field.draw(g, alpha); pilot.draw(g, alpha, stage); },
+    draw(g, alpha, stage) { if (!shown) return; g.fade = pilot.light.fade ?? ['#000000', 0]; sky.draw(g, stage.time, { light: 0.6, small: !pilot.light.blind, patches: field.patches(READY) }); field.draw(g, alpha); pilot.draw(g, alpha, stage); },
     onResize: () => look()
   });
   const pilot = createPilot(stage, 'flown-ship-biomes', { onWave: (x, y, row) => field.wave(x, y, row), onLight(what) { if (what !== 'soon') field.keepOut(pilot.body.x, pilot.body.y, pilot.body.r + 12); } });

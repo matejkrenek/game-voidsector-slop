@@ -12,7 +12,7 @@ import { baseOf, inSize, rankOf, sizeOf, sizeRows } from '../ships/sizes.js';
 import { placeOn } from '../ships/craft.js';
 import { abilityOf, flightWith, lightness, mountsOf, statsOf } from '../ships/stats.js';
 import { AMMO, heldOf } from '../ships/supplies.js';
-import { KIND_NAMES, mountName, nameOf, partName, siteName } from '../data/names.js';
+import { KIND_NAMES, mountName, nameOf, partName, rarityName, siteName } from '../data/names.js';
 import { lookOf } from './decor.js';
 import { atLevel, highest, raised } from './levels.js';
 import { canPay, costOf, pay } from './price.js';
@@ -173,7 +173,7 @@ export function createDock(stage, pilot, base, sites, decor, sensor) {
   }
   // What the sensor looks for
   const many = n => n ? n + (n === 1 ? ' MÍSTO' : n < 5 ? ' MÍSTA' : ' MÍST') : 'NIC';
-  const seeking = mark => rowsOf('materials').map(m => { const on = mark.block.seeks === m.id; return { as: 'tile', group: 'Hledat', icon: m.ore, sign: m.id, name: nameOf('materials', m), cost: [], can: true, fitted: on && 'HLEDÁ SE', tag: many(sensor.count(mark, m.id)), about: on ? 'Přestat hledat' : 'Ukáže cestu k nejbližšímu', run() { sensor.seek(mark.block, m.id); sfx.play(on ? 'lock-search' : 'lock-on'); } }; });
+  const seeking = mark => rowsOf('materials').map(m => { const on = mark.block.seeks === m.id; return { as: 'tile', group: 'Hledat', icon: m.ore, sign: m.id, name: nameOf('materials', m), cost: [], can: true, fitted: on && 'HLEDÁ SE', tag: many(sensor.count(mark, m.id)), about: rarityName(m.rarity) + (on ? ', přestat hledat' : ', ukáže cestu k nejbližšímu'), tone: rowOf('rarities', m.rarity)?.color, run() { sensor.seek(mark.block, m.id); sfx.play(on ? 'lock-search' : 'lock-on'); } }; });
   function work(role) {
     if (role === 'storage') return goods();
     if (!role) return [...goods(), ...(sites.list.length ? [further('mining', 'ring-icon', 'Těžba')] : []), adorning('base'), { as: 'tile', sign: 'nitro', name: 'Odletět', cost: [], can: true, run: base.leave }];

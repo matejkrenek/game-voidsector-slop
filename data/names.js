@@ -4,7 +4,8 @@ import { rowsOf, spriteOf } from 'engine';
 import { tables } from './tables.js';
 
 const NAMES = {
-  materials: { iron: 'Železo', crystal: 'Krystal', plasma: 'Plazma', dark: 'Temná hmota' },
+  materials: { iron: 'Železo', crystal: 'Krystal', plasma: 'Plazma', dark: 'Temná hmota', titanium: 'Titan', uranium: 'Uran', gold: 'Zlato', amber: 'Krvavý jantar', heart: 'Srdce hvězdy' },
+  rarities: { common: 'Běžné', uncommon: 'Neobvyklé', rare: 'Vzácné', epic: 'Epické', legendary: 'Legendární' },
   ships: { arrow: 'Šíp', dart: 'Šipka', claw: 'Dráp', medium: 'Střední', hauler: 'Tahač' },
   sizes: { small: 'Lehká', middle: 'Výpravná', large: 'Kolos' },
   parts: {
@@ -16,8 +17,8 @@ const NAMES = {
   blocks: { home: 'Domovské jádro', armory: 'Zbrojnice', garage: 'Malá garáž', tube: 'Chodba', hall: 'Dlouhá chodba', plaza: 'Křižovatka', multi: 'Víceúčelový modul', store: 'Sklad', hangar: 'Hangár', sensor: 'Senzor', 'tower-gatling': 'Kulomet', 'tower-cannon': 'Dělo', 'tower-missile': 'Raketomet', 'tower-rail': 'Railgun' },
   sites: { ring: 'Těžební prstenec', outpost: 'Těžební stanice' },
   services: { repair: 'Oprava', fuel: 'Palivo', bullets: 'Střelivo', rockets: 'Rakety' },
-  biomes: { rocks: 'Pole asteroidů' },
-  planets: { jupiter: 'Jupiter', moon: 'Měsíc', forest: 'Lesní planeta', ice: 'Ledová planeta', lava: 'Lávová planeta', desert: 'Pouštní planeta', giant: 'Obr s prstencem' },
+  biomes: { rocks: 'Pole asteroidů', garden: 'Galaktická zahrada', scrap: 'Titanový pás', fallout: 'Radioaktivní mračno', vein: 'Zlatá žíla', graveyard: 'Hřbitov planet', cradle: 'Kolébka hvězd' },
+  planets: { jupiter: 'Jupiter', moon: 'Měsíc', forest: 'Lesní planeta', ice: 'Ledová planeta', lava: 'Lávová planeta', desert: 'Pouštní planeta', giant: 'Obr s prstencem', metal: 'Kovová planeta', toxic: 'Toxická planeta', golden: 'Zlatá planeta', shattered: 'Rozlomená planeta', 'dead-star': 'Mrtvá hvězda', coral: 'Korálová planeta', lagoon: 'Laguna', amethyst: 'Ametystová planeta', honey: 'Medová planeta', mint: 'Mátová planeta' },
   enemies: { mite: 'Roztoč', tick: 'Klíště', needle: 'Jehla', moth: 'Můra', shard: 'Střep', fang: 'Tesák', crab: 'Krab', scythe: 'Kosa', lancer: 'Kopiník', brute: 'Hromotluk', hive: 'Královna úlu', leviathan: 'Leviatan', foundry: 'Slévárna nula', cathedral: 'Katedrála', star: 'Poslední hvězda' },
   blasts: { burst: 'Výbuch', chain: 'Řetěz výbuchů', core: 'Kolaps reaktoru', split: 'Rozlomení', tumble: 'Neřízený pád', dust: 'Rozpad na prach' },
   jumps: { lines: 'Hvězdné čáry', tunnel: 'Červí díra', bubble: 'Ohnutý prostor', grid: 'Mřížka', comet: 'Kometa' },
@@ -49,6 +50,7 @@ export function nameOf(table, row) {
   const was = tables.find(t => t.id === table)?.rows.find(r => r.id === row?.id);
   return was && was.name !== row.name ? row.name : NAMES[table]?.[row?.id] ?? row?.name ?? '';
 }
+export const rarityName = id => { const row = rowsOf('rarities').find(r => r.id === id); return row ? nameOf('rarities', row) : ''; };
 export const named = (table, rows) => rows.map(r => ({ ...r, name: nameOf(table, r) }));
 // The name of a part of a ship by the id of its sprite. One drawn in the editor may have no row
 export function partName(id) { const row = rowsOf('parts').find(r => r.part === id); return row ? nameOf('parts', row) : spriteOf(id)?.name ?? ''; }
