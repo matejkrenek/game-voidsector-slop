@@ -1,4 +1,4 @@
-// The execution of a pilot, a film on the screen Execution: the player and all recruited allies come, last words, the shots in slow motion, then only pieces are left. Nothing else in the world moves meanwhile.
+// The execution of a pilot, a film on the screen Execution: the player and all recruited allies come, last words, the shots in slow motion, then only pieces are left. Everything else in the world is seen but stands still meanwhile.
 // What they do and how it is filmed is in films.js, one of several films is drawn and none comes twice in a row. This plays it: ships fly to their places, speak, shoot and explode.
 // It is cut to its music (the songs of sound/music/scenes.py, bars of 3.33 s): the shots fall into the silence of the fifth bar, the explosion is where everybody comes in with the sixth. Skipped with Esc, the pilot is then gone too
 import { createPool, lineOf, random, rowOf } from 'engine';
@@ -101,8 +101,6 @@ export function createExecution(stage, { allies, pilot, radio, tune, after }) {
     get time() { return time; },
     // How much of an ally is seen: those who only wait nearby stay in the dark
     seen(a) { return a === film.victim ? 1 : a.ours ? Math.max(0.2, part(t, 0, 1)) : 0.12; },
-    // How much of asteroids is seen
-    get clear() { return film ? mix(1, 0.15, part(t, 0, 1)) : 1; },
     // Over the whole picture: [colour, 0 to 1]
     get fade() {
       if (!film) return ['#000000', clamp(1 - (performance.now() - dawn) / 700)];
