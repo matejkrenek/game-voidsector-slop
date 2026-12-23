@@ -2,5 +2,6 @@
 import allies from './allies.js';
 import enemies from './enemies.js';
 import merchants from './merchant.js';
+import story from './story.js';
 
-export const dialogues = [allies, enemies, merchants];
+export const dialogues = [allies, enemies, merchants, story];

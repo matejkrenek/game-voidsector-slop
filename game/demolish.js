@@ -29,6 +29,7 @@ export function createDemolition(stage, pilot, { base, sites, dock }) {
     if (core) return others ? 'SÍDLO POTŘEBUJÍ OSTATNÍ MODULY' : sites.count ? 'SÍDLO POTŘEBUJÍ TĚŽEBNÍ STAVBY' : base.busy ? 'UVNITŘ JE LOĎ' : left < 0 ? 'MATERIÁL ZE SKLADU SE NEVEJDE DO LODI' : '';
     const kinds = base.roles.filter(role => role === row?.role).length > 1 ? [] : worn(row?.role), lost = cut.find(r => r.role !== 'corridor') ?? cut[0];
     if (row?.role === 'factory' && dock.making(entries.at(-1).block)) return 'TOVÁRNA JEŠTĚ VYRÁBÍ';
+    if (row?.role === 'drive' && row.level > 1) return 'JÁDRO UŽ MÁ V SOBĚ STŘEP';
     return kinds.length ? 'LOĎ MÁ ' + kinds.map(k => MANY[k]).join(' A ') : left < 0 ? 'MATERIÁL ZE SKLADU BY SE NEVEŠEL' : lost ? 'ODŘÍZLO BY SE: ' + nameOf('blocks', lost).toUpperCase() : '';
   }
   // What comes back: [{ id, n }] in whole pieces, at most `left` together, and whether that is all of it

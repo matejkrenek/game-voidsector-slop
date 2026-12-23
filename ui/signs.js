@@ -60,6 +60,9 @@ const SIGNS = {
   // Blueprints: a scanner, a research centre (a flask) and what nobody knows yet
   scan: g => { for (const s of [-1, 1]) for (const t of [-1, 1]) { g.moveTo(5 + s * 4.4, 5 + t * 2); g.lineTo(5 + s * 4.4, 5 + t * 4.4); g.lineTo(5 + s * 2, 5 + t * 4.4); } g.moveTo(1.8, 5); g.lineTo(8.2, 5); },
   research: g => { g.moveTo(3.2, 0.8); g.lineTo(6.8, 0.8); g.moveTo(4, 0.8); g.lineTo(4, 4); g.lineTo(1, 9.2); g.lineTo(9, 9.2); g.lineTo(6, 4); g.lineTo(6, 0.8); g.moveTo(2.8, 6.6); g.lineTo(7.2, 6.6); },
+  // The jump drive: a ring around a star, and a shard for it
+  drive: g => { g.arc(5, 5, 4.4, 0, 7); g.moveTo(5, 2); g.quadraticCurveTo(5.4, 4.6, 8, 5); g.quadraticCurveTo(5.4, 5.4, 5, 8); g.quadraticCurveTo(4.6, 5.4, 2, 5); g.quadraticCurveTo(4.6, 4.6, 5, 2); },
+  shard: g => { g.moveTo(6.4, 0.4); g.lineTo(8.4, 5); g.lineTo(4, 9.6); g.lineTo(1.6, 6); g.closePath(); g.moveTo(6.4, 0.4); g.lineTo(4.8, 6); g.lineTo(4, 9.6); },
   unknown: g => { g.moveTo(2.4, 3.2); g.arc(5, 3.2, 2.6, Math.PI, Math.PI * 2.4); g.quadraticCurveTo(5, 5.6, 5, 7); g.moveTo(5, 8.6); g.lineTo(5, 9.8); },
   // Merchants and their decorations
   bauble: g => { g.arc(5, 6, 3.4, 0, 7); g.moveTo(5, 2.6); g.lineTo(5, 0.4); g.moveTo(1.8, 5.4); g.lineTo(8.2, 5.4); },

@@ -6,6 +6,7 @@ import { partsOfGood, pictureOf, wareName, wareOf, isGood } from '../data/wares.
 import { TOP, atPart, levelOf, lineOf, partOf, priceOf, upgradeOf } from '../ships/levels.js';
 import { rankOf, sizeOf, sizeRows } from '../ships/sizes.js';
 import { SIGNS } from './blueprints.js';
+import { stageName } from './drive.js';
 import { columnsOf, lineKey, oresOf } from './factory.js';
 import { highest, raised } from './levels.js';
 import { costOf } from './price.js';
@@ -69,7 +70,7 @@ export function createWorkshop({ data, sfx }, { factory, blueprints, owned, robo
       ...[...TOOLS, ...ABILITIES].filter(of => owned.has(of) && owned.level(of) < TOP && knows('upgrade', of + '-' + (owned.level(of) + 1))).flatMap(of => target(line, up, upgradeName(of, owned.level(of) + 1), priceOf(upgradeOf(of, owned.level(of) + 1)), { sign: SIGNS[of] })),
       ...sizeRows().filter(r => rankOf(r.id) > Math.max(grown(), rankOf(sizeOf(build.hull))) && knows('size', r.id)).flatMap(r => target(line, 'Velikost lodi', nameOf('sizes', r), r, { icon: pilot.body.sprite })),
       ...rowsOf('blocks').filter(r => r.role && r.role !== 'corridor' && spriteOf(r.part) && knows('room', r.id) && !(ONCE(r) && stand.has(r.role))).flatMap(r => target(line, 'Základna', nameOf('blocks', r), base.next(r), { icon: wholeBlock(r) })),
-      ...base.modules.filter(m => m.row.role && m.row.level < highest(m.row)).filter((m, i, all) => all.findIndex(o => o.row.id === m.row.id && o.row.level === m.row.level) === i).flatMap(m => target(line, 'Základna', nameOf('blocks', m.row) + ' ' + (m.row.level + 1), raised(m.row, m.row.level + 1), { icon: wholeBlock(m.row) })),
+      ...base.modules.filter(m => m.row.role && m.row.level < highest(m.row)).filter((m, i, all) => all.findIndex(o => o.row.id === m.row.id && o.row.level === m.row.level) === i).flatMap(m => target(line, 'Základna', m.row.role === 'drive' ? stageName(m.row.level) : nameOf('blocks', m.row) + ' ' + (m.row.level + 1), raised(m.row, m.row.level + 1), { icon: wholeBlock(m.row) })),
       ...(robots.next && (robots.level || knows('robots', '1')) ? target(line, 'Základna', nameOf('robots', robots.next), robots.next, { icon: ROBOT }) : []),
       ...rowsOf('sites').filter(r => knows('site', r.id)).flatMap(r => target(line, 'Základna', nameOf('sites', r), r, { icon: r.id === 'ring' ? 'ring-icon' : sites.icon }))
     ];

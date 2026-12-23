@@ -18,7 +18,7 @@ const NAMES = {
   // With a numeral of the level behind them
   upgrades: { gun: 'Kanóny', rocket: 'Rakety', wing: 'Křídla', engine: 'Motory', shield: 'Štít', cargo: 'Nákladový box', scanner: 'Skener', shockwave: 'Rázová vlna', dash: 'Výpad', light: 'Rychlost světla', guard: 'Brzda před nárazem', beam: 'Těžička', magazine: 'Zásobníky' },
   weapons: { cannon: 'Kanón', twin: 'Dvojkanón', gatling: 'Gatling', rail: 'Railgun', turret: 'Věžička', missile: 'Střela', pod: 'Raketomet', torpedo: 'Torpédo' },
-  blocks: { home: 'Sídlo', armory: 'Zbrojnice', garage: 'Malá garáž', tube: 'Chodba', hall: 'Dlouhá chodba', plaza: 'Křižovatka', multi: 'Víceúčelový modul', store: 'Sklad', hangar: 'Hangár', sensor: 'Senzor', lab: 'Výzkumné centrum', factory: 'Továrna', 'tower-gatling': 'Kulomet', 'tower-cannon': 'Dělo', 'tower-missile': 'Raketomet', 'tower-rail': 'Railgun' },
+  blocks: { home: 'Sídlo', armory: 'Zbrojnice', garage: 'Malá garáž', tube: 'Chodba', hall: 'Dlouhá chodba', plaza: 'Křižovatka', multi: 'Víceúčelový modul', store: 'Sklad', hangar: 'Hangár', sensor: 'Senzor', lab: 'Výzkumné centrum', factory: 'Továrna', reactor: 'Skokové jádro', 'tower-gatling': 'Kulomet', 'tower-cannon': 'Dělo', 'tower-missile': 'Raketomet', 'tower-rail': 'Railgun' },
   robots: { 1: 'Robůtci', 2: 'Robůtci II', 3: 'Robůtci III' },
   sites: { ring: 'Těžební prstenec', outpost: 'Těžební stanice' },
   services: { repair: 'Oprava', fuel: 'Palivo', bullets: 'Střelivo', rockets: 'Rakety' },
@@ -42,7 +42,7 @@ const NAMES = {
   moves: { roll: 'Výkrut', dash: 'Výpad', loop: 'Půlpřemet' },
   // Situations of the music (sound/music.js), chosen in the debug menu
   music: {
-    menu: 'Menu', exile: 'Úvod', dock: 'Mapa', drift: 'Průzkum', mourning: 'Po popravě', fight: 'Boj', storm: 'Nabíjení pohonu', light: 'Rychlost světla', arrival: 'Rychlost světla: přílet', mining: 'Těžba', boss: 'Boss', shop: 'Obchod', docked: 'V doku', upgrade: 'Vylepšení', deep: 'Hluboký vesmír',
+    menu: 'Menu', exile: 'Úvod', ending: 'Závěr', dock: 'Mapa', drift: 'Průzkum', mourning: 'Po popravě', fight: 'Boj', storm: 'Nabíjení pohonu', light: 'Rychlost světla', arrival: 'Rychlost světla: přílet', mining: 'Těžba', boss: 'Boss', shop: 'Obchod', docked: 'V doku', upgrade: 'Vylepšení', deep: 'Hluboký vesmír',
     'boss-hive': 'Královna úlu', 'boss-leviathan': 'Leviatan', 'boss-foundry': 'Slévárna nula', 'boss-cathedral': 'Katedrála', 'boss-twin': 'Dvojče', 'boss-star': 'Poslední hvězda',
     betrayal: 'Poprava: řada', requiem: 'Poprava: kruh', mercy: 'Poprava: útěk', march: 'Poprava: ulička', descent: 'Poprava: nálet', blackout: 'Výpadek energie', rescue: 'Záchrana', limbo: 'Ztracená loď'
   }
@@ -72,7 +72,7 @@ export function biomeName(row) {
 // What a room of the base is for, by its role. The core has none
 const ROOMS = {
   '': 'Srdce základny. Dok, sklad materiálu, výroba skeneru a robůtci.', armory: 'Osazuje loď zbraněmi a doplňuje střelivo a rakety.', hangar: 'Opravuje loď, doplňuje palivo a vylepšuje ji.', storage: 'Přidá místo na materiál v základně.', sensor: 'Hledá v okolí suroviny a signály blueprintů.',
-  research: 'Zkoumá nalezené blueprinty, pak je můžeš stavět.', factory: 'Zpracuje rudu na fabrikáty a z nich dělá polotovary.', turret: 'Sama střílí na nepřátele v dosahu.', multi: 'Jen na parádu, nic nedělá.', corridor: 'Spojuje místnosti se základnou.'
+  research: 'Zkoumá nalezené blueprinty, pak je můžeš stavět.', factory: 'Zpracuje rudu na fabrikáty a z nich dělá polotovary.', turret: 'Sama střílí na nepřátele v dosahu.', multi: 'Jen na parádu, nic nedělá.', drive: 'Cesta domů. Každá etapa chce jeden střep.', corridor: 'Spojuje místnosti se základnou.'
 }, SITES = { ring: 'Těží rudu z planety a vozí ji do základny.', outpost: 'Těží asteroidy v okolí a vozí rudu do základny.' };
 export const roomHelp = row => SITES[row?.id] ?? ROOMS[row?.role ?? ''] ?? '';
 export const rarityName = id => { const row = rowsOf('rarities').find(r => r.id === id); return row ? nameOf('rarities', row) : ''; };
