@@ -1,5 +1,6 @@
 // The build mode (game/builder.js): a row of things to build at the bottom, each with its picture, name and price, over it what the pointed one brings and what to do now
-import { measure, rowOf } from 'engine';
+import { measure } from 'engine';
+import { wareOf } from '../data/wares.js';
 import { GAUGES, GREEN } from './look.js';
 import { centred, prices, twoLines, write } from './panel.js';
 import { sign } from './signs.js';
@@ -35,7 +36,7 @@ export function drawBuilder(g, b, el, c) {
     const wide = adds.map(a => 11 + measure(textOf(a), 'micro') + 9), all = wide.reduce((n, w) => n + w, -9);
     g.fillStyle = GREEN.back + 'b0'; g.fillRect(mid - all / 2 - 6, top - LINE - 1, all + 12, LINE - 3);
     let x = mid - all / 2;
-    adds.forEach((a, i) => { sign(g, a.id, x, top - LINE + 1.5, 8, GAUGES[a.id] ?? rowOf('materials', a.id)?.color ?? GAUGES.ink); write(g, textOf(a), x + 11, top - LINE - 1, 90, LINE - 3, { font: 'micro', color: GAUGES.ink }); x += wide[i]; });
+    adds.forEach((a, i) => { sign(g, a.id, x, top - LINE + 1.5, 8, GAUGES[a.id] ?? wareOf(a.id)?.color ?? GAUGES.ink); write(g, textOf(a), x + 11, top - LINE - 1, 90, LINE - 3, { font: 'micro', color: GAUGES.ink }); x += wide[i]; });
   }
   if (!say) return;
   const y = top - LINE * 2 - 2, w = measure(say.text, 'small');

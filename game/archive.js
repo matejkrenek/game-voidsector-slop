@@ -1,10 +1,11 @@
-// The archive: what the player has discovered so far, material by material, blueprint by blueprint, with everything the scanner reads (readings.js). A thing appears in it when it is scanned for the first time, a material also when it gets into the ship or the base, a blueprint with its first fragment.
+// The archive: what the player has discovered so far, material by material, blueprint by blueprint, with everything the scanner reads (readings.js). A thing appears in it when it is scanned for the first time, a material also when it gets into the ship or the base, a good once the factory has made it, a blueprint with its first fragment.
 // What is known about a thing comes from the tables, so a new row is there by itself. It is saved with the game.
 // The screen Archive reads data.archive, a panel of the same shape as data.dock (dock.js): { title, rows, at, use(), hover(i), entry: null | the chosen thing for ui/archive.js: { key, icon, sign, ...as in ui/web.js } }. First there is a list of chapters, then the things of one
 import { canvasOf, composeBuilding, picture as pixels, rowOf, rowsOf } from 'engine';
 import { ENEMY } from '../buildings/outposts.js';
 import MERCHANTS, { KINDS } from '../data/merchants.js';
 import { nameOf, rarityName } from '../data/names.js';
+import { isGood, partsOfGood, wareName, waresOf } from '../data/wares.js';
 import { NUMERALS } from '../ships/levels.js';
 import { asteroidSprite } from '../space/asteroid.js';
 import { stationOf, wreckOf } from '../space/ruin.js';
@@ -37,14 +38,16 @@ export function createArchive(stage, { blueprints, looks, stocked }) {
 
   // --- What is in a chapter: [{ key, name, icon and sign, or art() = a picture that is made once it is seen, or look() = both, sub, color, group, known, how: to discover it, lines() }]
   const thing = (table, r, more) => ({ key: table + '/' + r.id, name: nameOf(table, r), known: found.has(table + '/' + r.id), how: HOW, ...more });
-  const cost = row => row ? costOf(row, data).map(c => line(c.id, nameOf('materials', rowOf('materials', c.id)), c.need)) : [];
+  const cost = row => row ? costOf(row, data).map(c => line(c.id, wareName(c.id), c.need)) : [];
   function partLines(id) {
     const r = rowOf('parts', id), w = r && rowsOf('weapons').find(w => w.id === r.part);
     return [...w ? [line('damage', 'Zásah', w.damage), line('clock', 'Výstřel za', String(Math.round(w.every * 100) / 100).replace('.', ',') + ' s')] : [], ...[['health', 'hp', 'Trup'], ['cargo', 'cargo', 'Náklad'], ['fuel', 'fuel', 'Palivo']].filter(([k]) => r?.[k] > 0).map(([k, id, name]) => line(id, name, '+' + r[k]))];
   }
+  const owned = (w, side) => [line('cargo', 'V lodi', data[w.id] ?? 0, side), ...stocked() ? [line('base', 'V základně', Math.floor(data.store[w.id] ?? 0), side)] : []];
   const CHAPTERS = {
     materials: ['Materiály', 'iron', () => rowsOf('materials').map(m => thing('materials', m, { icon: m.ore, sign: m.id, sub: rarityName(m.rarity), color: m.color, how: MINED, lines: () => [
-      line('beam', 'Těžička', NUMERALS[m.beam ?? 1]), line('range', 'Výskyt', m.from ? 'od ' + metres(m.from) : 'všude'), gauge('damage', m.hard, most(rowsOf('materials'), 'hard'), { name: 'Tvrdost', value: '' }), line('cargo', 'V lodi', data[m.id] ?? 0, { side: 1 }), ...stocked() ? [line('base', 'V základně', Math.floor(data.store[m.id] ?? 0), { side: 1 })] : []] }))],
+      line('beam', 'Těžička', NUMERALS[m.beam ?? 1]), line('range', 'Výskyt', m.from ? 'od ' + metres(m.from) : 'všude'), gauge('damage', m.hard, most(rowsOf('materials'), 'hard'), { name: 'Tvrdost', value: '' }), ...owned(m, { side: 1 })] }))],
+    goods: ['Výrobky', 'factory', () => rowsOf('goods').map(w => thing('goods', w, { icon: w.icon, sign: w.id, sub: +w.layer === 2 ? 'Polotovar' : 'Fabrikát', color: w.color, how: 'Vyrob v továrně', lines: () => [line('clock', 'Výroba', clock(w.time)), ...owned(w), ...partsOfGood(w).map(([id, n]) => line(id, wareName(id), n))] }))],
     blueprints: ['Blueprinty', 'research', () => {
       const { studied, queued, waiting, partly, known } = blueprints.lists, state = new Map([[studied, 'Zkoumá se'], [queued, 'Ve frontě'], [waiting, 'Čeká na výzkum'], [partly, 'Chybí úlomky'], [known, 'Vyzkoumáno']].flatMap(([list, text]) => list.map(b => [b.id, [b, text]])));
       return Object.keys(GROUPS).flatMap(kind => rowsOf('blueprints').filter(b => b.opens === kind).map(b => {
@@ -83,7 +86,8 @@ export function createArchive(stage, { blueprints, looks, stocked }) {
     use() { const ok = rows[at]?.run() !== false; if (ok) data.archive.scroll = 0; list(); return ok || undefined; },
     hover(i) { if (rows[i] && i !== at) { at = i; list(); } }
   };
-  const nameFor = key => { const [id] = key.split('/'); return inside(id).find(e => e.key === key)?.name; }, signFor = key => { const [id, one] = key.split('/'); return id === 'materials' ? one : CHAPTERS[id][1]; };
+  const nameFor = key => { const [id] = key.split('/'); return inside(id).find(e => e.key === key)?.name; }, signFor = key => { const [id, one] = key.split('/'); return id === 'materials' || id === 'goods' ? one : CHAPTERS[id][1]; };
+  const held = () => waresOf().filter(w => data[w.id] >= 1 || data.store?.[w.id] >= 1).map(w => (isGood(w.id) ? 'goods/' : 'materials/') + w.id);   // materials and goods the player has
   const api = {
     // Enters what is not there yet: ['materials/iron', 'planets/moon']. Returns if something was new
     discover(keys, quiet) {
@@ -97,15 +101,15 @@ export function createArchive(stage, { blueprints, looks, stocked }) {
     open: list,
     // Back to the chapters. false = it was there already, so the screen closes
     back() { if (!chapter) return false; at = Object.keys(CHAPTERS).indexOf(chapter); chapter = ''; data.archive.scroll = 0; list(); return true; },
-    // Once in a step of the game: materials that have got into the ship or the base in any way. open = the screen is seen
+    // Once in a step of the game: materials and goods that have got into the ship or the base in any way. open = the screen is seen
     update(open) {
-      const got = rowsOf('materials').filter(m => !found.has('materials/' + m.id) && (data[m.id] >= 1 || data.store?.[m.id] >= 1));
-      if (got.length && api.discover(got.map(m => 'materials/' + m.id))) sfx.play('scan-done', { vol: 0.5 });
+      const got = held().filter(key => !found.has(key));
+      if (got.length && api.discover(got)) sfx.play('scan-done', { vol: 0.5 });
       if (open) list();
     },
     // Plain data for the saved game. After the supplies and the base: one saved before there was the archive knows the materials it has
     get state() { return [...found]; },
-    load(was) { found = new Set(was); chapter = ''; at = 0; pictures.clear(); if (!was) api.discover(rowsOf('materials').filter(m => data[m.id] >= 1 || data.store?.[m.id] >= 1).map(m => 'materials/' + m.id), true); }
+    load(was) { found = new Set(was); chapter = ''; at = 0; pictures.clear(); if (!was) api.discover(held(), true); }
   };
   return api;
 }

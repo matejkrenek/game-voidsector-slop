@@ -1,5 +1,5 @@
 // Decorations: merchants sell them (game/trade.js), each merchant those of its kind (merchants.js). They are put on the ship and the base in the dock (game/decor.js) and do nothing but look good
-import { prices } from './materials.js';
+import { prices } from './prices.js';
 import { KINDS } from './merchants.js';
 
 // Where one can be. Places of the ship: nose, top, wing (both tips), chain (across the hull), around. Of the base: module (each has its own), gate (both sides), walls, roof

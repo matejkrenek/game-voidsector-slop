@@ -2,9 +2,7 @@ import { RARE } from './rarities.js';
 
 // Materials: everything that belongs to one is paired here. Ids are stored in edits and used by the HUD, they must not change
 const material = (id, name, color, hard, amount, rarity, from = 0, beam = 1) => ({ id, name, color, hard, amount, rarity, from, beam, ore: 'ore-' + id, oreSmall: `ore-${id}-small`, hit: 'rock-hit', breaks: 'rock-break', pickup: 'pickup-' + id, hitEffect: 'rock-hit', breakEffect: 'rock-break' });
-// Fields for tables with things that are paid with materials. The game reads them with game/price.js
-export const prices = () => table.rows.map(m => ({ k: 'cost_' + m.id, label: 'Price: ' + m.name, type: 'range', max: 500, step: 1 }));
-const table = {
+export default {
   id: 'materials', name: 'Materials', one: 'Material',
   fields: [
     { k: 'color', label: 'Colour', type: 'color' }, ...RARE,
@@ -19,4 +17,3 @@ const table = {
     material('dark', 'Dark matter', '#b48cff', 2.6, 0.4, 'epic', 0, 3), material('amber', 'Blood amber', '#ff4a4a', 3, 0.4, 'epic', 11000, 3), material('heart', 'Heart of a star', '#6fffe0', 4, 0.25, 'legendary', 16000, 3)
   ]
 };
-export default table;

@@ -1,15 +1,16 @@
 // What is known about a thing, around it like the numbers of an ally: its name over it and thin lines that lead from it to signs. For the scanner (scan.js) and for the entries of the archive (archive.js)
 // about: { at: [x, y] of its middle, r: its size, in parts of the picture (r of its height), title, sub: a few words under it, color, lines: [{ id: of a sign, color, name: words in front of the value, value, part: 0 to 1 = a gauge, low: a warning, from: [x, y] a place on the thing }] }
-// Lines with a gauge and materials are on the right, words on the left, unless a line has a side: -1 or 1
-import { measure, rowOf } from 'engine';
+// Lines with a gauge, materials and goods are on the right, words on the left, unless a line has a side: -1 or 1
+import { measure } from 'engine';
+import { wareOf } from '../data/wares.js';
 import { GAUGES, GREEN } from './look.js';
 import { centred, write } from './panel.js';
 import { leadsOf } from './radio.js';
 import { sign } from './signs.js';
 
 const STEP = 15, WIDE = 44, HEAD = 34, ROOM = 150;   // between lines, a gauge, room over the thing for its name, room for a line on each side
-const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), colorOf = l => l.low ? GAUGES.low : l.color ?? rowOf('materials', l.id)?.color ?? GAUGES[l.id] ?? GAUGES.ink;
-const sideOf = l => l.side ?? (l.part !== undefined || rowOf('materials', l.id) ? 1 : -1);
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), colorOf = l => l.low ? GAUGES.low : l.color ?? wareOf(l.id)?.color ?? GAUGES[l.id] ?? GAUGES.ink;
+const sideOf = l => l.side ?? (l.part !== undefined || wareOf(l.id) ? 1 : -1);
 
 // t = seconds since it came
 export function drawWeb(g, b, about, t) {

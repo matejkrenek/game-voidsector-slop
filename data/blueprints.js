@@ -11,7 +11,7 @@ import upgrades, { LINES } from './upgrades.js';
 import zones from './zones.js';
 
 // What a blueprint can open, `thing` is then the id of a row of that table
-export const OPENS = { room: ['A room of the base', blocks.rows.filter(r => r.role && r.role !== 'corridor' || ['home', 'factory'].includes(r.id))], part: ['A part of the ship', parts.rows], ability: ['An ability of the ship', [...moves.rows.filter(r => r.id === 'dash'), ...abilities.rows]], size: ['A size of the ship', sizes.rows], site: ['A mining site', sites.rows], robots: ['Robots of the base', robots.rows.filter(r => r.id === '1')], upgrade: ['A higher level of parts or abilities', upgrades.rows] };
+export const OPENS = { room: ['A room of the base', blocks.rows.filter(r => r.role && r.role !== 'corridor' || r.id === 'home')], part: ['A part of the ship', parts.rows], ability: ['An ability of the ship', [...moves.rows.filter(r => r.id === 'dash'), ...abilities.rows]], size: ['A size of the ship', sizes.rows], site: ['A mining site', sites.rows], robots: ['Robots of the base', robots.rows.filter(r => r.id === '1')], upgrade: ['A higher level of parts or abilities', upgrades.rows] };
 // The column with the thing has the name of its kind, so that each has a list of its own
 const opens = (id, name, kind, thing, zone, pieces, time, more) => ({ id, name, opens: kind, [kind]: thing, zone, pieces, time, ...more });
 // Levels of parts and abilities (upgrades.js), each has a blueprint of its own

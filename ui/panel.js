@@ -3,9 +3,9 @@
 //   tile = a picture with a name and a price or a word (`tag`), `about` = a line on it at the bottom, in the colour `tone`, `limit` = the same in red before anything else, good = a small one with a price only, its name is at the bottom of the panel, gauge = supplies of the ship and what filling them costs, or something that goes on with a word (`fitted`),
 //   store and move = materials between the ship on the left and the base on the right, ask = a question, line (the usual one) = a sign and a name.
 // icon: id of a sprite or a canvas, without it `colors` of lamps or a sign. The panel scrolls by itself to the chosen row
-import { canvasOf, drawText, measure, picture, rowOf, spriteOf, wrap } from 'engine';
+import { canvasOf, drawText, measure, picture, spriteOf, wrap } from 'engine';
+import { wareName, wareOf } from '../data/wares.js';
 import { GAUGES, GREEN } from './look.js';
-import { nameOf } from '../data/names.js';
 import { sign } from './signs.js';
 
 export const HEAD = 24, PAD = 10, FOOT = 32;   // the title, free space at the sides, the strip with the name and price of what is chosen
@@ -27,7 +27,7 @@ export function prices(g, cost, mid, y, h, room = Infinity) {
   const all = wideOf(cost), k = Math.min(1, room / all);
   g.save(); g.translate(mid - all * k / 2, y + h / 2); g.scale(k, k);
   let x = 0;
-  for (const c of cost) { sign(g, c.id, x, -3.5, 7, rowOf('materials', c.id)?.color ?? GAUGES.ink); write(g, c.need, x + 9, -h / 2, 60, h, { font: 'micro', color: c.have >= c.need ? GAUGES.ink : GAUGES.low }); x += 14 + measure(String(c.need), 'micro'); }
+  for (const c of cost) { sign(g, c.id, x, -3.5, 7, wareOf(c.id)?.color ?? GAUGES.ink); write(g, c.need, x + 9, -h / 2, 60, h, { font: 'micro', color: c.have >= c.need ? GAUGES.ink : GAUGES.low }); x += 14 + measure(String(c.need), 'micro'); }
   g.restore();
 }
 // A sprite or a canvas in a square: small ones in whole multiples, large ones reduced smoothly. What turns in the game looks up, dark parts of ships are made lighter, so that they are seen in the panel
@@ -149,7 +149,7 @@ const shapes = {
     if (r.count) { const text = 'x' + r.count, wide = measure(text, 'micro'); if (r.cost.length) write(g, text, x + w - wide - 2, y, 30, 10, { font: 'micro', color: GREEN.main }); else if (!r.fitted) centred(g, text, mid, y + 31, 10, { font: 'micro', color: inkOf(r, lit) }); }
   },
   gauge(g, r, { x, y, w, h }, lit) {
-    const color = GAUGES[r.sign] ?? GREEN.main, from = x + 26, end = x + w - 66, wide = end - from, full = Math.min(1, r.full);
+    const color = r.color ?? GAUGES[r.sign] ?? GREEN.main, from = x + 26, end = x + w - 66, wide = end - from, full = Math.min(1, r.full);
     sign(g, r.sign, x + 7, y + h / 2 - 6, 12, color);
     write(g, r.name.toUpperCase(), from, y + 3, 100, 11, { font: 'tiny', color: lit ? '#ffffff' : GREEN.ink });
     write(g, r.text, end - measure(r.text, 'micro'), y + 3, 60, 11, { font: 'micro', color: lit ? GREEN.ink : GAUGES.dim });
@@ -179,7 +179,7 @@ const shapes = {
     amount(r.ship, x + 52, side < 0); amount(r.base, x + w - 52, side > 0);
     const name = r.name.toUpperCase(), wide = measure(name, 'micro') + 18;
     drawIcon(g, r, mid - wide / 2 + 6, cy, 15, GAUGES.ink);
-    write(g, name, mid - wide / 2 + 18, y, 80, h, { font: 'micro', color: lit ? '#ffffff' : rowOf('materials', r.sign)?.color ?? GREEN.ink });
+    write(g, name, mid - wide / 2 + 18, y, 80, h, { font: 'micro', color: lit ? '#ffffff' : wareOf(r.sign)?.color ?? GREEN.ink });
     arrow(g, x + SIDE - 2, cy, -1, !r.base ? GAUGES.track : side < 0 ? GREEN.main : GREEN.dim); arrow(g, x + w - SIDE + 2, cy, 1, !r.ship ? GAUGES.track : side > 0 ? GREEN.main : GREEN.dim);
   },
   ask(g, r, { x, y, w }, lit) {
@@ -228,7 +228,7 @@ export function drawPanel(g, b, list, c) {
 // The name and the whole price of what is chosen, and what comes with it
 function drawFoot(g, r, x, y, w, h) {
   const short = r.cost.find(c => c.have < c.need), wide = r.cost.length ? wideOf(r.cost) : 0;
-  const note = r.limit ? [r.limit, GAUGES.low] : short ? ['Chybí ' + nameOf('materials', rowOf('materials', short.id) ?? { id: short.id, name: short.id }).toLowerCase(), GAUGES.low] : r.why ? [r.why, GAUGES.low] : r.about ? [r.about, r.tone ?? GREEN.dim] : r.note ? ['Nahradí: ' + r.note, GREEN.warn] : r.count ? ['Máš ' + r.count, GREEN.dim] : r.fitted ? [r.hang ? 'Sundat' : 'Nasazeno', GREEN.dim] : null;
+  const note = r.limit ? [r.limit, GAUGES.low] : short ? ['Chybí ' + wareName(short.id).toLowerCase(), GAUGES.low] : r.why ? [r.why, GAUGES.low] : r.about ? [r.about, r.tone ?? GREEN.dim] : r.note ? ['Nahradí: ' + r.note, GREEN.warn] : r.count ? ['Máš ' + r.count, GREEN.dim] : r.fitted ? [r.hang ? 'Sundat' : 'Nasazeno', GREEN.dim] : null;
   g.fillStyle = GREEN.fill; g.fillRect(x, y, w, h);
   write(g, r.name.toUpperCase(), x + PAD, y + (note ? 4 : 0), w, note ? 13 : h, { font: 'small', color: '#ffffff' });
   if (note) write(g, note[0], x + PAD, y + 17, w - PAD * 2 - wide, 11, { font: 'micro', color: note[1] });

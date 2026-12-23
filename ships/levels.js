@@ -2,6 +2,7 @@
 // A part of a higher level is a sprite of its own, 'cannon@2' (like 'arrow@large' of sizes.js), made here from the drawing of the part, also from one that was edited or drawn in the Sprites view. So builds, saved games, sockets and weapons need nothing more, only who looks a part up in a table asks partOf() and levelOf() first.
 // Levels of abilities and tools belong to the ship of the player (game/owned.js)
 import { mainOf, makeSprite, onSprite, partsOf, picture, rowOf, rowsOf, spriteOf } from 'engine';
+import { waresOf } from '../data/wares.js';
 
 export const TOP = 3, NUMERALS = ['', 'I', 'II', 'III'];
 const OWN = ['shield', 'cargo', 'scanner'], KINDS = ['gun', 'rocket', 'wing', 'engine', 'extra', 'scanner'];   // parts with a line of their own, kinds that have levels
@@ -42,7 +43,7 @@ export function tuned(id, level = 1) {
 }
 // The price of a level as a row for game/price.js: that of the table and a part of the price of the thing itself
 export function priceOf(up, row) {
-  return up && Object.fromEntries(rowsOf('materials').map(m => 'cost_' + m.id).map(k => [k, (up[k] ?? 0) + Math.ceil((row?.[k] ?? 0) * (up.dearer ?? 0) / 100)]).filter(([, n]) => n > 0));
+  return up && Object.fromEntries(waresOf().map(m => 'cost_' + m.id).map(k => [k, (up[k] ?? 0) + Math.ceil((row?.[k] ?? 0) * (up.dearer ?? 0) / 100)]).filter(([, n]) => n > 0));
 }
 
 // --- How a higher level looks: lines on the dark body begin to shine in its main colour, at the highest one they are bright and what has already shone is nearly white

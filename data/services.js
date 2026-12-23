@@ -1,5 +1,5 @@
 // What the base does for a docked ship (game/dock.js): the core alone a little and for nothing, a room as much as there are materials for
-import { prices } from './materials.js';
+import { prices } from './prices.js';
 
 export default {
   id: 'services', name: 'Base services', one: 'Service', note: 'The game knows only these four, a new one does nothing. Prices of weapons are in Ship parts, rooms, their prices and the storage in Building blocks.',
