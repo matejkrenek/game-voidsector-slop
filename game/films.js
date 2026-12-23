@@ -8,6 +8,11 @@ export const T = { line: 3, words: 4, row: 9.6, aim: 13.1, fire: 15.1, all: 15.6
 const BANG = T.fire + (T.end - T.fire) * 0.4;   // the explosion in seconds of the game
 const TAU = Math.PI * 2;
 export const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), mix = (a, b, k) => a + (b - a) * k, ease = u => { u = clamp(u); return u * u * (3 - 2 * u); }, part = (t, a, b) => ease((t - a) / (b - a)), turnTo = (a, b) => Math.atan2(Math.sin(b - a), Math.cos(b - a));
+// Gives one after another in a random order, all of them before any comes again
+export function dealer(list) {
+  let deck = [], shown = null;
+  return () => { if (!deck.length) { deck = [...list].sort(() => Math.random() - 0.5); if (deck.at(-1) === shown) deck.unshift(deck.pop()); } return shown = deck.pop(); };
+}
 const middle = i => Math.ceil(i / 2) * (i % 2 ? 1 : -1);   // 0, 1, -1, 2, -2…
 const polar = ([x, y], a, r) => [x + Math.cos(a) * r, y + Math.sin(a) * r];
 const across = (f, a, along, side) => [f.home[0] + Math.cos(a) * along - Math.sin(a) * side, f.home[1] + Math.sin(a) * along + Math.cos(a) * side];

@@ -1,22 +1,19 @@
-// A ship without fuel is brought back to its base, a short film on the screen Rescue: it drifts alone, tiny robots fly in, four take it on cables, two push from behind, and they pull it home, where the base docks it as usual (base.js).
+// A ship without fuel is brought back to its base, a short film on the screen Rescue: it drifts alone, tiny robots fly in, take it in one of the ways in tows.js and pull it home, where the base docks it as usual (base.js).
 // It is cut to its song (rescue in sound/music/scenes.py, bars of 2.5 s), T says when what happens. How long the parts take is in the table Cutscenes.
 // The first part is where the ship really is, the rest of the world is not seen. Everything is given by the time of the film, chance only picks the side they come from
 import { picture, random, spriteOf } from 'engine';
 import { placeOn } from '../ships/craft.js';
-import { clamp, ease, mix, part, turnTo } from './films.js';
+import { clamp, dealer, ease, mix, part, turnTo } from './films.js';
 import { drawRobot, ROBOT } from './robot.js';
 import { partsNow, realTime } from './timeline.js';
+import { at, T, TOWS } from './tows.js';
 
-const T = { come: 1.2, cable: 4, turn: 4.3, pull: 5, base: 7.5, loose: 8.7, drop: 9.5 };
 const PARTS = { alone: T.come, robots: T.pull, tow: T.base, home: T.drop };
 const WAIT = 5;   // seconds the film waits for its music at most
 const LOW = 20 / 360;   // the free picture between the film bars is this much above the middle
 const UP = -Math.PI / 2;
-// Where each robot works, from the way home: the first ones pull on cables, those with push are behind the ship
-const CREW = [{ a: 0.24 }, { a: -0.24 }, { a: 0.72 }, { a: -0.72 }, { a: 2.75, push: true }, { a: -2.75, push: true }];
-const ROPE = 24, SPARK = '#7af0a4', CABLE = '#9fd8b8';   // how far from the hull they pull
+const SPARK = '#7af0a4', CABLE = '#9fd8b8';
 const STREAKS = (() => { const rnd = random('tow'); return Array.from({ length: 60 }, () => ({ x: rnd(), y: rnd() * 2 - 1, v: 0.6 + rnd(), long: 14 + rnd() * 46, alpha: 0.1 + rnd() * 0.3 })); })();
-const at = ([x, y], a, along, side = 0) => [x + Math.cos(a) * along - Math.sin(a) * side, y + Math.sin(a) * along + Math.cos(a) * side];
 
 // base = from base.js. arrived() = the ship is in the hands of the base, which then docks it and calls its own onDock
 export function createRescue(stage, { pilot, field, base, arrived }) {
@@ -36,20 +33,19 @@ export function createRescue(stage, { pilot, field, base, arrived }) {
   function body(t) {
     const { from, way, home } = film;
     if (t >= T.base) { const k = 1 - (1 - clamp((t - T.base) / (T.drop - T.base))) ** 2; return [home.x + Math.sin(t * 1.7) * 3 * (1 - k), home.y + mix(230, 38, k), UP]; }
-    const drift = Math.min(t, T.turn), [x, y] = at([from.x + Math.cos(from.drift) * drift * 2.2, from.y + Math.sin(from.drift) * drift * 2.2], way, pulled(t - 0.1)), loose = from.rot + drift * 0.06 * film.side;
-    return [x, y, loose + turnTo(loose, way) * part(t, T.turn, T.pull) + (t > T.pull ? Math.sin(t * 23) * 0.012 : 0)];
+    const drift = Math.min(t, T.turn), [x, y] = at([from.x + Math.cos(from.drift) * drift * 2.2, from.y + Math.sin(from.drift) * drift * 2.2], way, pulled(t - 0.1)), loose = from.rot + drift * 0.06 * film.side, thrown = part(t, T.pull, T.pull + 0.5), { side = 0, rot = 0 } = film.tow.sway?.(t) ?? {};
+    return [...at([x, y], way, 0, side * thrown), loose + turnTo(loose, way) * part(t, T.turn, T.pull) + thrown * (rot + Math.sin(t * 23) * 0.012)];
   }
-  const comes = i => 3 + (i * 5 % CREW.length) * 0.16, begins = i => T.come - 0.4 + (i * 5 % CREW.length) * 0.1, leaves = i => CREW[i].push ? T.drop : T.loose + (i >> 1) * 0.15;
   const onHull = (b, i) => placeOn({ x: b[0], y: b[1], rot: b[2] }, film.holds[i]);
-  function place(i, t) {
-    const b = body(t), { a, push } = CREW[i], h = film.holds[i], out = Math.hypot(h.x, h.y), way = t < T.base ? film.way : UP;
+  function stand(i, t) {
+    const b = body(t), { push, place } = film.tow.crew[i], h = film.holds[i], out = Math.hypot(h.x, h.y), way = t < T.base ? film.way : UP;
     if (push) { const p = placeOn({ x: b[0], y: b[1], rot: b[2] }, { x: h.x - 6, y: h.y }); return t < T.pull ? p : at(p, b[2], Math.sin(t * 19 + i) * 0.6); }
-    return at(b, way + a, out + ROPE + 5 * part(t, T.turn, T.pull) + Math.sin(t * 3.1 + i * 1.7) * 2);
+    return place({ t, b, way, out, r: ship.r });
   }
   function spot(i, t) {
-    const go = leaves(i);
-    if (t >= go) { const s = t - go, [x, y] = place(i, go), side = Math.sign(CREW[i].a); return CREW[i].push ? [x + side * (9 * s + 34 * s * s), y + 60 * s + 30 * s * s] : [x + side * (30 * s + 130 * s * s), y - 40 * s + 95 * s * s]; }
-    const q = clamp((t - begins(i)) / (comes(i) - begins(i))), to = place(i, t);
+    const { a: from, begins, comes, leaves, push } = film.tow.crew[i];
+    if (t >= leaves) { const s = t - leaves, [x, y] = stand(i, leaves), side = Math.sign(from); return push ? [x + side * (9 * s + 34 * s * s), y + 60 * s + 30 * s * s] : [x + side * (30 * s + 130 * s * s), y - 40 * s + 95 * s * s]; }
+    const q = clamp((t - begins) / (comes - begins)), to = stand(i, t);
     if (q >= 1) return to;
     // In a swarm from the side of the base, weaving, and around the ship to the place
     const k = ease(q), b = body(t), a = Math.atan2(to[1] - b[1], to[0] - b[0]), far = Math.hypot(to[0] - b[0], to[1] - b[1]), first = film.way + film.side * 0.35 + (i - 2.5) * 0.07, turn = first + turnTo(first, a) * k;
@@ -57,16 +53,17 @@ export function createRescue(stage, { pilot, field, base, arrived }) {
   }
   // Robot i: { x, y, rot, burn }, null = not here yet
   function robot(i, t) {
-    if (t < begins(i)) return null;
-    const [x, y] = spot(i, t), [u, v] = spot(i, t + 0.03), b = body(t), work = CREW[i].push ? b[2] : t < T.base ? film.way : UP, fly = Math.atan2(v - y, u - x), free = t >= leaves(i);
-    return { x, y, rot: free ? UP + turnTo(UP, fly) * part(t, leaves(i), leaves(i) + 0.3) : fly + turnTo(fly, work) * part(t, comes(i) - 0.35, comes(i)), burn: free || t > T.pull - 0.4 && t < T.drop ? 1 : t < comes(i) ? 0.8 : 0.3 };
+    const { begins, cable, comes, leaves, push, strain } = film.tow.crew[i];
+    if (t < begins) return null;
+    const [x, y] = spot(i, t), [u, v] = spot(i, t + 0.03), b = body(t), work = push ? b[2] : t < T.base ? film.way : UP, fly = Math.atan2(v - y, u - x), free = t >= leaves, pulls = t > (strain ? cable + 0.3 : T.pull - 0.4) && t < T.drop;
+    return { x, y, rot: free ? UP + turnTo(UP, fly) * part(t, leaves, leaves + 0.3) : fly + turnTo(fly, work) * part(t, comes - 0.35, comes), burn: free || pulls ? 1 : t < comes ? 0.8 : 0.3 };
   }
 
   // --- The camera: [x, y, zoom]
   function shot(t) {
-    const { way, home } = film, [x, y] = body(t), k = (a, b) => part(t, a, b);
-    if (t < T.pull) { const [u, v] = at([x, y], way, mix(0, 14, k(T.come, 2.4))); return [u, v, t < T.come ? mix(3.2, 2.9, k(0, T.come)) : t < 3 ? mix(2.9, 2.1, k(T.come, 2.2)) : mix(2.1, 2.7, k(3, T.pull))]; }
-    if (t < T.base) { const [u, v] = at([x, y], way, mix(14, 4, k(T.pull, T.base))); return [u, v, mix(2.7, 2, k(T.pull, T.base - 0.4))]; }
+    const { way, home } = film, { ahead, zoom } = film.tow.look, [x, y] = body(t), k = (a, b) => part(t, a, b);
+    if (t < T.pull) { const [u, v] = at([x, y], way, mix(0, ahead, k(T.come, 2.4))); return [u, v, t < T.come ? mix(3.2, 2.9, k(0, T.come)) : t < 3 ? mix(2.9, 2.1 * zoom, k(T.come, 2.2)) : mix(2.1, 2.7, k(3, T.pull)) * zoom]; }
+    if (t < T.base) { const [u, v] = at([x, y], way, mix(ahead, ahead * 0.5, k(T.pull, T.base))); return [u, v, mix(2.7, 2, k(T.pull, T.base - 0.4)) * zoom]; }
     return [home.x, home.y + mix(100, 22, k(T.base, T.drop + 0.6)), mix(1.35, 2, k(T.base, T.drop + 1))];
   }
   function aim(alpha) { const [x, y, zoom] = shot(Math.max(0, t + (alpha - 1) * real)); Object.assign(camera, { x, y: y + (t < T.drop ? LOW * camera.h / zoom : 0), zoom }); }
@@ -76,10 +73,12 @@ export function createRescue(stage, { pilot, field, base, arrived }) {
     ship.prot = rot - turnTo(ship.prot, rot);
   }
 
+  const next = dealer(TOWS);
   return {
     song: 'rescue',
     get time() { return held > 0 ? 0 : t; },
     get on() { return !!film; },
+    get tow() { return film?.tow.id; },
     // Is the base in the picture? Before that nothing but the ship and its robots
     get home() { return !!film && t >= T.base; },
     // How much of asteroids is seen
@@ -89,10 +88,11 @@ export function createRescue(stage, { pilot, field, base, arrived }) {
       if (held > 0) return ['#000000', 1];
       return ['#000000', Math.max(1 - part(t, 0, 0.7), t < T.base ? part(t, T.base - 0.2, T.base) : 1 - part(t, T.base, T.base + 0.35))];
     },
-    // wait = a promise, the picture stays black until then, but not for long
-    begin({ wait } = {}) {
+    // wait = a promise, the picture stays black until then, but not for long. id = which way of towing
+    begin({ wait, id } = {}) {
+      const tow = TOWS.find(o => o.id === id) ?? next();
       const { x: hx, y: hy } = base.at, side = Math.random() < 0.5 ? 1 : -1;
-      film = { from: { x: ship.x, y: ship.y, rot: ship.rot, drift: ship.vx || ship.vy ? Math.atan2(ship.vy, ship.vx) : ship.rot }, way: Math.atan2(hy - ship.y, hx - ship.x), home: { x: hx, y: hy }, side, holds: CREW.map(c => edge(c.a)), parts: partsNow('rescue', PARTS), over: false };
+      film = { from: { x: ship.x, y: ship.y, rot: ship.rot, drift: ship.vx || ship.vy ? Math.atan2(ship.vy, ship.vx) : ship.rot }, way: Math.atan2(hy - ship.y, hx - ship.x), home: { x: hx, y: hy }, side, tow, holds: tow.crew.map(c => edge(c.a)), parts: partsNow('rescue', PARTS), over: false };
       t = 0; held = wait ? WAIT : 0;
       wait?.then(() => { held = 0; });
       ship.dim = 0.5;
@@ -116,18 +116,19 @@ export function createRescue(stage, { pilot, field, base, arrived }) {
       if (t >= T.base) { base.update(dt, false); field.update(dt, true); if (!film) return; }   // docked, somebody ended the film
       ship.dim = 0.5 * (1 - part(t, T.cable, T.pull));
       if (now(T.come - 0.4)) sfx.play('rescue-arrive');
-      CREW.forEach((c, i) => {
+      const { crew } = film.tow, shoots = crew.filter(c => c.link !== undefined);
+      crew.forEach((c, i) => {
         const chirp = vol => { const r = robot(i, t); sfx.play('robot-chirp', { x: r.x, y: r.y, vol, rate: 0.85 + i * 0.12 }); };
-        if (now(begins(i) + 0.7) && i % 2) chirp(0.5);
-        if (now(comes(i))) {
+        if (now(c.begins + 0.7) && i % 2) chirp(0.5);
+        if (now(c.comes)) {
           if (!c.push) return chirp(0.4);
           const [x, y] = onHull(body(t), i);
           sfx.play('robot-grip', { x, y }); stage.particles.play('base-weld', x, y); ship.lit = 0.4; camera.shake(0.1);
         }
-        if (now(leaves(i) + 0.1) && i % 2) chirp(0.6);
+        if (now(c.leaves + 0.1) && i % 2) chirp(0.6);
       });
-      if (now(T.cable)) sfx.play('tow-cable', { x: ship.x, y: ship.y });
-      if (now(T.cable + 0.3)) { for (let i = 0; i < 4; i++) stage.particles.play('base-weld', ...onHull(body(t), i)); ship.lit = 0.5; }
+      if (shoots.some((c, i) => now(c.cable) && !shoots.some((o, j) => j < i && o.cable === c.cable))) sfx.play('tow-cable', { x: ship.x, y: ship.y });
+      crew.forEach((c, i) => { if (c.link === 'hull' && now(c.cable + 0.3)) { stage.particles.play('base-weld', ...onHull(body(t), i)); ship.lit = 0.5; } });
       if (now(T.pull)) { sfx.play('tow-pull'); camera.shake(0.6); ship.lit = 0.6; }
     },
     draw(g, alpha) {
@@ -139,16 +140,17 @@ export function createRescue(stage, { pilot, field, base, arrived }) {
         for (const s of STREAKS) { const u = w * 1.2 - ((s.x * w * 2.4 + pulled(c) * s.v * 1.6) % (w * 2.4)), p = at([camera.x, camera.y], way, u, s.y * w), q = at(p, way, s.long * fast); g.line(...p, ...q, '#bfe8d8', { alpha: s.alpha * fast, add: 1 }); }
       }
       g.layer('rescue-robots', { z: 60 });
-      CREW.forEach((crew, i) => {
-        const r = robot(i, c);
+      const { crew } = film.tow, robots = crew.map((_, i) => robot(i, c));
+      robots.forEach((r, i) => {
         if (!r) return;
-        const p = [r.x, r.y], tail = at(p, r.rot, -4);
-        // A cable flies out to the hull, hangs loose and tightens
-        if (!crew.push && c > T.cable && c < leaves(i)) {
-          const reach = part(c, T.cable, T.cable + 0.3), tight = part(c, T.turn, T.pull), [hx, hy] = onHull(b, i), bx = mix(tail[0], hx, reach), by = mix(tail[1], hy, reach), long = Math.hypot(bx - tail[0], by - tail[1]) || 1;
+        const { beam, cable, leaves, link, strain } = crew[i], held = robots[link], p = [r.x, r.y], tail = beam ? p : at(p, r.rot, -4);
+        // A cable flies out to the hull or to the next robot, hangs loose and tightens
+        if (link !== undefined && c > cable && c < leaves && !(c >= crew[link]?.leaves)) {
+          const reach = part(c, cable, cable + 0.3), tight = beam ? 1 : part(c, cable + 0.3, strain ? cable + 0.8 : T.pull), [hx, hy] = held ? [held.x, held.y] : onHull(b, i), bx = mix(tail[0], hx, reach), by = mix(tail[1], hy, reach), long = Math.hypot(bx - tail[0], by - tail[1]) || 1;
           let [ux, uy] = tail;
-          for (let n = 1; n <= 8; n++) { const q = n / 8, sag = Math.sin(q * Math.PI) * (1 - tight) * 5 * Math.sin(c * 9 + n * 0.8 + i), v = [mix(tail[0], bx, q) - (by - tail[1]) / long * sag, mix(tail[1], by, q) + (bx - tail[0]) / long * sag]; g.line(ux, uy, ...v, CABLE, { width: 1 }); [ux, uy] = v; }
-          if (reach === 1) g.glow(hx, hy, 6, SPARK, { alpha: 0.5 });
+          for (let n = 1; n <= 8; n++) { const q = n / 8, sag = Math.sin(q * Math.PI) * (1 - tight) * 5 * Math.sin(c * 9 + n * 0.8 + i), v = [mix(tail[0], bx, q) - (by - tail[1]) / long * sag, mix(tail[1], by, q) + (bx - tail[0]) / long * sag]; g.line(ux, uy, ...v, beam ? SPARK : CABLE, { width: 1, add: beam ? 1 : 0 }); [ux, uy] = v; }
+          if (beam) { const flash = 0.18 + 0.12 * Math.sin(c * 20 + i); g.line(...p, mix(r.x, b[0], 0.7 * reach), mix(r.y, b[1], 0.7 * reach), SPARK, { width: 1, alpha: flash, add: 1 }); g.glow(b[0], b[1], ship.r + 14, SPARK, { alpha: 0.05 * reach }); }
+          else if (reach === 1) g.glow(hx, hy, 6, SPARK, { alpha: 0.5 });
         }
         drawRobot(g, r, stage.time, i);
       });
@@ -157,7 +159,7 @@ export function createRescue(stage, { pilot, field, base, arrived }) {
 }
 
 // When what happens, in real seconds of the film, for the Cutscenes view
-export function rescueTimes() {
+export function rescueTimes(id) {
   const parts = partsNow('rescue', PARTS), at = t => realTime(parts, t);
-  return [[at(T.come), 'Robots come'], [at(T.cable), 'Cables'], [at(T.pull), 'Pull'], [at(T.loose), 'Let go']];
+  return [[at(T.come), 'Robots come'], ...(id === 'shove' ? [] : [[at(T.cable), id === 'ring' ? 'Beams' : 'Cables']]), [at(T.pull), 'Pull'], [at(T.loose), 'Let go']];
 }
