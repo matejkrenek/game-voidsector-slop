@@ -15,6 +15,7 @@ import { FILMS } from '../game/films.js';
 import { createOpening, openingTimes } from '../game/opening.js';
 import { createRadio } from '../game/radio.js';
 import { createRescue, rescueTimes } from '../game/rescue.js';
+import { TOWS } from '../game/tows.js';
 import { createTalk } from '../game/talk.js';
 import { SPACE } from '../game/view.js';
 
@@ -94,13 +95,13 @@ export function createSet(stage) {
       begin() { withBase(); base.stand(HOME.x, HOME.y); pilot.enter(HOME.x, HOME.y + BELOW); pilot.watch(); },
       update(dt) { fly(dt, { ...IDLE, down: action => action === 'up' && ship.vy > -SLOW }); base.update(dt, true); }
     },
-    {
-      id: 'rescue', name: 'Rescue without fuel', song: rescue.song, options: [],
+    ...TOWS.map(({ id, name }) => ({
+      id: 'rescue-' + id, name: 'Rescue: ' + name, row: 'rescue', song: rescue.song, options: [],
       parts: [part('rescue', 'alone', 'Alone'), part('rescue', 'robots', 'Robots'), part('rescue', 'tow', 'Towing'), part('rescue', 'home', 'To the base'), part('dock', 'land', 'Landing'), part('dock', 'turn', 'Turning'), { name: 'Docked', time: 1.6 }],
-      moments: rescueTimes,
-      begin() { withBase(); base.stand(HOME.x, HOME.y); pilot.enter(-900, 620); ship.rot = ship.prot = 0.7; stage.show('rescue'); rescue.begin(); },
+      moments: () => rescueTimes(id),
+      begin() { withBase(); base.stand(HOME.x, HOME.y); pilot.enter(-900, 620); ship.rot = ship.prot = 0.7; stage.show('rescue'); rescue.begin({ id }); },
       update(dt) { if (docked && rescue.on) rescue.end(); if (rescue.on) rescue.update(dt); else { fly(dt); base.update(dt, true); } }
-    },
+    })),
     {
       id: 'undock', name: 'Leaving the base', song, options: [],
       parts: [{ name: 'Docked', time: 0.8 }, part('undock', 'open', 'Roof opens'), { name: 'Out', until: () => !base.busy }, { name: 'Away', time: 1.2 }],

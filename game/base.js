@@ -15,7 +15,7 @@ const PLATE = 14;   // pixels of a plate that robots carry
 const CARRY = 0.45, FRAMES = 40, REACH = 14;   // the part of building in which materials fly over, pictures of a growing block, how many squares from the core rooms can be
 const OUT = 18, APART = 48;   // places offered for rooms: how far from the wall and from each other
 const REST = 0.3;   // seconds before the ship turns
-const BUILDERS = 4, FITTERS = 4, PIT = 1.7;   // robots on a block and on the ship, seconds of a pit stop
+const BUILDERS = 8, FITTERS = 8, PIT = 1.7;   // robots on a block and on the ship, seconds of a pit stop
 const film = id => rowOf('films', id);   // docking and leaving: how long the roof, landing and turning take, the speed on the way out
 const UP = -Math.PI / 2, DOWN = Math.PI / 2;
 const GREEN = '#3fdc78', LIGHT = '#7af0a4', BLOCKED = '#ff4d40';
