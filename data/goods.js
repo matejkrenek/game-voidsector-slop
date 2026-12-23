@@ -13,7 +13,7 @@ const table = {
     good('plate', 'Plate', 1, 4, '#e8a56c', { iron: 4 }), good('lens', 'Lens', 1, 5, '#66ccff', { crystal: 4 }), good('alloy', 'Titanium alloy', 1, 6, '#c9d6de', { titanium: 3, iron: 2 }),
     good('cell', 'Plasma cell', 1, 6, '#ff6fb5', { plasma: 3 }), good('rod', 'Fuel rod', 1, 8, '#9dff3c', { uranium: 3 }), good('wire', 'Gold wire', 1, 8, '#ffd23f', { gold: 3 }),
     good('fibre', 'Dark fibre', 1, 12, '#b48cff', { dark: 2 }), good('resin', 'Amber resin', 1, 12, '#ff4a4a', { amber: 2 }), good('spark', 'Star spark', 1, 20, '#6fffe0', { heart: 1 }),
-    good('circuit', 'Circuit', 2, 8, '#5fe88a', { plate: 1, lens: 2 }), good('frame', 'Frame', 2, 12, '#a9b8c4', { plate: 2, alloy: 2 }), good('optics', 'Optics', 2, 12, '#8fb4ff', { lens: 2, cell: 2 }),
+    good('circuit', 'Circuit', 2, 8, '#5fe88a', { plate: 1, lens: 1 }), good('frame', 'Frame', 2, 12, '#a9b8c4', { plate: 2, alloy: 2 }), good('optics', 'Optics', 2, 12, '#8fb4ff', { lens: 2, cell: 2 }),
     good('reactor', 'Reactor', 2, 20, '#c6ff5a', { rod: 2, cell: 1, frame: 1 }), good('processor', 'Processor', 2, 20, '#ffdf70', { wire: 2, circuit: 1, optics: 1 }), good('armour', 'Armour', 2, 20, '#ff7a5a', { resin: 2, frame: 1 }),
     good('phase', 'Phase coil', 2, 30, '#c9a4ff', { fibre: 3, processor: 1 }), good('starcore', 'Star core', 2, 60, '#a8fff0', { spark: 1, reactor: 1, phase: 1 })
   ]

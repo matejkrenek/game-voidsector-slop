@@ -6,7 +6,7 @@ import { drawStudio } from './studio.js';
 import { drawCompass } from './compass.js';
 import { drawRadar } from './radar.js';
 import { drawAlly, drawBars, drawRadio } from './radio.js';
-import { drawGoal, drawNeeds, drawSensor, drawTow, drawTrader, drawTrail } from './goal.js';
+import { drawGoal, drawNeeds, drawSensor, drawStep, drawTow, drawTrader, drawTrail } from './goal.js';
 import { GROUPS, ROW, drawControls, drawTally } from './controls.js';
 import { drawBurning, drawHeat, drawSunName, drawSunWay } from './sun.js';
 import { drawBoot, drawOutage } from './outage.js';
@@ -226,6 +226,7 @@ export const elements = {
   research: { name: 'Running research', size: [200, 16], make: {}, props: [], draw: drawResearch },
   pins: { name: 'Pinned recipes', size: [200, 75], make: {}, props: [], draw: drawPins },
   goal: { name: 'Goal: the base', size: [140, 12], make: {}, props: [], draw: drawGoal },
+  step: { name: 'What to do next', size: [220, 12], make: {}, props: [], draw: drawStep },
   trader: { name: 'Merchant nearby', size: [120, 12], make: {}, props: [], draw: drawTrader },
   sensor: { name: 'What the sensor has found', size: [120, 12], make: {}, props: [], draw: drawSensor },
   trail: { name: 'Way to a fragment', size: [160, 12], make: {}, props: [], draw: drawTrail },
