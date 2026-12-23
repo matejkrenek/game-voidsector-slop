@@ -34,4 +34,6 @@ The first complete version is the tag `first-version`.
 ## Saved data
 Edits made in the editors, in the collections described in the engine README, `ships` (the build of every hull) and `buildings` (plans of buildings). Ids of hulls, sockets and parts are stored in builds. Ids must not change. Settings of the player are in localStorage (`voidsector-settings`).
 
+After Continue the ship wakes up first (`game/waking.js`): dark, then engines, lights, its systems and the HUD.
+
 The game of the player is one document in the collection `saves` (`game/save.js`): ship, supplies, seed and mined changes of space, base, recruited allies. It is written every 20 seconds, on leaving to the menu and when the page is closed, Continue in the menu reads it, and a lost game deletes it. What a new system wants to keep is added to `state()` and `turn()` in `game/view.js`; older saves have to load too, or `V` in `save.js` goes up.

@@ -8,7 +8,7 @@ import { drawRadar } from './radar.js';
 import { drawAlly, drawBars, drawRadio } from './radio.js';
 import { drawCores, drawGoal, drawTow } from './goal.js';
 import { GROUPS, ROW, drawControls, drawTally } from './controls.js';
-import { drawOutage } from './outage.js';
+import { drawBoot, drawOutage } from './outage.js';
 import { drawDock, drawGain, drawYard, markAt, rowAt } from './dock.js';
 import { SOLID, sign } from './signs.js';
 import { SETTINGS, setSetting, settings, uiVolume } from './data.js';
@@ -217,6 +217,7 @@ export const elements = {
   },
   goal: { name: 'Goal: the base', size: [120, 12], make: { action: 'do:build' }, props: [ACTION], draw: drawGoal },
   tow: { name: 'Out of fuel', size: [140, 14], make: { action: 'do:build' }, props: [ACTION], draw: drawTow },
+  boot: { name: 'Waking ship', size: [132, 98], make: {}, props: [], draw: drawBoot },
   outage: { name: 'Power outage', size: [200, 50], make: {}, props: [], draw: drawOutage },
   // In the dock: modules, free places and mounts to point at, and the list of the chosen one
   yard: {
