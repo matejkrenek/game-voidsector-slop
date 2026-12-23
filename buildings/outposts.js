@@ -41,6 +41,7 @@ const PLANS = [
     hall 12 4 0 sides, factory 12 7 0 sides, hangar 12 10.5 0 sides, turret 15 7 1 sides`]
 ];
 
+export const plan = (id, name, text, color) => ({ id, name, color, blocks: blocks(text) });
 function blocks(text) {
   return text.trim().split(/\s*[,\n]\s*/).flatMap(line => {
     const [name, cx, cy, turn = 0, how = ''] = line.split(' '), part = 'block-' + name, [w, h] = cellsOf(spriteOf(part), +turn);
@@ -48,4 +49,4 @@ function blocks(text) {
   });
 }
 let made;
-export const outposts = () => made ??= PLANS.map(([id, name, text]) => ({ id: 'outpost-' + id, name, color: ENEMY, blocks: blocks(text) }));   // only after extend(), the blocks have to be known
+export const outposts = () => made ??= PLANS.map(([id, name, text]) => plan('outpost-' + id, name, text, ENEMY));   // only after extend(), the blocks have to be known

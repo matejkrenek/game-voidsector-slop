@@ -1,7 +1,6 @@
 // Talking to an ally: the camera flies to the ship, the screen Talk shows its hull, engine and weapons around it, and the pilot rambles on the radio until it is closed. Whoever does not fly with the player yet can be recruited, everybody can be executed (execution.js). The game goes on meanwhile, the player's ship brakes.
 // Opened by the key of the action `talk` when an ally is near and nobody fights, otherwise the same key shoots rockets
-import { rowOf } from 'engine';
-import { joins } from '../data/last-words.js';
+import { lineOf, rowOf } from 'engine';
 import { placeOn } from '../ships/craft.js';
 import { IDLE } from './base.js';
 import { isRocket, weaponAt } from '../ships/weapons.js';
@@ -44,7 +43,7 @@ export function createTalk(stage, { allies, radio, player, watch, song, execute 
       if (!partner || partner.ours) return;
       allies.recruit(partner);
       stage.sfx.play('level-up', { vol: 0.5 });
-      radio.say(partner, joins[Math.floor(Math.random() * joins.length)]);
+      radio.say(partner, lineOf('ally-joins'));
     },
     execute() { if (partner) execute(partner); },
     // Called when the screen Talk is left, however that happened

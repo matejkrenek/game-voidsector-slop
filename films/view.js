@@ -1,7 +1,7 @@
 // Cutscenes view: films of the game on the left, the picture in the middle, what can be changed on the right and a timeline at the bottom. Its look is that of the engine's Cutscenes view for 3D games (engine/cutscenes/cutscenes.css).
 // A film is not a recording: it is played by the code of the game (set.js). Another moment is found by playing it from the beginning without the picture, chance is given by a seed, so that it is always the same film.
 // How long parts take is saved in the tables Cutscenes and Building blocks (Database), so the game changes with it
-import { SITUATIONS, createStage2d, onTable, openTables, random, row as line, rowOf } from 'engine';
+import { SITUATIONS, createStage2d, onTable, openDialogues, openTables, random, row as line, rowOf } from 'engine';
 import { tables as defaults } from '../data/tables.js';
 import table from '../data/films.js';
 import { GREEN } from '../ui/look.js';
@@ -37,6 +37,7 @@ export function createFilmsView(root, onHash) {
   const $ = id => root.querySelector('#cs-' + id);
   let set = null, film = null, now = 0, starts = [0], length = 1, playing = false, quiet = false, stale = true, active = false, want = null, wanted = '', drag = null, turn = 0;   // stale: the film has to begin again; want: the moment asked for by dragging
   const options = { hull: '', who: 'ally', crew: 4, take: 1 }, store = openTables();
+  openDialogues();
 
   // Before the stage, whose keys belong to the game
   addEventListener('keydown', e => {

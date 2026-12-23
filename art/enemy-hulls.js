@@ -51,7 +51,7 @@ export default [
     ##KJ
     .###`, [
     ['wing', 'Wing', 'enemy-wing', [5, 9], 'both under'], ['side', 'Side gun', ARMS, [6, 11], 'both under'], ['engine', 'Engine', 'enemy-engine', [3, 13], 'under']
-  ], { 'wing-r': 'enemy-blade', 'wing-l': 'enemy-blade', engine: 'enemy-vent' }),
+  ], { 'wing-r': 'enemy-blade', 'wing-l': 'enemy-blade', engine: 'enemy-vent' }, [3, 0]),
   enemyHull('moth', 'Moth', 'Enemy ships', `
     .#...
     .##..
@@ -190,7 +190,7 @@ export default [
     ..#K###
     ..###..`, [
     ['wing', 'Wing', 'enemy-wing', [9, 24], 'both under'], ['side', 'Side mount', ARMS, [10, 20], 'both under'], ['engine', 'Engine', 'enemy-engine', [6, 31], 'under'], ['top', 'Top', 'enemy-extra', [6, 22], '']
-  ], { 'wing-r': 'enemy-fin', 'wing-l': 'enemy-fin', engine: 'enemy-burner' }),
+  ], { 'wing-r': 'enemy-fin', 'wing-l': 'enemy-fin', engine: 'enemy-burner' }, [6, 0]),
   enemyHull('brute', 'Brute', 'Enemy ships', `
     ..#..#.......
     ..#..#.......
