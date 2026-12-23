@@ -32,6 +32,8 @@ export const screens = () => [
       ...['glow', 'scanlines'].map((value, i) => ['s-' + value, 'slider', { name: value[0].toUpperCase() + value.slice(1), value, ...at('cc', 115, -52 + i * 34, 200, 24) }]),
       ['s-full', 'toggle', { name: 'Fullscreen', value: 'fullscreen', ...at('cc', 115, 12, 200, 16) }],
       ['s-fps-on', 'toggle', { name: 'Show FPS', value: 'fps', action: 'do:fps', ...at('cc', 115, 34, 200, 16) }],
+      ['s-controls', 'text', { name: 'Controls', text: 'CONTROLS', font: 'tiny', tone: 'dim', edge: 'none', ...at('cc', 115, 64, 200, 14) }],
+      ['s-mouse', 'toggle', { name: 'Steer with the mouse', value: 'mouse', action: 'do:mouse', ...at('cc', 115, 84, 200, 16) }],
       ['s-back', 'button', { name: 'Back', text: 'BACK', font: 'small', look: 'solid', align: 0.5, key: 'Esc', action: 'go:menu', ...at('cc', -180, 100, 70, 20), snd: { press: 'back' } }],
       fps('s-fps'),
       crt('s-crt')

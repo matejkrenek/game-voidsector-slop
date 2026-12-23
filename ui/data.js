@@ -5,7 +5,7 @@ export const numbers = { iron: ['Iron', 128, 999], crystal: ['Crystal', 46, 999]
 
 // Settings: 0 to 1, remembered in the browser
 export const SETTINGS = { master: ['Master volume', 0.8], music: ['Music', 0.6], effects: ['Effects', 0.8], interface: ['Interface', 0.8], glow: ['Glow', 0.6], scanlines: ['Scanlines', 0.5] };
-const SWITCHED = { fps: 0 };   // switches, 0 or 1
+const SWITCHED = { fps: 0, mouse: 1 };   // switches, 0 or 1. mouse: the ship turns to the pointer, else A and D turn it
 const KEY = 'voidsector-settings';
 export const settings = { ...Object.fromEntries(Object.entries(SETTINGS).map(([k, [, v]]) => [k, v])), ...SWITCHED };
 try { for (const [k, v] of Object.entries(JSON.parse(localStorage.getItem(KEY)) ?? {})) if (k in settings && v >= 0 && v <= 1) settings[k] = v; } catch {}
@@ -60,6 +60,7 @@ export const commands = {
   trade: { name: 'Do what is chosen at a merchant', run: d => d.trade?.use?.() }, tradeBack: { name: 'Back at a merchant', run: d => { d.trade?.back?.(); } },   // game/trade.js
   prevCore: { name: 'Previous core ship', run: d => { d.core?.turn(-1); } }, nextCore: { name: 'Next core ship', run: d => { d.core?.turn(1); } },
   fps: { name: 'FPS on or off', run() { setSetting('fps', settings.fps ? 0 : 1); } },
+  mouse: { name: 'Steering with the mouse on or off', run() { setSetting('mouse', settings.mouse ? 0 : 1); } },
   fullscreen: {
     name: 'Fullscreen on or off',
     run() {
