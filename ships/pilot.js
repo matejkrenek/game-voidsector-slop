@@ -54,8 +54,8 @@ export function createPilot(stage, id = 'flown-ship', { onWave, supplies } = {})
     ship(sprite, fitted) { const s = wholeSprite(ship.sprite, sprite.name, sprite, fitted); makeSprite(s); moves.look(s); moves.paint(sprite); marks = s.marks; nose = s.w / 2 - 1; ship.r = Math.max(s.w, s.h) * 0.4; hull = sprite.id; parts = fitted; extra = 0; ready.clear(); tune(true); },
     // A new start: the ship stands at a place, nothing of what it did before is left
     enter(x, y) { jump(ship, x, y, -Math.PI / 2); Object.assign(ship, { vx: 0, vy: 0, bx: 0, by: 0, thrust: 0, hurt: 0 }); engine.reset(); shots.clear(); asked.clear(); },
-    // The camera follows it
-    watch() { stage.camera.follow(ship, { smooth: 7, lead: 0.12 }); },
+    // The camera follows it. now = false: it flies there from where it is
+    watch(now = true) { stage.camera.follow(ship, { smooth: 7, lead: 0.12, now }); },
     // 'rocket', 'wave', 'roll', 'dash' or 'loop', for buttons on the screen
     ask: what => asked.add(what),
     update(dt, { input, fx, camera, time }) {

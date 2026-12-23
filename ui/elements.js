@@ -4,6 +4,7 @@ import { GAUGES, GREEN } from './look.js';
 import { drawLogo } from './logo.js';
 import { drawCompass } from './compass.js';
 import { drawRadar } from './radar.js';
+import { drawAlly, drawBars, drawRadio } from './radio.js';
 import { SETTINGS, setSetting, settings, uiVolume } from './data.js';
 
 const { TEXT, KEY, ACTION, FONT, ALIGN } = PROPS;
@@ -189,6 +190,9 @@ export const elements = {
     draw: drawRadar
   },
   compass: { name: 'Compass', size: [80, 80], make: {}, props: [], draw: drawCompass },
+  message: { name: 'Radio message', size: [300, 48], make: { font: 'small', back: 1 }, props: [FONT, { k: 'back', label: 'Dark behind it', type: 'num', min: 0, max: 1 }], draw: drawRadio },
+  ally: { name: 'About an ally', size: [170, 130], make: {}, props: [], draw: drawAlly },
+  bars: { name: 'Film bars', size: [60, 40], full: true, make: { top: 30, bottom: 84 }, props: [{ k: 'top', label: 'Top', type: 'num', min: 0, max: 180 }, { k: 'bottom', label: 'Bottom', type: 'num', min: 0, max: 180 }], draw: drawBars },
   logo: { name: 'Logo', size: [230, 104], make: {}, props: [], draw(g, b, el, c) { drawLogo(g, b, skinOf(c.skin).accent, c.live ? c.time : 3); } },
   crt: {
     name: 'CRT screen', size: [60, 40], full: true, make: {}, props: [],

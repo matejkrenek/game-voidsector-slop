@@ -12,6 +12,8 @@ import { createDebug } from './debug.js';
 import { createMenuScene } from './menu-scene.js';
 import { createField } from './field.js';
 import { createPlayer } from './player.js';
+import { createRadio } from './radio.js';
+import { createTalk } from './talk.js';
 import { createTargets } from './targets.js';
 
 // What is around the start. Its look is in the Sprites view: Space (Behind the menu), Planets and Asteroids
@@ -28,7 +30,7 @@ const SPACE = {
 };
 
 export function createGameView(root) {
-  let background = null, menu = null, pilot = null, field = null, targets = null, allies = null, player = null, playing = null;   // playing: is the game on, or the menu. null = neither yet
+  let background = null, menu = null, pilot = null, field = null, targets = null, allies = null, talk = null, player = null, playing = null;   // playing: is the game on, or the menu. null = neither yet
   let song = SCREENS.find(s => s.id === 'hud').music;   // the situation that plays in the game, chosen in the debug menu
   // What the debug menu changes on the ship. text(value) is written next to the slider
   const filled = (id, name) => ({ name, max: () => stage.data['max_' + id], get: () => stage.data[id], set: v => { stage.data[id] = v; }, text: v => `${Math.ceil(v)} / ${stage.data['max_' + id]}` });
@@ -48,11 +50,12 @@ export function createGameView(root) {
     after: () => stage.paper.focus({ preventScroll: true })
   });
   const stage = createStage2d(root, {
-    height: 270, background: GREEN.back, bloom: 0.5, live: ['hud'], behind: ['menu', 'settings'], actions: ACTIONS, hearing: { reach: 900 },
+    height: 270, background: GREEN.back, bloom: 0.5, live: ['hud', 'talk'], behind: ['menu', 'settings'], actions: { ...ACTIONS, talk: ['KeyF', 'Pad8'] }, hearing: { reach: 900 },
     update(dt, stage) {
       if (!menu) return;
       if (!playing) return menu.update(dt);
-      if (!player.dead) { pilot.update(dt, stage); field.update(dt); }
+      talk.update(dt);
+      if (!player.dead) { pilot.update(dt, { ...stage, time: stage.time, input: talk.input }); field.update(dt); }
       allies.update(dt, targets.pool);
       targets.update(dt, pilot.shots, allies.shots);
       if (player.update(dt)) targets.arm();
@@ -66,9 +69,10 @@ export function createGameView(root) {
       background.draw(g, stage.time, { light: 0.6 });   // so that the HUD can be read and ships are seen
       field.draw(g, alpha);
       targets.draw(g, alpha);
-      allies.draw(g, alpha);
+      allies.draw(g, alpha, { near: talk.near, film: talk.on });
       pilot.draw(g, alpha, stage, player.dead);
     },
+    onUse(el, kind, id) { if (id === 'next') { talk.next(); return false; } },
     onScreen: turn
   });
   // Really drawn frames, counted twice a second
@@ -88,11 +92,14 @@ export function createGameView(root) {
   }
   // From the menu to the game and back
   function turn(id) {
-    const game = id === 'hud';
-    if (game) tune();
-    if (!menu || game === playing) return;
+    const game = id === 'hud' || id === 'talk';
+    if (id === 'hud') tune();
+    if (!menu) return;
+    debug.show(id === 'hud');
+    if (id !== 'talk') talk.closed();
+    if (game === playing) return;
     playing = game;
-    debug.show(game);
+    talk.reset();
     stage.particles.clear();
     if (!game) return menu.enter();
     targets.clear();
@@ -113,6 +120,7 @@ export function createGameView(root) {
       field = createField(stage, pilot);
       player = createPlayer(stage, pilot);
       allies = createAllies(stage, pilot.body);
+      talk = createTalk(stage, { allies, player, watch: pilot.watch, radio: createRadio(stage) });
       targets = createTargets(stage, () => [player, ...allies.crew]);
       turn(stage.ui.screen);
     }

@@ -1,4 +1,4 @@
-// Allies: ships of the player's side with their builds from the Ships view. They fly in formation behind the player and attack enemies nearby.
+// Allies: ships of the player's side with their builds from the Ships view. They fly in formation behind the player and attack enemies nearby. The player can talk to them (talk.js).
 // Flight, weight, health and weapons are from the Database, they never run out of ammo and fuel. Who falls is gone
 import { compose, createPool, rowOf, rowsOf } from 'engine';
 import { hullOf, openBuilds } from '../ships/build.js';
@@ -7,14 +7,17 @@ import { flightWith, lightness, statsOf } from '../ships/stats.js';
 import { effectAt, weaponAt } from '../ships/weapons.js';
 import { drawHealth } from './hits.js';
 
-const LINE = 4, SIDE = 46, BACK = 44;   // how many fly in one line behind the player, how far apart they and the lines are
+const LINE = 4, SIDE = 46, BACK = 62;   // how many fly in one line behind the player, how far apart they and the lines are
 const NOTICE = 420, REACH = 230, AIM = 0.2;   // enemies this near to the player are attacked, how far they shoot, how exactly they aim before that
+const TALK = 150;   // from how far they can be talked to
+const NAMES = ['Rook', 'Magpie', 'Dusty', 'Halo', 'Biscuit', 'Vega', 'Old Tom', 'Sprocket', 'Juno', 'Mole', 'Pepper', 'Echo', 'Nine', 'Turnip', 'Wren', 'Baron', 'Socks', 'Ember', 'Fidget', 'Moss', 'Captain Ruth', 'Lucky', 'Tin', 'Oslo'];
 const HEALTH = '#3dff74', INK = '#d8ffe0';
 const turnTo = (from, to) => Math.atan2(Math.sin(to - from), Math.cos(to - from)), clamp = (v, most = 1) => Math.max(-most, Math.min(most, v)), between = (a, b) => a + Math.random() * (b - a);
 
 // leader = the player's ship
 export function createAllies(stage, leader) {
   const pool = createPool(), shots = createPool(), builds = openBuilds();
+  let fight = false;   // are there enemies to attack
   stage.track(pool, shots);
   // The place in the formation: [x, y]
   function slot(i) {
@@ -63,8 +66,18 @@ export function createAllies(stage, leader) {
     pool.remove(a);
     stage.fx.play('explosion', a.x, a.y, { vx: a.vx, vy: a.vy, scale: Math.max(0.8, a.r / 14) });
   }
+  const name = () => { const free = NAMES.filter(n => !pool.list.some(a => !a.dead && a.name === n)), from = free.length ? free : NAMES; return from[Math.floor(Math.random() * from.length)]; };
   return {
     shots,
+    get pilots() { return pool.list.filter(a => !a.dead); },
+    // The nearest one that has time to talk, or null. last = who it was, another has to be clearly nearer
+    near(last) {
+      if (fight) return null;
+      const all = pool.list.filter(a => !a.dead).map(a => [Math.hypot(a.x - leader.x, a.y - leader.y) - (a === last ? 12 : 0), a]).filter(([d]) => d < TALK).sort((a, b) => a[0] - b[0]);
+      return all[0]?.[1] ?? null;
+    },
+    // What the screen Talk shows
+    about: a => ({ name: a.name, ship: a.ship, health: a.health, most: a.most, weight: a.weight, speed: Math.round(a.fly.push / Math.max(0.2, a.fly.drag)), weapons: [...new Set(a.marks.filter(m => m.name === 'muzzle').map(m => weaponAt(m).name))] }),
     // Whom enemies can shoot at, see createTargets
     get crew() { return pool.list.map(a => a.foe); },
     known: () => rowsOf('ships').filter(s => hullOf(s.hull)),
@@ -73,14 +86,15 @@ export function createAllies(stage, leader) {
     // Joins the formation
     add(id) {
       const hull = hullOf(rowOf('ships', id).hull), { parts } = builds.get(hull), s = craftSprite('ally-' + id, hull, parts), stats = statsOf(hull.id, parts), [x, y] = slot(pool.list.filter(a => !a.dead).length);
-      const a = createCraft({ x, y, px: x, py: y, rot: leader.rot, prot: leader.rot, vx: leader.vx, vy: leader.vy, sprite: s.id, marks: s.marks, r: Math.max(s.w, s.h) * 0.4, reach: Math.hypot(s.w, s.h) / 2, fly: flightWith(hull.id, lightness(stats)), health: stats.health, most: stats.health, away: 0, out: 0 });
+      const a = createCraft({ x, y, px: x, py: y, rot: leader.rot, prot: leader.rot, vx: leader.vx, vy: leader.vy, sprite: s.id, marks: s.marks, r: Math.max(s.w, s.h) * 0.4, reach: Math.hypot(s.w, s.h) / 2, fly: flightWith(hull.id, lightness(stats)), health: stats.health, most: stats.health, weight: stats.mass, away: 0, out: 0, name: name(), pitch: between(0.8, 1.3), ship: rowOf('ships', id).name });
       a.foe = { body: a, get dead() { return a.dead; }, hurt: (...hit) => hurt(a, ...hit) };
       return pool.add(a);
     },
-    clear() { pool.clear(); shots.clear(); },
+    clear() { pool.clear(); shots.clear(); fight = false; },
     // enemies = the pool of targets
     update(dt, enemies) {
       const near = enemies.list.filter(e => !e.dead && Math.hypot(e.x - leader.x, e.y - leader.y) < NOTICE + e.r);
+      fight = near.length > 0;
       let i = 0;
       for (const a of pool) {
         if (a.dead) continue;
@@ -92,12 +106,15 @@ export function createAllies(stage, leader) {
       }
       for (const s of shots) { moveShot(s, dt, stage.fx.stream); if (s.life <= 0) shots.remove(s); }
     },
-    draw(g, alpha) {
+    // near = who would answer now, it gets a hint. film = without anything but ships
+    draw(g, alpha, { near, film }) {
       g.layer('allies', { z: -50 });   // over enemies, under the player
       for (const a of pool) if (g.camera.sees(a.x, a.y, a.reach)) drawCraft(g, a, alpha, stage.time);
       g.layer('shots'); for (const s of shots) g.object(s, alpha);
+      if (film) return;
       g.layer('target-marks', { z: 1000 });
       for (const a of pool) drawHealth(g, a, HEALTH, INK);
+      if (near) g.text('[F]', near.x, near.y - near.r - 9, { font: 'small', color: INK, edge: 'none' });
     }
   };
 }
