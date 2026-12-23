@@ -28,6 +28,20 @@ export default [
   fire('fire-lance', 'Beam lance', 'shot-rail', [flash('#ff4d40', 44, 0.25), { shape: 'ring', n: 1, ...still, life: [0.3, 0.3], size: [4, 24], colors: RED, alpha: [1, 0], add: 1 }, sparks(RED, 18, { spread: 26, speed: [140, 380], life: [0.12, 0.35], size: [9, 2] })], 1),
   fire('fire-hammer', 'Siege hammer', 'launch-torpedo', [flash('#ff7a3c', 36, 0.2), smoke(16, { speed: [20, 90], spread: 200, life: [0.4, 1], size: [2, 8] }), sparks(FIRE, 10, { spread: 40, speed: [100, 260] })], 1),
   { id: 'hit', name: 'Hit', folder: 'Impacts', sound: 'hit-enemy', vol: 0.7, parts: [flash('#ffd08a', 9, 0.1), sparks(FIRE, 6, { spread: 360, speed: [40, 150], inherit: 0.3 })] },
+  // The colour of the material is given by the game
+  { id: 'rock-hit', name: 'Rock hit', folder: 'Mining', parts: [sparks(['#ffffff'], 4, { spread: 200, speed: [30, 110], inherit: 0.3 }), { shape: 'dot', n: 3, speed: [15, 60], spread: 240, life: [0.3, 0.7], size: [2, 1], colors: ['#44544f', '#2a3633'], drag: 2, inherit: 0.5 }] },
+  { id: 'rock-break', name: 'Stone falls apart', folder: 'Mining', parts: [
+    flash('#ffffff', 16, 0.14), { shape: 'dot', n: 14, speed: [20, 95], life: [0.4, 1], size: [3, 1], colors: ['#ffffff'], drag: 1.8, area: 5, inherit: 1 },
+    sparks(['#ffffff'], 8, { spread: 360, speed: [60, 160], life: [0.12, 0.35] })
+  ] },
+  { id: 'rock-dust', name: 'Dust of a stone', folder: 'Mining', parts: [
+    { shape: 'dot', n: 16, speed: [12, 75], life: [0.5, 1.3], size: [3, 1], colors: ['#44544f', '#35433f', '#212c2a'], drag: 1.6, area: 7, inherit: 1 },
+    smoke(6, { spread: 360, speed: [5, 25], life: [0.5, 1], size: [3, 7], area: 6, alpha: [0.5, 0] })
+  ] },
+  { id: 'mining', name: 'Mining beam cuts', folder: 'Mining', sound: 'beam-loop', vol: 0.8, lasting: true, parts: [
+    sparks(['#ffffff'], 6, { rate: 55, dir: 180, spread: 130, speed: [40, 150], life: [0.1, 0.3] }),
+    { shape: 'dot', rate: 22, speed: [15, 60], dir: 180, spread: 200, life: [0.3, 0.8], size: [2, 1], colors: ['#ffffff'], drag: 1.5, inherit: 1 }
+  ] },
   { id: 'explosion', name: 'Ship explodes', folder: 'Impacts', sound: 'explosion-small', vol: 0.9, parts: [
     flash('#ffb35c', 42, 0.3),
     { shape: 'disc', n: 9, speed: [8, 55], life: [0.25, 0.55], size: [7, 1], colors: FIRE, area: 7, drag: 3, inherit: 0.4 },

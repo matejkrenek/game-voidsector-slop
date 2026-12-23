@@ -1,5 +1,5 @@
-// The Game view: the menu and settings with a fight behind them, and the game. So far the game is flying through the endless background of space with a random ship, nothing else is there.
-// Values in the HUD are samples, only the compass and frames per second are real
+// The Game view: the menu and settings with a fight behind them, and the game. So far the game is flying through endless space with a random ship and mining what is there (field.js).
+// Hull, level and experience in the HUD are samples, the rest is real
 import { createStage2d, openTables, partsOf } from 'engine';
 import { GREEN } from '../ui/look.js';
 import { effectsVolume, musicVolume, onSetting, uiVolume } from '../ui/data.js';
@@ -7,6 +7,7 @@ import { randomBuild } from '../ships/build.js';
 import { ACTIONS, createPilot } from '../ships/pilot.js';
 import { createBackground } from '../space/background.js';
 import { createMenuScene } from './menu-scene.js';
+import { createField } from './field.js';
 
 // What is around the start. Its look is in the Sprites view: Space (Behind the menu), Planets and Asteroids
 const SPACE = {
@@ -22,13 +23,14 @@ const SPACE = {
 };
 
 export function createGameView(root) {
-  let background = null, menu = null, pilot = null, playing = null;   // playing: is the game on, or the menu. null = neither yet
+  let background = null, menu = null, pilot = null, field = null, playing = null;   // playing: is the game on, or the menu. null = neither yet
   const stage = createStage2d(root, {
     height: 270, background: GREEN.back, bloom: 0.5, live: ['hud'], behind: ['menu', 'settings'], actions: ACTIONS, hearing: { reach: 900 },
     update(dt, stage) {
       if (!menu) return;
       if (!playing) return menu.update(dt);
       pilot.update(dt, stage);
+      field.update(dt);
       stage.data.heading = pilot.body.rot + Math.PI / 2;
     },
     draw(g, alpha, stage) {
@@ -37,6 +39,7 @@ export function createGameView(root) {
       if (!playing) return menu.draw(g, alpha);
       g.fade[1] = 0;
       background.draw(g, stage.time, { light: 0.6 });   // so that the HUD can be read and ships are seen
+      field.draw(g, alpha);
       pilot.draw(g, alpha, stage);
     },
     onScreen: turn
@@ -60,6 +63,7 @@ export function createGameView(root) {
     const hulls = partsOf('hull'), hull = hulls[Math.floor(Math.random() * hulls.length)];
     pilot.ship(hull, randomBuild(hull).parts);
     pilot.enter(0, 0);
+    field.enter();
     pilot.watch();
   }
   // Once the edits of the user are loaded
@@ -67,9 +71,9 @@ export function createGameView(root) {
     if (!menu) {
       background = createBackground(SPACE);
       stage.gfx.background = background.color;
-      stage.data.contacts = [];
       menu = createMenuScene(stage, background);
       pilot = createPilot(stage, 'flown-ship-game');
+      field = createField(stage, pilot);
       turn(stage.ui.screen);
     }
     menu.refresh();

@@ -7,12 +7,12 @@ import { createMoves } from './moves.js';
 import { effectAt, effectsOf, isRocket, weaponAt } from './weapons.js';
 
 // For createStage2d
-export const ACTIONS = { fire: ['Space', 'Mouse0', 'Pad7', 'Pad0'], rocket: ['KeyF', 'Mouse2', 'Pad6', 'Pad2'], wave: ['KeyQ', 'Pad3'], move: ['ShiftLeft', 'ShiftRight', 'KeyE', 'Pad5', 'Pad1'] };
+export const ACTIONS = { fire: ['Space', 'Mouse0', 'Pad7', 'Pad0'], rocket: ['KeyF', 'Mouse2', 'Pad6', 'Pad2'], wave: ['KeyQ', 'Pad3'], mine: ['KeyR', 'Pad4'], move: ['ShiftLeft', 'ShiftRight', 'KeyE', 'Pad5', 'Pad1'] };
 
 // id = of its sprite, every pilot has one of its own. A stage calls update and draw, the ship has to be chosen first
 export function createPilot(stage, id = 'flown-ship') {
   const ship = { x: 0, y: 0, px: 0, py: 0, vx: 0, vy: 0, rot: -Math.PI / 2, prot: -Math.PI / 2, sprite: id, thrust: 0, lit: 0 }, shots = createPool();
-  let marks = [], hull = null, fly = null, shock = null, ready = new Map(), wave = 0, burning = false, asked = new Set();
+  let marks = [], nose = 0, hull = null, fly = null, shock = null, ready = new Map(), wave = 0, burning = false, asked = new Set();
   const moves = createMoves(ship), place = ({ x, y }) => moves.at(x, y);
   stage.track(shots);
   onTable(() => { if (hull) tune(); });
@@ -29,9 +29,12 @@ export function createPilot(stage, id = 'flown-ship') {
     if (w.kick) camera.shake(w.kick);
   }
   return {
-    body: ship,
+    body: ship, shots,
+    // Where the tip of its nose is in the world: [x, y]
+    noseAt: () => place({ x: nose, y: 0 }),
+    get move() { return moves.now; },
     // Changes the ship, it flies on from where it is
-    ship(sprite, parts) { const s = wholeSprite(ship.sprite, sprite.name, sprite, parts); makeSprite(s); moves.look(s); moves.paint(sprite); marks = s.marks; hull = sprite.id; ready.clear(); tune(); },
+    ship(sprite, parts) { const s = wholeSprite(ship.sprite, sprite.name, sprite, parts); makeSprite(s); moves.look(s); moves.paint(sprite); marks = s.marks; nose = s.w / 2 - 1; ship.r = Math.max(s.w, s.h) * 0.4; hull = sprite.id; ready.clear(); tune(); },
     // A new start: the ship stands at a place, nothing of what it did before is left
     enter(x, y) { jump(ship, x, y, -Math.PI / 2); Object.assign(ship, { vx: 0, vy: 0, bx: 0, by: 0, thrust: 0 }); shots.clear(); asked.clear(); },
     // The camera follows it

@@ -34,5 +34,5 @@ export function planetSprite(row, seed = 1) {
   // The ring goes behind the upper half and in front of the lower one
   if (row.ring) rows.forEach((line, y) => line.forEach((c, x) => { const a = x - mx, b = y - r + a * 0.16, d = Math.hypot(a, b * 4.2) / r; if (d > 1.32 && d < 1.8 && (c === '.' || b > 0) && !(d > 1.52 && d < 1.6)) line[x] = d < 1.52 ? 'r' : 's'; }));
   const [A, B, C, D, E] = tones(row.color), [a, b, c, d] = tones(row.second), colors = { A, B, C, D, E, a, b, c, d, H: blend(A, DARK, 0.4), r: row.ringColor, s: blend(row.ringColor, DARK, 0.4) };
-  return { id: `planet-${row.id}-${seed}`, name: row.name, w: W, h: H, hidden: true, draw: g => paint(g, rows, k => colors[k]) };
+  return { id: `planet-${row.id}-${seed}-${row.size}`, name: row.name, w: W, h: H, hidden: true, draw: g => paint(g, rows, k => colors[k]) };
 }
