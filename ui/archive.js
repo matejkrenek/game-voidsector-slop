@@ -9,6 +9,6 @@ export function drawEntry(g, b, el, c) {
   if (!entry) { m.key = ''; return; }
   if (m.key !== entry.key) { m.key = entry.key; m.t = 0; }
   m.t = c.live ? m.t + c.dt : 9;
-  drawIcon(g, entry, b.x + b.w * 0.52, b.y + b.h / 2, SIZE, entry.color ?? GAUGES.ink);
-  drawWeb(g, b, { ...entry, at: [0.52, 0.5], r: SIZE / 2 / b.h }, m.t);
+  drawIcon(g, entry, b.x + b.w * 0.47, b.y + b.h / 2, SIZE, entry.color ?? GAUGES.ink);
+  drawWeb(g, b, { ...entry, still: true, at: [0.47, 0.5], r: SIZE / 2 / b.h }, m.t);
 }
