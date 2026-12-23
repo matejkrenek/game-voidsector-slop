@@ -101,11 +101,11 @@ export function createGameView(root) {
       if (!execution.on) base.draw(g, alpha);
       targets.draw(g, alpha);
       talk.draw();
-      dock.draw();
+      dock.draw(g);
       if (execution.on) execution.draw(g, alpha);
       allies.draw(g, alpha, execution.on ? execution.seen : talk.partner && (a => a === talk.partner ? 1 : 0.2));
       if (!player.gone) crash.draw(g);
-      pilot.draw(g, alpha, stage, player.gone);
+      pilot.draw(g, alpha, stage, player.gone || dock.trying);
     },
     onUse(el, kind, id) {
       if (id === 'continue') { resume(); return false; }
