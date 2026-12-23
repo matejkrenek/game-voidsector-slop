@@ -120,6 +120,7 @@ export function createGameView(root) {
       targets.draw(g, alpha);
       if (!execution.on) { merchants.draw(g, alpha, talk.partner && talk.partner !== merchants.one ? 0.2 : 1); trade.draw(g); }
       talk.draw();
+      waking.draw();
       dock.draw(g);
       if (execution.on) execution.draw(g, alpha);
       allies.draw(g, alpha, execution.on ? execution.seen : talk.partner && (a => a === talk.partner ? 1 : 0.2));

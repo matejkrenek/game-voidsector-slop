@@ -9,7 +9,7 @@ export function drawRadio(g, b, el, c) {
   const r = c.data.radio;
   if (!r) return;
   const head = 14, name = r.name.toUpperCase(), wide = measure(name, 'tiny'), x = b.x + wide + 8, size = 26;
-  if (el.back) { g.fillStyle = GREEN.back + 'b0'; g.fillRect(b.x - 8, b.y - 3, b.w + 16, b.h + 6); g.fillStyle = GREEN.line; g.fillRect(b.x - 8, b.y - 3, 1.5, b.h + 6); }
+  if (el.back) { g.fillStyle = GREEN.back + 'b0'; g.fillRect(b.x - 8, b.y - 3, b.w + 16, b.h + 6); }
   write(g, name, b.x, b.y, wide + 20, head, { font: 'tiny', color: GREEN.main });
   g.fillStyle = r.on ? GREEN.main : GREEN.line;
   for (let i = 0; i < size; i++) { const h = r.on ? 1 + Math.abs(Math.sin(c.time * 23 + i * 1.7) * Math.sin(c.time * 9 + i * 0.6)) * 7 : 1; g.fillRect(x + i * 2.5, b.y + head / 2 - h / 2, 1.5, h); }

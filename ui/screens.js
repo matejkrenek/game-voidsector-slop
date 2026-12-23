@@ -117,7 +117,7 @@ export const screens = () => [
       ['h-compass', 'compass', { show: 'powered', name: 'Compass', hide: true, ...at('cb', 0, -12, 80, 80) }],
       ['h-radio', 'message', { show: 'powered', name: 'Radio of allies', ...at('cb', 0, -14, 300, 48) }],
       ['h-outage', 'outage', { name: 'Power outage', ...at('cc', 0, 67, 200, 50) }],
-      ['h-boot', 'boot', { name: 'Systems of a waking ship', ...at('cc', 132, 0, 132, 98) }],
+      ['h-boot', 'boot', { name: 'Systems of a waking ship', lock: true }],
       ['h-menu', 'button', { name: 'Menu', text: 'MENU', look: 'none', key: 'Esc', action: 'go:pause', ...at('rb', 0, 0, 0, 0), snd: { press: 'back' } }],
       fps('h-fps'),
       crt('h-crt')
