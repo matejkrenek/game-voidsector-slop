@@ -131,17 +131,6 @@ export const elements = {
   },
   compass: { name: 'Compass', size: [80, 80], make: {}, props: [], draw: drawCompass },
   logo: { name: 'Logo', size: [230, 104], make: {}, props: [], draw(g, b, el, c) { drawLogo(g, b, skinOf(c.skin).accent, c.live ? c.time : 3); } },
-  space: {
-    name: 'Simple space', size: [60, 40], full: true, make: {}, props: [],
-    draw(g, b, el, c) {
-      g.fillStyle = GREEN.back; g.fillRect(b.x, b.y, b.w, b.h);
-      const wide = b.w + 20;
-      for (let i = 0; i < 110; i++) {
-        const near = (i % 3 + 1) / 3, x = ((i * 0.61803 % 1) * wide + wide - c.time * near * 1.5 % wide) % wide, y = (i * 0.75488 % 1) * b.h;
-        g.fillStyle = GREEN.main + (near > 0.9 ? 'a0' : near > 0.5 ? '60' : '38'); g.fillRect(b.x + x, b.y + y, near > 0.9 ? 1.2 : 0.8, near > 0.9 ? 1.2 : 0.8);
-      }
-    }
-  },
   crt: {
     name: 'CRT screen', size: [60, 40], full: true, make: {}, props: [],
     draw(g, b) { glow(g, settings.glow); for (const again of late.splice(0)) { g.save(); again(g); g.restore(); } lines(g, b, settings.scanlines); }
