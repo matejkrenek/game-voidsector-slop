@@ -34,7 +34,7 @@ export const sample = d => Object.assign(d, {
   needs: [{ x: 0.3, y: 0.4, cost: [{ id: 'iron', need: 12, held: true }, { id: 'crystal', need: 5, held: false }] }],
   dock: { marks: [{ key: 'a', kind: 'block', name: 'Zbrojnice', sign: 'cannon', x: 0.6, y: 0.5, w: 0.2, h: 0.36 }], lit: 'a', panel: true, title: 'Zbrojnice', at: 1, gain: { key: 'sample', at: [0.64, 0.5], r: 0.1, from: [0.66, 0.46], list: [{ id: 'nitro', now: 215, next: 208, most: 215 }, { id: 'bullets', now: 20, next: 120, most: 120 }, { id: 'cannon', now: 0, next: 59, most: 59 }] }, rows: [{ as: 'gauge', group: 'Zásoby', sign: 'bullets', name: 'Střelivo', can: true, full: 0.4, after: 1, text: '48/120', cost: [{ id: 'iron', have: 30, need: 4 }] }, { as: 'tile', group: 'Kanóny', icon: 'twin', name: 'Dvojkanón', can: true, note: 'Kanón', cost: [{ id: 'iron', have: 30, need: 20 }, { id: 'crystal', have: 9, need: 5 }] }, { as: 'tile', group: 'Kanóny', icon: 'rail', name: 'Railgun', can: false, cost: [{ id: 'crystal', have: 9, need: 20 }] }] },
   sensor: { material: 'crystal', found: true, angle: -0.8, far: 920 }, trail: { name: 'Kanón', angle: 2.4, far: 3100 },
-  scan: { x: 0.62, y: 0.4, part: 0.6, able: true, inside: false, lost: false }, notice: { id: 'research', title: 'VYZKOUMÁNO: KANÓN', text: '', t: 1, long: 5 },
+  scan: { x: 0.62, y: 0.4, r: 0.04, part: 0.6, able: true, inside: false, lost: false, card: null }, notice: { id: 'research', title: 'VYZKOUMÁNO: KANÓN', text: '', t: 1, long: 5 },
   sun: { name: 'Výheň', color: '#ff8a30', angle: 0.4, far: 12400, said: 1 }, heat: { value: 0.62, limit: 0.5, degrees: 950, burns: true },
   visit: 'NAVŠTÍVIT', depth: 'NÍŽ',
   trader: { angle: 0.6, far: 480, near: false },
@@ -44,7 +44,7 @@ export const sample = d => Object.assign(d, {
   saved: true, title: true, studio: { t: 4.4 },
   boot: { at: [0.5, 0.45], r: 0.14, lines: [{ id: 'nitro', side: 1, dy: -18, from: [0.5, 0.56], value: 215, part: 0.54, t: 9 }, { id: 'hp', side: 1, dy: 0, from: [0.5, 0.45], value: 84, part: 0.84, t: 9 }, { id: 'fuel', side: 1, dy: 18, from: [0.5, 0.45], value: 12, part: 0.12, low: true, t: 9 }, { id: 'bullets', side: -1, dy: 0, from: [0.45, 0.42], name: 'Kanón', t: 9 }] },
   powered: true, outage: { done: 0.6, held: true, touch: false, left: 8 },
-  heading: 0.7, fps: 60, abilities: { nitro: { on: true, wait: 0.7 }, light: { wait: 0 }, guard: { wait: 0 }, pulse: { wait: 0.35 }, cannon: { wait: 0 }, rockets: { wait: 0.8 } },
+  heading: 0.7, fps: 60, abilities: { nitro: { on: true, wait: 0.7 }, light: { wait: 0 }, guard: { wait: 0 }, pulse: { wait: 0.35 }, scan: { wait: 0 }, cannon: { wait: 0 }, rockets: { wait: 0.8 } },
   contacts: [
     { x: 0.32, y: -0.38, kind: 'rock' }, { x: 0.5, y: -0.24, kind: 'rock' }, { x: -0.62, y: 0.18, kind: 'rock' }, { x: -0.2, y: 0.55, kind: 'rock' },
     { x: -0.42, y: -0.5, kind: 'enemy' }, { x: 0.58, y: 0.42, kind: 'station' }
