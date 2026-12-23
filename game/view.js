@@ -1,5 +1,5 @@
 // The Game view: the menu and settings with a fight behind them, and the game. So far the game is flying through the endless background of space with a random ship, nothing else is there.
-// Values in the HUD are samples, only the compass is real
+// Values in the HUD are samples, only the compass and frames per second are real
 import { createStage2d, openTables, partsOf } from 'engine';
 import { GREEN } from '../ui/look.js';
 import { effectsVolume, musicVolume, onSetting, uiVolume } from '../ui/data.js';
@@ -12,8 +12,8 @@ import { createMenuScene } from './menu-scene.js';
 const SPACE = {
   seed: 1,
   home: { sky: 'menu', planets: [
-    { id: 'ice', x: 20, y: -88, depth: 0.1, dim: 0.35 }, { id: 'moon', x: 330, y: 70, depth: 0.1, dim: 0.3 }, { id: 'lava', x: -330, y: -60, depth: 0.1, dim: 0.3 },
-    { id: 'jupiter', x: 150, y: 28, depth: 0.14, dim: 0.12 }, { id: 'forest', x: 470, y: -50, depth: 0.12, dim: 0.2 }
+    { id: 'ice', x: 20, y: -88, depth: 0.1, dim: 0.35 },
+    { id: 'jupiter', x: 150, y: 28, depth: 0.14, dim: 0.12 }
   ] },
   belts: [
     { depth: 0.35, count: 10, kinds: ['pebble', 'small', 'small', 'rock'], dim: 0.55, spin: 0.15 },
@@ -32,6 +32,7 @@ export function createGameView(root) {
       stage.data.heading = pilot.body.rot + Math.PI / 2;
     },
     draw(g, alpha, stage) {
+      countFrames();
       if (!menu) return;
       if (!playing) return menu.draw(g, alpha);
       g.fade[1] = 0;
@@ -40,6 +41,15 @@ export function createGameView(root) {
     },
     onScreen: turn
   });
+  // Really drawn frames, counted twice a second
+  let frames = 0, since = 0;
+  function countFrames() {
+    const now = performance.now(), time = now - since;
+    frames++;
+    if (time < 500) return;
+    if (time < 2000) stage.data.fps = Math.round(frames * 1000 / time);   // longer = the view was closed
+    frames = 0; since = now;
+  }
   // From the menu to the game and back
   function turn(id) {
     const game = id === 'hud';
