@@ -4,7 +4,7 @@
 import { canvasOf, composeBuilding, picture as pixels, random, rowOf, rowsOf } from 'engine';
 import { ENEMY } from '../buildings/outposts.js';
 import MERCHANTS, { KINDS } from '../data/merchants.js';
-import { biomeName, nameOf, rarityName } from '../data/names.js';
+import { biomeName, nameOf, rarityName, roomHelp } from '../data/names.js';
 import { isGood, partsOfGood, wareName, waresOf } from '../data/wares.js';
 import { NUMERALS } from '../ships/levels.js';
 import { asteroidSprite } from '../space/asteroid.js';
@@ -71,7 +71,7 @@ export function createArchive(stage, { blueprints, pins, biome, looks, stocked }
       const { studied, queued, waiting, partly, known } = blueprints.lists, state = new Map([[studied, 'Zkoumá se'], [queued, 'Ve frontě'], [waiting, 'Čeká na výzkum'], [partly, 'Chybí úlomky'], [known, 'Vyzkoumáno']].flatMap(([list, text]) => list.map(b => [b.id, [b, text]])));
       return Object.keys(GROUPS).flatMap(kind => rowsOf('blueprints').filter(b => b.opens === kind).map(b => {
         const [now, text] = state.get(b.id) ?? [];
-        return { key: 'blueprints/' + b.id, name: blueprintName(b), group: GROUPS[kind], known: !!now, recipe: priced(b), pin: b.opens === 'room' && thingOf(b).row ? nameOf('blocks', thingOf(b).row) : undefined, how: 'Najdi a naskenuj úlomek', look: () => looks.blueprint(b), sub: text, lines: () => [...text === 'Chybí úlomky' ? [line('scan', 'Úlomky', `${now.got}/${b.pieces}`)] : [], ...text !== 'Vyzkoumáno' ? [line('clock', 'Výzkum', clock(now.left))] : [], ...kind === 'part' ? partLines(b.part) : [], ...priced(b).map(c => line(c.id, wareName(c.id), c.need))] };
+        return { key: 'blueprints/' + b.id, name: blueprintName(b), group: GROUPS[kind], known: !!now, recipe: priced(b), pin: b.opens === 'room' && thingOf(b).row ? nameOf('blocks', thingOf(b).row) : undefined, how: 'Najdi a naskenuj úlomek', look: () => looks.blueprint(b), sub: text, about: ['room', 'site'].includes(b.opens) ? roomHelp(thingOf(b).row) : undefined, lines: () => [...text === 'Chybí úlomky' ? [line('scan', 'Úlomky', `${now.got}/${b.pieces}`)] : [], ...text !== 'Vyzkoumáno' ? [line('clock', 'Výzkum', clock(now.left))] : [], ...kind === 'part' ? partLines(b.part) : [], ...priced(b).map(c => line(c.id, wareName(c.id), c.need))] };
       }));
     }],
     biomes: ['Biomy', 'biome', () => [...rowsOf('biomes').filter(b => !b.modular).map(full), ...[...found].filter(key => key.startsWith('biomes/') && key.split('/').length > 2).map(madeOf)].filter(Boolean).map(b => {
@@ -96,7 +96,7 @@ export function createArchive(stage, { blueprints, pins, biome, looks, stocked }
     let entry = null, title = 'Databáze';
     if (chapter) {
       const all = inside(chapter), many = chapter === 'blueprints', hidden = many ? all.filter(e => !e.known).length : 0, seen = many ? all.filter(e => e.known) : all;   // unknown blueprints are one tile, there are too many of them
-      rows = seen.map(e => ({ as: 'tile', group: e.group, cost: [], recipe: e.known && e.recipe || [], pin: e.pin, run: () => false, ...e.known ? { ...lookOf(e), name: e.name, can: true, about: e.sub } : { ...nameless, about: e.how } }));
+      rows = seen.map(e => ({ as: 'tile', group: e.group, cost: [], recipe: e.known && e.recipe || [], pin: e.pin, run: () => false, ...e.known ? { ...lookOf(e), name: e.name, can: true, about: e.about ?? e.sub } : { ...nameless, about: e.how } }));
       if (hidden) rows.push({ as: 'tile', group: 'Neznámé', cost: [], run: () => false, ...nameless, name: hidden + '×', about: 'Najdi a naskenuj úlomky' });
       at = Math.max(0, Math.min(at, rows.length - 1));
       const e = seen[at];
@@ -111,7 +111,7 @@ export function createArchive(stage, { blueprints, pins, biome, looks, stocked }
   }
   data.archive = {
     title: '', rows: [], at: 0, entry: null,
-    use() { const ok = rows[at]?.run() !== false; if (ok) data.archive.scroll = 0; list(); return ok || undefined; },
+    use() { const ok = rows[at]?.run() !== false; if (ok) data.archive.scroll = data.archive.to = 0; list(); return ok || undefined; },
     hover(i) { if (rows[i] && i !== at) { at = i; list(); } }
   };
   const nameFor = key => { const [id, , more] = key.split('/'), biome = more && madeOf(key); return biome ? biomeName(biome) : inside(id).find(e => e.key === key)?.name; }, signFor = key => { const [id, one] = key.split('/'); return id === 'materials' || id === 'goods' ? one : CHAPTERS[id][1]; };
@@ -128,7 +128,7 @@ export function createArchive(stage, { blueprints, pins, biome, looks, stocked }
     // The screen is opened, on what has been chosen the last time
     open: list,
     // Back to the chapters. false = it was there already, so the screen closes
-    back() { if (!chapter) return false; at = Object.keys(CHAPTERS).indexOf(chapter); chapter = ''; data.archive.scroll = 0; list(); return true; },
+    back() { if (!chapter) return false; at = Object.keys(CHAPTERS).indexOf(chapter); chapter = ''; data.archive.scroll = data.archive.to = 0; list(); return true; },
     // Once in a step of the game: materials and goods that have got into the ship or the base in any way. open = the screen is seen
     update(dt, open) {
       if ((wait -= dt) <= 0) { wait = 0.5; const at = biome(); if (at?.deep > INSIDE) api.discover(['biomes/' + at.row.id]); }

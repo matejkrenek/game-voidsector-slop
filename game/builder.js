@@ -3,9 +3,9 @@
 // Without robots (robots.js) things are put down as outlines whatever the player has, the ship then brings the materials (base.js), and rings and outposts are not offered.
 // Only what the player has the blueprint for is there (blueprints.js), one icon stands for all the rest.
 // Meanwhile the ship and everybody else wait, only robots build and mines work. The camera is moved by the keys of flight, by dragging and by the wheel, the right button and Esc go a step back.
-// The UI reads data.build: { items: [{ id, name, icon, cost, can, off: why it is not offered }], at: the picked one, over: the one pointed at, adds: signs of what it brings, say: { text, bad } or null, cost: with corridors, choose(i), hover(i), press(u, v), drag(u, v), back() }, u, v = place in the picture 0 to 1
+// The UI reads data.build: { items: [{ id, name, icon, cost, can, off: why it is not offered }], at: the picked one, over: the one pointed at, adds: signs of what it brings, help: what it is for, say: { text, bad } or null, cost: with corridors, choose(i), hover(i), press(u, v), drag(u, v), back() }, u, v = place in the picture 0 to 1
 import { canvasOf, picture, rowOf, rowsOf, spriteOf } from 'engine';
-import { nameOf } from '../data/names.js';
+import { nameOf, roomHelp } from '../data/names.js';
 import { createDemolition } from './demolish.js';
 import { canPay, costOf } from './price.js';
 import { wholeBlock } from './turrets.js';
@@ -152,7 +152,7 @@ export function createBuilder(stage, pilot, { base, sites, dock, robots, bluepri
   }
   function say() {
     const item = now();
-    if (!item) return base.waits && !robots.level ? { text: 'DONES MATERIÁL LODÍ DO OBRYSU' } : null;
+    if (!item) return base.waits && base.short && !robots.level ? { text: 'VE SKLADU CHYBÍ MATERIÁL, DOVEZ HO' } : null;
     if (want && !want.ok) return { text: want.why, bad: true };
     if (item.kind === 'demolish') return { text: want?.text ?? 'VYBER, CO ZBOURAT' };
     if (want && robots.level && !canPay(want.cost)) return { text: 'NEDOSTATEK MATERIÁLU', bad: true };
@@ -161,7 +161,7 @@ export function createBuilder(stage, pilot, { base, sites, dock, robots, bluepri
   }
   const world = (u, v) => camera.toWorld(u * camera.w, v * camera.h);
   data.build = {
-    items: [], at: -1, over: -1, adds: [], say: null, cost: null,
+    items: [], at: -1, over: -1, adds: [], help: '', say: null, cost: null,
     choose, back,
     hover(i) { data.build.over = i; },
     // A finger points first and puts down with another tap at the same place
@@ -217,7 +217,7 @@ export function createBuilder(stage, pilot, { base, sites, dock, robots, bluepri
       offer();
       aim();
       const b = data.build, item = list[b.over] ?? now();
-      Object.assign(b, { at: list.findIndex(i => i.id === picked), adds: adds(item), name: item?.name ?? '', say: b.over >= 0 && list[b.over]?.id !== picked ? null : say(), cost: want?.cost ?? null });
+      Object.assign(b, { at: list.findIndex(i => i.id === picked), adds: adds(item), help: item?.row ? roomHelp(item.row) : '', name: item?.name ?? '', say: b.over >= 0 && list[b.over]?.id !== picked ? null : say(), cost: want?.cost ?? null });
     },
     // Marks over the world: squares around the pointer, both ends of a corridor
     draw(g) {

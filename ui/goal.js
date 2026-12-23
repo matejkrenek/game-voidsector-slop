@@ -78,6 +78,11 @@ export function drawNeeds(g, b, el, c) {
 export function drawTow(g, b, el, c) {
   const tow = c.data.goal?.tow;
   if (!tow) return;
+  if (tow.way === 'glide') {
+    const text = 'JEDEŠ NA REZERVU, DOLEŤ DO ZÁKLADNY', w = 14 + measure(text, 'tiny'), x = b.x + (b.w - w) / 2;
+    sign(g, 'fuel', x, b.y + 2.5, 9, GREEN.warn);
+    return write(g, text, x + 14, b.y, w, 14, { font: 'tiny', color: GREEN.warn });
+  }
   const blow = tow.way === 'blow', count = Math.ceil(tow.left ?? 0), text = blow ? count ? 'SEBEZNIČENÍ ZA ' + count : 'SEBEZNIČENÍ' : '', lost = tow.cargo ? '-' + tow.cargo : '', wide = blow ? measure(text, 'tiny') : 9, w = 36 + wide + (lost && 9 + 10 + measure(lost, 'micro')), h = 14, mid = b.y + h / 2, lit = !c.live || Math.floor(c.time * (count ? 6 : 3)) % 2 > 0;
   let x = b.x + (b.w - w) / 2;
   sign(g, 'fuel', x, mid - 4.5, 9, lit ? GAUGES.low : GAUGES.track);

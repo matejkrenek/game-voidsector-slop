@@ -32,15 +32,20 @@ export function drawBuilder(g, b, el, c) {
     if (item.off) centred(g, item.off, mid, y + 50, 10, { font: 'micro', color: GAUGES.dim }); else prices(g, item.cost, mid, y + 50, 10);
   });
   // Over the row: what to do now, or why not, with the whole price, then what the thing brings
-  const top = tile(b, build.items.length, 0).y, mid = b.x + b.w / 2, { say, adds, cost } = build;
+  const top = tile(b, build.items.length, 0).y, mid = b.x + b.w / 2, { say, adds, help, cost } = build;
   if (adds.length) {
     const wide = adds.map(a => 11 + measure(textOf(a), 'micro') + 9), all = wide.reduce((n, w) => n + w, -9);
     g.fillStyle = GREEN.back + 'b0'; g.fillRect(mid - all / 2 - 6, top - LINE - 1, all + 12, LINE - 3);
     let x = mid - all / 2;
     adds.forEach((a, i) => { sign(g, a.id, x, top - LINE + 1.5, 8, GAUGES[a.id] ?? wareOf(a.id)?.color ?? GAUGES.ink); write(g, textOf(a), x + 11, top - LINE - 1, 90, LINE - 3, { font: 'micro', color: GAUGES.ink }); x += wide[i]; });
   }
+  if (help) {
+    const w = measure(help, 'micro'), y = top - LINE - 1 - (adds.length ? LINE - 2 : 0);
+    g.fillStyle = GREEN.back + 'b0'; g.fillRect(mid - w / 2 - 6, y, w + 12, LINE - 3);
+    write(g, help, mid - w / 2, y, w + 4, LINE - 3, { font: 'micro', color: GREEN.ink });
+  }
   if (!say) return;
-  const y = top - LINE * 2 - 2, w = measure(say.text, 'small');
+  const y = top - LINE * 2 - 2 - (help && adds.length ? LINE - 2 : 0), w = measure(say.text, 'small');
   g.fillStyle = GREEN.back + 'b0'; g.fillRect(mid - w / 2 - 6, y, w + 12, LINE);
   write(g, say.text, mid - w / 2, y, w, LINE, { font: 'small', color: say.bad ? GAUGES.low : GREEN.main });
   if (cost?.length && !say.bad) prices(g, cost, mid, y - 13, 11);

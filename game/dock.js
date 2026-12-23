@@ -18,7 +18,7 @@ import { placeOn } from '../ships/craft.js';
 import { abilityOf, mountsOf, partRow, statsOf } from '../ships/stats.js';
 import { AMMO, heldOf } from '../ships/supplies.js';
 import { isGood, pictureOf as pictureOfWare, wareName, wareOf, waresOf } from '../data/wares.js';
-import { KIND_NAMES, mountName, nameOf, partName, rarityName, siteName, upgradeName } from '../data/names.js';
+import { KIND_NAMES, mountName, nameOf, partName, rarityName, siteName, upgradeName, roomHelp } from '../data/names.js';
 import { lookOf } from './decor.js';
 import { SIGNS as LINE_SIGNS, blueprintName, signOf, thingOf } from './blueprints.js';
 import { atLevel, highest, raised } from './levels.js';
@@ -99,7 +99,7 @@ export function createDock(stage, pilot, base, sites, decor, sensor, robots, blu
       if (!stands(work)) { drop(work); continue; }
       const rest = costFrom(missing(work), data);
       if (robots.level && canPay(rest)) { pay(rest, data); work.got = { ...work.need }; }
-      while (!robots.level && flow >= 1 && take(work, data, 1)) {
+      while (!robots.level && flow >= 1 && (take(work, data, 1) || take(work, data.store, 1))) {
         flow--;
         const m = !loose(work.key) && mountsOf(pilot.build.hull, pilot.build.parts).find(m => m.path === work.key), [x, y] = m ? placeOn(ship, m.at) : [ship.x + (Math.random() - 0.5) * ship.r, ship.y + (Math.random() - 0.5) * ship.r];
         particles.play('base-weld', x, y);
@@ -112,7 +112,7 @@ export function createDock(stage, pilot, base, sites, decor, sensor, robots, blu
     data.cargo = heldNow();
   }
   // What a thing in the making looks like in the list, and giving it up
-  const making = work => ({ cost: costFrom(missing(work), data), can: true, about: 'Materiál si bere z nákladu lodi', run: () => false });
+  const making = work => ({ cost: costFrom(missing(work), data), can: true, about: 'Materiál si bere z lodi a ze skladu', run: () => false });
   const giveUp = work => work ? [{ sign: 'cargo', name: 'Zrušit, vrátit materiál', cost: [], can: true, run: () => drop(work) }] : [];
   // A part for the mount that was pointed at, wings always on both sides
   function fitting(mount, part) {
@@ -307,7 +307,7 @@ export function createDock(stage, pilot, base, sites, decor, sensor, robots, blu
     const top = highest(row);
     if (top < 2) return [];
     const look = { as: 'tile', group: 'Vylepšení', icon: wholeBlock(row), about: PLUS[row.role], cost: [], can: true, run: () => false };
-    if (base.raising(block)) return [{ ...look, name: 'Úroveň ' + (row.level + 1), ...(able() ? { fitted: 'CHCE MATERIÁL', about: 'Dones ho lodí k modulu' } : { fitted: 'STAVÍ SE' }) }];
+    if (base.raising(block)) return [{ ...look, name: 'Úroveň ' + (row.level + 1), ...(able() ? { fitted: 'CHCE MATERIÁL', about: 'Bere si ho ze skladu, nebo ho dones lodí' } : { fitted: 'STAVÍ SE' }) }];
     if (row.level >= top) return [{ ...look, name: 'Úroveň ' + row.level, about: 'Výš už to nejde', fitted: 'NEJVYŠŠÍ' }];
     const cost = costOf(raised(row, row.level + 1), data);
     return [{ ...look, name: 'Úroveň ' + (row.level + 1), pin: nameOf('blocks', row) + ' ' + (row.level + 1), cost, can: able() || canPay(cost), gain: () => ({ list: growing(row) }), run: () => base.raise(block, cost) }];
@@ -371,7 +371,7 @@ export function createDock(stage, pilot, base, sites, decor, sensor, robots, blu
     tryOn(row?.next ?? null);
     decor.look(dress, open, row?.hang ?? null);
     gain = g?.list.length ? { key: open + sub + at + g.list.map(l => l.next).join(), about: g.close ? { ...mark, w: mark.w * g.close, h: mark.h * g.close } : mark, ...g } : null;
-    Object.assign(data.dock, { title: sub ? { mining: 'Těžba', levels: 'Schopnosti a výbava', targets: 'Vyrobit na…' }[sub] : mark?.name ?? '', icon: sub === 'mining' ? 'ring-icon' : mark?.kind === 'block' ? wholeBlock(mark.row) : null, panel: !!mark, lit, rows, at, tree: row?.tree?.() ?? null });
+    Object.assign(data.dock, { title: sub ? { mining: 'Těžba', levels: 'Schopnosti a výbava', targets: 'Vyrobit na…' }[sub] : mark?.name ?? '', icon: sub === 'mining' ? 'ring-icon' : mark?.kind === 'block' ? wholeBlock(mark.row) : null, help: sub || mark?.kind !== 'block' ? '' : roomHelp(mark.row), panel: !!mark, lit, rows, at, tree: row?.tree?.() ?? null });
   }
   // The chosen part is seen on the ship before it is paid
   function tryOn(next) {

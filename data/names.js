@@ -68,6 +68,12 @@ export function biomeName(row) {
   const [look, ground, riches] = row.parts.map(m => m.id.split('-')[1]), known = LOOKS[look] && GROUNDS[ground] && RICHES[riches];
   return known ? `${LOOKS[look][GROUNDS[ground][1]]} ${GROUNDS[ground][0]} ${RICHES[riches]}` : row.name;
 }
+// What a room of the base is for, by its role. The core has none
+const ROOMS = {
+  '': 'Srdce základny. Dok, sklad materiálu, výroba skeneru a robůtci.', armory: 'Osazuje loď zbraněmi a doplňuje střelivo a rakety.', hangar: 'Opravuje loď, doplňuje palivo a vylepšuje ji.', storage: 'Přidá místo na materiál v základně.', sensor: 'Hledá v okolí suroviny a signály blueprintů.',
+  research: 'Zkoumá nalezené blueprinty, pak je můžeš stavět.', factory: 'Zpracuje rudu na fabrikáty a z nich dělá polotovary.', turret: 'Sama střílí na nepřátele v dosahu.', multi: 'Jen na parádu, nic nedělá.', corridor: 'Spojuje místnosti se základnou.'
+}, SITES = { ring: 'Těží rudu z planety a vozí ji do základny.', outpost: 'Těží asteroidy v okolí a vozí rudu do základny.' };
+export const roomHelp = row => SITES[row?.id] ?? ROOMS[row?.role ?? ''] ?? '';
 export const rarityName = id => { const row = rowsOf('rarities').find(r => r.id === id); return row ? nameOf('rarities', row) : ''; };
 export const named = (table, rows) => rows.map(r => ({ ...r, name: nameOf(table, r) }));
 // The name of a part of a ship by the id of its sprite. One drawn in the editor may have no row

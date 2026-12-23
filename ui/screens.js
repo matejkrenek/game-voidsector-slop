@@ -116,6 +116,7 @@ export const screens = () => [
       ['h-trader', 'trader', { show: 'powered', name: 'Merchant nearby', ...at('lt', 90, 51, 120, 12) }],
       ['h-sensor', 'sensor', { show: 'powered', name: 'What the sensor has found', ...at('lt', 84, 35, 120, 12) }],
       ['h-trail', 'trail', { show: 'powered', name: 'Way to a fragment', ...at('lt', 18, 67, 160, 12) }],
+      ['h-research', 'research', { show: 'powered', name: 'Running research', ...at('lt', 18, 84, 200, 16) }],
       ['h-pins', 'pins', { show: 'powered', name: 'Pinned recipes', ...at('lt', 18, 86, 200, 75) }],
       ['h-sun', 'sun', { show: 'powered', name: 'The nearest sun', ...at('lt', 18, 51, 120, 12) }],
       ['h-sun-name', 'sunname', { show: 'powered', name: 'Name of a sun near the ship', ...at('ct', 0, 62, 300, 30) }],
