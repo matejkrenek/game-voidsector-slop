@@ -5,8 +5,8 @@ import { WAYS } from './crew.js';
 const PLATE = 14;   // pixels of a plate that robots carry
 export const FRAMES = 40;
 
-// Makes the sprite `id` with FRAMES pictures from a finished one. Returns its plates, in pixels of the picture: [{ x, y, far: when it is done }]
-export function growth(stage, id, canvas, way, seed) {
+// Makes the sprite `id` with FRAMES pictures from a finished one. shine = colour of what has just been added. Returns its plates, in pixels of the picture: [{ x, y, far: when it is done }]
+export function growth(stage, id, canvas, way, seed, shine = [190, 255, 210]) {
   const { width: w, height: h } = canvas, { far } = WAYS[way], cols = Math.ceil(w / PLATE), chance = Array.from({ length: cols * Math.ceil(h / PLATE) }, random(seed + 'plates'));
   const from = canvas.getContext('2d').getImageData(0, 0, w, h).data, when = new Float32Array(w * h), rnd = random(seed);
   const full = (x, y) => x >= 0 && y >= 0 && x < w && y < h && from[(y * w + x) * 4 + 3] > 0;
@@ -16,7 +16,7 @@ export function growth(stage, id, canvas, way, seed) {
   }
   makeSprite({ id, name: 'Being built', hidden: true, w, h, frames: FRAMES, draw(g, _w, _h, f) {
     const img = g.createImageData(w, h), t = f / (FRAMES - 1);
-    for (let i = 0; i < when.length; i++) if (from[i * 4 + 3] && when[i] <= t) { const hot = Math.max(0, 1 - (t - when[i]) * 14); for (let c = 0; c < 3; c++) img.data[i * 4 + c] = from[i * 4 + c] + ([190, 255, 210][c] - from[i * 4 + c]) * hot; img.data[i * 4 + 3] = 255; }
+    for (let i = 0; i < when.length; i++) if (from[i * 4 + 3] && when[i] <= t) { const hot = Math.max(0, 1 - (t - when[i]) * 14); for (let c = 0; c < 3; c++) img.data[i * 4 + c] = from[i * 4 + c] + (shine[c] - from[i * 4 + c]) * hot; img.data[i * 4 + 3] = 255; }
     g.putImageData(img, 0, 0);
   } });
   stage.gfx.prepare([id]);
