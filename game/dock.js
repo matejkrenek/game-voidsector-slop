@@ -138,7 +138,7 @@ export function createDock(stage, pilot, base, sites, decor, sensor, robots, blu
     for (const [p, was] of off) {
       if (spriteOf(was)?.part === 'wing' && p !== path) continue;   // the price of wings is for both
       const row = rowsOf('parts').find(r => r.part === partOf(was)), steps = [row, ...Array.from({ length: levelOf(was) - 1 }, (_, i) => priceOf(upgradeOf(lineOf(was), i + 2), row))];
-      for (const step of steps) for (const { id, need } of costOf(step, data)) sum[id] = (sum[id] ?? 0) + need * (row.back ?? BACK) / 100;
+      for (const step of steps) for (const { id, need } of costOf(step, data)) sum[id] = (sum[id] ?? 0) + need * (row?.back ?? BACK) / 100;
     }
     const back = Object.entries(sum).map(([id, n]) => ({ id, n: Math.floor(n) })).filter(b => b.n > 0), armed = off.some(([, was]) => spriteOf(was)?.part !== kind);
     return [{ sign: 'back', name: first ? 'Vrátit původní motor' : armed ? 'Sundat i se zbraněmi' : 'Sundat', cost: [], can: !full, why: full ? 'Náklad by se nevešel' : '', about: back.length ? 'Vrátí část ceny' : '', back: back.map(({ id, n }) => ({ id, need: n, have: n })), next, gain: () => gainOf(build, next, mount, id), run() {
