@@ -1,4 +1,10 @@
-// Colours shared by all ship sprites
-export const HULL = '#6b7894', DARK = '#3a4260', PALE = '#aeb9cd', STEEL = '#565e75', GLASS = '#7df0ff', GOLD = '#e8a83c', PAINT = '#3fdc78', PAINT_DARK = '#227a4c';
-// Letters of drawings made of text
-export const LETTERS = { w: '#e8eef8', b: PALE, a: '#8592ad', s: STEEL, c: DARK, l: '#a4f5bd', t: PAINT, u: PAINT_DARK, g: GLASS, i: '#2f8fd0', h: '#ff7a3c', o: '#ffb35c', y: GOLD, d: '#96601f', p: '#c58cff', v: '#7440b8' };
+// The one look of ships and their parts: a dark body, an edge only a little lighter so that it blends in, a faint structure and the main colour just on what glows.
+// Drawings are text, one letter = one pixel. '#' = edge, it becomes E (lit) or F (in shade, at the bottom)
+export const MAIN = '#3fdc78';
+const COLORS = { K: '#182b22', J: '#1e352a', L: '#243f32', M: '#2b4a3b', E: '#355a48', F: '#1f372c', P: MAIN };
+
+export const mirrored = half => half.trim().split(/\s+/).map(r => r + [...r].slice(0, -1).reverse().join(''));   // from the left half and the middle column
+export const drawing = rows => {
+  const at = (x, y) => rows[y]?.[x] ?? '.';
+  return { main: MAIN, colors: COLORS, w: rows[0].length, h: rows.length, rows: rows.map((r, y) => [...r].map((c, x) => c !== '#' ? c : at(x, y + 1) === '.' && at(x, y - 1) !== '.' ? 'F' : 'E').join('')) };
+};

@@ -1,40 +1,78 @@
-// Parts of ships: small ones as text, one letter = one pixel (colours in colors.js), only the left half and the middle column. Nose up, ids are stored in builds.
+// Parts of ships, nose up, ids are stored in builds. How they are drawn is in colors.js.
 // A part made in the Sprites view works the same way, this is only what the game starts with
-import { box, shapes } from './shapes.js';
-import { DARK, HULL, LETTERS, PAINT, PAINT_DARK, PALE, STEEL } from './colors.js';
+import { drawing, mirrored } from './colors.js';
 
 export const KINDS = { hull: 'Hull', gun: 'Gun', rocket: 'Rocket', wing: 'Wing', engine: 'Engine', extra: 'Equipment' };
 export const MARKS = { muzzle: 'Muzzle', flame: 'Flame', 'flame-big': 'Big flame', 'flame-ion': 'Blue flame' };   // flames are sprites with these ids
 const FOLDERS = { gun: 'Guns', rocket: 'Rockets', engine: 'Engines', extra: 'Equipment' };
 
-const whole = rows => rows.trim().split(/\s+/).map(r => r + [...r].slice(0, -1).reverse().join(''));
-// marks: [[name, x, y]], joint = row where it is attached
-const part = (kind, id, name, joint, marks, half) => { const rows = whole(half), mid = rows[0].length >> 1; return { id, name, folder: FOLDERS[kind], part: kind, main: PAINT, outline: true, colors: LETTERS, rows, w: rows[0].length, h: rows.length, joint: [mid, joint], marks: marks.map(([name, x, y]) => ({ name, at: [x, y] })) }; };
-const mount = (id, name, at) => ({ id, name, kinds: ['gun', 'rocket'], at, both: false, under: true });
-function wing(id, name, list, mounts) {
-  const { cell, ...picture } = shapes(list);
-  return { id, name, folder: 'Wings', part: 'wing', main: PAINT, outline: true, ...picture, joint: cell([0, 2]), sockets: mounts.map(([id, name, at]) => mount(id, name, cell(at))) };
-}
+// joint = row where it is attached, marks: [[name, x, y]], half = the left half and the middle column
+const part = (kind, id, name, joint, marks, half) => { const d = drawing(mirrored(half)); return { id, name, folder: FOLDERS[kind], part: kind, ...d, joint: [d.w >> 1, joint], marks: marks.map(([name, x, y]) => ({ name, at: [x, y] })) }; };
+// The right wing, mounts: [[id, name, pixel]]
+const wing = (id, name, joint, mounts, rows) => ({ id, name, folder: 'Wings', part: 'wing', ...drawing(rows.trim().split(/\s+/)), joint, sockets: mounts.map(([id, name, at]) => ({ id, name, kinds: ['gun', 'rocket'], at, both: false, under: true })) });
 
 export default [
-  part('gun', 'cannon', 'Cannon', 8, [['muzzle', 2, 0]], '.bc .wa .ba .ba .ba .ba cba caa ctl cuu .cc'),
-  part('gun', 'twin', 'Twin cannon', 9, [['muzzle', 1, 0], ['muzzle', 7, 0]], '.bc.. .wa.. .ba.. .ba.. .ba.. .ba.. .ba.. cbacc cattl cattt cauut .cccc'),
-  part('gun', 'gatling', 'Gatling', 11, [['muzzle', 3, 0]], '.b.w .b.b .a.b cccc .b.b .b.b .a.b cccc .b.b sbaa saay sayy sayd .sss'),
-  part('gun', 'rail', 'Railgun', 14, [['muzzle', 3, 0]], '.b.. .w.p .b.p .b.w .b.p .b.p .b.w .b.p .b.p .b.w .bap cbap cbaa cstt csut csuu .ccc'),
-  part('rocket', 'missile', 'Missile', 7, [['muzzle', 2, 0]], '..o .oh .hh .bw .ab .ab .cc .ab .ab .ab cab cab c.s'),
-  part('rocket', 'pod', 'Rocket pod', 6, [['muzzle', 2, 0], ['muzzle', 6, 0]], '.oo.. .hh.. sccsc sbass sabaa uttll uuttt sabaa saaaa saaaa .ssss'),
-  part('rocket', 'torpedo', 'Torpedo', 9, [['muzzle', 3, 0]], '..oh ..hh .bww .abw yyyy ddyy .abw .abw .abw .abw .utl .uut .abw cabw caab caab c.ss'),
-  part('engine', 'cone', 'Cone engine', 1, [['flame', 3, 6]], '.ccc .sab .sab cccc csab csab hhoo'),
-  part('engine', 'double', 'Double engine', 1, [['flame', 2, 8], ['flame', 8, 8]], '..uuuu .utttl .uuttt csaacc .sab.. .sab.. .ccc.. csabc. csabc. hooh..'),
-  part('engine', 'booster', 'Booster', 2, [['flame-big', 6, 11]], '...cccc c.csabb ccsaabb csyyyyy csddyyy ccsaabb c.csabb ..csabb .cssabb .csaabb cssaabb hhhoooo'),
-  part('engine', 'ion', 'Ion drive', 1, [['flame-ion', 5, 9]], '...ccc ..csab ..iggg t.csab tuiggg ttcsab utiggg .ucsab ..csab ..iigg'),
-  part('extra', 'turret', 'Turret', 7, [['muzzle', 3, 0], ['muzzle', 7, 0]], '...w.. ...b.. ...b.. ...b.. ..caac .cuttt cuttll cutttt cuuttt .cuuuu ..cccc'),
-  part('extra', 'shield', 'Shield core', 5, [], '...ccc ..cbbb .cbass cbasii cbsigg casigw cassgg casssi .cassi ..caaa ...ccc'),
-  part('extra', 'radar', 'Radar', 4, [], 'w.....h ba....h bba...s .bbabbb ..aaaaa ....cbb ....saa ...csss ...cccc'),
-  part('extra', 'cargo', 'Cargo box', 5, [], 'dddddddd dyycyyyy dyycyooo dyycybbb dyycyabw dyycyabb dyycyaaa dyycyyyy dyycyyyy dddddddd'),
-  // Wings, the right one
-  wing('swept', 'Swept wing', [[DARK, [[-2, -6], [15, 7], [15, 12], [-2, 8]]], [HULL, [[-2, -3.500], [7.500, 3], [7.500, 8], [-2, 6]]], [PAINT, [[9.500, 2.800], [15, 7], [15, 12], [9.500, 10.400]]]], [['mid', 'Under wing', [6, 3]], ['tip', 'Wing tip', [14, 8]]]),
-  wing('delta', 'Delta wing', [[HULL, [[-2, -13], [19, 9], [17, 12], [-2, 9]]], [PAINT_DARK, [[1, -6], [10.500, 4], [9.500, 7.500], [1, 7]]], [PAINT, [[13, 2.700], [19, 9], [17, 12], [12, 11]]]], [['in', 'Inner mount', [6, 0]], ['out', 'Outer mount', [13.500, 6]]]),
-  wing('forward', 'Forward wing', [[STEEL, [[-2, -2], [14, -13], [17, -12], [16, -4], [9, 4], [-2, 8]]], [HULL, [[-2, 0], [8, -5.500], [7, 2.500], [-2, 6]]], [PAINT, [[10.500, -10.600], [14, -13], [17, -12], [16, -4], [12, 0.500]]]], [['mid', 'Under wing', [7, -3]], ['tip', 'Wing tip', [14.500, -8]]]),
-  wing('heavy', 'Gun wing', [[DARK, [[-2, -5], [19, -2], [19, 6.500], [-2, 9]]], [HULL, [[-2, -3], [13, -1], [13, 5], [-2, 7]]], [PALE, box(1, 1, 10, 1.600)], [PAINT, box(14.500, -1.500, 3.500, 7)]], [['in', 'Inner mount', [4, -2]], ['mid', 'Middle mount', [10, -1]], ['out', 'Outer mount', [16, 0]]])
+  part('gun', 'cannon', 'Cannon', 6, [['muzzle', 1, 0]], '.E .E .E .M #J #L #J ##'),
+  part('gun', 'twin', 'Twin cannon', 6, [['muzzle', 1, 0], ['muzzle', 3, 0]], '.E. .E. .E. .M. ##M #JL #JL ###'),
+  part('gun', 'gatling', 'Gatling', 8, [['muzzle', 2, 0]], '.EM .EM .EM .## .EM .EM ##J #JP #JL ###'),
+  part('gun', 'rail', 'Railgun', 9, [['muzzle', 2, 0]], '.E. .EP .E. .EP .E. .EP .E. .EP ##M #JL #JL ###'),
+  part('rocket', 'missile', 'Missile', 4, [['muzzle', 2, 0]], '..P ..E .#J .#J .#L .#J ##J #.#'),
+  part('rocket', 'pod', 'Rocket pod', 4, [['muzzle', 1, 0], ['muzzle', 5, 0]], '.P.P #### #KMK #JJJ #LLL #JJJ ####'),
+  part('rocket', 'torpedo', 'Torpedo', 7, [['muzzle', 2, 0]], '..P .#P .#J .#J ##M #JL #JL #JJ #JL #JL ##M .#J ##J #.#'),
+  part('engine', 'cone', 'Cone engine', 1, [['flame', 2, 5]], '.## .#J ##L #JL #MM'),
+  part('engine', 'double', 'Double engine', 1, [['flame', 1, 6], ['flame', 7, 6]], '..### .##LL ##JMM #J##. #L#.. MMM..'),
+  part('engine', 'booster', 'Booster', 1, [['flame-big', 4, 10]], '..### .##JJ ##JLL #JJLL #MPPP #JJLL #JJLL ##JLL #JMLL MMMMM'),
+  part('engine', 'ion', 'Ion drive', 1, [['flame-ion', 3, 9]], '..## .#JJ .#PP ##JJ #MPP ##JJ .#PP .#JJ ..PP'),
+  part('extra', 'turret', 'Turret', 6, [['muzzle', 2, 0], ['muzzle', 4, 0]], '..E. ..E. ..E. .### ##MM #JLP #JLL ##JJ .###'),
+  part('extra', 'shield', 'Shield core', 3, [], '..## .#JM #JMP #MPP #JMP .#JM ..##'),
+  part('extra', 'radar', 'Radar', 3, [], '#...P #J..E ##JJE .##JM ...#J ..###'),
+  part('extra', 'cargo', 'Cargo box', 3, [], '#### #JMJ #JMJ #MMM #JMJ #JMJ ####'),
+  wing('swept', 'Swept wing', [1, 5], [['mid', 'Under wing', [5, 5]], ['tip', 'Wing tip', [9, 7]]], `
+    #..........
+    ##.........
+    JJ##.......
+    KLMJ##.....
+    KLMKKJ##...
+    KLMKKKKJ##.
+    KLMKKKKKMP#
+    KLMLLLKKMP#
+    KLMKKK###P#
+    #######.###`),
+  wing('delta', 'Delta wing', [1, 8], [['in', 'Inner mount', [4, 8]], ['out', 'Outer mount', [9, 11]]], `
+    #............
+    ##...........
+    J##..........
+    JM##.........
+    KMK##........
+    KMKK##.......
+    KMKKK##......
+    KMKKKK##.....
+    KMLLLKK##....
+    KMKKKKKK##...
+    KMLLLLKKM##..
+    KMKKKKKKMP##.
+    KMKKKKKKMPP##
+    #############`),
+  wing('forward', 'Forward wing', [1, 7], [['mid', 'Under wing', [5, 5]], ['tip', 'Wing tip', [10, 3]]], `
+    .........##..
+    .......##P##.
+    .....##KMPP#.
+    ...##KKKMPP#.
+    .##KKKKKMPK#.
+    #JMKLLLKM##..
+    KLMKKKKK##...
+    KLMKLL##.....
+    KLMK##.......
+    KLM#.........
+    ###..........`),
+  wing('heavy', 'Gun wing', [1, 4], [['in', 'Inner mount', [4, 3]], ['mid', 'Middle mount', [7, 3]], ['out', 'Outer mount', [10, 4]]], `
+    ###..........
+    JJ#######....
+    KLMKKKKK#####
+    KLMLLLLLMKPP#
+    KLMKKKKKMKPP#
+    KLMLLLLLMKPP#
+    KLMKKKKK#####
+    JJ#######....
+    ###..........`)
 ];
