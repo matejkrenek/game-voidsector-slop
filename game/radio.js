@@ -1,15 +1,17 @@
 // The radio of allies: now and then one of them says a line from data/chatter.js, typed on the screen with a mumbling voice. Nothing answers them.
 // What is on the air is stage.data.radio = { name, text, shown (how many letters are there), on (is somebody speaking) } or null, drawn by ui/radio.js
 import LINES from '../data/chatter.js';
+import ORDERS from '../data/orders.js';
 
 const SPEED = 34, SYLLABLE = 0.115;   // letters per second, seconds between sounds of the voice
 const READ = 2.2, LETTER = 0.022;   // how long a finished line stays: at least, and more for every letter
 const FIRST = [5, 9], PAUSE = [22, 45];   // seconds of silence before the first line and between others
+const NEWS = 14;   // how long nobody speaks about their work after the last time (s)
 const VOICES = ['radio-voice-a', 'radio-voice-b', 'radio-voice-c'];
 const between = ([a, b]) => a + Math.random() * (b - a);
 
 export function createRadio({ data, sfx }) {
-  let deck = [], who = null, left = 0, next = between(FIRST), voice = 0;
+  let deck = [], who = null, left = 0, next = between(FIRST), voice = 0, quiet = 0;   // quiet: until news can be told again
   data.radio = null;
   // Every line is heard before any is repeated
   function line() {
@@ -18,19 +20,26 @@ export function createRadio({ data, sfx }) {
   }
   const api = {
     // speaker: { name, pitch (1 = as recorded), dead }
-    say(speaker) {
-      const text = line();
+    say(speaker, text = line()) {
       who = speaker; voice = 0; left = READ + text.length * LETTER;
       data.radio = { name: speaker.name, text, shown: 0, on: true };
       sfx.play('radio-on', { vol: 0.6 });
     },
+    // About an order or their work: a key of data/orders.js. An answer is heard at once, news only when the air is free and not too often
+    tell(speaker, about, news) {
+      const all = ORDERS[about];
+      if (!all || news && (data.radio || quiet > 0)) return;
+      quiet = NEWS;
+      api.say(speaker, all[Math.floor(Math.random() * all.length)]);
+    },
     // Shows the whole line at once. Returns false if it was already there
     finish() { const r = data.radio; if (!r?.on) return false; r.shown = r.text.length; r.on = false; return true; },
     stop() { if (data.radio) sfx.play('radio-off', { vol: 0.5 }); data.radio = who = null; next = between(PAUSE); },
-    reset() { data.radio = who = null; next = between(FIRST); sfx.prepare([...VOICES, 'radio-on', 'radio-off']); },
+    reset() { data.radio = who = null; quiet = 0; next = between(FIRST); sfx.prepare([...VOICES, 'radio-on', 'radio-off']); },
     // crew = who can speak. partner = the one the player talks to: he goes on with another line, others are silent
     update(dt, crew, partner) {
       const r = data.radio;
+      quiet -= dt;
       if (!r) {
         if (partner) api.say(partner);
         else if (!crew.length) next = Math.min(next, FIRST[1]);

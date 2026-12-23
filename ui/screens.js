@@ -68,6 +68,7 @@ export const screens = () => [
       ['t-bars', 'bars', { name: 'Film bars', lock: true }],
       ['t-ally', 'ally', { name: 'About the ally', lock: true }],
       ['t-radio', 'message', { name: 'What it says', font: 'text', back: 0, ...at('cb', 0, -14, 440, 58) }],
+      ['t-order', 'button', { name: 'Roam or form up', text: '{order}', look: 'hint', key: 'G', action: 'do:order', ...at('rt', -146, 8, 86, 15) }],
       ['t-next', 'button', { name: 'Next', text: 'NEXT', look: 'hint', key: 'F', action: 'do:next', ...at('rt', -84, 8, 52, 15) }],
       ['t-close', 'button', { name: 'Close', text: 'CLOSE', look: 'hint', key: 'Esc', action: 'go:hud', ...at('rt', -12, 8, 68, 15), snd: { press: 'back' } }],
       crt('t-crt')

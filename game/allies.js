@@ -1,4 +1,4 @@
-// Allies: ships of the player's side with their builds from the Ships view. They fly in formation behind the player and attack enemies nearby. The player can talk to them (talk.js).
+// Allies: ships of the player's side with their builds from the Ships view. They fly in formation behind the player (formation.js) and attack enemies nearby, or roam by their own mind (roam.js): mine, fight and bring what they have mined. The player can talk to them (talk.js).
 // They know the maneuvers of the player (ships/moves.js): roll or dash away from shots, roll past an enemy, turn back with a half loop, catch up with a dash. Like at the player, shots pass them while they roll or loop
 // Flight, weight, health and weapons are from the Database, they never run out of ammo and fuel. Who falls is gone
 import { compose, createPool, rowOf, rowsOf } from 'engine';
@@ -7,11 +7,16 @@ import { craftSprite, createCraft, drawCraft, flamesOf, moveShot, shootFrom, ste
 import { createMoves } from '../ships/moves.js';
 import { flightWith, lightness, statsOf } from '../ships/stats.js';
 import { effectAt, weaponAt } from '../ships/weapons.js';
+import { createFormation } from './formation.js';
 import { drawHealth } from './hits.js';
+import { createRoam, heldBy, taste } from './roam.js';
 
-const LINE = 4, SIDE = 46, BACK = 62;   // how many fly in one line behind the player, how far apart they and the lines are
+const LAG = [0.08, 0.7], RANK = 0.07, NOTE = [0.1, 0.8];   // how late a pilot sees what the player does, how much later those farther back do; how long it takes to notice an enemy or obey an order (s)
+const REST = 55, WAKE = 80, FLOAT = 4, FACE = 0.4;   // when the player stands: so near to their place they stop too, so far from it they set off again, how much they float around it (px), how much the player has to turn before those who stand turn too (rad)
+const JETS = 95, HURRY = 1.5;   // acceleration of the small side thrusters (px/s²), how much more push they have when they are far behind
+const HOLD = 0.3, MOST = 40;   // the part of the cargo space filled before they bring the ore, and at most
 const NOTICE = 420, REACH = 230, AIM = 0.2;   // enemies this near to the player are attacked, how far they shoot, how exactly they aim before that
-const DODGE = 0.6, REST = [1.5, 3.5], SOON = 0.45;   // the chance that a pilot reacts to a shot, how long after a dodge they do not (s), how early they see it coming (s)
+const DODGE = 0.6, CALM = [1.5, 3.5], SOON = 0.45;   // the chance that a pilot reacts to a shot, how long after a dodge they do not (s), how early they see it coming (s)
 const BACKWARDS = 2.2, SHOW = [2.5, 5];   // turning by more than this, in radians, can be a half loop; how long they fly plainly between maneuvers of an attack (s)
 const TALK = 150;   // from how far they can be talked to
 const NAMES = ['Rook', 'Magpie', 'Dusty', 'Halo', 'Biscuit', 'Vega', 'Old Tom', 'Sprocket', 'Juno', 'Mole', 'Pepper', 'Echo', 'Nine', 'Turnip', 'Wren', 'Baron', 'Socks', 'Ember', 'Fidget', 'Moss', 'Captain Ruth', 'Lucky', 'Tin', 'Oslo'];
@@ -19,15 +24,11 @@ const HEALTH = '#3dff74';
 const turnTo = (from, to) => Math.atan2(Math.sin(to - from), Math.cos(to - from)), clamp = (v, most = 1) => Math.max(-most, Math.min(most, v)), between = (a, b) => a + Math.random() * (b - a);
 
 // leader = the player's ship
-export function createAllies(stage, leader) {
+export function createAllies(stage, leader, field, radio) {
   const pool = createPool(), shots = createPool(), builds = openBuilds();
   let fight = false;   // are there enemies to attack
   stage.track(pool, shots);
-  // The place in the formation: [x, y]
-  function slot(i) {
-    const back = BACK * (Math.floor(i / LINE) + 0.6), side = SIDE * (Math.floor(i % LINE / 2) + 1) * (i % 2 ? 1 : -1), c = Math.cos(leader.rot), s = Math.sin(leader.rot);
-    return [leader.x - back * c - side * s, leader.y - back * s + side * c];
-  }
+  const formation = createFormation(leader), crew = () => pool.list.filter(a => !a.dead);
   const can = (a, id) => !a.moves.now && a.moves.wait(id, stage.time) <= 0, go = (a, id, side) => a.moves.ask({ asked: id, side }, stage.time);
   // The keys of the pilot, returns how much the ship really turns
   function control(a, fly, dt, turn, push) {
@@ -48,27 +49,53 @@ export function createAllies(stage, leader) {
       if (Math.random() > DODGE) continue;
       const c = Math.cos(a.rot), n = Math.sin(a.rot), across = Math.abs(vy * c - vx * n) / Math.sqrt(v), side = my * c - mx * n;
       if (across > 0.8 && can(a, 'dash')) go(a, 'dash'); else if (can(a, 'roll')) go(a, 'roll', Math.abs(side) > 1 ? -Math.sign(side) : 0); else continue;
-      a.rest = stage.time + between(...REST);
+      a.rest = stage.time + between(...CALM);
       return;
     }
   }
-  // Keeps its place and heading, or flies back to it. Returns how much it turns
-  function follow(a, i, dt) {
-    const [x, y] = slot(i), dx = x - a.x, dy = y - a.y, far = Math.hypot(dx, dy), vx = leader.vx + dx * 1.5, vy = leader.vy + dy * 1.5;
-    if (far < 30) {
-      const k = Math.min(1, dt * 3);
-      const turn = clamp(turnTo(a.rot, leader.rot) * 4) * a.moves.steer;
-      a.rot += turn * a.fly.turn * dt;
-      a.vx += (vx - a.vx) * k; a.vy += (vy - a.vy) * k;
-      a.thrust += (leader.thrust - a.thrust) * Math.min(1, dt * 9);
-      a.x += a.vx * dt; a.y += a.vy * dt;
-      return turn;
-    }
-    const ax = (vx - a.vx) * 2 + a.vx * a.fly.drag, ay = (vy - a.vy) * 2 + a.vy * a.fly.drag, turn = turnTo(a.rot, Math.atan2(ay, ax)), hurry = 1 + Math.min(1.5, far / 200);   // even a heavy ship has to catch up
-    if (far > 110 && Math.abs(turn) > BACKWARDS && can(a, 'loop')) go(a, 'loop', Math.sign(turn));
-    else if (far > 260 && Math.abs(turn) < 0.25 && can(a, 'dash')) go(a, 'dash');
-    return control(a, { ...a.fly, push: a.fly.push * hurry }, dt, turn, Math.abs(turn) < 1 ? Math.min(1, Math.hypot(ax, ay) / (a.fly.push * hurry)) : 0);
+  // Flies like a ship: the nose goes first and the main engine does the work, small thrusters only correct it. Returns how much it turns
+  // to: { x, y, vx, vy (the place moves), loose (near enough), pace (the most speed), face (where to look when it stands), look (looks there while moving too), past (a rock it does not avoid) }
+  function fly(a, dt, { x, y, vx = 0, vy = 0, loose = 0, pace = Infinity, face = a.rot, look, past }) {
+    const dx = x - a.x, dy = y - a.y, far = Math.hypot(dx, dy) || 1, hurry = 1 + Math.min(HURRY, Math.max(0, far - 60) / 200), push = a.fly.push * hurry;   // even a heavy ship has to catch up
+    const close = Math.min(pace, push / Math.max(0.2, a.fly.drag), Math.max(0, far - loose) * 1.6);
+    let wx = vx + dx / far * close, wy = vy + dy / far * close;
+    [wx, wy] = around(a, wx, wy, past);
+    const speed = Math.hypot(wx, wy), turn = turnTo(a.rot, look || speed < 32 ? face : Math.atan2(wy, wx));
+    if (far > 110 && Math.abs(turn) > BACKWARDS && speed > 90 && can(a, 'loop')) go(a, 'loop', Math.sign(turn));
+    else if (far > 280 && pace > 200 && Math.abs(turn) < 0.25 && can(a, 'dash')) go(a, 'dash');
+    a.helm += (clamp(turn * 2.6) - a.helm) * Math.min(1, dt * 10);   // the ship leans into a turn, it does not snap to it
+    const c = Math.cos(a.rot), n = Math.sin(a.rot), nx = (wx - a.vx) * 2.5 + a.vx * a.fly.drag, ny = (wy - a.vy) * 2.5 + a.vy * a.fly.drag, along = Math.max(0, nx * c + ny * n), power = Math.abs(turn) < 1.2 && speed > 20 ? Math.min(1, along / push) : 0;
+    const jx = nx - c * along, jy = ny - n * along, need = Math.hypot(jx, jy) || 1, jets = Math.min(need, JETS * (Math.abs(turn) > 1 && !look ? 0.3 : 1)) * dt / need;
+    a.vx += jx * jets; a.vy += jy * jets;
+    const helm = a.helm * a.moves.steer;
+    steer(a, { ...a.fly, push }, dt, { turn: helm, push: power < 0.05 ? 0 : power });
+    return helm;
   }
+  // The wanted speed turned aside from asteroids in the way
+  function around(a, wx, wy, past) {
+    const speed = Math.hypot(wx, wy), ux = speed ? wx / speed : 0, uy = speed ? wy / speed : 0;
+    for (const o of field.around(a.x, a.y, 60 + speed * 0.6)) {
+      const x = o.x - a.x, y = o.y - a.y, d = Math.hypot(x, y) || 1, wide = o.r + a.r * 0.9, along = x * ux + y * uy, side = x * -uy + y * ux;
+      if (d < wide) { const k = (wide - d) * 5; wx -= x / d * k; wy -= y / d * k; }
+      if (o === past || along < 0 || along > wide + 25 + speed * 0.55 || Math.abs(side) > wide) continue;
+      const k = (1 - Math.abs(side) / wide) * speed * 0.9 * (side > 0 ? -1 : 1);
+      wx += -uy * k; wy += ux * k;
+    }
+    return [wx, wy];
+  }
+  // Keeps its place behind the player: sets off, turns and stops a moment later, each pilot after their own delay
+  function follow(a, dt) {
+    const s = formation.spot(a.place, a.lag), t = stage.time * 0.7 + a.phase, x = s.x + Math.sin(t) * FLOAT, y = s.y + Math.cos(t * 0.77) * FLOAT, far = Math.hypot(x - a.x, y - a.y), standing = s.speed < 25;
+    if (!standing) { a.rests = false; a.face = s.rot + a.askew; }
+    else {
+      if (far < REST && Math.hypot(a.vx, a.vy) < 30 && !a.rests) { a.rests = true; a.lag = late(a); }
+      if (far > WAKE) a.rests = false;
+      if (Math.abs(turnTo(a.face, s.rot)) > FACE) a.face = s.rot + a.askew;
+    }
+    roam.hand(a, dt);
+    return fly(a, dt, { x, y, vx: standing ? 0 : s.vx, vy: standing ? 0 : s.vy, loose: a.rests ? WAKE : 4, face: a.face, look: s.speed < 70 && far < WAKE * 1.4 });
+  }
+  const late = a => between(...LAG) + Math.floor(a.place / 2) * RANK;
   // Where to shoot to hit the enemy: [angle, distance]
   function aim(a, foe) {
     const dx = foe.x - a.x, dy = foe.y - a.y, d = Math.hypot(dx, dy), lead = d / 420;
@@ -98,6 +125,7 @@ export function createAllies(stage, leader) {
       shootFrom(a, m, w, shots, stage.fx.play, {}, a.moves.at(m.x, m.y));
     });
   }
+  const roam = createRoam(stage, leader, field, { fly, attack, shoot, tell: (a, what) => radio.tell(a, what, true) });
   // Nobody flies through another
   function apart(a, o, dt) {
     const x = a.x - o.x, y = a.y - o.y, l = Math.hypot(x, y) || 1, near = (a.r + o.r) * 0.8;
@@ -106,19 +134,31 @@ export function createAllies(stage, leader) {
   function hurt(a, damage, x, y) {
     if (a.dead) return;
     a.health -= damage; a.lit = 0.8;
+    if (stage.time > a.hit + 1) a.think = 0;   // a surprise, it decides again what to do
+    a.hit = stage.time;
     stage.fx.play('hit', x, y, { vx: a.vx, vy: a.vy });
     if (a.health > 0) return;
     pool.remove(a);
+    for (const [id, n] of Object.entries(a.hold)) for (let left = n; left > 0; left -= 3) field.toss(id, Math.min(3, left), a, { x: a.x + between(-1, 1), y: a.y + between(-1, 1) });   // its ore stays there
     stage.fx.play('explosion', a.x, a.y, { vx: a.vx, vy: a.vy, scale: Math.max(0.8, a.r / 14) });
   }
   const name = () => { const free = NAMES.filter(n => !pool.list.some(a => !a.dead && a.name === n)), from = free.length ? free : NAMES; return from[Math.floor(Math.random() * from.length)]; };
   return {
     shots,
-    get pilots() { return pool.list.filter(a => !a.dead); },
+    get pilots() { return crew(); },
+    // Do all of them roam?
+    get roaming() { const all = crew(); return all.length > 0 && all.every(a => a.wants); },
+    // Lets them roam, or calls them back when they all do. who = only this one. They obey one after another
+    order(who) {
+      const all = who ? [who] : crew(), free = all.some(a => !a.wants);
+      if (!all.length) return;
+      for (const a of all) if (a.wants !== free) { a.wants = free; a.obeys = stage.time + between(...NOTE); }
+      radio.tell(all[Math.floor(Math.random() * all.length)], free ? 'free' : 'form');
+    },
     // The nearest one that has time to talk, or null. last = who it was, another has to be clearly nearer
     near(last) {
       if (fight) return null;
-      const all = pool.list.filter(a => !a.dead).map(a => [Math.hypot(a.x - leader.x, a.y - leader.y) - (a === last ? 12 : 0), a]).filter(([d]) => d < TALK).sort((a, b) => a[0] - b[0]);
+      const all = crew().map(a => [Math.hypot(a.x - leader.x, a.y - leader.y) - (a === last ? 12 : 0), a]).filter(([d]) => d < TALK).sort((a, b) => a[0] - b[0]);
       return all[0]?.[1] ?? null;
     },
     // Whom enemies can shoot at, see createTargets
@@ -128,41 +168,51 @@ export function createAllies(stage, leader) {
     picture(id) { const hull = hullOf(rowOf('ships', id).hull); return compose(hull, builds.get(hull).parts).canvas; },
     // Joins the formation
     add(id) {
-      const hull = hullOf(rowOf('ships', id).hull), { parts } = builds.get(hull), s = craftSprite('ally-' + id, hull, parts), stats = statsOf(hull.id, parts), [x, y] = slot(pool.list.filter(a => !a.dead).length);
-      const a = createCraft({ x, y, px: x, py: y, rot: leader.rot, prot: leader.rot, vx: leader.vx, vy: leader.vy, sprite: s.id, marks: s.marks, r: Math.max(s.w, s.h) * 0.4, reach: Math.hypot(s.w, s.h) / 2, fly: flightWith(hull.id, lightness(stats)), health: stats.health, most: stats.health, away: 0, out: 0, rest: 0, plain: 0, seen: new WeakSet(), name: name(), pitch: between(0.8, 1.3) });
+      const hull = hullOf(rowOf('ships', id).hull), { parts } = builds.get(hull), s = craftSprite('ally-' + id, hull, parts), stats = statsOf(hull.id, parts), place = crew().length, { x, y } = formation.spot(place, 0);
+      const a = createCraft({ x, y, px: x, py: y, rot: leader.rot, prot: leader.rot, vx: leader.vx, vy: leader.vy, sprite: s.id, marks: s.marks, r: Math.max(s.w, s.h) * 0.4, reach: Math.hypot(s.w, s.h) / 2, fly: flightWith(hull.id, lightness(stats)), health: stats.health, most: stats.health, away: 0, out: 0, rest: 0, plain: 0, seen: new WeakSet(),
+        place, lag: 0, rests: false, helm: 0, phase: between(0, 6.3), askew: between(-0.12, 0.12), face: leader.rot, alert: 0, nose: s.w / 2 - 1, armed: s.marks.some(m => m.name === 'muzzle'),
+        free: false, wants: false, obeys: 0, job: null, think: 0, hit: -9, done: new WeakSet(), beam: null, hold: {}, carries: Math.max(12, Math.min(MOST, Math.round(stats.cargo * HOLD))), thrown: 0, ...taste(),
+        name: name(), pitch: between(0.8, 1.3) });
       a.moves = createMoves(a, { shakes: false });
       Object.assign(a, { bx: a.vx, by: a.vy, light: lightness(stats) });
+      a.lag = late(a);
+      Object.defineProperty(a, 'room', { get: () => a.carries - heldBy(a) });
       a.moves.look(s); a.moves.paint(hull);
       a.foe = { body: a, get dead() { return a.dead; }, get evades() { return a.moves.now === 'roll' || a.moves.now === 'loop'; }, hurt: (...hit) => hurt(a, ...hit) };
       return pool.add(a);
     },
-    clear() { pool.clear(); shots.clear(); fight = false; },
+    clear() { pool.clear(); formation.reset(); shots.clear(); fight = false; },
     // enemies = the pool of targets, fire = the pool of their shots
     update(dt, enemies, fire) {
-      const near = enemies.list.filter(e => !e.dead && Math.hypot(e.x - leader.x, e.y - leader.y) < NOTICE + e.r);
+      const foes = enemies.list.filter(e => !e.dead), near = foes.filter(e => Math.hypot(e.x - leader.x, e.y - leader.y) < NOTICE + e.r), all = crew(), { time } = stage;
       fight = near.length > 0;
-      let i = 0;
-      for (const a of pool) {
-        if (a.dead) continue;
-        const place = i++, foe = near.reduce((best, e) => !best || Math.hypot(e.x - a.x, e.y - a.y) < Math.hypot(best.x - a.x, best.y - a.y) ? e : best, null);
+      formation.update(dt, time, all.filter(a => !a.free));
+      for (const a of all) {
+        if (a.free !== a.wants && time >= a.obeys) { a.free = a.wants; a.job = null; a.think = 0; a.away = 0; a.rests = false; }
+        a.alert = near.length ? a.alert || time + between(...NOTE) : 0;
+        const foe = !a.free && a.alert && time >= a.alert ? near.reduce((best, e) => !best || Math.hypot(e.x - a.x, e.y - a.y) < Math.hypot(best.x - a.x, best.y - a.y) ? e : best, null) : null;
+        const before = a.beam?.t;
+        if (!a.free) a.beam = null;
         dodge(a, fire);
         a.vx = a.bx; a.vy = a.by;   // steering changes only its own speed, that of a maneuver is added after it
-        if (!foe) a.away = 0;
-        const turn = foe ? attack(a, foe, dt) : follow(a, place, dt);
+        if (!foe && !a.free) a.away = 0;
+        const turn = a.free ? roam.update(a, dt, foes, all) : foe ? attack(a, foe, dt) : follow(a, dt);
+        if (a.beam && a.beam.t === before) a.beam = null;
         a.bx = a.vx; a.by = a.vy;
-        for (const o of [leader, ...pool, ...near]) if (o !== a && !o.dead) apart(a, o, dt);
+        for (const o of [leader, ...pool, ...foes]) if (o !== a && !o.dead) apart(a, o, dt);
         const ox = a.bx, oy = a.by, speed = a.moves.step(dt, turn, stage);
         if (a.moves.now === 'dash') a.thrust = 1;
         a.x += (a.vx - ox) * dt; a.y += (a.vy - oy) * dt;
         a.moves.trace(dt, turn, speed);
         if (foe) shoot(a, foe);
-        if (a.thrust > 0.05) for (const m of flamesOf(a)) stage.fx.stream(effectAt(m), ...a.moves.at(m.x, m.y), dt * a.thrust, { angle: a.rot, vx: a.vx, vy: a.vy, quiet: true });
+        if (a.thrust > 0.05 && stage.camera.sees(a.x, a.y, 120)) for (const m of flamesOf(a)) stage.fx.stream(effectAt(m), ...a.moves.at(m.x, m.y), dt * a.thrust, { angle: a.rot, vx: a.vx, vy: a.vy, quiet: true });
         a.lit = Math.max(0, a.lit - dt * 7);
       }
       for (const s of shots) { moveShot(s, dt, stage.fx.stream); if (s.life <= 0) shots.remove(s); }
     },
     // star = the one in the film, others are only shadows and nothing else is seen
     draw(g, alpha, star) {
+      if (!star) for (const a of pool) if (a.beam && !a.dead) field.drawBeam(g, a.moves.at(a.nose, 0), a.beam);
       g.layer('allies', { z: -50 });   // over enemies, under the player
       for (const a of pool) {
         if (!star) a.moves.drawTrails(g, alpha);

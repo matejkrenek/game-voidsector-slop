@@ -45,7 +45,7 @@ export function createTalk(stage, { allies, radio, player, watch }) {
     },
     reset() { partner = near = null; camera.zoom = 1; camera.wantZoom = null; radio.reset(); },
     // Before every picture
-    draw() { data.ally = partner && about(); },
+    draw() { data.ally = partner && about(); if (partner) data.order = partner.wants ? 'FORM UP' : 'ROAM FREE'; },
     // Whom the player talks to
     get partner() { return partner; },
     // busy = the ship is docking, it cannot begin now
