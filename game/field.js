@@ -374,7 +374,7 @@ export function createField(stage, pilot, { crash = () => null, onOre } = {}) {
         changed.add(o.cell);
       }
     },
-    piece, placeOf, burn,
+    piece, placeOf, burn, stonesOf: partsOf,
     // The nearest patch of a biome: { x, y, far: how far it reaches, row }, null = there is none around. Of the modular ones another each time, because they differ
     biome(id) {
       const fits = p => p.row.id === id || p.row.of === id && !visited.has(p.x + ',' + p.y), p = biomes.find(fits, ship.x, ship.y) ?? biomes.find(fits, ship.x, ship.y, 18);   // some begin only far away

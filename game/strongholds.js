@@ -26,7 +26,7 @@ const rowFor = part => rowsOf('blocks').find(r => r.part === part), known = (tab
 
 // foes() = whom they shoot at, as in targets.js. own(x, y, r) = is something of the player so near.
 export function createStrongholds(stage, pilot, field, targets, { foes, own, crash = () => null }) {
-  const { fx, sfx, particles, camera } = stage, ship = pilot.body;
+  const { fx, sfx, particles, camera } = stage, ship = pilot.body, girth = () => Math.min(24, ship.r * 0.75);   // girth: its size against walls
   let seed = 1, age = 0, sites = new Map(), parts = new Set(), biomes = null, slots = [], blasts = [], beat = 0, made = 0, words = [];
   const rowAt = s => rowOf('strongholds', s.kind), living = () => [...sites.values()].filter(s => !s.dead), awake = () => living().filter(s => s.awake), baseOf = s => { const b = sites.get(s.of); return b && !b.dead ? b : null; };
 
@@ -279,6 +279,8 @@ export function createStrongholds(stage, pilot, field, targets, { foes, own, cra
     get marks() { return awake().filter(s => s.awake.angry > stage.time).flatMap(s => [...s.awake.marks.values()]); },
     // Buildings whose turrets aim at somebody, for the music
     get threats() { return awake().flatMap(s => [...s.awake.heads.values()].filter(h => h.foe).map(h => ({ x: s.x + h.x, y: s.y + h.y, r: 0 }))); },
+    // What the ship can crash into, for ahead.js
+    get barriers() { return awake().map(s => ({ x: s.x, y: s.y, walls: s.awake.walls, r: girth() })); },
     near: (x, y, r) => living().some(s => s.set && far(s, { x, y }) < r + (s.awake?.r ?? 260)),
     wave(x, y, { radius, damage }) { for (const s of awake()) if (Math.hypot(s.x - x, s.y - y) < radius + s.awake.r) { const all = s.blocks.filter((_, i) => { const m = s.awake.at[i]; return Math.hypot(s.x + m.x - x, s.y + m.y - y) < radius + m.w / 2; }); for (const b of all) { const i = s.awake ? s.blocks.indexOf(b) : -1; if (i >= 0) hurt(s, i, damage, s.x + s.awake.at[i].x, s.y + s.awake.at[i].y); } } },
     // --- For the debug menu
@@ -326,7 +328,7 @@ export function createStrongholds(stage, pilot, field, targets, { foes, own, cra
         if (targets.armed) for (const h of a.heads.values()) aim(s, h, dt, near);
         if ((a.next -= dt) <= 0) { a.next = rowAt(s).every; if (crewOf(s) < rowAt(s).ships) launch(s); }
         for (const b of s.blocks) if (b.lit > 0) b.lit = Math.max(0, b.lit - dt * 5);
-        if (solid && far(s, ship) < a.r + ship.r + 20) bump(ship, s, a.walls, Math.min(24, ship.r * 0.75), (...blow) => { const [speed, x, y, nx, ny] = blow; crash()?.hit('base', speed, Infinity, x, y, nx, ny); });
+        if (solid && far(s, ship) < a.r + ship.r + 20) bump(ship, s, a.walls, girth(), (...blow) => { const [speed, x, y, nx, ny] = blow; crash()?.hit('base', speed, Infinity, x, y, nx, ny); });
       }
       for (const pool of shots) hits(pool);
       for (const s of targets.fire) if (s.after && s.kind.seek && !s.after.dead) { const most = s.kind.seek * dt * 0.5; s.rot += Math.max(-most, Math.min(most, turnTo(s.rot, Math.atan2(s.after.body.y - s.y, s.after.body.x - s.x)))); }

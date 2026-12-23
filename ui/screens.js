@@ -43,7 +43,7 @@ export const screens = () => [
     id: 'controls', name: 'Controls', els: make([
       ['k-title', 'text', { name: 'Title', text: 'OVLÁDÁNÍ', font: 'text', edge: 'none', ...at('cc', -125, -112, 220, 24) }],
       ['k-flight-title', 'text', { name: 'Flight', text: 'LET', font: 'tiny', tone: 'dim', edge: 'none', ...at('cc', -125, -78, 220, 14) }],
-      ['k-flight', 'controls', { name: 'Controls of flight', of: 'flight', ...at('cc', -125, 6, 220, 136) }],
+      ['k-flight', 'controls', { name: 'Controls of flight', of: 'flight', ...at('cc', -125, 14, 220, 152) }],
       ['k-weapons-title', 'text', { name: 'Weapons', text: 'ZBRANĚ', font: 'tiny', tone: 'dim', edge: 'none', ...at('cc', 125, -78, 220, 14) }],
       ['k-weapons', 'controls', { name: 'Controls of weapons', of: 'weapons', ...at('cc', 125, -28, 220, 68) }],
       ['k-world-title', 'text', { name: 'Base and allies', text: 'ZÁKLADNA A SPOJENCI', font: 'tiny', tone: 'dim', edge: 'none', ...at('cc', 125, 24, 220, 14) }],
@@ -119,7 +119,7 @@ export const screens = () => [
       ['h-hull', 'bar', { show: 'powered', name: 'Hull', value: 'hp', parts: 0, ...at('lb', 18, -14, 104, 9) }],
       ['h-fuel', 'bar', { show: 'powered', name: 'Fuel', value: 'fuel', parts: 0, ...at('lb', 18, -26, 104, 9) }],
       ['h-ammo', 'ammo', { show: 'powered', name: 'Ammo', ...at('rb', -18, -36, 70, 24) }],
-      ['h-abilities', 'abilities', { show: 'powered', name: 'Abilities', ...at('rb', -18, -12, 110, 18) }],
+      ['h-abilities', 'abilities', { show: 'powered', name: 'Abilities', ...at('rb', -18, -12, 133, 18) }],
       ['h-compass', 'compass', { show: 'powered', name: 'Compass', hide: true, ...at('cb', 0, -12, 80, 80) }],
       ['h-visit', 'button', { show: 'visit', name: 'Visit the planet', text: '{visit}', look: 'hint', align: 0.5, key: 'N', action: 'do:visit', ...at('cb', 0, -70, 110, 15), snd: { press: 'click' } }],
       ['h-radio', 'message', { show: 'powered', name: 'Radio of allies', ...at('cb', 0, -14, 300, 48) }],

@@ -176,6 +176,15 @@ export default [
     { shape: 'disc', n: 12, speed: [60, 220], dir: 0, spread: 46, life: [0.2, 0.5], size: [6, 1], colors: FIRE, drag: 4, area: 6 }, sparks(FIRE, 26, { spread: 60, speed: [160, 480], life: [0.15, 0.5], size: [12, 2], drag: 4, inherit: 0.4 }),
     { shape: 'dot', n: 30, speed: [15, 100], life: [0.5, 1.5], size: [2, 1], colors: FIRE, alpha: [1, 0], add: 1, drag: 2, area: 12, inherit: 1 }
   ] },
+  // The crash guard brakes (ships/guard.js): retro thrusters at the nose
+  { id: 'guard', name: 'Crash guard', folder: 'Abilities', sound: 'guard', vol: 0.9, parts: [
+    flash('#ffb52e', 26, 0.2), { shape: 'ring', n: 1, ...still, life: [0.35, 0.35], size: [22, 5], width: 2, colors: ['#ffffff', '#ffd08a', '#ffb52e'], alpha: [0.3, 1], add: 1 },
+    sparks(ION, 16, { spread: 80, speed: [120, 300], life: [0.12, 0.35], size: [8, 2] })
+  ] },
+  { id: 'guard-jets', name: 'Retro thrusters', folder: 'Abilities', lasting: true, parts: [
+    { shape: 'line', rate: 90, speed: [110, 240], spread: 46, life: [0.08, 0.24], size: [9, 2], colors: ION, alpha: [0.9, 0], add: 1, area: 3, inherit: 1 },
+    { shape: 'disc', rate: 34, speed: [40, 110], spread: 60, life: [0.2, 0.5], size: [1.5, 4.5], colors: ['#c8dce8', '#6a8494', '#34444e'], alpha: [0.5, 0], drag: 4, area: 3, inherit: 0.6 }
+  ] },
   { id: 'shockwave', name: 'Shockwave', folder: 'Abilities', sound: 'shockwave', vol: 0.9, parts: [
     flash('#3fdc78', 46, 0.3),
     { shape: 'ring', n: 1, ...still, life: [0.55, 0.55], size: [6, 115], width: 3, colors: GREEN, alpha: [1, 0], add: 1 },

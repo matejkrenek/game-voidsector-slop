@@ -15,3 +15,17 @@ export function bump(ship, at, walls, r, hit) {
     hit(-into, ship.x - nx * r, ship.y - ny * r, nx, ny);
   }
 }
+// Where on the way dx, dy (0 to 1) something of size r meets one of the walls, Infinity = nowhere. x, y = from the middle of the building
+export function wayTo(x, y, dx, dy, walls, r) {
+  let best = Infinity;
+  for (const [l, t, right, b] of walls) {
+    let from = 0, to = 1;
+    for (const [p, d, a, z] of [[x, dx, l - r, right + r], [y, dy, t - r, b + r]]) {
+      if (!d) { if (p <= a || p >= z) to = -1; continue; }
+      const u = (a - p) / d, v = (z - p) / d;
+      from = Math.max(from, Math.min(u, v)); to = Math.min(to, Math.max(u, v));
+    }
+    if (from <= to) best = Math.min(best, from);
+  }
+  return best;
+}

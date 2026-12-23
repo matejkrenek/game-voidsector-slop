@@ -20,7 +20,7 @@ const radius = (site, i) => site.r + FIRST + i * STEP;
 
 // crash = from crash.js. room() = how much the storage of the base can still take, store(id, n) puts it there and returns how much of it
 export function createSites(stage, pilot, field, base, { crash = () => null, room, store }) {
-  const { data, camera, sfx, fx } = stage, ship = pilot.body, crew = createCrew(stage), wreckers = createCrew(stage);
+  const { data, camera, sfx, fx } = stage, ship = pilot.body, crew = createCrew(stage), wreckers = createCrew(stage), girth = () => Math.min(24, ship.r * 0.75);   // girth: the size of the ship against walls
   let sites = [], convoys = [], job = null, queue = [], ghost = null, doomed = null, wrecks = [], fallen = 0, plan = 0, shapes = [];
   // site: { kind: 'ring' | 'outpost', x, y, name, mix: { material: part of 1 }, load: { material: n }, next: seconds, cell, r, rings (of a planet) | plan }
   // convoy: { site, load, way: pixels flown, long }. job: { site, t, seconds, ends: boxes at the ends of a growing ring }. queue: { site, door } waiting for the robots. ghost: a hologram, from look()
@@ -232,6 +232,8 @@ export function createSites(stage, pilot, field, base, { crash = () => null, roo
     demolish,
     get count() { return sites.length; },
     get planets() { return field.planets.filter(free); },
+    // What the ship can crash into, for ahead.js
+    get barriers() { return sites.filter(s => s.kind !== 'ring' && far(s, ship) < FAR).map(s => ({ x: s.x, y: s.y, walls: shapes[s.plan].walls, r: girth() })); },
     at: (x, y, r) => sites.some(s => far(s, { x, y }) < r + (s.r ? radius(s, s.rings + waits(s)) : ROOM)),   // only what was built, near() counts planets too
     near: (x, y, r) => sites.some(s => far(s, { x, y }) < r + (s.r ? radius(s, s.rings + waits(s)) : ROOM)) || field.planets.some(p => far(p, { x, y }) < p.r + r),
     get icon() { return shapes[0].canvas; },
@@ -266,7 +268,7 @@ export function createSites(stage, pilot, field, base, { crash = () => null, roo
         if (far(s, ship) > FAR) continue;
         if (s.kind === 'ring') { field.keepOut(s.x, s.y, radius(s, Math.max(0, works(s) - 1)) + 8); continue; }
         field.keepOut(s.x, s.y, ROOM);
-        if (!base.busy && pilot.move !== 'loop' && pilot.move !== 'light') bump(ship, s, shapes[s.plan].walls, Math.min(24, ship.r * 0.75), (...blow) => { const [speed, x, y, nx, ny] = blow; crash()?.hit('base', speed, Infinity, x, y, nx, ny); });
+        if (!base.busy && pilot.move !== 'loop' && pilot.move !== 'light') bump(ship, s, shapes[s.plan].walls, girth(), (...blow) => { const [speed, x, y, nx, ny] = blow; crash()?.hit('base', speed, Infinity, x, y, nx, ny); });
       }
     },
     draw(g, alpha) {
