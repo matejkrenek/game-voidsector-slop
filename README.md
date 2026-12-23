@@ -15,6 +15,10 @@ The game speaks Czech, that is its first language: menus, the HUD, the dock, tal
 ## Publish
 `npm run files` prints the files of the page, engine included, as `[{ as, path }]`. The page uses the artifact capabilities `db` and `downloads`.
 
+Players get the same page with the developer mode off: only the game, without the bar and editors (`start({ play: 'game' })`, see Developer mode in `engine/README.md`). Ctrl + Alt + D or `?dev` brings the editors back. The debug menu can be opened only with the developer mode on.
+
+`.github/workflows/pages.yml` puts it on GitHub Pages after every change of `main`, once Pages are turned on in the settings of the repository (Source: GitHub Actions). The engine is a repository of its own: while it is private, the secret `ENGINE_TOKEN` holds a token that can read it. There is no database there, saved games stay in the browser and edits from the editors come from `data/edits.js`, a copy of the database of the artifact, which has to be copied again after editing.
+
 ## Content
 The game is built step by step from an empty canvas in the editors of the engine: sprites and effects, sounds, UI, and only then the game itself. So far it has modular ships and the UI: main menu, settings and HUD.
 - `project.js` plugs the content into the engine, formats are in `engine/README.md`

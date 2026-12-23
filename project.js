@@ -15,6 +15,7 @@ import { soundFolders, uiSounds } from './sound/sounds.js';
 import { showcase } from './ships/pictures.js';
 import { SONGS, SITUATIONS } from './sound/music.js';
 import { makeLevels } from './ships/levels.js';
+import { edits } from './data/edits.js';
 
 extend({
   project: { hide: ['model', 'world'], empty: true, ui: 'smooth', ground: GREEN.back, showcase, sheet: { back: '#060d09', ink: GREEN.ink, main: GREEN.main, dim: GREEN.dim, line: GREEN.line, font: '"Voidsector Mono", monospace' } },
@@ -25,11 +26,11 @@ extend({
     { id: 'buildings', name: 'Buildings', icon: 'cube', root: 'buildings', load: () => import('./buildings/view.js').then(m => m.createBuildingsView) },
     { id: 'biomes', name: 'Biomes', icon: 'biome', root: 'biomes', load: () => import('./biomes/view.js').then(m => m.createBiomesView) }
   ],
-  parts: { kinds: KINDS, marks: MARKS },
+  edits, parts: { kinds: KINDS, marks: MARKS },
   building: { cell: CELL, kinds: BLOCKS, link: LINK.id, looks: { [RED.P]: Object.fromEntries(Object.entries(COLORS).map(([k, c]) => [c, RED[k]])) } },
   tables, dialogues, talkActions: { shop: 'Open the shop' }, sprites, effects, soundFolders, songs: SONGS, situations: SITUATIONS,
   fonts, skins, skin: 'phosphor', elements, screens, sounds: uiSounds,
   values: data.values, numbers: data.numbers, commands: data.commands, conditions: data.conditions, sample: data.sample
 });
 makeLevels();
-start({ first: 'game' });
+start({ first: 'game', play: 'game' });
