@@ -1,6 +1,7 @@
-// The name of the studio, shown once before the game starts. A browser plays no sound before the first click or key, so it waits for one if there was none yet.
+// The name of the studio, shown once before the game starts. A browser plays no sound before the first click or key, so it waits for one if there was none yet. An app does not wait.
 // The slams are the sound 'studio' (sound/progress.js), the voice is a recording made by sound/voice/studio.py. Before them the hall wakes up (the sound 'studio-hall'), at the end the camera flies away ('studio-dive').
 // The screen Studio reads data.studio = { t: seconds of the logo, null = it waits }, drawn by ui/studio.js
+import { desktop } from 'engine';
 import { DIVE, LEAD, LONG } from '../studio/scene.js';
 import { closeStudio, prepareStudio } from '../ui/studio.js';
 
@@ -10,7 +11,7 @@ const VOICE = new URL('../sound/voice/studio.ogg', import.meta.url);
 export function createStudio(root, stage, volume, done) {
   const { data } = stage;
   let on = false, last = 0, voice = null, speech = null, ready = false, wants = false;   // ready: the scene can be drawn, wants: a key was pressed before that
-  const SOUNDS = { hall: 'studio-hall', slams: 'studio', dive: 'studio-dive' }, sound = id => stage.uiSounds.use({ snd: { press: id } }), heard = () => navigator.userActivation?.hasBeenActive ?? false;
+  const SOUNDS = { hall: 'studio-hall', slams: 'studio', dive: 'studio-dive' }, sound = id => stage.uiSounds.use({ snd: { press: id } }), heard = () => !!desktop || (navigator.userActivation?.hasBeenActive ?? false);
   // Read before it is needed, so that the words sit on the slams
   const words = fetch(VOICE).then(r => r.arrayBuffer()).then(x => new OfflineAudioContext(1, 1, 44100).decodeAudioData(x)).then(x => { voice = x; }).catch(e => console.error('Voice of the logo', e));
   function speak() {

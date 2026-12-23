@@ -7,6 +7,10 @@
   "scripts": {
     "setup": "git submodule update --init",
     "start": "npx --yes http-server -c-1 -p 8080 .",
-    "files": "node engine/tools/pack.mjs ."
+    "files": "node engine/tools/pack.mjs .",
+    "desktop:setup": "npm ci --prefix engine/desktop",
+    "desktop": "node engine/desktop/build.mjs . --run",
+    "desktop:build": "node engine/desktop/build.mjs .",
+    "steam": "node engine/desktop/steam.mjs ."
   }
 }
