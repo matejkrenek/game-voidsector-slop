@@ -27,6 +27,22 @@ export function meets(t, s) {
   }
   return null;
 }
+// Where a round thing touches the ship: [x, y, nx, ny: the way out of it] or null. It is looked for in the middle and on two circles
+export function touches(t, x, y, r) {
+  const m = maskOf(spriteOf(t.sprite));
+  if (Math.hypot(x - t.x, y - t.y) > m.reach + r) return null;
+  const c = Math.cos(t.rot), n = Math.sin(t.rot);
+  let sx = 0, sy = 0, count = 0;
+  for (let i = 0; i < 33; i++) {
+    const a = i * Math.PI / 8, d = i < 16 ? r : i < 32 ? r / 2 : 0, px = x + Math.cos(a) * d, py = y + Math.sin(a) * d, u = px - t.x, v = py - t.y;
+    if (m.full(Math.floor(u * c + v * n + m.w / 2), Math.floor(v * c - u * n + m.h / 2))) { sx += px; sy += py; count++; }
+  }
+  if (!count) return null;
+  sx /= count; sy /= count;
+  let nx = x - sx, ny = y - sy, l = Math.hypot(nx, ny);
+  if (l < 0.5) { nx = x - t.x; ny = y - t.y; l = Math.hypot(nx, ny); }   // deep inside
+  return l ? [sx, sy, nx / l, ny / l] : [sx, sy, 0, -1];
+}
 // t: { x, y, r, health, most, shield, cover }, most and cover = when full. A ship without a shield has no cover. ink = colour of the number, without it there is only the bar
 export function drawHealth(g, t, color, { ink, shield } = {}) {
   const w = Math.max(24, Math.min(60, t.r * 1.6)), x = t.x - w / 2, y = t.y + t.r + 7;

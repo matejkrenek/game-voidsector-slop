@@ -82,7 +82,7 @@ export function createTargets(stage, ours) {
         if (at) continue;
         if (s.life <= 0) fire.remove(s);   // allies fight out of the picture too
       }
-      for (const t of pool) t.lit = Math.max(0, t.lit - dt * 7);
+      for (const t of pool) { t.lit = Math.max(0, t.lit - dt * 7); const slow = Math.exp(-2.2 * dt); t.x += t.vx * dt; t.y += t.vy * dt; t.vx *= slow; t.vy *= slow; }   // thrown by a crash (crash.js)
       for (const n of numbers) { n.left -= dt; n.y -= 26 * dt; }
       numbers = numbers.filter(n => n.left > 0);
     },
