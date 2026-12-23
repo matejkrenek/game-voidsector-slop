@@ -1,14 +1,14 @@
-// The debug menu over the running game: try music, another ship, how much of everything it has, enemies to shoot at, and pilots who can be recruited. Opened by the button on the left or the key under Esc, the game does not stop.
-// Create it before the stage, so that it gets its key first. on: { situations: [{ id, name }], the first one with the id '' leaves the choice to the game, enemies(): [{ id, name }], picture(id): canvas, tune(id), ship(), gauges: [{ name, min, max(), get(), set(v), text(v) }], refill(), unload(), outage(), grant(), materials(): [{ id, name }], ore(material): canvas, give(id, amount), enemy(id), clear(), allies(): [{ id, name }], allyPicture(id): canvas, ally(id), dismiss(), merchants: [{ id, name }], merchantPicture(id): canvas, merchant(id), decorations(), roaming(), roam(), armed(), arm(), after() }
+// The debug menu over the running game: try music, another ship, how much of everything it has, biomes to visit, enemies to shoot at, and pilots who can be recruited. Opened by the button on the left or the key under Esc, the game does not stop.
+// Create it before the stage, so that it gets its key first. on: { situations: [{ id, name }], the first one with the id '' leaves the choice to the game, enemies(): [{ id, name }], picture(id): canvas, tune(id), ship(), gauges: [{ name, min, max(), get(), set(v), text(v) }], refill(), unload(), outage(), grant(), materials(): [{ id, name }], ore(material): canvas, give(id, amount), biomes(): [{ id, name }], biome(id): flies to the nearest one, enemy(id), clear(), allies(): [{ id, name }], allyPicture(id): canvas, ally(id), dismiss(), merchants: [{ id, name }], merchantPicture(id): canvas, merchant(id), decorations(), roaming(), roam(), armed(), arm(), after() }
 const GIVE = 50;   // of a material by one click
 
 export function createDebug(root, on) {
   const box = document.createElement('div');
   box.className = 'debug';
   box.hidden = true;
-  box.innerHTML = '<button type="button" data-do="toggle" aria-expanded="false">LADĚNÍ</button><div class="body" hidden><h2>Hudba</h2><div class="music"></div><h2>Loď</h2><button type="button" data-do="ship">Náhodná loď</button><div class="gauges"></div><button type="button" data-do="refill">Doplnit vše</button> <button type="button" data-do="unload">Vysypat náklad</button> <button type="button" data-do="outage">Výpadek energie</button> <button type="button" data-do="grant">Materiál na základnu</button><h2>Přidat materiál</h2><div class="materials crafts"></div><h2>Nepřátelé</h2><button type="button" data-do="arm" aria-pressed="false">Nepřátelé létají a střílejí</button><div class="enemies crafts"></div><button type="button" data-do="clear">Odstranit nepřátele</button><h2>Piloti, F u nich = rozhovor</h2><button type="button" data-do="roam" aria-pressed="false">Spojenci mají rozchod (G)</button><div class="allies crafts"></div><button type="button" data-do="dismiss">Odstranit piloty</button><h2>Obchodníci</h2><div class="merchants crafts"></div><button type="button" data-do="decorations">Všechny ozdoby +1</button></div>';
+  box.innerHTML = '<button type="button" data-do="toggle" aria-expanded="false">LADĚNÍ</button><div class="body" hidden><h2>Hudba</h2><div class="music"></div><h2>Loď</h2><button type="button" data-do="ship">Náhodná loď</button><div class="gauges"></div><button type="button" data-do="refill">Doplnit vše</button> <button type="button" data-do="unload">Vysypat náklad</button> <button type="button" data-do="outage">Výpadek energie</button> <button type="button" data-do="grant">Materiál na základnu</button><h2>Přenést k biomu</h2><div class="biomes"></div><h2>Přidat materiál</h2><div class="materials crafts"></div><h2>Nepřátelé</h2><button type="button" data-do="arm" aria-pressed="false">Nepřátelé létají a střílejí</button><div class="enemies crafts"></div><button type="button" data-do="clear">Odstranit nepřátele</button><h2>Piloti, F u nich = rozhovor</h2><button type="button" data-do="roam" aria-pressed="false">Spojenci mají rozchod (G)</button><div class="allies crafts"></div><button type="button" data-do="dismiss">Odstranit piloty</button><h2>Obchodníci</h2><div class="merchants crafts"></div><button type="button" data-do="decorations">Všechny ozdoby +1</button></div>';
   root.append(box);
-  const [toggle, body] = box.children, music = box.querySelector('.music'), materials = box.querySelector('.materials'), enemies = box.querySelector('.enemies'), allies = box.querySelector('.allies'), merchants = box.querySelector('.merchants'), arm = box.querySelector('[data-do=arm]'), roam = box.querySelector('[data-do=roam]');
+  const [toggle, body] = box.children, music = box.querySelector('.music'), materials = box.querySelector('.materials'), biomes = box.querySelector('.biomes'), enemies = box.querySelector('.enemies'), allies = box.querySelector('.allies'), merchants = box.querySelector('.merchants'), arm = box.querySelector('[data-do=arm]'), roam = box.querySelector('[data-do=roam]');
   const button = (attribute, id, name) => { const b = document.createElement('button'); b.type = 'button'; b.dataset[attribute] = id; b.append(name); return b; };
   music.append(...on.situations.map(s => button('music', s.id, s.name)));
   const crafts = (what, list, picture) => list.map(e => { const b = button(what, e.id, e.name); b.prepend(picture(e.id)); return b; });
@@ -32,6 +32,7 @@ export function createDebug(root, on) {
     refresh();
     if (!yes) return;   // the ships could have been changed meanwhile
     materials.replaceChildren(...on.materials().map(m => { const b = button('give', m.id, `${m.name} +${GIVE}`); b.prepend(on.ore(m)); return b; }));
+    biomes.replaceChildren(...on.biomes().map(b => button('biome', b.id, b.name)));
     enemies.replaceChildren(...crafts('enemy', on.enemies(), on.picture));
     allies.replaceChildren(...crafts('ally', on.allies(), on.allyPicture));
     merchants.replaceChildren(...crafts('merchant', on.merchants, on.merchantPicture));
@@ -39,10 +40,11 @@ export function createDebug(root, on) {
   box.addEventListener('click', e => {
     const b = e.target.closest('button');
     if (!b) return;
-    const { do: what, music, enemy, ally, give, merchant } = b.dataset;
+    const { do: what, music, enemy, ally, give, merchant, biome } = b.dataset;
     if (what === 'toggle') open(body.hidden);
     else if (music !== undefined) on.tune(music);
     else if (give) on.give(give, GIVE);
+    else if (biome) on.biome(biome);
     else if (enemy) on.enemy(enemy);
     else if (ally) on.ally(ally);
     else if (merchant) on.merchant(merchant);
