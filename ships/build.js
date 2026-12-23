@@ -1,5 +1,5 @@
 // Builds: { id, hull, parts: { path: id of a sprite } }, plain data that can be stored. What sockets and parts are is in engine/2d/modular.js
-import { assemble, fits, partsOf, rowsOf, spriteOf, twin } from 'engine';
+import { assemble, fits, openStore, partsOf, rowsOf, spriteOf, twin } from 'engine';
 import SPRITES from '../art/sprites.js';
 
 export const HULLS = ['hull', 'enemy-hull'];   // kinds of parts a ship is built on
@@ -16,6 +16,12 @@ export const isBuild = b => typeof b?.hull === 'string' && !!b.parts && typeof b
 // An edited hull does not carry its start, the default one does
 export const startOf = hull => hull.start ?? SPRITES.find(h => h.id === hull.id)?.start ?? {};
 export const starter = hull => ({ id: hull.id, hull: hull.id, parts: { ...startOf(hull) } });
+// The builds saved in the Ships view, a hull without one has its start
+let store = null, saved = new Map();
+export function openBuilds() {
+  store ??= openStore(all => { saved = new Map(all.map(b => [b.id, b])); }, () => {}, 'ships', isBuild);
+  return { ready: store.ready, get: hull => saved.get(hull.id) ?? starter(hull) };
+}
 const socketsOf = build => assemble(hullOf(build.hull), build.parts).sockets;
 // Drops parts whose socket is gone
 const tidy = build => ({ ...build, parts: Object.fromEntries(socketsOf(build).filter(s => s.part).map(s => [s.path, s.part])) });

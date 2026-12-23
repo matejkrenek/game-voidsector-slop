@@ -2,6 +2,7 @@
 import { createBackdrop2d, createPool, createStage2d, effectOf, makeSprite, onTable, rowOf, spriteOf, wholeSprite } from 'engine';
 import { effectsVolume, onSetting } from '../ui/data.js';
 import { flightOf } from './build.js';
+import { moveShot, shootFrom } from './craft.js';
 import { createMoves } from './moves.js';
 import { effectAt, effectsOf, isRocket, weaponAt } from './weapons.js';
 
@@ -17,11 +18,9 @@ export function createFlight(host) {
     stage.sfx.prepare(['engine-start', 'engine-off', ...effectsOf(marks).map(id => effectOf(id)?.sound)]);
   }
   function shoot(m, i, fx, camera) {
-    const w = weaponAt(m), key = m.path + '/' + i, [x, y] = place(m), rot = ship.rot + (Math.random() - 0.5) * w.spread * Math.PI / 180, v = w.push ? w.from : w.speed, c = Math.cos(rot), s = Math.sin(rot), half = (spriteOf(w.shot)?.w ?? 0) / 2;
-    ready.set(key, stage.time + w.every);
-    const effect = effectAt(m);
-    if (effect) fx.play(effect, x, y, { angle: ship.rot, vx: ship.vx, vy: ship.vy });
-    if (w.shot) shots.add({ x: x + c * half, y: y + s * half, rot, sprite: w.shot, v, kind: w, half, sx: ship.vx, sy: ship.vy, vx: 0, vy: 0, r: half, life: 2.5 });
+    const w = weaponAt(m);
+    ready.set(m.path + '/' + i, stage.time + w.every);
+    shootFrom(ship, m, w, shots, fx.play, {}, place(m));
     if (w.kick) camera.shake(w.kick);
   }
   const stage = createStage2d(host, {
@@ -59,12 +58,8 @@ export function createFlight(host) {
         camera.shake(shock.kick);
       }
       for (const s of shots) {
-        if (s.kind.push) s.v = Math.min(s.kind.speed, s.v + s.kind.push * dt);
-        const c = Math.cos(s.rot), n = Math.sin(s.rot);
-        s.vx = c * s.v + s.sx; s.vy = n * s.v + s.sy;
-        s.x += s.vx * dt; s.y += s.vy * dt;
-        if (s.kind.trail) fx.stream(s.kind.trail, s.x - c * s.half, s.y - n * s.half, dt, { angle: s.rot });
-        if ((s.life -= dt) <= 0 || !camera.sees(s.x, s.y, 80)) shots.remove(s);
+        moveShot(s, dt, fx.stream);
+        if (s.life <= 0 || !camera.sees(s.x, s.y, 80)) shots.remove(s);
       }
     },
     draw(g, alpha, { time, particles }) {
