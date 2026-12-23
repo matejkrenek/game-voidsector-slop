@@ -10,6 +10,7 @@ import { createPilot } from '../ships/pilot.js';
 import { createBackground } from '../space/background.js';
 import { createAllies } from '../game/allies.js';
 import { IDLE, createBase } from '../game/base.js';
+import { createEnding, endingTimes } from '../game/ending.js';
 import { createExecution, executionTimes } from '../game/execution.js';
 import { createField } from '../game/field.js';
 import { FILMS } from '../game/films.js';
@@ -23,6 +24,7 @@ import { SPACE } from '../game/view.js';
 
 const HOLOGRAM = [0.5, 1.8], TALK = [0.8, 7, 1.2];   // seconds: when the hologram shows and when it is put down; before a talk, the talk, after it
 const BELOW = 190, SLOW = 75;   // how far under the base the ship comes from, how fast it flies in
+const DRIVE = { x: 80, y: -8, block: { part: 'block-reactor', x: 4, y: -2, turn: 0 } };   // the room in the last film: its middle and its square
 const HOME = { x: 0, y: 0 }, PLACE = 125;   // the base in films, how far from the ship it is built
 
 export function createSet(stage) {
@@ -34,6 +36,7 @@ export function createSet(stage) {
   let docked = false, inside = false, ally = null, film = null;   // inside: is the base in this film
   const base = createBase(stage, pilot, field, { name: 'film-home', onTow() {}, onDock(yes) { docked = yes; if (yes) camera.zoomTo(rowOf('films', 'dock').zoom); else { pilot.watch(false); camera.zoomTo(1); } } });
   const rescue = createRescue(stage, { pilot, field, base });
+  const ending = createEnding(stage, pilot, { radio, from: () => ({ x: ship.x, y: ship.y, home: base.at, drive: { x: base.at.x + DRIVE.x, y: base.at.y + DRIVE.y } }), world: (g, alpha) => base.draw(g, alpha), after() {} });
   const visit = createVisit(stage, pilot, field, { landed: () => stage.show(null), back: () => stage.show(null) }), WORLD = 'forest';
   const near = () => { field.enter({ seed: 5 }); field.settle(WORLD); field.update(0, true); visit.look(true); };   // a planet in front of the ship
   stage.gfx.background = background.color;
@@ -53,6 +56,13 @@ export function createSet(stage) {
       moments: openingTimes,
       begin({ hull }) { stage.show('opening'); opening.begin({ hull }); },
       update(dt) { opening.update(dt); }
+    },
+    {
+      id: 'ending', name: 'Ending', song: ending.song, options: [],
+      parts: [part('ending', 'charge', 'Shards wake up'), part('ending', 'jump', 'Jump'), part('ending', 'home', 'Home'), part('ending', 'title', 'Title'), part('ending', 'roll', 'Credits')],
+      moments: endingTimes,
+      begin() { withBase(); base.stand(HOME.x, HOME.y); base.load({ x: HOME.x, y: HOME.y, done: true, blocks: [...base.plan, DRIVE.block] }); pilot.enter(HOME.x, HOME.y + 20); stage.show('ending'); ending.begin(); },
+      update(dt) { ending.update(dt); }
     },
     // The game draws one of them, all have the lengths of the same row
     ...FILMS.map(({ id, name, song }) => ({
@@ -137,7 +147,7 @@ export function createSet(stage) {
       if (execution.on) execution.end();
       rescue.end();
       visit.reset();
-      opening.end();
+      opening.end(); ending.end();
       talk.closed(); talk.reset(); allies.clear(); stage.particles.clear(); stage.fx.clear();
       inside = docked = false; ally = null; stage.time = 100; stage.loop.speed = 1; data.store = {}; data.radio = null;
       for (const m of waresOf()) data[m.id] = 0;
@@ -149,6 +159,7 @@ export function createSet(stage) {
     },
     draw(g, alpha) {
       if (opening.on) { g.fade = opening.fade; if (opening.space) background.draw(g, stage.time, { light: 0.8 }); return opening.draw(g, alpha); }
+      if (ending.on) { g.fade = ending.fade; if (ending.space) background.draw(g, stage.time, { light: 0.8 }); return ending.draw(g, alpha); }
       g.fade = rescue.fade ?? execution.fade;
       visit.aim(alpha);
       if (visit.on && !visit.space) { visit.draw(g, alpha); if (visit.ground) pilot.draw(g, alpha, stage); return; }

@@ -32,7 +32,7 @@ export default {
     opens('shield', 'Shield core', 'part', 'shield',           2, 2, 90), opens('guard', 'Crash guard', 'ability', 'guard',      2, 2, 90), opens('shockwave', 'Shockwave', 'ability', 'shockwave', 2, 2, 120),
     opens('twin', 'Twin cannon', 'part', 'twin',               2, 2, 60), opens('gatling', 'Gatling', 'part', 'gatling',        2, 2, 90), opens('missile', 'Missile', 'part', 'missile',        2, 2, 90),
     opens('swept', 'Swept wing', 'part', 'swept',              2, 1, 60), opens('double', 'Double engine', 'part', 'double',    2, 2, 60), opens('cargo', 'Cargo box', 'part', 'cargo',          2, 1, 60),
-    opens('sensor', 'Sensor', 'room', 'sensor',                2, 2, 90), opens('multi', 'Multi-purpose room', 'room', 'multi', 2, 1, 30),
+    opens('sensor', 'Sensor', 'room', 'sensor',                2, 2, 90), opens('drive', 'Jump drive', 'room', 'reactor',            2, 3, 180), opens('multi', 'Multi-purpose room', 'room', 'multi', 2, 1, 30),
     opens('ring', 'Mining ring', 'site', 'ring',               3, 3, 180), opens('outpost', 'Mining outpost', 'site', 'outpost', 3, 3, 180),
     opens('tower-gatling', 'Gatling turret', 'room', 'tower-gatling', 3, 2, 120), opens('tower-cannon', 'Cannon turret', 'room', 'tower-cannon', 3, 2, 150), opens('tower-missile', 'Missile turret', 'room', 'tower-missile', 3, 3, 180),
     opens('turret', 'Turret of a ship', 'part', 'turret',      3, 2, 120), opens('pod', 'Rocket pod', 'part', 'pod',            3, 2, 120), opens('torpedo', 'Torpedo', 'part', 'torpedo',       3, 3, 180),

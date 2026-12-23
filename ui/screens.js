@@ -13,6 +13,7 @@ export const screens = () => [
   {
     id: 'menu', name: 'Main menu', music: 'menu', els: make([
       ['m-logo', 'logo', { name: 'Logo', ...at('lc', 44, -43, 146, 66) }],
+      ['m-finished', 'text', { name: 'The game was finished', text: 'DOHRÁNO', show: 'finished', font: 'tiny', tone: 'dim', edge: 'none', ...at('lc', 44, 0, 146, 12) }],
       ['m-continue', 'button', { name: 'Continue', text: 'POKRAČOVAT', font: 'text', action: 'do:continue', show: 'saved', ...at('lc', 44, 18, 146, 20), snd: { press: 'start-game' }, enter: 'fade' }],
       ['m-play', 'button', { name: 'New game', text: 'NOVÁ HRA', font: 'text', action: 'go:opening', ...at('lc', 44, 42, 146, 20), snd: { press: 'start-game' }, enter: 'fade' }],
       ['m-settings', 'button', { name: 'Settings', text: 'NASTAVENÍ', font: 'text', action: 'go:settings', ...at('lc', 44, 66, 146, 20), enter: 'fade' }],
@@ -104,6 +105,17 @@ export const screens = () => [
       crt('i-crt')
     ])
   },
+  // The film at the end of the game (game/ending.js), with the credits in it. After it comes the main menu
+  {
+    id: 'ending', name: 'Ending', music: 'ending', els: make([
+      ['e-bars', 'bars', { name: 'Film bars', lock: true, top: 44, bottom: 84 }],
+      ['e-radio', 'message', { name: 'What is said', font: 'text', back: 0, ...at('cb', 0, -14, 440, 58) }],
+      ['e-title', 'logo', { name: 'Title', show: 'title', ...at('cc', 0, -20, 230, 104) }],
+      ['e-roll', 'roll', { name: 'Credits', ...at('cc', 0, -20, 420, 232) }],
+      ['e-skip', 'button', { name: 'Skip', text: 'PŘESKOČIT', look: 'hint', key: 'Esc', action: 'go:menu', ...at('rt', -12, 8, 96, 15), snd: { press: 'back' } }],
+      crt('e-crt')
+    ])
+  },
   // Level and compass are hidden for now, the eye in the UI view shows them again. Esc works without a hint on the screen
   {
     id: 'hud', name: 'HUD', music: 'drift', els: make([
@@ -125,6 +137,7 @@ export const screens = () => [
       ['h-zone-name', 'zonename', { show: 'powered', name: 'Name of a zone the ship came into', ...at('ct', 0, 98, 300, 30) }],
       ['h-gate', 'gate', { show: 'powered', name: 'What the ship lacks in a zone', ...at('cc', 0, -36, 300, 14) }],
       ['h-hold', 'hold', { show: 'powered', name: 'Materials and cargo', ...at('rt', -18, 13, 200, 11) }],
+      ['h-drive', 'drive', { show: 'powered', name: 'Stages of the jump drive', ...at('rt', -18, 29, 140, 11) }],
       // Fuel over the hull on the left, ammo on the right, under it what the ship can do
       ['h-hull', 'bar', { show: 'powered', name: 'Hull', value: 'hp', parts: 0, ...at('lb', 18, -14, 104, 9) }],
       ['h-fuel', 'bar', { show: 'powered', name: 'Fuel', value: 'fuel', parts: 0, ...at('lb', 18, -26, 104, 9) }],

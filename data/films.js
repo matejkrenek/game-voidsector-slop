@@ -5,6 +5,7 @@ export default {
   id: 'films', name: 'Cutscenes', one: 'Cutscene', note: 'The game knows only these, a new one does nothing.',
   fields: [
     time('opening', 'squad', 'The squad', 2), time('opening', 'hole', 'Black hole', 2), time('opening', 'jump', 'Jump', 2), time('opening', 'alone', 'Alone', 1), time('opening', 'doubles', 'The doubles', 2), time('opening', 'home', 'Way home', 2), time('opening', 'title', 'Title', 1.5),
+    time('ending', 'charge', 'Shards wake up', 3), time('ending', 'jump', 'Jump', 3), time('ending', 'home', 'Home', 3), time('ending', 'title', 'Title', 1), time('ending', 'roll', 'Credits', 5, 60),
     time('execution', 'gather', 'Lining up', 1), time('execution', 'words', 'Last words', 1), time('execution', 'guns', 'Along the guns'), time('execution', 'aim', 'Aiming'), time('execution', 'fire', 'Shots'), time('execution', 'after', 'Aftermath', 1), time('execution', 'dark', 'Going dark', 0.2),
     time('rescue', 'alone', 'Alone', 0.5), time('rescue', 'robots', 'Robots', 2), time('rescue', 'tow', 'Towing', 1), time('rescue', 'home', 'To the base', 1),
     time('visit', 'dive', 'Down to the planet', 0.6), time('visit', 'air', 'In the clouds', 0.4), time('visit', 'land', 'To the ground', 0.6), time('leave', 'climb', 'Climbing', 0.4), time('leave', 'clouds', 'In the clouds', 0.3), time('leave', 'out', 'Out to space', 0.6),
@@ -15,6 +16,8 @@ export default {
   rows: [
     // Cut to its music, bars of 3 s
     { id: 'opening', name: 'Opening', squad: 12, hole: 9, jump: 9, alone: 6, doubles: 6, home: 6, title: 4 },
+    // Cut to its music, bars of 2.727 s
+    { id: 'ending', name: 'Ending', charge: 120 / 11, jump: 120 / 11, home: 120 / 11, title: 60 / 11, roll: 210 / 11 },
     // Cut to its music, 72 beats a minute: the explosion is where the sixth bar begins, at 16.67 s
     { id: 'execution', name: 'Execution', gather: 10 / 3, words: 9.6 - 10 / 3, guns: 3.5, aim: 2, fire: 50 / 3 - 15.1, after: 21.8 - 50 / 3, dark: 1.5, zoom: 3.8, slow: 0.2 },
     // Cut to its music, bars of 2.5 s. Then the base takes over as in Docking

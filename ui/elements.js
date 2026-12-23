@@ -9,6 +9,8 @@ import { drawAlly, drawBars, drawRadio } from './radio.js';
 import { drawGoal, drawNeeds, drawSensor, drawStep, drawTow, drawTrader, drawTrail } from './goal.js';
 import { GROUPS, ROW, drawControls, drawTally } from './controls.js';
 import { drawBurning, drawHeat, drawSunName, drawSunWay } from './sun.js';
+import { drawRoll } from './roll.js';
+import { drawDrive } from './drive.js';
 import { drawGate, drawZone, drawZoneName } from './zone.js';
 import { drawBoot, drawOutage } from './outage.js';
 import { drawNotice, drawScan } from './scan.js';
@@ -227,6 +229,8 @@ export const elements = {
   research: { name: 'Running research', size: [200, 16], make: {}, props: [], draw: drawResearch },
   pins: { name: 'Pinned recipes', size: [200, 75], make: {}, props: [], draw: drawPins },
   goal: { name: 'Goal: the base', size: [140, 12], make: {}, props: [], draw: drawGoal },
+  drive: { name: 'Stages of the jump drive', size: [140, 11], make: {}, props: [], draw: drawDrive },
+  roll: { name: 'Rolling credits', size: [420, 330], make: {}, props: [], draw: drawRoll },
   step: { name: 'What to do next', size: [220, 12], make: {}, props: [], draw: drawStep },
   trader: { name: 'Merchant nearby', size: [120, 12], make: {}, props: [], draw: drawTrader },
   sensor: { name: 'What the sensor has found', size: [120, 12], make: {}, props: [], draw: drawSensor },

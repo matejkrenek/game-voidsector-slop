@@ -24,7 +24,7 @@ const total = load => Object.values(load).reduce((n, v) => n + v, 0), far = (a, 
 const middle = b => { const [w, h] = cellsOf(spriteOf(b.part), b.turn); return { x: (b.x + w / 2) * CELL - 8, y: (b.y + h / 2) * CELL - 8, w: w * CELL, h: h * CELL }; };
 const rowFor = part => rowsOf('blocks').find(r => r.part === part), known = (table, mix) => Object.entries(mix ?? {}).filter(([id, n]) => n > 0 && rowOf(table, id));
 
-// onFall(site row, x, y, r) = one was destroyed.
+// onFall(site row, x, y, r, site) = one was destroyed.
 // foes() = whom they shoot at, as in targets.js. own(x, y, r) = is something of the player so near.
 export function createStrongholds(stage, pilot, field, targets, { foes, own, onFall = () => {}, crash = () => null }) {
   const { fx, sfx, particles, camera } = stage, ship = pilot.body, girth = () => Math.min(24, ship.r * 0.75);   // girth: its size against walls
@@ -41,6 +41,18 @@ export function createStrongholds(stage, pilot, field, targets, { foes, own, onF
     const base = site(id, 'base', x, y);
     for (let i = 0; i < n; i++) { const a = turn + (i + (rnd() - 0.5) * 0.5) / n * Math.PI * 2, d = FAR[0] + rnd() * (FAR[1] - FAR[0]), u = x + Math.cos(a) * d, v = y + Math.sin(a) * d; if (Math.hypot(u, v) >= start) site(`${id}:${i}`, 'outpost', u, v, { of: id }); }
     return base;
+  }
+  // The main base of a zone, the one with its shard (shards.js). It is there from the beginning, on another side of space in every zone
+  function main(zone) {
+    const id = 'main-' + zone.id, rnd = random('main', seed, id);
+    if (sites.has(id)) return sites.get(id);
+    let x = 0, y = 0;
+    for (let i = 0; i < 12; i++) {
+      const a = rnd() * Math.PI * 2, d = Math.max(calm() + 300, zone.from + (0.4 + 0.5 * rnd()) * Math.max(0, zone.till - zone.from));
+      x = Math.cos(a) * d; y = Math.sin(a) * d;
+      if (far({ x, y }, ship) > SLEEP * 1.5 && !own(x, y, SLEEP)) break;
+    }
+    return family(id, x, y, rnd);
   }
   function explore() {
     const px = Math.round(ship.x / PART), py = Math.round(ship.y / PART);
@@ -228,7 +240,7 @@ export function createStrongholds(stage, pilot, field, targets, { foes, own, onF
     for (const [id, v] of mix) load[id] = (load[id] ?? 0) + Math.round(n * v / sum);
     s.blocks.map((b, i) => a.at[i]).sort((p, q) => Math.hypot(q.x, q.y) - Math.hypot(p.x, p.y)).forEach((m, i, all) => blast(s.x + m.x, s.y + m.y, m.w, Math.min(1.6, i * BLAST) * (all.length > 1 ? 1 : 0), i === all.length - 1));
     spill(load, s.x, s.y, a.r * 0.5);
-    onFall(row, s.x, s.y, a.r * 0.5);
+    onFall(row, s.x, s.y, a.r * 0.5, s);
     for (const t of targets.pool) if (t.home === s) { t.home = null; t.errand = false; }   // they live on without a home
     for (const m of a.marks.values()) m.dead = true;
     slots[a.slot] = null;
@@ -281,6 +293,7 @@ export function createStrongholds(stage, pilot, field, targets, { foes, own, onF
 
   return {
     deliver,
+    main, site: id => { const s = sites.get(id); return s && !s.dead ? s : null; },
     // Those near the player
     get around() { return awake(); },
     // Marks for allies who attack: only of buildings that already fight
