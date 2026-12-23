@@ -14,7 +14,7 @@ function drawMount(g, a, lit, x, y) {
   const dot = (r, color) => { g.fillStyle = color; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); };
   dot(lit ? 5 : 3.5, GREEN.back); dot(lit ? 3.75 : 2.25, lit ? GREEN.main : a.on ? GAUGES.nitro : GREEN.warn);
 }
-// Corners around what can be chosen: a module with its sign, a free place, a mount of the ship. The one pointed at shines and has a name
+// What can be chosen: a module with its sign, a free place is only a plus, a mount of the ship a dot. The one pointed at shines and has a name, a module also corners
 export function drawYard(g, b, el, c) {
   const { dock } = c.data, m = c.memory, p = c.pointer?.join();
   if (!dock?.marks) return;
@@ -22,10 +22,10 @@ export function drawYard(g, b, el, c) {
   for (const a of dock.marks) {
     const lit = a.key === dock.lit, x = b.x + a.x * b.w, y = b.y + a.y * b.h, w = a.w * b.w / 2, h = a.h * b.h / 2, k = Math.min(9, w * 0.6, h * 0.6);
     g.save();
-    g.globalAlpha *= lit ? 1 : a.kind === 'mount' ? dock.panel ? 0.55 : 1 : dock.panel ? 0.25 : a.kind === 'free' ? 0.5 + 0.2 * Math.sin(c.time * 3) : 0.6;
+    g.globalAlpha *= lit ? 1 : a.kind === 'mount' ? dock.panel ? 0.55 : 1 : dock.panel ? 0.25 : a.kind === 'free' ? 0.8 + 0.2 * Math.sin(c.time * 3) : 0.6;
     if (a.kind === 'mount') { drawMount(g, a, lit, x, y); g.restore(); continue; }
     g.strokeStyle = lit ? GREEN.main : GREEN.dim; g.lineWidth = lit ? 1.5 : 1; g.beginPath();
-    for (const s of [-1, 1]) for (const t of [-1, 1]) { g.moveTo(x + s * w, y + t * (h - k)); g.lineTo(x + s * w, y + t * h); g.lineTo(x + s * (w - k), y + t * h); }
+    if (lit && a.kind === 'block') for (const s of [-1, 1]) for (const t of [-1, 1]) { g.moveTo(x + s * w, y + t * (h - k)); g.lineTo(x + s * w, y + t * h); g.lineTo(x + s * (w - k), y + t * h); }
     if (a.kind === 'free') { const r = Math.min(4, w * 0.5); g.moveTo(x - r, y); g.lineTo(x + r, y); g.moveTo(x, y - r); g.lineTo(x, y + r); }
     g.stroke();
     if (a.sign) { g.fillStyle = GREEN.back + 'c8'; g.fillRect(x - 9, y - 9, 18, 18); sign(g, a.sign, x - 5, y - 5, 10, lit ? GREEN.main : GREEN.ink); }
@@ -33,8 +33,10 @@ export function drawYard(g, b, el, c) {
   }
   const a = !dock.panel && dock.marks.find(a => a.key === dock.lit);
   if (!a) return;
-  const text = a.name.toUpperCase(), wide = measure(text, 'tiny'), x = b.x + a.x * b.w - wide / 2, y = Math.max(b.y + 2, b.y + (a.y - a.h / 2) * b.h - 17);
-  g.fillStyle = GREEN.back + 'd8'; g.fillRect(x - 5, y, wide + 10, 13);
+  const text = a.name.toUpperCase(), wide = measure(text, 'tiny'), ship = a.kind === 'mount', xs = dock.marks.map(m => m.x);
+  // The name of a mount is over the whole ship, so that it covers nothing
+  const x = b.x + (ship ? (Math.min(...xs) + Math.max(...xs)) / 2 : a.x) * b.w - wide / 2, y = Math.max(b.y + 2, b.y + (ship ? Math.min(...dock.marks.map(m => m.y - m.h / 2)) : a.y - a.h / 2) * b.h - 17);
+  if (a.kind === 'block') { g.fillStyle = GREEN.back + 'd8'; g.fillRect(x - 5, y, wide + 10, 13); }
   write(g, text, x, y, wide, 13, { font: 'tiny', color: GREEN.main });
 }
 export function drawDock(g, b, el, c) {

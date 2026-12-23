@@ -77,10 +77,8 @@ export function createCrew(stage) {
         const x = r.px + (r.x - r.px) * alpha, y = r.py + (r.y - r.py) * alpha, rot = r.prot + turnTo(r.prot, r.rot) * alpha, burn = Math.min(1, Math.hypot(r.vx, r.vy) / 90), c = Math.cos(rot), s = Math.sin(rot);
         if (!camera.sees(x, y, 12)) continue;
         if (r.beam) g.line(x + c * 4, y + s * 4, r.beam.x, r.beam.y, LIGHT, { alpha: 0.8, add: 1 });
-        if (work?.way === 'plates' && r.load) { g.rect(x + c * 6 - 3, y + s * 6 - 3, 6, 6, '#4f7a62'); g.rect(x + c * 6 - 2, y + s * 6 - 2, 4, 4, '#24382e'); }
+        if (work?.way === 'plates' && r.load) { g.rect(x + c * 4 - 1.5, y + s * 4 - 1.5, 3, 3, '#4f7a62'); }
         if (r.size <= 0.4) continue;
-        // A thin rim, so that they are seen over the base, which has the same colour
-        for (const [u, v] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) g.sprite(ROBOT, x + u * 0.7, y + v * 0.7, { rot: rot + Math.PI / 2, flash: 1, flashColor: '#a9ffc4' });
         drawRobot(g, { x, y, rot, burn }, stage.time, r.i);
       }
     }

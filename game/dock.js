@@ -15,7 +15,7 @@ import { canPay, costOf, pay } from './price.js';
 const SERVICES = { armory: ['bullets', 'rockets'], garage: ['repair', 'fuel'] }, SOLD = { armory: ['gun', 'rocket'], hangar: ['wing', 'engine', 'extra'] };
 const SELLER = kind => Object.keys(SOLD).find(role => SOLD[role].includes(kind));
 const SIGNS = { '': 'base', armory: 'cannon', garage: 'wrench', hangar: 'wing', factory: 'build', wing: 'wing', storage: 'cargo', engine: 'nitro', extra: 'build', repair: 'hp', gun: 'cannon', rocket: 'rockets' };
-const FLOOR = '#04080a', RIM = '#a9ffc4';   // under the ship in its detail and around it, so that it stands out
+const FLOOR = '#04080a';   // under the ship in its detail, so that it stands out
 const TRIAL = 'dock-trial';
 const ASIDE = 68, EDGE = 26;   // how far beside the middle of the picture a module is while its list is open on the left, free space around the whole base
 
@@ -184,12 +184,11 @@ export function createDock(stage, pilot, base) {
     eye.x = base.at.x + x - side / zoom; eye.y = base.at.y + y;
     camera.zoomTo(zoom);
   }
-  // The detail: a dark floor and a bright rim behind the ship
+  // The detail: a dark floor under the ship
   function light(g) {
-    const { x, y } = base.at, k = Math.round(1 / camera.zoom * 1e3) / 1e3;
+    const { x, y } = base.at;
     g.layer('dock-floor', { z: -200 });
     g.rect(x - 32, y - 28, 64, 78, FLOOR, { alpha: 0.92 * shade });
-    for (const [u, v] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) g.sprite(trial ? TRIAL : ship.sprite, ship.x + u * k * 2, ship.y + v * k * 2, { rot: ship.rot, flash: 1, flashColor: RIM, alpha: shade });
     if (trial) { g.layer('ship'); g.sprite(TRIAL, ship.x, ship.y, { rot: ship.rot }); }
   }
   function shut() { on = detail = false; shade = 0; trial = null; gain = null; close(); lit = ''; base.peek(false); base.rooms.show(null); }
