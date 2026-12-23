@@ -35,6 +35,7 @@ export const sample = d => Object.assign(d, {
   dock: { marks: [{ key: 'a', kind: 'block', name: 'Zbrojnice', sign: 'cannon', x: 0.6, y: 0.5, w: 0.2, h: 0.36 }], lit: 'a', panel: true, title: 'Zbrojnice', at: 1, gain: { key: 'sample', at: [0.64, 0.5], r: 0.1, from: [0.66, 0.46], list: [{ id: 'nitro', now: 215, next: 208, most: 215 }, { id: 'bullets', now: 20, next: 120, most: 120 }, { id: 'cannon', now: 0, next: 59, most: 59 }] }, rows: [{ as: 'gauge', group: 'Zásoby', sign: 'bullets', name: 'Střelivo', can: true, full: 0.4, after: 1, text: '48/120', cost: [{ id: 'iron', have: 30, need: 4 }] }, { as: 'tile', group: 'Kanóny', icon: 'twin', name: 'Dvojkanón', can: true, note: 'Kanón', cost: [{ id: 'iron', have: 30, need: 20 }, { id: 'crystal', have: 9, need: 5 }] }, { as: 'tile', group: 'Kanóny', icon: 'rail', name: 'Railgun', can: false, cost: [{ id: 'crystal', have: 9, need: 20 }] }] },
   sensor: { material: 'crystal', found: true, angle: -0.8, far: 920 },
   sun: { name: 'Výheň', color: '#ff8a30', angle: 0.4, far: 12400, said: 1 }, heat: { value: 0.62, limit: 0.5, degrees: 950, burns: true },
+  visit: 'NAVŠTÍVIT',
   trader: { angle: 0.6, far: 480, near: false },
   trade: { title: 'Osso', icon: 'xmas-bauble', at: 1, rows: [{ as: 'good', group: 'Konce křídel', icon: 'xmas-cane', name: 'Lízátka', can: true, cost: [{ id: 'iron', have: 30, need: 8 }] }, { as: 'good', group: 'Konce křídel', icon: 'xmas-bauble', name: 'Baňky', can: true, count: 1, cost: [{ id: 'iron', have: 30, need: 8 }, { id: 'crystal', have: 9, need: 2 }] }, { as: 'ask', group: 'Zeptat se', name: 'Odkud jsi?', cost: [], can: true }] },
   tally: [['Čas', '1:12:40'], ['Vzdálenost', '84,2 km'], ['Zničení nepřátelé', 17], ['Vytěžená ruda', 640], ['Spojenci', 2], ['Moduly základny', 4]],
@@ -50,14 +51,15 @@ export const sample = d => Object.assign(d, {
 });
 
 // When an element is visible
-export const conditions = { panel: ['The list in the dock is open', d => !!d.dock?.panel], stored: ['There is something in the storage of the base', d => d.stored > 0], saved: ['There is a saved game', d => !!d.saved], title: ['The title of the opening', d => !!d.title], stranger: ['Talking to a pilot not recruited yet', d => !d.ally?.ours], ours: ['Talking to a recruited pilot', d => !!d.ally?.ours], powered: ['The ship has power', d => d.powered !== false], based: ['The base stands', d => !!d.max_store], free: ['The ship has power and fuel', d => d.powered !== false && !d.goal?.tow] };
+export const conditions = { panel: ['The list in the dock is open', d => !!d.dock?.panel], stored: ['There is something in the storage of the base', d => d.stored > 0], saved: ['There is a saved game', d => !!d.saved], title: ['The title of the opening', d => !!d.title], stranger: ['Talking to a pilot not recruited yet', d => !d.ally?.ours], ours: ['Talking to a recruited pilot', d => !!d.ally?.ours], powered: ['The ship has power', d => d.powered !== false], based: ['The base stands', d => !!d.max_store], free: ['The ship has power and fuel and is in space', d => d.powered !== false && !d.goal?.tow && !d.surface], visit: ['A planet can be visited or left', d => !!d.visit] };
 
 export const commands = {
   continue: { name: 'Continue the saved game' },   // game/save.js
   next: { name: 'Next line of an ally' },   // game/talk.js
   order: { name: 'Ally roams or flies with you' },   // game/allies.js
   recruit: { name: 'Recruit the pilot' },
-  execute: { name: 'Execute the pilot' }, skip: { name: 'Skip the rescue' },   // game/execution.js
+  execute: { name: 'Execute the pilot' }, skip: { name: 'Skip the rescue or the flight to a planet' },   // game/execution.js
+  visit: { name: 'Visit the planet, or leave it' },   // game/visit.js
   build: { name: 'Build, or back to the base without fuel' }, unbuild: { name: 'Back in the build mode', run: d => { d.build?.back?.(); } },   // game/builder.js, base.js
   dock: { name: 'Do what is chosen in the dock', run: d => d.dock?.use?.() }, back: { name: 'Back in the dock', run: d => { d.dock?.back?.(); } }, leave: { name: 'Leave the dock', run: d => { d.dock?.leave?.(); } },   // game/dock.js
   trade: { name: 'Do what is chosen at a merchant', run: d => d.trade?.use?.() }, tradeBack: { name: 'Back at a merchant', run: d => { d.trade?.back?.(); } },   // game/trade.js

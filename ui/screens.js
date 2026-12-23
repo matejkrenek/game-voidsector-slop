@@ -47,7 +47,7 @@ export const screens = () => [
       ['k-weapons-title', 'text', { name: 'Weapons', text: 'ZBRANĚ', font: 'tiny', tone: 'dim', edge: 'none', ...at('cc', 125, -78, 220, 14) }],
       ['k-weapons', 'controls', { name: 'Controls of weapons', of: 'weapons', ...at('cc', 125, -28, 220, 68) }],
       ['k-world-title', 'text', { name: 'Base and allies', text: 'ZÁKLADNA A SPOJENCI', font: 'tiny', tone: 'dim', edge: 'none', ...at('cc', 125, 24, 220, 14) }],
-      ['k-world', 'controls', { name: 'Controls of the base and allies', of: 'world', ...at('cc', 125, 82, 220, 85) }],
+      ['k-world', 'controls', { name: 'Controls of the base and allies', of: 'world', ...at('cc', 125, 90, 220, 102) }],
       ['k-back', 'button', { name: 'Back', text: 'ZPĚT', font: 'small', look: 'solid', align: 0.5, key: 'Esc', action: 'go:menu', ...at('cc', -200, 110, 70, 20), snd: { press: 'back' } }],
       fps('k-fps'),
       crt('k-crt')
@@ -125,6 +125,7 @@ export const screens = () => [
       ['h-ammo', 'ammo', { show: 'powered', name: 'Ammo', ...at('rb', -18, -36, 70, 24) }],
       ['h-abilities', 'abilities', { show: 'powered', name: 'Abilities', ...at('rb', -18, -12, 110, 18) }],
       ['h-compass', 'compass', { show: 'powered', name: 'Compass', hide: true, ...at('cb', 0, -12, 80, 80) }],
+      ['h-visit', 'button', { show: 'visit', name: 'Visit the planet', text: '{visit}', look: 'hint', align: 0.5, key: 'N', action: 'do:visit', ...at('cb', 0, -70, 110, 15), snd: { press: 'click' } }],
       ['h-radio', 'message', { show: 'powered', name: 'Radio of allies', ...at('cb', 0, -14, 300, 48) }],
       ['h-outage', 'outage', { name: 'Power outage', ...at('cc', 0, 67, 200, 50) }],
       ['h-boot', 'boot', { name: 'Systems of a waking ship', lock: true }],
@@ -203,6 +204,14 @@ export const screens = () => [
       ['r-bars', 'bars', { name: 'Film bars', lock: true, top: 44, bottom: 84 }],
       ['r-skip', 'button', { name: 'Skip', text: 'PŘESKOČIT', look: 'hint', key: 'Esc', action: 'do:skip', ...at('rt', -12, 8, 96, 15), snd: { press: 'back' } }],
       crt('r-crt')
+    ])
+  },
+  // The way down to a planet and back (game/visit.js)
+  {
+    id: 'visit', name: 'Visit', els: make([
+      ['y-bars', 'bars', { name: 'Film bars', lock: true, top: 30, bottom: 30 }],
+      ['y-skip', 'button', { name: 'Skip', text: 'PŘESKOČIT', look: 'hint', key: 'Esc', action: 'do:skip', ...at('rt', -12, 8, 96, 15), snd: { press: 'back' } }],
+      crt('y-crt')
     ])
   },
   // The film of an execution (game/execution.js), cut to its music, which it starts itself

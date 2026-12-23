@@ -30,7 +30,7 @@ export function createSuns(stage, pilot, field, player, { safe }) {
   function burn(dt, d) {
     const place = safe() || pilot.light.blind ? 0 : heatAt(sun, d) * Math.min(1.6, 0.6 + 0.4 * sun.row.burns), was = heat;
     heat += (place - heat) * (1 - Math.exp(-dt * (place > heat ? WARMS * Math.max(0.5, sun.row.burns) : COOLS * (safe() ? 4 : 1))));
-    if (heat < 0.004) heat = 0;
+    if (heat < 0.004 && place < heat) heat = 0;
     if (heat > LIMIT) hot = true; else if (hot && heat < LIMIT * 0.8 && heat < was) { hot = false; sfx.play('heat-cools', { x: ship.x, y: ship.y }); fx.play('heat-steam', ship.x, ship.y, { vx: ship.vx, vy: ship.vy, scale: Math.max(1, ship.r / 16) }); }
     beat = Math.max(0, beat - dt * 2.6);
     if (heat > LIMIT * 0.35 && !player.dead) fx.hold('heat', 'heat-sizzle', { vol: 0.75 * clamp((heat - LIMIT * 0.35) / LIMIT), rate: 0.85 + 0.3 * clamp(heat), anywhere: true });
@@ -50,6 +50,8 @@ export function createSuns(stage, pilot, field, player, { safe }) {
   }
   return {
     reset() { reset(); sfx.prepare(sunSounds); },
+    // The ship is over a planet, no sun reaches it there
+    leave() { heat = 0; hot = false; data.sun = data.heat = null; },
     // Is the ship in the heat of a sun?
     get near() { return !!sun && away(sun) < sun.heat; },
     // Where to stand to see the sun of a row of the table: in front of its heat

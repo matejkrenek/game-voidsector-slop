@@ -381,6 +381,12 @@ export function createField(stage, pilot, { crash = () => null, onOre } = {}) {
     patches: r => biomes?.near(camera.x, camera.y, r) ?? [],
     // Suns, orbits and biomes, from cosmos.js
     get cosmos() { return biomes; },
+    // Puts a planet of a kind next to the ship, for the debug menu. It is gone once the player flies far away
+    settle(id) {
+      const row = rowOf('planets', id), cell = Math.round(ship.x / CELL) + ',' + Math.round(ship.y / CELL), list = { planets: [] }, r = row.size / 2 * SCALE;
+      planet(list, cell, row, ship.x + Math.cos(ship.rot) * (r + ship.r + 20), ship.y + Math.sin(ship.rot) * (r + ship.r + 20), random('settled', Math.random()));
+      planets.push(...list.planets);
+    },
     // Planets around the ship
     get planets() { return planets; },
     // Asteroids with ore nearer than r to a place
