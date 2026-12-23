@@ -203,6 +203,7 @@ export function createBase(stage, pilot, field, { onDock, onTow, crash = () => n
       if (ship.y - home.y > HALF + ship.r) dock = null;
     }
   }
+  const tell = stuck => { data.goal = { cost: home ? [] : price(), ready: !home && paid(), tow: stuck ? { cargo: heldOf(data) } : null, home: home && !camera.sees(home.x, home.y, 20) ? { angle: Math.atan2(home.y - ship.y, home.x - ship.x), far: Math.hypot(home.x - ship.x, home.y - ship.y) } : null }; };   // the HUD
   return {
     // Is the ship in its hands? Nothing hurts it then
     get busy() { return !!dock; },
@@ -306,6 +307,8 @@ export function createBase(stage, pilot, field, { onDock, onTow, crash = () => n
     // What stands in it: { row: with the numbers of its level, block: of the plan, x, y, w, h: middle from the middle of the core and size }
     get modules() { return home?.done ? home.blocks.map((b, i) => ({ i, row: rowFor(b), block: b, ...middle(b) })).filter(m => m.row) : []; },
     reset() { home = dock = job = ghost = doomed = null; queue = []; wrecks = []; crew.clear(); wreckers.clear(); bay = BAYS[sizeOf(pilot.build.hull)] ?? BAYS.small; walls = wallsAt(bay); peek = asked = false; roof = 0; opening = false; loads = []; data.goal = null; prepare(); },
+    // Behind the menu: its robots work, but nothing gets any further
+    wait(dt) { crew.update(dt, true); tell(false); },
     // After the ship has moved. free = it can dock now
     update(dt, free) {
       const press = input.hit('build') || asked, stuck = home?.done && !dock && data.fuel <= 0;
@@ -329,7 +332,7 @@ export function createBase(stage, pilot, field, { onDock, onTow, crash = () => n
       }
       crew.update(dt);
       ship.parked = !!dock;
-      data.goal = { cost: home ? [] : price(), ready: !home && paid(), tow: stuck ? { cargo: heldOf(data) } : null, home: home && !camera.sees(home.x, home.y, 20) ? { angle: Math.atan2(home.y - ship.y, home.x - ship.x), far: Math.hypot(home.x - ship.x, home.y - ship.y) } : null };
+      tell(stuck);
     },
     draw(g, alpha) {
       const { time } = stage;

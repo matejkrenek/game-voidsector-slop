@@ -50,8 +50,9 @@ export function createCrew(stage) {
     set done(k) { if (work) work.done = clamp(k, 0, 1); },
     stop() { work = null; },
     clear() { crew = []; work = null; },
-    update(dt) {
-      if (work) { work.left -= dt; if (work.left <= 0) work = null; else if (!work.plates) work.done = Math.max(work.done, 1 - work.left / work.time); }
+    // still = the work goes on, but it does not get any further (behind the menu)
+    update(dt, still) {
+      if (work && !still) { work.left -= dt; if (work.left <= 0) work = null; else if (!work.plates) work.done = Math.max(work.done, 1 - work.left / work.time); }
       for (const r of crew) {
         r.px = r.x; r.py = r.y; r.prot = r.rot; r.spin += dt * 4;
         if (work) r.at = place(r);

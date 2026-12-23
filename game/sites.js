@@ -259,6 +259,8 @@ export function createSites(stage, pilot, field, base, { crash = () => null, roo
       if (!job && queue.length) { const { site, door } = queue.shift(); work(site, 0, door); }
     },
     reset() { sites = []; convoys = []; queue = []; wrecks = []; job = ghost = doomed = null; plan = 0; crew.clear(); wreckers.clear(); prepare(); },
+    // Behind the menu: robots work, but nothing is mined or built
+    wait(dt) { crew.update(dt, true); },
     // After the base
     update(dt) {
       for (const s of sites) mine(s, dt);
