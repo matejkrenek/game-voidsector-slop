@@ -1,10 +1,9 @@
 // Kinds of UI elements in the look of a phosphor monitor. button, bar and panel replace those of the engine, the rest is new
-import { PROPS, drawText, fill, measure, ratio, rowOf, skinOf } from 'engine';
-import { GREEN } from './look.js';
+import { PROPS, drawText, fill, measure, ratio, rowsOf, skinOf } from 'engine';
+import { GAUGES, GREEN } from './look.js';
 import { drawLogo } from './logo.js';
 import { drawCompass } from './compass.js';
 import { drawRadar } from './radar.js';
-import materials from '../data/materials.js';
 import { SETTINGS, setSetting, settings, uiVolume } from './data.js';
 
 const { TEXT, KEY, ACTION, FONT, ALIGN } = PROPS;
@@ -13,15 +12,35 @@ const write = (g, text, x, y, w, h, o) => drawText(g, String(text), x, y, w + 40
 const right = (g, text, x, y, w, h, o) => write(g, text, x + w - measure(text, o.font), y, w, h, o);
 function frame(g, x, y, w, h, color, wide = 1) { g.strokeStyle = color; g.lineWidth = wide; g.strokeRect(x + wide / 2, y + wide / 2, w - wide, h - wide); }
 
-// Small signs of the materials, drawn in a square of 10
+// Small signs instead of words, drawn in a square of 10
 const SIGNS = {
   iron: g => { g.moveTo(3, 1); g.lineTo(8, 1.5); g.lineTo(9.5, 6); g.lineTo(6, 9.3); g.lineTo(1.5, 8); g.lineTo(0.7, 4); g.closePath(); },
   crystal: g => { g.moveTo(5, 0.3); g.lineTo(8.5, 5); g.lineTo(5, 9.7); g.lineTo(1.5, 5); g.closePath(); g.moveTo(1.5, 5); g.lineTo(8.5, 5); },
   plasma: g => { g.arc(5, 5, 4.2, 0, 7); g.moveTo(6.6, 5); g.arc(5, 5, 1.6, 0, 7); },
-  dark: g => { g.rect(1, 1, 8, 8); g.moveTo(1, 1); g.lineTo(9, 9); g.moveTo(9, 1); g.lineTo(1, 9); }
+  dark: g => { g.rect(1, 1, 8, 8); g.moveTo(1, 1); g.lineTo(9, 9); g.moveTo(9, 1); g.lineTo(1, 9); },
+  other: g => { g.rect(2, 2, 6, 6); },
+  cargo: g => { g.rect(0.8, 1.5, 8.4, 7.5); g.moveTo(0.8, 4); g.lineTo(9.2, 4); g.moveTo(5, 4); g.lineTo(5, 6); }
 };
+const SOLID = {
+  hp: g => { g.moveTo(5, 9.4); g.lineTo(0.6, 4.8); g.bezierCurveTo(-0.8, 2.2, 2.8, -0.8, 5, 2.4); g.bezierCurveTo(7.2, -0.8, 10.8, 2.2, 9.4, 4.8); g.closePath(); },
+  fuel: g => { g.moveTo(5, 0.2); g.bezierCurveTo(6, 2.6, 8.6, 4.2, 8.6, 6.4); g.arc(5, 6.4, 3.6, 0, Math.PI); g.bezierCurveTo(1.4, 4.2, 4, 2.6, 5, 0.2); g.closePath(); },
+  bullets: g => { for (const x of [0.6, 3.9, 7.2]) { g.moveTo(x, 9.5); g.lineTo(x, 3.2); g.quadraticCurveTo(x + 0.2, 1, x + 1.1, 0.5); g.quadraticCurveTo(x + 2, 1, x + 2.2, 3.2); g.lineTo(x + 2.2, 9.5); g.closePath(); } },
+  rockets: g => { g.moveTo(5, 0); g.quadraticCurveTo(7, 1.8, 7, 4); g.lineTo(7, 6); g.lineTo(9.2, 8.8); g.lineTo(6.6, 8.2); g.lineTo(5, 10); g.lineTo(3.4, 8.2); g.lineTo(0.8, 8.8); g.lineTo(3, 6); g.lineTo(3, 4); g.quadraticCurveTo(3, 1.8, 5, 0); g.closePath(); }
+};
+function sign(g, id, x, y, size, color) {
+  g.save(); g.translate(x, y); g.scale(size / 10, size / 10); g.beginPath();
+  if (SOLID[id]) { SOLID[id](g); g.fillStyle = color; g.fill(); }
+  else { (SIGNS[id] ?? SIGNS.other)(g); g.strokeStyle = color; g.lineWidth = 1.5; g.stroke(); }
+  g.restore();
+}
+const blink = c => !c.live || Math.floor(c.time * 4) % 2 > 0;
 
-const STOCKS = { bullets: 'Guns', rockets: 'Rockets', cargo: 'Cargo' };
+const STOCKS = { bullets: 'Guns', rockets: 'Rockets' };
+// Switches of the settings: is it on, null = it cannot be used here
+const SWITCHES = {
+  fullscreen: ['Fullscreen', () => document.fullscreenEnabled ? !!document.fullscreenElement : null],
+  fps: ['Show FPS', () => settings.fps > 0]
+};
 
 // Dark text on a lit button would drown in the glow, so it is drawn once more after it
 const late = [];
@@ -93,50 +112,75 @@ export const elements = {
     }
   },
   toggle: {
-    name: 'Fullscreen switch', size: [200, 16], make: { action: 'do:fullscreen' }, props: [ACTION], step: () => false,
+    name: 'Switch', size: [200, 16], make: { value: 'fullscreen', action: 'do:fullscreen' }, props: [{ k: 'value', label: 'Shows', type: 'select', options: Object.entries(SWITCHES).map(([k, [name]]) => [k, name]) }, ACTION], step: () => false,
     draw(g, b, el, c) {
-      const s = skinOf(c.skin), can = document.fullscreenEnabled, on = !!document.fullscreenElement, lit = ease(c.memory, !!c.state, c.dt) > 0.4, color = !can ? s.dim : lit ? s.accent : s.ink;
-      write(g, 'FULLSCREEN', b.x, b.y, b.w, b.h, { font: 'tiny', color });
-      right(g, !can ? 'NOT AVAILABLE' : on ? '[ON]' : '[OFF]', b.x, b.y, b.w, b.h, { font: 'tiny', color });
+      const s = skinOf(c.skin), [name, state] = SWITCHES[el.value ?? 'fullscreen'], on = state(), lit = ease(c.memory, !!c.state, c.dt) > 0.4, color = on === null ? s.dim : lit ? s.accent : s.ink;
+      write(g, name.toUpperCase(), b.x, b.y, b.w, b.h, { font: 'tiny', color });
+      right(g, on === null ? 'NOT AVAILABLE' : on ? '[ON]' : '[OFF]', b.x, b.y, b.w, b.h, { font: 'tiny', color });
+    }
+  },
+  // Seen only when it is on in the settings, always in the editor
+  fps: {
+    name: 'Frames per second', size: [60, 12], make: {}, props: [],
+    draw(g, b, el, c) {
+      if (c.live && !settings.fps) return;
+      const text = (c.data.fps ?? 0) + ' FPS';
+      write(g, text, b.x + (b.w - measure(text, 'tiny')) / 2, b.y, b.w, b.h, { font: 'tiny', color: skinOf(c.skin).dim });
     }
   },
   bar: {
-    name: 'Gauge', size: [170, 36], make: { value: 'hp', label: 'HULL', parts: 20 },
-    props: [{ k: 'value', label: 'Shows', type: 'select', options: [['hp', 'Hull'], ['fuel', 'Fuel'], ['xp', 'Experience']] }, { k: 'label', label: 'Label', type: 'text' }, { k: 'parts', label: 'Segments', type: 'num', min: 0, max: 40 }],
-    // Segments, 0 of them = a thin line. Under 28 high everything is smaller. Low hull or fuel turns amber and blinks
+    name: 'Gauge', size: [104, 9], make: { value: 'hp', parts: 0 },
+    props: [{ k: 'value', label: 'Shows', type: 'select', options: [['hp', 'Hull'], ['fuel', 'Fuel'], ['xp', 'Experience']] }, { k: 'parts', label: 'Segments', type: 'num', min: 0, max: 40 }],
+    // A sign, a thin line and a small number, experience is only the line. Low hull or fuel blinks, fuel turns red too
     draw(g, b, el, c) {
-      const m = c.memory, s = skinOf(c.skin), v = ratio(c.data, el.value), low = v < (el.value === 'hp' ? 0.3 : el.value === 'fuel' ? c.data.warn_fuel ?? 0.25 : 0), label = low && el.value === 'fuel' ? v > 0 ? 'LOW FUEL' : 'NO FUEL' : el.label, main = low ? GREEN.warn : s.accent;
+      const m = c.memory, s = skinOf(c.skin), v = ratio(c.data, el.value), low = v < (el.value === 'hp' ? 0.3 : el.value === 'fuel' ? c.data.warn_fuel ?? 0.25 : 0), main = low ? GAUGES.low : GAUGES[el.value] ?? s.accent;
       if (m.last > v + 0.001) m.hit = 1;
       m.last = v; m.hit = Math.max(0, (m.hit ?? 0) - c.dt * 3);
       m.ghost = m.hit > 0 ? m.ghost ?? v : v;
-      const small = b.h < 28, font = small ? 'tiny' : 'text', gap = small ? 1 : 2, up = small ? 13 : 20, h = el.parts ? small ? 6 : 12 : 3, y = b.y + b.h - h, shown = !low || Math.floor(c.time * 4) % 2 || !c.live;
-      if (label) { write(g, fill(label, c.data, c.nameOf), b.x, y - up, b.w, up - 2, { font, color: low ? main : s.ink }); if (el.parts) right(g, Math.ceil(v * 100) + '%', b.x, y - up, b.w, up - 2, { font, color: low ? main : s.ink }); }
-      if (!el.parts) { g.fillStyle = s.trim[0]; g.fillRect(b.x, y, b.w, h); g.fillStyle = main; g.fillRect(b.x, y, b.w * v, h); return; }
-      const n = el.parts, one = (b.w + gap) / n, full = Math.ceil(v * n - 0.02), old = Math.ceil(m.ghost * n - 0.02);
-      for (let i = 0; i < n; i++) { g.fillStyle = i < full && shown ? main : i < old && i >= full ? s.ink : s.trim[0]; g.fillRect(b.x + i * one, y, one - gap, h); }
+      const marked = !!SOLID[el.value], shown = !low || blink(c), x = b.x + (marked ? 13 : 0), w = b.w - (marked ? 36 : 0), h = 3, y = marked ? b.y + (b.h - h) / 2 : b.y + b.h - h;
+      if (marked) {
+        if (shown) sign(g, el.value, b.x, b.y + (b.h - 8) / 2, 8, main);
+        right(g, Math.ceil(v * 100), b.x, b.y, b.w, b.h, { font: 'micro', color: low ? main : GAUGES.ink });
+      }
+      g.fillStyle = GAUGES.track; g.fillRect(x, y, w, h);
+      if (m.ghost > v) { g.fillStyle = GAUGES.ink; g.fillRect(x, y, w * m.ghost, h); }
+      if (shown) { g.fillStyle = main; g.fillRect(x, y, w * v, h); }
+      if (el.parts) { g.fillStyle = s.dark; for (let i = 1; i < el.parts; i++) g.fillRect(x + w * i / el.parts - 0.5, y, 1, h); }
     }
   },
-  material: {
-    name: 'Material', size: [112, 15], make: { value: 'iron' }, props: [{ k: 'value', label: 'Shows', type: 'select', options: materials.rows.map(r => [r.id, r.name]) }],
+  // Everything in the hold in one line that ends on the right: materials the ship has, then how full it is
+  hold: {
+    name: 'Materials and cargo', size: [200, 11], make: {}, props: [],
     draw(g, b, el, c) {
-      const m = c.memory, s = skinOf(c.skin), material = rowOf('materials', el.value), n = Math.round(c.data[el.value] ?? 0), y = b.y + (b.h - 8) / 2;
-      if (n > m.last) m.up = 1;
-      m.last = n; m.up = Math.max(0, (m.up ?? 0) - c.dt * 2.5);
-      g.save(); g.translate(b.x, y); g.scale(0.8, 0.8); g.beginPath(); SIGNS[el.value](g); g.strokeStyle = material.color; g.lineWidth = 1.5; g.stroke(); g.restore();
-      write(g, material.name.toUpperCase(), b.x + 14, b.y, b.w, b.h, { font: 'tiny', color: s.dim });
-      right(g, n, b.x, b.y, b.w, b.h, { font: 'small', color: m.up ? '#ffffff' : s.ink });
+      const m = c.memory, n = Math.floor(c.data.cargo ?? 0), most = c.data.max_cargo ?? 0, y = b.y + (b.h - 7) / 2;
+      let x = b.x + b.w;
+      const put = (id, text, color, ink) => {
+        x -= measure(text, 'micro'); write(g, text, x, b.y, b.w, b.h, { font: 'micro', color: ink });
+        x -= 9; sign(g, id, x, y, 7, color);
+        x -= 7;
+      };
+      put('cargo', n + '/' + most, n >= most ? GREEN.warn : GAUGES.dim, n >= most ? GREEN.warn : GAUGES.dim);
+      for (const { id, color } of [...rowsOf('materials')].reverse()) {
+        const have = Math.round(c.data[id] ?? 0), was = m[id] ??= { last: have, up: 0 };
+        if (have > was.last) was.up = 1;
+        was.last = have; was.up = Math.max(0, was.up - c.dt * 2.5);
+        if (have) put(id, String(have), was.up ? '#ffffff' : color, was.up ? '#ffffff' : GAUGES.ink);
+      }
     }
   },
-  // What is loaded / in reserve, or how full the cargo space is. A ship without rockets shows none of them
+  // What is loaded / in reserve. A ship without rockets shows none of them. Empty: red, with the key that reloads
   stock: {
-    name: 'Ammo or cargo', size: [112, 15], make: { value: 'bullets' }, props: [{ k: 'value', label: 'Shows', type: 'select', options: Object.entries(STOCKS) }],
+    name: 'Ammo', size: [70, 11], make: { value: 'bullets' }, props: [{ k: 'value', label: 'Shows', type: 'select', options: Object.entries(STOCKS) }],
     draw(g, b, el, c) {
-      const s = skinOf(c.skin), k = el.value, n = Math.floor(c.data[k] ?? 0), most = c.data['max_' + k] ?? 0, spare = Math.floor(c.data['spare_' + k] ?? 0), busy = c.data['reload_' + k] ?? 0, cargo = k === 'cargo';
-      if (!most && !cargo) return;
-      const warn = cargo ? n >= most : !n && !busy, label = busy ? 'RELOADING' : cargo || n ? STOCKS[k].toUpperCase() : spare ? 'RELOAD [C]' : 'NO AMMO', color = warn ? GREEN.warn : null;
-      write(g, label, b.x, b.y, b.w, b.h, { font: 'tiny', color: color ?? s.dim });
-      right(g, n + '/' + (cargo ? most : spare), b.x, b.y, b.w, b.h, { font: 'small', color: color ?? s.ink });
-      if (busy) { g.fillStyle = s.trim[0]; g.fillRect(b.x, b.y + b.h - 1, b.w, 1); g.fillStyle = s.accent; g.fillRect(b.x, b.y + b.h - 1, b.w * busy, 1); }
+      const k = el.value, n = Math.floor(c.data[k] ?? 0), most = c.data['max_' + k] ?? 0, spare = Math.floor(c.data['spare_' + k] ?? 0), busy = c.data['reload_' + k] ?? 0;
+      if (!most) return;
+      const empty = !n && !busy, rest = '/' + spare, side = measure(rest, 'micro'), x = b.x + b.w - side - measure(String(n), 'tiny');
+      right(g, rest, b.x, b.y, b.w, b.h, { font: 'micro', color: GAUGES.dim });
+      write(g, n, x, b.y, b.w, b.h, { font: 'tiny', color: empty ? GAUGES.low : GAUGES.ink });
+      const at = b.x + b.w - 52;   // signs stay under each other whatever the numbers are
+      if (!empty || blink(c)) sign(g, k, at, b.y + (b.h - 8) / 2, 8, empty ? GAUGES.low : GAUGES[k]);
+      if (empty && spare) write(g, '[C]', at - 16, b.y, b.w, b.h, { font: 'micro', color: GAUGES.low });
+      if (busy) { g.fillStyle = GAUGES.track; g.fillRect(at, b.y + b.h - 1, 52, 1); g.fillStyle = GAUGES[k]; g.fillRect(at, b.y + b.h - 1, 52 * busy, 1); }
     }
   },
   radar: {
