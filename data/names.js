@@ -6,6 +6,7 @@ import { tables } from './tables.js';
 
 const NAMES = {
   materials: { iron: 'Železo', crystal: 'Krystal', plasma: 'Plazma', dark: 'Temná hmota', titanium: 'Titan', uranium: 'Uran', gold: 'Zlato', amber: 'Krvavý jantar', heart: 'Srdce hvězdy' },
+  goods: { plate: 'Plát', lens: 'Čočka', alloy: 'Slitina', cell: 'Plazmový článek', rod: 'Palivová tyč', wire: 'Zlatý vodič', fibre: 'Temné vlákno', resin: 'Jantarová pryskyřice', spark: 'Hvězdná jiskra', circuit: 'Obvod', frame: 'Rám', optics: 'Optika', reactor: 'Reaktor', processor: 'Procesor', armour: 'Pancíř', phase: 'Fázová cívka', starcore: 'Hvězdné jádro' },
   rarities: { common: 'Běžné', uncommon: 'Neobvyklé', rare: 'Vzácné', epic: 'Epické', legendary: 'Legendární' },
   ships: { arrow: 'Šíp', dart: 'Šipka', claw: 'Dráp', medium: 'Střední', hauler: 'Tahač' },
   sizes: { small: 'Lehká', middle: 'Výpravná', large: 'Kolos' },

@@ -10,6 +10,7 @@ import { heldOf } from '../ships/supplies.js';
 import { chances } from './chances.js';
 import { createCosmos } from './cosmos.js';
 import { massOf } from './crash.js';
+import { wareOf, waresOf } from '../data/wares.js';
 import { nameOf } from '../data/names.js';
 import { NUMERALS, TOP, tuned } from '../ships/levels.js';
 
@@ -161,7 +162,7 @@ export function createField(stage, pilot, { crash = () => null, onOre, onOpen = 
   function piece(id, small) {
     const key = id + small;
     if (!pieces.has(key)) {
-      const m = rowOf('materials', id), from = (small ? m.oreSmall || m.ore : m.ore || m.oreSmall), s = spriteOf(from), img = s && oreFrame(from, m.color, 0);
+      const m = wareOf(id), from = m.icon || (small ? m.oreSmall || m.ore : m.ore || m.oreSmall), s = spriteOf(from), img = s && oreFrame(from, m.color, 0);
       if (img) makeSprite({ id: `piece-${key}`, name: m.name, w: img.width, h: img.height, hidden: true, frames: frameCount(s), fps: s.fps ?? 8, draw: (g, w, h, f) => g.drawImage(oreFrame(from, m.color, f), 0, 0) });
       pieces.set(key, img ? `piece-${key}` : null);
     }
@@ -404,7 +405,7 @@ export function createField(stage, pilot, { crash = () => null, onOre, onOpen = 
     enter({ seed: next = Math.floor(Math.random() * 1e9), changes = {}, old: known = 0, only = null } = {}) {
       seed = next; old = known; alone = only; lay(); cells.clear(); left.clear(); changed.clear(); guessed.clear(); visited.clear(); planted.clear(); change(changes); rocks = []; planets = []; beam = target = null;
       ores.clear();
-      for (const m of rowsOf('materials')) data[m.id] = 0;
+      for (const m of waresOf()) data[m.id] = 0;
       const tool = rowOf('tools', 'beam');
       sfx.prepare([...new Set(['collision', 'cargo-full', 'rock-crack', tool.on, tool.off, effectOf(tool.effect)?.sound, ...[...rowsOf('materials'), PLAIN].flatMap(m => [m.hit, m.breaks, m.pickup])])].filter(Boolean));
       look();

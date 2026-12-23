@@ -1,5 +1,6 @@
 // The dock of the base (game/dock.js): what can be pointed at and what the chosen thing would add. The panel with choices is in panel.js
-import { measure, rowOf } from 'engine';
+import { measure } from 'engine';
+import { wareOf } from '../data/wares.js';
 import { GAUGES, GREEN } from './look.js';
 import { drawPanel, write } from './panel.js';
 import { leadsOf } from './radio.js';
@@ -52,7 +53,7 @@ export function drawGain(g, b, el, c) {
   gain.list.forEach(({ id, name, now, next, most, unit = '', less }, i) => lead(gain.from, 1, (i - (n - 1) / 2) * 15, (x, y) => {
     const by = next - now, better = less ? by < 0 : by > 0, text = name ?? (by > 0 ? '+' : '') + Math.round(by * 10) / 10 + unit, at = name ? x + 13 : x + wide + 18;
     g.fillStyle = GREEN.back + 'c8'; g.fillRect(x - 3, y - 6, at - x + measure(text, 'micro') + 7, 12);
-    const color = GAUGES[id] ?? rowOf('materials', id)?.color ?? GAUGES.ink;
+    const color = GAUGES[id] ?? wareOf(id)?.color ?? GAUGES.ink;
     sign(g, id, x, y - 4, 8, color);
     write(g, text, at, y - 6, 80, 12, { font: 'micro', color: name ? GAUGES.ink : !by ? GAUGES.dim : better ? GREEN.main : GAUGES.low });
     if (name) return;

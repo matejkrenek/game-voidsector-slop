@@ -1,11 +1,12 @@
 // Health, fuel, ammo and cargo of the player's ship in the game. They are kept in the data of the stage, where the HUD reads them: hp, fuel, bullets and rockets (what is loaded), each with max_, spare_bullets and spare_rockets, reload_bullets and reload_rockets (0 to 1, 0 = no reloading), cargo.
 // They are refilled in the base (game/dock.js), by a new ship and in the debug menu. Their rules are in the Database, table Fuel and ammo
 import { rowOf, rowsOf } from 'engine';
+import { waresOf } from '../data/wares.js';
 import { gains } from './levels.js';
 
 export const AMMO = ['bullets', 'rockets'];
 const CLICK = 0.3;   // seconds between clicks of an empty weapon while the trigger is held
-export const heldOf = data => rowsOf('materials').reduce((sum, m) => sum + (data[m.id] ?? 0), 0);
+export const heldOf = data => waresOf().reduce((sum, m) => sum + (data[m.id] ?? 0), 0);
 
 // level(id) = levels of tools of the ship, the magazines load faster
 export function createSupplies({ data, sfx, input }, level = () => 1) {
@@ -18,8 +19,8 @@ export function createSupplies({ data, sfx, input }, level = () => 1) {
   const KEEPS = ['hp', 'fuel', ...AMMO.flatMap(k => [k, 'spare_' + k])];
   const api = {
     // Everything the ship has as plain data. After fit() load() gives it back, within what the ship can take
-    get state() { return Object.fromEntries([...KEEPS, ...rowsOf('materials').map(m => m.id)].map(k => [k, data[k] ?? 0])); },
-    load(all) { for (const k of KEEPS) if (all[k] >= 0) data[k] = Math.min(all[k], data['max_' + k]); for (const { id } of rowsOf('materials')) data[id] = all[id] ?? 0; data.cargo = heldOf(data); },
+    get state() { return Object.fromEntries([...KEEPS, ...waresOf().map(m => m.id)].map(k => [k, data[k] ?? 0])); },
+    load(all) { for (const k of KEEPS) if (all[k] >= 0) data[k] = Math.min(all[k], data['max_' + k]); for (const { id } of waresOf()) data[id] = all[id] ?? 0; data.cargo = heldOf(data); },
     // Numbers from statsOf(). fresh = another ship, everything is full
     fit(stats, fresh) {
       limit('hp', stats.health, fresh); limit('fuel', stats.fuel, fresh);

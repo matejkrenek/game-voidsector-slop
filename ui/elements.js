@@ -14,6 +14,7 @@ import { drawNotice, drawScan } from './scan.js';
 import { drawBuilder, tileAt } from './builder.js';
 import { drawDock, drawGain, drawYard, listOf, markAt } from './dock.js';
 import { inPanel, rowAt, sideAt, walk } from './panel.js';
+import { drawTree } from './tree.js';
 import { SOLID, sign } from './signs.js';
 import { SETTINGS, setSetting, settings, uiVolume } from './data.js';
 
@@ -167,20 +168,26 @@ export const elements = {
   hold: {
     name: 'Materials and cargo', size: [200, 11], make: { of: '' }, props: [{ k: 'of', label: 'Shows', type: 'select', options: [['', 'The ship'], ['base', 'The storage of the base']] }],
     draw(g, b, el, c) {
-      const base = el.of === 'base', all = base ? c.data.store ?? {} : c.data, m = c.memory, n = Math.floor((base ? c.data.stored : c.data.cargo) ?? 0), most = (base ? c.data.max_store : c.data.max_cargo) ?? 0, y = b.y + (b.h - 7) / 2;
-      let x = b.x + b.w;
+      const base = el.of === 'base', all = base ? c.data.store ?? {} : c.data, m = c.memory, n = Math.floor((base ? c.data.stored : c.data.cargo) ?? 0), most = (base ? c.data.max_store : c.data.max_cargo) ?? 0;
+      let x = b.x + b.w, y = b.y + (b.h - 7) / 2, under = 0;
       const put = (id, text, color, ink) => {
-        x -= measure(text, 'micro'); write(g, text, x, b.y, b.w, b.h, { font: 'micro', color: ink });
+        x -= measure(text, 'micro'); write(g, text, x, b.y + under, b.w, b.h, { font: 'micro', color: ink });
         x -= 9; sign(g, id, x, y, 7, color);
         x -= 7;
       };
       put(base ? 'base' : 'cargo', n + '/' + most, n >= most ? GREEN.warn : GAUGES.dim, n >= most ? GREEN.warn : GAUGES.dim);
-      for (const { id, color } of [...rowsOf('materials')].reverse()) {
-        const have = Math.round(all[id] ?? 0), was = m[id] ??= { last: have, up: 0 };
-        if (have > was.last) was.up = 1;
-        was.last = have; was.up = Math.max(0, was.up - c.dt * 2.5);
-        if (have) put(id, String(have), was.up ? '#ffffff' : color, was.up ? '#ffffff' : GAUGES.ink);
-      }
+      const list = table => {
+        for (const { id, color } of [...rowsOf(table)].reverse()) {
+          const have = Math.round(all[id] ?? 0), was = m[id] ??= { last: have, up: 0 };
+          if (have > was.last) was.up = 1;
+          was.last = have; was.up = Math.max(0, was.up - c.dt * 2.5);
+          if (have) put(id, String(have), was.up ? '#ffffff' : color, was.up ? '#ffffff' : GAUGES.ink);
+        }
+      };
+      list('materials');
+      // What the factory has made is on a line of its own under the ore
+      x = b.x + b.w; y += 11; under = 11;
+      list('goods');
     }
   },
   // What is loaded / in reserve, a line for each kind of weapon the ship has, from the bottom up. Empty: red, with the key that reloads
@@ -257,6 +264,7 @@ export const elements = {
     step(el, host, dx, dy) { const list = listOf(el, host.data); if (list) walk(list, dx, dy); return true; },
     draw: drawDock
   },
+  tree: { name: 'Tree of a recipe', size: [330, 280], make: {}, props: [], draw: drawTree },
   gain: { name: 'What it adds', size: [60, 40], full: true, make: {}, props: [], draw: drawGain },
   controls: { name: 'Controls', size: [230, ROW * 8], make: { of: 'flight' }, props: [{ k: 'of', label: 'Shows', type: 'select', options: GROUPS.map(k => [k, k[0].toUpperCase() + k.slice(1)]) }], draw: drawControls },
   tally: { name: 'Statistics of the game', size: [190, ROW * 6], make: {}, props: [], draw: drawTally },

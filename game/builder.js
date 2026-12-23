@@ -11,7 +11,7 @@ import { canPay, costOf } from './price.js';
 import { wholeBlock } from './turrets.js';
 
 const GREEN = '#3fdc78', LIGHT = '#7af0a4', BLOCKED = '#ff4d40';
-const ORDER = ['corridor', 'storage', 'research', 'hangar', 'armory', 'sensor', 'multi'], REPEATED = ['corridor', 'storage', 'multi', 'turret'];   // roles from the left, those that can be built more times
+const ORDER = ['corridor', 'storage', 'research', 'factory', 'hangar', 'armory', 'sensor', 'multi'], REPEATED = ['corridor', 'storage', 'multi', 'turret'];   // roles from the left, those that can be built more times
 const PAN = 420, ZOOM = [0.45, 2], AROUND = 1300, HOME = 520, EDGE = 80;   // px/s, limits of the zoom, how far from the ship and from the base the camera gets, free space around the whole base
 const ICON = 30, CELL = 16, CORE = 60;   // CORE: half of the Home core
 const far = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
