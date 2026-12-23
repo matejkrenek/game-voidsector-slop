@@ -10,7 +10,7 @@ export const screens = () => [
   {
     id: 'menu', name: 'Main menu', music: 'menu', els: make([
       ['m-logo', 'logo', { name: 'Logo', ...at('lc', 44, -43, 146, 66) }],
-      ['m-play', 'button', { name: 'New game', text: 'NEW GAME', font: 'text', action: 'go:hud', ...at('lc', 44, 18, 146, 20), snd: { press: 'start-game' }, enter: 'fade' }],
+      ['m-play', 'button', { name: 'New game', text: 'NEW GAME', font: 'text', action: 'go:core', ...at('lc', 44, 18, 146, 20), snd: { press: 'start-game' }, enter: 'fade' }],
       ['m-settings', 'button', { name: 'Settings', text: 'SETTINGS', font: 'text', action: 'go:settings', ...at('lc', 44, 42, 146, 20), enter: 'fade' }],
       fps('m-fps'),
       crt('m-crt')
@@ -30,11 +30,25 @@ export const screens = () => [
       crt('s-crt')
     ])
   },
+  // A new game begins here, the ship behind it is the real one (game/start.js). A and D do the same as the arrows
+  {
+    id: 'core', name: 'Choose the core', music: 'menu', els: make([
+      ['c-title', 'text', { name: 'Title', text: 'CHOOSE YOUR CORE', font: 'text', align: 0.5, edge: 'none', ...at('ct', 0, 20, 240, 20) }],
+      ['c-cores', 'cores', { name: 'Core ships', action: 'go:hud', ...at('cc', 0, 0, 380, 250) }],
+      ['c-launch', 'button', { name: 'Launch', text: 'LAUNCH', font: 'text', look: 'solid', align: 0.5, action: 'go:hud', ...at('cb', 0, -20, 120, 20), snd: { press: 'start-game' } }],
+      ['c-back', 'button', { name: 'Back', text: 'BACK', font: 'small', look: 'solid', align: 0.5, key: 'Esc', action: 'go:menu', ...at('lb', 18, -20, 70, 20), snd: { press: 'back' } }],
+      ['c-prev', 'button', { name: 'Previous core', text: 'PREVIOUS', look: 'none', key: 'A', action: 'do:prevCore', ...at('lt', 0, 0, 0, 0), snd: { press: 'part-install' } }],
+      ['c-next', 'button', { name: 'Next core', text: 'NEXT', look: 'none', key: 'D', action: 'do:nextCore', ...at('lt', 0, 0, 0, 0), snd: { press: 'part-install' } }],
+      fps('c-fps'),
+      crt('c-crt')
+    ])
+  },
   // Level and compass are hidden for now, the eye in the UI view shows them again. Esc works without a hint on the screen
   {
     id: 'hud', name: 'HUD', music: 'drift', els: make([
       ['h-level', 'text', { name: 'Level', hide: true, text: 'LEVEL {level}', font: 'text', edge: 'none', ...at('lt', 18, 13, 90, 17) }],
       ['h-xp', 'bar', { name: 'Experience', hide: true, value: 'xp', parts: 0, ...at('lt', 18, 33, 90, 3) }],
+      ['h-goal', 'goal', { name: 'Goal: the base', action: 'do:build', ...at('lt', 18, 13, 120, 12) }],
       ['h-hold', 'hold', { name: 'Materials and cargo', ...at('rt', -18, 13, 200, 11) }],
       // Fuel over the hull on the left, ammo on the right, under it what the ship can do
       ['h-hull', 'bar', { name: 'Hull', value: 'hp', parts: 0, ...at('lb', 18, -14, 104, 9) }],

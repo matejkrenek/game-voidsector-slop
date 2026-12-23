@@ -8,7 +8,7 @@ import { flightWith, lightness, statsOf } from './stats.js';
 import { effectAt, effectsOf, isRocket, weaponAt } from './weapons.js';
 
 // For createStage2d
-export const ACTIONS = { fire: ['Space', 'Mouse0', 'Pad7', 'Pad0'], rocket: ['KeyF', 'Mouse2', 'Pad6', 'Pad2'], wave: ['KeyQ', 'Pad3'], mine: ['KeyR', 'Pad4'], reload: ['KeyC', 'Pad11'], move: ['ShiftLeft', 'ShiftRight', 'KeyE', 'Pad5', 'Pad1'] };
+export const ACTIONS = { fire: ['Space', 'Mouse0', 'Pad7', 'Pad0'], rocket: ['KeyF', 'Mouse2', 'Pad6', 'Pad2'], wave: ['KeyQ', 'Pad3'], mine: ['KeyR', 'Pad4'], reload: ['KeyC', 'Pad11'], build: ['KeyB', 'Pad9'], move: ['ShiftLeft', 'ShiftRight', 'KeyE', 'Pad5', 'Pad1'] };
 
 const SLOW = 0.4;   // weapons that wait at least this long between shots show it in the HUD, the waiting of faster ones would only flicker
 

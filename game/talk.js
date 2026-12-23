@@ -1,11 +1,11 @@
 // Talking to an ally: the camera flies to the ship, the screen Talk shows its hull, engine and weapons around it, and the pilot rambles on the radio until it is closed. The game goes on meanwhile, the player's ship brakes.
 // Opened by the key of the action `talk` when an ally is near and nobody fights, otherwise the same key shoots rockets
 import { placeOn } from '../ships/craft.js';
+import { IDLE } from './base.js';
 import { isRocket, weaponAt } from '../ships/weapons.js';
 
 const ZOOM = 3, FASTEST = 400;   // FASTEST: the speed that fills the gauge
 const ROCKETS = ['Mouse2', 'Pad6', 'Pad2'];   // these always shoot rockets
-const IDLE = { fingers: [], move: { x: 0, y: 0 }, aim: null, way: 'mouse', down: action => action === 'down', hit: () => false };
 
 export function createTalk(stage, { allies, radio, player, watch }) {
   const { data, camera, input } = stage;
@@ -48,12 +48,13 @@ export function createTalk(stage, { allies, radio, player, watch }) {
     draw() { data.ally = partner && about(); },
     // Whom the player talks to
     get partner() { return partner; },
-    update(dt) {
+    // busy = the ship is docking, it cannot begin now
+    update(dt, busy) {
       if (partner) {
         if (partner.dead || player.dead || data.hp < felt) stage.show('hud');   // no time for talking
         else { felt = data.hp; if (input.hit('Pad1')) stage.show('hud'); else if (input.hit('Pad8')) api.next(); }
       } else {
-        near = player.dead ? null : allies.near(near);
+        near = player.dead || busy ? null : allies.near(near);
         if (near && input.hit('talk')) api.open(near);
       }
       radio.update(dt, allies.pilots, partner);

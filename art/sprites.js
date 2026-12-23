@@ -8,6 +8,6 @@ import bossParts from './boss-parts.js';
 import flames from './flames.js';
 import shots from './shots.js';
 import ores from './ores.js';
-import blocks, { LINK } from './blocks.js';
+import blocks, { LINK, ROOF } from './blocks.js';
 
-export default [...hulls, ...parts, ...enemyHulls, ...bosses, ...enemyParts, ...bossParts, ...flames, ...shots, ...ores, ...blocks, LINK];
+export default [...hulls, ...parts, ...enemyHulls, ...bosses, ...enemyParts, ...bossParts, ...flames, ...shots, ...ores, ...blocks, LINK, ROOF];
