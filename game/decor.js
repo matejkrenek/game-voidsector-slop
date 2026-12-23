@@ -41,6 +41,9 @@ function snowOn(id, s, [bx, by, bw, bh]) {
   makeSprite({ id, name: 'Snow', hidden: true, w, h, draw: q => q.drawImage(c, 0, 0) });
 }
 
+// How one looks in a list (ui/panel.js): its picture, lamps or a sign
+export const lookOf = r => r.make === 'sprite' ? { icon: r.sprite, sign: 'bauble' } : r.make === 'lights' ? { colors: [1, 2, 3, 4].map(i => r['color' + i]).filter(Boolean) } : { sign: 'snow' };
+
 export function createDecor({ sfx }) {
   let owned = {}, worn = { ship: {}, base: {} }, trial = null, snowed = null;   // owned: { id: how many are not used }, worn: { place: id }, trial: { side, key, id } only being looked at
   const row = id => rowOf('decorations', id), kindOf = (side, key) => side === 'ship' ? key : key === 'gate' || key === 'walls' || key === 'roof' ? key : 'module';
