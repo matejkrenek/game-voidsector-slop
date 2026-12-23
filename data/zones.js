@@ -1,4 +1,4 @@
-import { prices } from './materials.js';
+import { prices } from './prices.js';
 
 // How deep in space things lie: rings around the start. Blueprints say in which zone their fragments are (blueprints.js), here is how far it is and in what they lie there (game/finds.js). The price is that of a trail to a fragment, sold by merchants (game/trade.js).
 // Ids are numbers and are used by the table Blueprints, they must not change

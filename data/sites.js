@@ -1,5 +1,5 @@
 // What mines by itself and sends everything to the base (game/sites.js): rings around planets and outposts among asteroids. What they mine depends on where they stand
-import { prices } from './materials.js';
+import { price, prices } from './prices.js';
 
 const ring = r => r.id === 'ring', outpost = r => r.id === 'outpost';
 export default {
@@ -11,7 +11,7 @@ export default {
     { k: 'time', label: 'Takes to build (s)', type: 'range', min: 0.5, max: 60, step: 0.5 }, { k: 'back', label: 'Gives back when demolished (% of the price)', type: 'range', min: 0, max: 100, step: 5 }, ...prices()
   ],
   rows: [
-    { id: 'ring', name: 'Mining ring', rate: 8, hold: 40, trip: 15, speed: 160, most: 3, time: 6, back: 50, cost_iron: 40, cost_crystal: 10 },
-    { id: 'outpost', name: 'Mining outpost', rate: 10, hold: 60, trip: 18, speed: 160, reach: 260, time: 7, back: 50, cost_iron: 50, cost_crystal: 15 }
+    { id: 'ring', name: 'Mining ring', rate: 8, hold: 40, trip: 15, speed: 160, most: 3, time: 6, back: 50, ...price({ frame: 8, circuit: 4, optics: 2 }) },
+    { id: 'outpost', name: 'Mining outpost', rate: 10, hold: 60, trip: 18, speed: 160, reach: 260, time: 7, back: 50, ...price({ frame: 10, circuit: 6 }) }
   ]
 };

@@ -2,8 +2,9 @@
 // The core goes the last, after all modules and sites. The armoury stays while the ship has guns or rockets, the hangar while it has what is sold there, a storage while its materials have nowhere else to be, and a module or a corridor while it is the only way to another.
 // An outline that waits for materials (building without robots) can be given up at any time, everything that was brought there comes back to the ship.
 // A part of the price, also of higher levels, comes back (column `back` of Building blocks and Mining sites), as much of it as fits into the storage, or into the ship after the core
-import { rowsOf, spriteOf } from 'engine';
+import { spriteOf } from 'engine';
 import { nameOf } from '../data/names.js';
+import { waresOf } from '../data/wares.js';
 import { heldOf } from '../ships/supplies.js';
 import { SOLD } from './dock.js';
 import { paidFor } from './levels.js';
@@ -27,12 +28,13 @@ export function createDemolition(stage, pilot, { base, sites, dock }) {
     if (ordered) return 'JEŠTĚ SE STAVÍ';
     if (core) return others ? 'SÍDLO POTŘEBUJÍ OSTATNÍ MODULY' : sites.count ? 'SÍDLO POTŘEBUJÍ TĚŽEBNÍ STAVBY' : base.busy ? 'UVNITŘ JE LOĎ' : left < 0 ? 'MATERIÁL ZE SKLADU SE NEVEJDE DO LODI' : '';
     const kinds = base.roles.filter(role => role === row?.role).length > 1 ? [] : worn(row?.role), lost = cut.find(r => r.role !== 'corridor') ?? cut[0];
+    if (row?.role === 'factory' && dock.making) return 'TOVÁRNA JEŠTĚ VYRÁBÍ';
     return kinds.length ? 'LOĎ MÁ ' + kinds.map(k => MANY[k]).join(' A ') : left < 0 ? 'MATERIÁL ZE SKLADU BY SE NEVEŠEL' : lost ? 'ODŘÍZLO BY SE: ' + nameOf('blocks', lost).toUpperCase() : '';
   }
   // What comes back: [{ id, n }] in whole pieces, at most `left` together, and whether that is all of it
   function refund(row, times, left) {
     let whole = true;
-    const list = rowsOf('materials').map(m => { const all = Math.floor((row?.['cost_' + m.id] ?? 0) * times * (row?.back ?? BACK) / 100), n = Math.min(all, Math.max(0, left)); left -= n; if (n < all) whole = false; return { id: m.id, n }; });
+    const list = waresOf().map(m => { const all = Math.floor((row?.['cost_' + m.id] ?? 0) * times * (row?.back ?? BACK) / 100), n = Math.min(all, Math.max(0, left)); left -= n; if (n < all) whole = false; return { id: m.id, n }; });
     return { back: list.filter(b => b.n > 0), whole };
   }
   return {

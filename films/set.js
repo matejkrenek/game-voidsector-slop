@@ -4,6 +4,7 @@
 //   parts    [{ name, table, row, k }] one after another, k = the field of the row that says how long it takes. Without k it has a given length `time`, or nobody knows it ahead and it lasts until `until()` is true
 //   moments  (starts of parts) => [[seconds, name]] what happens inside of them
 import { SCREENS, createPool, partsOf, rowOf, rowsOf } from 'engine';
+import { waresOf } from '../data/wares.js';
 import { openBuilds } from '../ships/build.js';
 import { createPilot } from '../ships/pilot.js';
 import { createBackground } from '../space/background.js';
@@ -139,7 +140,7 @@ export function createSet(stage) {
       opening.end();
       talk.closed(); talk.reset(); allies.clear(); stage.particles.clear(); stage.fx.clear();
       inside = docked = false; ally = null; stage.time = 100; stage.loop.speed = 1; data.store = {}; data.radio = null;
-      for (const m of rowsOf('materials')) data[m.id] = 0;
+      for (const m of waresOf()) data[m.id] = 0;
       stage.show(null);
       camera.zoom = 1; camera.wantZoom = null;
       const hull = partsOf('hull').find(h => h.id === options.hull) ?? partsOf('hull')[0];

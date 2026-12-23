@@ -4,6 +4,7 @@
 // The HUD reads data.goal: { cost: [{ id, have, need }], ready, home: null | { angle, far }, tow: null | { way: 'tow' = robots come | 'blow' = self-destruct, cargo, left: seconds of its countdown or 0, far: robots do not reach so far, over: there is no base to wake up in } }
 import { cellsOf, composeBuilding, makeSprite, rowOf, rowsOf, spriteOf } from 'engine';
 import { BAYS } from '../art/blocks.js';
+import { isGood, wareOf, waresOf } from '../data/wares.js';
 import { sizeOf } from '../ships/sizes.js';
 import { heldOf } from '../ships/supplies.js';
 import { anyWay, createCrew } from './crew.js';
@@ -19,7 +20,6 @@ const wallsAt = ({ half, top }) => [[-51, -53, 51, top - 1], [-53, -40, -half - 
 const ROOM = 74, NEAR = 150;   // how much free space the core needs, from how far the roof opens
 const CARRY = 0.45;   // the part of building in which materials fly over
 const TUBE = 'tube', LINK = 'block-link';   // the row with the price of a square of a corridor, the joint between two blocks
-const GONE = { 'block-factory': { iron: 50, crystal: 20 } };   // rooms that are no longer built: a saved game gives back what was paid for them
 const RUIN = 0.6;   // demolishing takes this part of the time of building
 const REST = 0.3;   // seconds before the ship turns
 const PIT = 1.7, WELCOME = 2.6;   // seconds of a pit stop, of new robots flying around the core
@@ -90,7 +90,7 @@ export function createBase(stage, pilot, field, { onDock, onTow, onBlow = () => 
   // Materials fly from the ship to the core, from the core to everything else
   function supply(cost, { x, y, w, h }, seconds) {
     const from = home.done || job ? [home.x, home.y] : [ship.x, ship.y];
-    for (const { id, need } of cost) for (let i = 0, n = Math.min(12, Math.ceil(need / 3)); i < n; i++) loads.push({ sprite: field.piece(id, i % 2 ? '-small' : ''), color: rowOf('materials', id).color, wait: Math.random() * seconds * CARRY * 0.7, t: 0, x: from[0], y: from[1], to: [x + (Math.random() - 0.5) * w * 0.7, y + (Math.random() - 0.5) * h * 0.7], bend: (Math.random() - 0.5) * 60 });
+    for (const { id, need } of cost) for (let i = 0, n = Math.min(12, Math.ceil(need / 3)); i < n; i++) loads.push({ sprite: field.piece(id, i % 2 ? '-small' : ''), color: wareOf(id).color, wait: Math.random() * seconds * CARRY * 0.7, t: 0, x: from[0], y: from[1], to: [x + (Math.random() - 0.5) * w * 0.7, y + (Math.random() - 0.5) * h * 0.7], bend: (Math.random() - 0.5) * 60 });
   }
   // Pays for entries of a plan, they are built one after another
   function order(entries, cost) {
@@ -175,7 +175,7 @@ export function createBase(stage, pilot, field, { onDock, onTow, onBlow = () => 
         if (!piece) break;
         flow--;
         const times = parted(plan), m = boxOf(plan.entries[Math.max(0, times.findIndex(t => t < 1))]);
-        loads.push({ hand: true, sprite: field.piece(piece.id, Math.random() < 0.5 ? '-small' : ''), color: rowOf('materials', piece.id).color, wait: 0, t: 0, x: ship.x, y: ship.y, to: [m.x + (Math.random() - 0.5) * m.w * 0.7, m.y + (Math.random() - 0.5) * m.h * 0.7], bend: (Math.random() - 0.5) * 40 });
+        loads.push({ hand: true, sprite: field.piece(piece.id, Math.random() < 0.5 ? '-small' : ''), color: wareOf(piece.id).color, wait: 0, t: 0, x: ship.x, y: ship.y, to: [m.x + (Math.random() - 0.5) * m.w * 0.7, m.y + (Math.random() - 0.5) * m.h * 0.7], bend: (Math.random() - 0.5) * 40 });
       }
       if (filled(plan) < 1) continue;
       plans = plans.filter(p => p !== plan);
@@ -280,7 +280,7 @@ export function createBase(stage, pilot, field, { onDock, onTow, onBlow = () => 
     // The button on the screen, does the same as the key
     ask() { asked = true; },
     // Everything needed for the core, once it stands a full storage. For the debug menu
-    grant() { if (home?.done) for (const m of rowsOf('materials')) data.store[m.id] = Math.max(100, data.store[m.id] ?? 0); else for (const c of price()) data[c.id] = Math.max(c.have, c.need); },
+    grant() { if (home?.done) for (const m of waresOf()) data.store[m.id] = Math.max(isGood(m.id) ? 40 : 100, data.store[m.id] ?? 0); else for (const c of price()) data[c.id] = Math.max(c.have, c.need); },
     // --- For the build mode. show(): the hologram, null = none
     show(what) { ghost = what; },
     // The core at a place: { ok, why, cost }
@@ -378,11 +378,10 @@ export function createBase(stage, pilot, field, { onDock, onTow, onBlow = () => 
     get state() { return home && { x: home.x, y: home.y, done: home.done, blocks: home.blocks, orders: [...(job ? [{ ...job.entry, t: job.t }] : []), ...queue], plans: plans.map(({ entries, need, got, tube }) => ({ entries, need, got, tube })), docked: !!dock && dock.step !== 'out' }; },
     // was = games saved before there were orders had one block being built
     load({ x, y, done, blocks, job: was, orders = was ? [{ block: was.block, t: was.t }] : [], plans: outlines = [] }) {
-      const back = part => { for (const [id, n] of Object.entries(GONE[part] ?? {})) data.store[id] = (data.store[id] ?? 0) + n; return !GONE[part]; };
-      const known = blocks.filter(b => spriteOf(b.part) && back(b.part));   // a block that is gone from the Sprites view is left out
+      const known = blocks.filter(b => spriteOf(b.part));   // a block that is gone from the Sprites view is left out
       home = { x, y, done, blocks: known };
       if (done) { draw(known); walls = wallsOf(known); }
-      queue = orders.filter(o => o.cells || (o.up ? known.some(b => isAt(b, o.up)) : spriteOf(o.block.part) && back(o.block.part)));
+      queue = orders.filter(o => o.cells || (o.up ? known.some(b => isAt(b, o.up)) : spriteOf(o.block.part)));
       for (const p of outlines) if (p.entries.every(e => e.cells || (e.up ? known.some(b => isAt(b, e.up)) : spriteOf(e.block.part)))) { dress(p); plans.push(p); }
       if (queue.length) start(queue.shift()); else if (!done && !plans.length) home = null;
     },

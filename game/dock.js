@@ -1,7 +1,7 @@
 // What can be done in the dock of the base (base.js): the armoury sells ammo and weapons, the hangar repairs, refuels, rebuilds the ship to another size and sells wings, engines and equipment, a storage makes room for more materials. A multi-purpose room is only for looks, so it is not pointed at. Everything is paid with materials from the hold and the storage of the base.
 // The sensor is told there what to look for (sensor.js), a turret works by itself (turrets.js), and rooms get higher levels (levels.js). The core alone tops the ship up a little, for nothing. Materials are moved between the hold and the storage by hand, in the core or in a storage. Mining sites (sites.js) are looked at in the core. New rooms are put down in the build mode (builder.js). All numbers are in the Database: Building blocks (storage), Base services, Ship parts (their prices).
 // Without robots (robots.js) parts, sizes of the ship and levels of rooms are not bought at once either: a chosen part is an outline on the ship and is filled from its hold as long as the ship stands there, also over more visits. Robots are bought in the core, they finish what was begun.
-// Only what the player has the blueprint for is offered (blueprints.js), one tile stands for all the rest of its kind. The scanner is made in the core. In the research centre blueprints are put in the queue, and it shows what is studied, what waits, what is still in pieces and what is known.
+// Only what the player has the blueprint for is offered (blueprints.js), one tile stands for all the rest of its kind. The scanner is made in the core. In the factory goods are ordered (workshop.js), with the tree of what they need. In the research centre blueprints are put in the queue, and it shows what is studied, what waits, what is still in pieces and what is known.
 // Higher levels (ships/levels.js) are sold in the hangar and the armoury, each once the player has its blueprint: of a part at its mount, one after another, of abilities, the mining beam and magazines in a list of the hangar.
 // Everything is done by pointing: at a module of the base, which opens what it does, and in the detail of the ship (from the hangar or the armoury) at a part or an empty mount.
 // The screen Dock (ui/screens.js) reads data.dock: { marks: [{ key, kind: 'block' | 'mount', name, sign, on: something is fitted, x, y, w, h: middle and size in parts of the picture }], lit: key of the chosen one, panel: is its list open,
@@ -16,6 +16,7 @@ import { baseOf, inSize, rankOf, sizeOf, sizeRows } from '../ships/sizes.js';
 import { placeOn } from '../ships/craft.js';
 import { abilityOf, mountsOf, partRow, statsOf } from '../ships/stats.js';
 import { AMMO, heldOf } from '../ships/supplies.js';
+import { isGood, pictureOf as pictureOfWare, wareName, wareOf, waresOf } from '../data/wares.js';
 import { KIND_NAMES, mountName, nameOf, partName, rarityName, siteName, upgradeName } from '../data/names.js';
 import { lookOf } from './decor.js';
 import { SIGNS as LINE_SIGNS, blueprintName, signOf, thingOf } from './blueprints.js';
@@ -25,22 +26,23 @@ import { ABILITIES, TOOLS } from './owned.js';
 import { ROBOT } from './robot.js';
 import { filled, hands, levelRow, loadOf, missing, take } from './robots.js';
 import { strength, wholeBlock } from './turrets.js';
+import { clock } from './workshop.js';
 import { SIGNAL } from './sensor.js';
 
 const SERVICES = { armory: ['bullets', 'rockets'], hangar: ['repair', 'fuel'] };
 export const SOLD = { armory: ['gun', 'rocket'], hangar: ['wing', 'engine', 'extra'], '': ['scanner'] };
 const SCANNER = 'scanner';   // the kind of the part sold in the core
 const SELLER = kind => Object.keys(SOLD).find(role => SOLD[role].includes(kind));
-const SIGNS = { '': 'base', armory: 'cannon', hangar: 'wrench', corridor: 'corridor', turret: 'turret', sensor: 'sensor', wing: 'wing', storage: 'cargo', engine: 'nitro', extra: 'build', repair: 'hp', gun: 'cannon', rocket: 'rockets', research: 'research', scanner: 'scan' };
+const SIGNS = { '': 'base', armory: 'cannon', hangar: 'wrench', corridor: 'corridor', turret: 'turret', sensor: 'sensor', wing: 'wing', storage: 'cargo', engine: 'nitro', extra: 'build', repair: 'hp', gun: 'cannon', rocket: 'rockets', research: 'research', factory: 'factory', scanner: 'scan' };
 const FLOOR = '#04080a';   // under the ship in its detail, so that it stands out
 const TRIAL = 'dock-trial', PLAN = 'dock-plan';
 const ASIDE = 78, EDGE = 26;   // how far beside the middle of the picture a module is while its list is open on the left, free space around the whole base
 
-// blueprints = from blueprints.js. owned = from owned.js, levels of abilities and tools. decor = from decor.js: decorations are hung on the ship and on the base from here. sensor = from sensor.js
-export function createDock(stage, pilot, base, sites, decor, sensor, robots, blueprints, owned) {
+// blueprints = from blueprints.js. owned = from owned.js, levels of abilities and tools. decor = from decor.js: decorations are hung on the ship and on the base from here. sensor = from sensor.js. shop() = from workshop.js, what the factory offers
+export function createDock(stage, pilot, base, sites, decor, sensor, robots, blueprints, owned, shop = () => null) {
   const { data, camera, particles, sfx } = stage, ship = pilot.body;
   let on = false, dress = '', grown = 0, sizeKey = '', detail = false, open = '', sub = '', lit = '', marks = [], shade = 0, trial = null, at = 0, rows = [], wait = 0, gain = null, eye = { x: 0, y: 0 }, works = [], planned = '', flow = 0, clank = 0;   // works: what is being made by hand: { key: path of a mount, 'size' or 'level:' and what, id: of a part, a size or a row of Upgrades, need, got }, planned: what the picture of those parts was made from.
-  // detail: the ship is looked at instead of the base. open, lit: keys of marks, whose list is open and which is pointed at. sub: the list opened from that one, 'mining' or 'levels'. trial: the ship as it would look with the chosen part, { key, box: of that part }. dress: what is being decorated, 'ship' or 'base'
+  // detail: the ship is looked at instead of the base. open, lit: keys of marks, whose list is open and which is pointed at. sub: the list opened from that one, 'mining', 'levels' or 'targets' of the factory. trial: the ship as it would look with the chosen part, { key, box: of that part }. dress: what is being decorated, 'ship' or 'base'
 
   // --- Supplies of the ship: loaded and in reserve together
   const keysOf = id => id === 'repair' ? ['hp'] : AMMO.includes(id) ? [id, 'spare_' + id] : [id];
@@ -213,6 +215,7 @@ export function createDock(stage, pilot, base, sites, decor, sensor, robots, blu
     if (row.role === 'turret') list.push({ id: 'damage', name: Math.round(strength(row)) + '/s' });
     if (row.role === 'turret' || row.role === 'sensor') list.push({ id: 'range', name: Math.round(row.reach / 10) });
     if (row.role === 'research') list.push({ id: 'research', name: 'Zkoumá blueprinty' });
+    if (row.role === 'factory') list.push({ id: 'factory', name: 'Zpracuje rudu' });
     if (row.role === 'multi') list.push({ id: 'star', name: 'Jen na parádu' });
     if (row.storage && row.role === 'storage') list.push({ id: 'cargo', now: data.max_store, next: data.max_store + row.storage, most: data.max_store + row.storage });
     return { list };
@@ -236,13 +239,13 @@ export function createDock(stage, pilot, base, sites, decor, sensor, robots, blu
     if (n <= 0) return false;
     data[id] = (data[id] ?? 0) - way * n; data.store[id] = (data.store[id] ?? 0) + way * n; data.stored += way * n;
     data.cargo = heldNow();
-    const sound = rowOf('materials', id).pickup;
+    const sound = wareOf(id).pickup;
     if (sound) sfx.play(sound, { vol: 0.7 });
   }
   function shift(way) { const ok = rows[at]?.shift?.(way) !== false; if (on) list(); return ok; }
   function goods() {
-    const some = rowsOf('materials').filter(m => data.store[m.id] >= 1 || data[m.id] >= 1), all = { as: 'store', from: { icon: ship.sprite, now: heldNow(), most: Math.floor(data.max_cargo) }, to: { icon: 'block-home', now: Math.floor(data.stored), most: data.max_store }, name: 'Uložit vše', cost: [], can: heldNow() > 0 && data.stored < data.max_store, run: () => some.filter(m => carry(m.id, 1, Infinity) !== false).length > 0 };
-    return [all, ...some.map(m => ({ as: 'move', icon: m.ore, sign: m.id, name: nameOf('materials', m), cost: [], can: true, ship: Math.floor(data[m.id] ?? 0), base: Math.floor(data.store[m.id] ?? 0), shift: way => carry(m.id, way), run: () => carry(m.id, -1) }))];
+    const some = waresOf().filter(m => data.store[m.id] >= 1 || data[m.id] >= 1), all = { as: 'store', from: { icon: ship.sprite, now: heldNow(), most: Math.floor(data.max_cargo) }, to: { icon: 'block-home', now: Math.floor(data.stored), most: data.max_store }, name: 'Uložit vše', cost: [], can: heldNow() > 0 && data.stored < data.max_store, run: () => some.filter(m => carry(m.id, 1, Infinity) !== false).length > 0 };
+    return [all, ...some.map(m => ({ as: 'move', group: isGood(m.id) ? 'Z továrny' : '', icon: pictureOfWare(m), sign: m.id, name: wareName(m.id), cost: [], can: true, ship: Math.floor(data[m.id] ?? 0), base: Math.floor(data.store[m.id] ?? 0), shift: way => carry(m.id, way), run: () => carry(m.id, -1) }))];
   }
 
   // --- Decorations for the place that was pointed at. The one that hangs there comes off when chosen again
@@ -256,13 +259,14 @@ export function createDock(stage, pilot, base, sites, decor, sensor, robots, blu
   const mining = () => sites.list.slice(0, 10).map(s => ({ icon: s.kind === 'ring' ? 'ring-icon' : sites.icon, name: siteName(s), count: s.rings > 1 ? s.rings : 0, cost: [], can: true, fitted: s.building ? 'STAVÍ SE' : Math.round(s.rate) + '/MIN', gain: s.rate ? () => ({ list: Object.entries(s.mix).map(([id, part]) => ({ id, name: Math.round(s.rate * part * 10) / 10 + '/min' })) }) : undefined, run: () => false }));
   const further = (id, look, name) => ({ as: 'tile', ...look, name, cost: [], can: true, run() { sub = id; at = 0; } });
   // --- Levels of a room (levels.js)
-  const PLUS = { storage: 'Větší sklad', sensor: 'Větší dosah', turret: 'Větší poškození', hangar: 'Víc za stejnou cenu', armory: 'Víc za stejnou cenu', research: 'Rychlejší výzkum' };
+  const PLUS = { storage: 'Větší sklad', sensor: 'Větší dosah', turret: 'Větší poškození', hangar: 'Víc za stejnou cenu', armory: 'Víc za stejnou cenu', research: 'Rychlejší výzkum', factory: 'Rychlejší výroba' };
   // What the next level changes
   function growing(row) {
     const next = atLevel(row, row.level + 1), by = (id, now, then, unit = '') => ({ id, now, next: then, most: then, unit });
     if (row.role === 'storage') return [by('cargo', data.max_store, data.max_store + next.storage - row.storage)];
     if (row.role === 'sensor') return [by('range', Math.round(row.reach / 10), Math.round(next.reach / 10))];
     if (row.role === 'turret') return [by('damage', strength(row), strength(next), '/s')];
+    if (row.role === 'factory') return [by('factory', Math.round(row.power * 100), Math.round(next.power * 100), '%')];
     if (row.role === 'research') return [by('research', Math.round(row.power * 100), Math.round(next.power * 100), '%')];
     return (SERVICES[row.role] ?? []).map(id => { const s = rowOf('services', id); return by(SIGNS[id] ?? id, perOf(s, row.power), perOf(s, next.power)); });
   }
@@ -291,8 +295,7 @@ export function createDock(stage, pilot, base, sites, decor, sensor, robots, blu
   const looking = mark => { const on = mark.block.seeks === SIGNAL; return { as: 'tile', group: 'Hledat', sign: 'scan', name: 'Signál blueprintu', cost: [], can: true, fitted: on && 'HLEDÁ SE', tag: many(sensor.count(mark, SIGNAL)), about: on ? 'Přestat hledat' : 'Ukáže směr a zhruba vzdálenost', run() { sensor.seek(mark.block, SIGNAL); sfx.play(on ? 'lock-search' : 'lock-on'); } }; };
   const seeking = mark => [looking(mark), ...rowsOf('materials').map(m => { const on = mark.block.seeks === m.id; return { as: 'tile', group: 'Hledat', icon: m.ore, sign: m.id, name: nameOf('materials', m), cost: [], can: true, fitted: on && 'HLEDÁ SE', tag: many(sensor.count(mark, m.id)), about: rarityName(m.rarity) + (on ? ', přestat hledat' : ', ukáže cestu k nejbližšímu'), tone: rowOf('rarities', m.rarity)?.color, run() { sensor.seek(mark.block, m.id); sfx.play(on ? 'lock-search' : 'lock-on'); } }; })];
   // The research centre. Clicking puts a blueprint into the queue or takes it out
-  const clock = s => Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
-  function pictureOf(b) {
+    function pictureOf(b) {
     const { kind, row } = thingOf(b);
     return { sign: signOf(b), icon: !row ? undefined : kind === 'room' ? wholeBlock(row) : kind === 'part' ? row.part : kind === 'robots' ? ROBOT : kind === 'site' ? row.id === 'ring' ? 'ring-icon' : sites.icon : undefined };
   }
@@ -312,6 +315,7 @@ export function createDock(stage, pilot, base, sites, decor, sensor, robots, blu
   function work(role) {
     if (role === 'storage') return goods();
     if (role === 'research') return studying();
+    if (role === 'factory') return shop()?.rows(() => { sub = 'targets'; at = 0; }) ?? [];
     if (!role) return [...goods(), ...scanning(), ...helpers(), ...(sites.list.length ? [further('mining', { icon: 'ring-icon' }, 'Těžba')] : []), adorning('base'), { as: 'tile', sign: 'nitro', name: 'Odletět', cost: [], can: true, run: base.leave }];
     const services = (SERVICES[role] ?? []).flatMap(service), ship = { as: 'tile', icon: role === 'armory' ? 'gatling' : pilot.body.sprite, name: role === 'armory' ? 'Zbraně' : 'Vylepšit loď', cost: [], can: true, run: enter };
     return role === 'armory' ? [ship, ...services] : [ship, further('levels', { sign: 'nitro' }, 'Schopnosti a výbava'), adorning('ship'), ...sizing(), ...giveUp(works.find(w => w.key === 'size')), ...services];
@@ -329,6 +333,7 @@ export function createDock(stage, pilot, base, sites, decor, sensor, robots, blu
     }
     if (sub === 'mining') return mining();
     if (sub === 'levels') return climb();
+    if (sub === 'targets') return shop()?.targets() ?? [];
     const { role } = mark.row;
     return [...(role === 'sensor' ? seeking(mark) : role === 'turret' ? [] : work(role)), ...(role ? raise(mark) : [])];
   }
@@ -344,7 +349,7 @@ export function createDock(stage, pilot, base, sites, decor, sensor, robots, blu
     tryOn(row?.next ?? null);
     decor.look(dress, open, row?.hang ?? null);
     gain = g?.list.length ? { key: open + sub + at + g.list.map(l => l.next).join(), about: g.close ? { ...mark, w: mark.w * g.close, h: mark.h * g.close } : mark, ...g } : null;
-    Object.assign(data.dock, { title: sub ? { mining: 'Těžba', levels: 'Schopnosti a výbava' }[sub] : mark?.name ?? '', icon: sub === 'mining' ? 'ring-icon' : mark?.kind === 'block' ? wholeBlock(mark.row) : null, panel: !!mark, lit, rows, at });
+    Object.assign(data.dock, { title: sub ? { mining: 'Těžba', levels: 'Schopnosti a výbava', targets: 'Vyrobit na…' }[sub] : mark?.name ?? '', icon: sub === 'mining' ? 'ring-icon' : mark?.kind === 'block' ? wholeBlock(mark.row) : null, panel: !!mark, lit, rows, at, tree: row?.tree?.() ?? null });
   }
   // The chosen part is seen on the ship before it is paid
   function tryOn(next) {
@@ -435,6 +440,8 @@ export function createDock(stage, pilot, base, sites, decor, sensor, robots, blu
     store: stash,
     // Materials [{ id, n }] of something that was given up
     giveBack,
+    // Is the factory at work?
+    get making() { return !!shop()?.busy; },
     // Things made by hand that are not finished, for the saved game, and what they need, as in base.js
     get works() { return works; }, set works(all) { works = (all ?? []).filter(w => w.key && w.id && w.need && w.got).map(w => ({ ...w })); },
     get needs() { return works.map(w => { const m = marks.find(m => m.key === w.key); return { x: m ? m.x + base.at.x : ship.x, y: m ? m.y + base.at.y - m.h / 2 : ship.y - ship.r, cost: missing(w).map(c => ({ ...c, held: (data[c.id] ?? 0) >= 1 })) }; }); },

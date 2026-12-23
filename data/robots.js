@@ -1,5 +1,5 @@
 // Who builds in the player's base (game/robots.js): the player alone, who carries materials into outlines, and the robots of the core, an upgrade bought there level by level. Ids are the levels, they are stored in saved games
-import { prices } from './materials.js';
+import { price, prices } from './prices.js';
 
 const hands = r => r.id === 'hands', robots = r => !hands(r);
 export default {
@@ -12,8 +12,8 @@ export default {
   ],
   rows: [
     { id: 'hands', name: 'Without robots', near: 60, flow: 16, blow: 3 },
-    { id: '1', name: 'Robots', count: 8, speed: 1, tow: 6000, cost_iron: 150, cost_crystal: 50, cost_plasma: 10 },
-    { id: '2', name: 'Robots II', count: 12, speed: 1.7, tow: 16000, cost_iron: 250, cost_crystal: 100, cost_plasma: 40 },
-    { id: '3', name: 'Robots III', count: 18, speed: 3, tow: 60000, cost_iron: 350, cost_crystal: 150, cost_plasma: 80, cost_titanium: 60 }
+    { id: '1', name: 'Robots', count: 8, speed: 1, tow: 6000, ...price({ plate: 40, circuit: 16, cell: 6 }) },
+    { id: '2', name: 'Robots II', count: 12, speed: 1.7, tow: 16000, ...price({ frame: 20, circuit: 12, optics: 6 }) },
+    { id: '3', name: 'Robots III', count: 18, speed: 3, tow: 60000, ...price({ frame: 24, reactor: 8, processor: 8 }) }
   ]
 };

@@ -1,5 +1,6 @@
 // Signs of the way in the HUD: the first goal, building the base (game/base.js), the way back to it, merchants, what the sensor has found and fragments of blueprints
-import { drawText, measure, rowOf } from 'engine';
+import { drawText, measure } from 'engine';
+import { wareOf } from '../data/wares.js';
 import { GAUGES, GREEN } from './look.js';
 import { sign } from './signs.js';
 
@@ -24,7 +25,7 @@ export function drawGoal(g, b, el, c) {
   let x = from + 21 + measure(GOAL, 'micro');
   for (const { id, have, need } of goal.cost) {
     const text = Math.min(have, need) + '/' + need, done = have >= need;
-    sign(g, id, x, mid - 3.5, 7, rowOf('materials', id)?.color ?? GAUGES.ink);
+    sign(g, id, x, mid - 3.5, 7, wareOf(id)?.color ?? GAUGES.ink);
     write(g, text, x + 9, b.y, 60, b.h, { font: 'micro', color: done ? GREEN.main : GAUGES.ink });
     x += measure(text, 'micro') + 17;
   }
@@ -46,7 +47,7 @@ const arrow = (g, x, y, angle, color) => { g.save(); g.translate(x, y); g.rotate
 export function drawSensor(g, b, el, c) {
   const s = c.data.sensor, mid = b.y + b.h / 2;
   if (!s) return;
-  const signal = s.material === 'signal', color = signal ? SCAN : rowOf('materials', s.material)?.color ?? GAUGES.ink;
+  const signal = s.material === 'signal', color = signal ? SCAN : wareOf(s.material)?.color ?? GAUGES.ink;
   sign(g, signal ? 'scan' : s.material, b.x, mid - 4, 8, color);
   if (!s.found || s.near) return write(g, s.near ? 'SIGNÁL JE BLÍZKO' : signal ? 'ŽÁDNÝ SIGNÁL' : 'V DOSAHU NENÍ', b.x + 15, b.y, 90, b.h, { font: 'micro', color: s.near ? color : GAUGES.dim });
   arrow(g, b.x + 19, mid, s.angle, color);
@@ -68,7 +69,7 @@ export function drawNeeds(g, b, el, c) {
     const wide = cost.map(({ need }) => 9 + measure(String(need), 'micro') + 6), all = wide.reduce((n, w) => n + w, -6), top = b.y + y * b.h - 15;
     let at = b.x + x * b.w - all / 2;
     g.fillStyle = GREEN.back + 'c8'; g.fillRect(at - 4, top, all + 8, 12);
-    cost.forEach(({ id, need, held }, i) => { sign(g, id, at, top + 2.5, 7, rowOf('materials', id)?.color ?? GAUGES.ink); write(g, need, at + 9, top, 60, 12, { font: 'micro', color: held ? GREEN.main : GAUGES.ink }); at += wide[i]; });
+    cost.forEach(({ id, need, held }, i) => { sign(g, id, at, top + 2.5, 7, wareOf(id)?.color ?? GAUGES.ink); write(g, need, at + 9, top, 60, 12, { font: 'micro', color: held ? GREEN.main : GAUGES.ink }); at += wide[i]; });
   }
 }
 // Out of fuel: the key that calls the robots, or the one that blows the ship up when they do not come, and the cargo it costs. The second line says why, or what comes after it
