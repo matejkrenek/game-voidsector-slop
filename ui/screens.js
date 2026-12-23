@@ -120,7 +120,6 @@ export const screens = () => [
   {
     id: 'rescue', name: 'Rescue', els: make([
       ['r-bars', 'bars', { name: 'Film bars', lock: true, top: 44, bottom: 84 }],
-      ['r-radio', 'message', { name: 'What is said', font: 'text', back: 0, ...at('cb', 0, -14, 440, 58) }],
       ['r-skip', 'button', { name: 'Skip', text: 'SKIP', look: 'hint', key: 'Esc', action: 'do:skip', ...at('rt', -12, 8, 62, 15), snd: { press: 'back' } }],
       crt('r-crt')
     ])
