@@ -9,7 +9,7 @@ import { planetSprite } from '../space/planet.js';
 const CELL = 480, REGION = 3, REACH = 3;   // size of a cell, how many cells wide a region is, how many cells around the ship are known
 const REGIONS = [['void', 0.5], ['loose', 0.32], ['belt', 0.18]], ROCKS = { void: [0, 0, 0, 1], loose: [0, 1, 1, 2], belt: [2, 3, 4, 5] }, PLANETS = 0.05;   // kinds of regions, how many asteroids are in a cell of each, how often a cell has a planet
 const LOOKS = 8, SCALE = 1.5, NEAR = 160;   // shapes of each kind, planets against their size in the table, how far outside of the picture things are drawn ahead
-const RANGE = 750, SHOT = 0.35, HEAVY = 500;   // range of the compass, how much one shot of the weakest weapon mines, mass of the ship
+const RANGE = 750, SHOT = 0.004, HEAVY = 500;   // range of the compass, how many seconds of the beam one point of damage is worth, mass of the ship
 const PLAIN = { hard: 0.7, color: '#6a7a74', hit: 'rock-hit', breaks: 'rock-break', hitEffect: 'rock-hit', breakEffect: 'rock-dust' };   // stone without ore
 const TAU = Math.PI * 2, between = (a, b) => a + Math.random() * (b - a), known = id => id && effectOf(id) ? id : null;
 const materialOf = id => (id && rowOf('materials', id)) || PLAIN;
@@ -171,7 +171,7 @@ export function createField(stage, pilot) {
       for (const t of partsOf(o)) { const [x, y] = placeOf(o, t), k = rayCircle(s.px, s.py, s.x - s.px, s.y - s.py, x, y, t.r * 0.85); if (k < at) { at = k; hit = { o, t }; } }
     }
     if (!hit) return;
-    const { o, t } = hit, m = materialOf(t.material), x = s.px + (s.x - s.px) * at, y = s.py + (s.y - s.py) * at, power = s.kind.damage ? s.kind.damage * 0.05 : SHOT * Math.max(0.3, s.kind.every);
+    const { o, t } = hit, m = materialOf(t.material), x = s.px + (s.x - s.px) * at, y = s.py + (s.y - s.py) * at, power = (s.kind.damage ?? 10) * SHOT;
     pilot.shots.remove(s);
     if (known(m.hitEffect)) fx.play(m.hitEffect, x, y, { angle: s.rot + Math.PI, vx: o.vx, vy: o.vy, tint: t.material ? m.color : undefined });
     if (m.hit) sfx.play(m.hit, { x, y, vol: 0.6 });
@@ -217,6 +217,16 @@ export function createField(stage, pilot) {
       const tool = rowOf('tools', 'beam');
       sfx.prepare([...new Set(['collision', 'rock-crack', tool.on, tool.off, effectOf(tool.effect)?.sound, ...[...rowsOf('materials'), PLAIN].flatMap(m => [m.hit, m.breaks, m.pickup])])].filter(Boolean));
       look();
+    },
+    // The shockwave pushes asteroids away and chips them
+    wave(x, y, { radius, damage }) {
+      for (const o of rocks) {
+        const dx = o.x - x, dy = o.y - y, d = Math.hypot(dx, dy) || 1, v = 2600 / (o.r + 14);
+        if (!o.sprite || d > radius + o.r) continue;
+        o.vx += dx / d * v; o.vy += dy / d * v; o.spin += between(-0.5, 0.5); o.lit = 0.6;
+        for (const t of partsOf(o)) if (rocks.includes(o)) mine(o, t, damage * SHOT);
+        changed.add(o.cell);
+      }
     },
     update(dt) {
       const tool = rowOf('tools', 'beam');

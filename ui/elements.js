@@ -45,9 +45,10 @@ export const elements = {
   },
   button: {
     name: 'Button', size: [180, 28], make: { text: 'BUTTON', font: 'big', look: 'list', align: 0, key: '', action: '' },
-    props: [TEXT, { k: 'look', label: 'Look', type: 'select', options: [['list', 'Menu line'], ['solid', 'Framed'], ['hint', 'Key hint']] }, { ...FONT, when: el => el.look !== 'hint' }, { ...ALIGN, when: el => el.look !== 'hint' }, KEY, ACTION],
+    props: [TEXT, { k: 'look', label: 'Look', type: 'select', options: [['list', 'Menu line'], ['solid', 'Framed'], ['hint', 'Key hint'], ['none', 'Key only, not drawn']] }, { ...FONT, when: el => el.look !== 'hint' }, { ...ALIGN, when: el => el.look !== 'hint' }, KEY, ACTION],
     // The selected button turns inside out, the light fills it from the left
     draw(g, b, el, c) {
+      if (el.look === 'none') return;
       const s = skinOf(c.skin), k = ease(c.memory, !!c.state, c.dt), down = c.state === 'down', text = fill(el.text, c.data, c.nameOf);
       if (el.look === 'hint') {
         const w = el.key ? measure(el.key.toUpperCase(), 'small') + 8 : 0, y = b.y + (b.h - 15) / 2, color = k > 0.5 ? s.accent : s.dim;
@@ -100,17 +101,17 @@ export const elements = {
   bar: {
     name: 'Gauge', size: [170, 36], make: { value: 'hp', label: 'HULL', parts: 20 },
     props: [{ k: 'value', label: 'Shows', type: 'select', options: [['hp', 'Hull'], ['xp', 'Experience']] }, { k: 'label', label: 'Label', type: 'text' }, { k: 'parts', label: 'Segments', type: 'num', min: 0, max: 40 }],
-    // Segments, 0 of them = a thin line. Low hull turns amber and blinks
+    // Segments, 0 of them = a thin line. Under 28 high everything is smaller. Low hull turns amber and blinks
     draw(g, b, el, c) {
       const m = c.memory, s = skinOf(c.skin), v = ratio(c.data, el.value), low = el.value === 'hp' && v < 0.3, main = low ? GREEN.warn : s.accent;
       if (m.last > v + 0.001) m.hit = 1;
       m.last = v; m.hit = Math.max(0, (m.hit ?? 0) - c.dt * 3);
       m.ghost = m.hit > 0 ? m.ghost ?? v : v;
-      const h = el.parts ? 12 : 3, y = b.y + b.h - h, shown = !low || Math.floor(c.time * 4) % 2 || !c.live;
-      if (el.label) { write(g, fill(el.label, c.data, c.nameOf), b.x, y - 20, b.w, 18, { font: 'text', color: low ? main : s.ink }); if (el.parts) right(g, Math.round(v * 100) + '%', b.x, y - 20, b.w, 18, { font: 'text', color: low ? main : s.ink }); }
+      const small = b.h < 28, font = small ? 'tiny' : 'text', gap = small ? 1 : 2, up = small ? 13 : 20, h = el.parts ? small ? 6 : 12 : 3, y = b.y + b.h - h, shown = !low || Math.floor(c.time * 4) % 2 || !c.live;
+      if (el.label) { write(g, fill(el.label, c.data, c.nameOf), b.x, y - up, b.w, up - 2, { font, color: low ? main : s.ink }); if (el.parts) right(g, Math.round(v * 100) + '%', b.x, y - up, b.w, up - 2, { font, color: low ? main : s.ink }); }
       if (!el.parts) { g.fillStyle = s.trim[0]; g.fillRect(b.x, y, b.w, h); g.fillStyle = main; g.fillRect(b.x, y, b.w * v, h); return; }
-      const n = el.parts, one = (b.w + 2) / n, full = Math.ceil(v * n - 0.02), old = Math.ceil(m.ghost * n - 0.02);
-      for (let i = 0; i < n; i++) { g.fillStyle = i < full && shown ? main : i < old && i >= full ? s.ink : s.trim[0]; g.fillRect(b.x + i * one, y, one - 2, h); }
+      const n = el.parts, one = (b.w + gap) / n, full = Math.ceil(v * n - 0.02), old = Math.ceil(m.ghost * n - 0.02);
+      for (let i = 0; i < n; i++) { g.fillStyle = i < full && shown ? main : i < old && i >= full ? s.ink : s.trim[0]; g.fillRect(b.x + i * one, y, one - gap, h); }
     }
   },
   material: {

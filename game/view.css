@@ -1,0 +1,14 @@
+.debug{position:absolute;z-index:2;left:18px;top:17%;display:flex;flex-direction:column;align-items:flex-start;gap:6px;width:300px;max-width:calc(100% - 36px);max-height:66%;color:#b4ffc4;font:13px/1.3 "Share Tech Mono",monospace;pointer-events:none}
+.debug>*{pointer-events:auto}
+.debug button{min-height:26px;padding:0 8px;border:1px solid #1f7a3c;border-radius:0;background:#030a05d8;color:#b4ffc4}
+.debug button:hover{background:#12401f}
+.debug button[aria-pressed=true],.debug button[aria-expanded=true]{background:#3dff74;color:#030a05}
+.debug :focus-visible{outline-color:#b4ffc4}
+.debug .body{width:100%;min-height:0;overflow-y:auto;padding:10px;border:1px solid #1f7a3c;background:#030a05d8}
+.debug h2{margin:12px 0 6px;color:#4fc474;font-size:12px;font-weight:400;text-transform:uppercase}
+.debug h2:first-child{margin-top:0}
+.debug .music{display:grid;grid-template-columns:1fr 1fr;gap:4px}
+.debug .music button{justify-content:flex-start;overflow:hidden}
+.debug .enemies{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;margin-bottom:4px}
+.debug .enemies button{flex-direction:column;gap:3px;padding:6px 2px;font-size:11px;white-space:normal}
+.debug .enemies canvas{width:40px;height:40px;object-fit:contain;image-rendering:pixelated}
