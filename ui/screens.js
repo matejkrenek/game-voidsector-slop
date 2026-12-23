@@ -32,7 +32,7 @@ export const screens = () => [
     id: 'settings', name: 'Settings', els: make([
       ['s-title', 'text', { name: 'Title', text: 'NASTAVENÍ', font: 'text', edge: 'none', ...at('cc', -115, -112, 200, 24) }],
       ['s-sound', 'text', { name: 'Sound', text: 'ZVUK', font: 'tiny', tone: 'dim', edge: 'none', ...at('cc', -115, -78, 200, 14) }],
-      ...['master', 'music', 'effects', 'interface'].map((value, i) => ['s-' + value, 'slider', { name: value[0].toUpperCase() + value.slice(1), value, ...at('cc', -115, -52 + i * 34, 200, 24) }]),
+      ...['master', 'music', 'effects', 'voices', 'interface'].map((value, i) => ['s-' + value, 'slider', { name: value[0].toUpperCase() + value.slice(1), value, ...at('cc', -115, -52 + i * 28, 200, 24) }]),
       ['s-display', 'text', { name: 'Display', text: 'OBRAZ', font: 'tiny', tone: 'dim', edge: 'none', ...at('cc', 115, -78, 200, 14) }],
       ...['glow', 'scanlines'].map((value, i) => ['s-' + value, 'slider', { name: value[0].toUpperCase() + value.slice(1), value, ...at('cc', 115, -52 + i * 34, 200, 24) }]),
       ['s-full', 'toggle', { name: 'Fullscreen', value: 'fullscreen', ...at('cc', 115, 12, 200, 16) }],

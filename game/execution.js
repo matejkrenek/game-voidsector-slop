@@ -114,7 +114,9 @@ export function createExecution(stage, { allies, pilot, radio, tune, after }) {
       const { song } = id ? FILMS.find(f => f.id === id) : next;
       stage.show('execution');
       tune?.(song);
-      film = { ...prepare(victim, id ?? next.id, seed), at: [victim.x, victim.y], start, words: lineOf(victim.ours ? 'ally-last-ours' : 'ally-last-strangers') };
+      film = { ...prepare(victim, id ?? next.id, seed), at: [victim.x, victim.y], start, words: lineOf(victim.ours ? 'ally-last-ours' : 'ally-last-strangers'), after: lineOf('ally-after') };
+      film.mourner = film.squad.length > 1 ? any(film.squad.slice(1)).ship : null;
+      radio.prepare(victim, film.words); if (film.mourner) radio.prepare(film.mourner, film.after);
       if (!id) next = draw();
       t = clock = time = 0;
       camera.follow(null, { now: false }); camera.wantZoom = null;
@@ -159,7 +161,7 @@ export function createExecution(stage, { allies, pilot, radio, tune, after }) {
         if (now(T.words)) radio.say({ name: victim.name, voice: victim.voice * 0.9, get dead() { return victim.dead; } }, film.words, 0);
         if (now(T.end)) kill();
       }
-      if (now(T.last) && squad.length > 1) { const { ship } = any(squad.slice(1)); radio.say({ name: ship.name, voice: ship.voice * 0.92 }, lineOf('ally-after'), 0); }
+      if (now(T.last) && film.mourner) radio.say({ name: film.mourner.name, voice: film.mourner.voice * 0.92 }, film.after, 0);
       if (data.radio) radio.update(dt / loop.speed, [], null);
       blasts.update(dt);
     },

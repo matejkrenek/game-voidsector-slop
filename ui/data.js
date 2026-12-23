@@ -5,13 +5,14 @@ export const values = { hp: { name: 'Hull', max: 100, value: 72 }, xp: { name: '
 export const numbers = { iron: ['Iron', 128, 999], crystal: ['Crystal', 46, 999], plasma: ['Plasma', 12, 999], dark: ['Dark matter', 3, 999], titanium: ['Titanium', 0, 999], uranium: ['Uranium', 0, 999], gold: ['Gold', 0, 999], amber: ['Blood amber', 0, 999], heart: ['Heart of a star', 0, 999], spare_bullets: ['Gun ammo in reserve', 320, 999], spare_rockets: ['Rockets in reserve', 24, 99] };
 
 // Settings: 0 to 1, remembered in the browser
-export const SETTINGS = { master: ['Celková hlasitost', 0.8], music: ['Hudba', 0.6], effects: ['Efekty', 0.8], interface: ['Rozhraní', 0.8], glow: ['Záře', 0.6], scanlines: ['Řádkování', 0.5] };
+export const SETTINGS = { master: ['Celková hlasitost', 0.8], music: ['Hudba', 0.6], effects: ['Efekty', 0.8], voices: ['Hlasy', 0.9], interface: ['Rozhraní', 0.8], glow: ['Záře', 0.6], scanlines: ['Řádkování', 0.5] };
 const SWITCHED = { fps: 0, mouse: 1, debug: 0 };   // switches, 0 or 1. mouse: the ship turns to the pointer, else A and D turn it. debug: the developer mode (game/debug.js), it has no switch on the screens
 const KEY = 'voidsector-settings';
 export const settings = { ...Object.fromEntries(Object.entries(SETTINGS).map(([k, [, v]]) => [k, v])), ...SWITCHED };
 try { for (const [k, v] of Object.entries(JSON.parse(localStorage.getItem(KEY)) ?? {})) if (k in settings && v >= 0 && v <= 1) settings[k] = v; } catch {}
 export const uiVolume = () => settings.master * settings.interface;
 export const musicVolume = () => settings.master * settings.music;
+export const voicesVolume = () => settings.master * settings.voices;
 export const effectsVolume = () => settings.master * settings.effects;
 // Sets how loud the effects are heard, 0 to 1. The master volume goes up only when it is lower than that
 export function setEffectsVolume(v) {

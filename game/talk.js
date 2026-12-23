@@ -35,7 +35,7 @@ export function createTalk(stage, { allies, merchants = { speakers: [], near: ()
       felt = data.hp;
       if (ally.trader) {
         merchants.talk(true); trade.open(ally);
-        radio.say(ally, trade.hello(ally));
+        radio.say(ally, trade.hello(ally), 0);
         camera.follow(ally.eye, { smooth: 4, now: false });
         camera.zoomTo(SHOP_ZOOM);
         return stage.show('trade');
@@ -77,6 +77,8 @@ export function createTalk(stage, { allies, merchants = { speakers: [], near: ()
         else { felt = data.hp; if (partner.trader) trade.update(); if (input.hit('Pad1')) partner.trader ? data.trade.back() : stage.show('hud'); else if (input.hit('Pad8')) api.next(); else if (input.hit('Pad2')) api.recruit(); else if (input.hit('Pad3')) api.execute(); }
       } else {
         near = player.dead || busy ? null : merchants.near() ?? allies.near(near);
+        if (merchants.one) trade?.expect(merchants.one);   // the voice has time from its arrival
+        if (near && !near.trader) radio.expect(near);
         if (near && input.hit('talk')) api.open(near);
       }
       if (broken || !player.dead) radio.update(dt, [...allies.pilots, ...merchants.speakers], partner, broken);
