@@ -8,7 +8,7 @@ import { effectsVolume, musicVolume, onSetting, uiVolume } from '../ui/data.js';
 import { hullOf, randomBuild } from '../ships/build.js';
 import { ACTIONS, createPilot } from '../ships/pilot.js';
 import { AMMO, createSupplies } from '../ships/supplies.js';
-import { createBackground } from '../space/background.js';
+import { READY, createBackground } from '../space/background.js';
 import { createAllies } from './allies.js';
 import { IDLE, createBase } from './base.js';
 import { createBuilder } from './builder.js';
@@ -130,7 +130,7 @@ export function createGameView(root) {
       if (!playing) return menu.draw(g, alpha);
       g.fade = aside ? ['#000000', Math.max(VEIL, player.dark, dark)] : player.dark ? ['#000000', player.dark] : dark ? ['#000000', dark] : rescue.on ? rescue.fade : start.on ? opening.fade : waking.fade ?? crash.fade ?? pilot.light.fade ?? execution.fade;
       if (builder.on) alpha = 1;   // nobody moves
-      background.draw(g, stage.time, { light: start.on ? 0.3 : 0.6 - 0.35 * crash.dark, small: !pilot.light.blind });   // so that the HUD can be read and ships are seen
+      background.draw(g, stage.time, { light: start.on ? 0.3 : 0.6 - 0.35 * crash.dark, small: !pilot.light.blind, patches: start.on || pilot.light.blind ? [] : field.patches(READY) });   // so that the HUD can be read and ships are seen
       field.draw(g, alpha, rescue.on ? rescue.clear : execution.clear);
       if (rescue.on) { if (rescue.home) base.draw(g, alpha); rescue.draw(g, alpha); return pilot.draw(g, alpha, stage); }
       if (!execution.on) { sensor.draw(g); strongholds.draw(g, alpha); sites.draw(g, alpha); base.draw(g, alpha); turrets.draw(g, alpha); }
