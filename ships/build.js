@@ -1,5 +1,5 @@
 // Builds: { id, hull, parts: { path: id of a sprite } }, plain data that can be stored. What sockets and parts are is in engine/2d/modular.js
-import { assemble, fits, partsOf, spriteOf, twin } from 'engine';
+import { assemble, fits, partsOf, rowsOf, spriteOf, twin } from 'engine';
 import SPRITES from '../art/sprites.js';
 
 export const HULLS = ['hull', 'enemy-hull'];   // kinds of parts a ship is built on
@@ -7,6 +7,11 @@ export const hulls = () => HULLS.flatMap(partsOf);
 export const hullOf = id => { const s = spriteOf(id); return HULLS.includes(s?.part) ? s : null; };
 // [[folder, hulls]], ships of the player, enemies and bosses apart
 export const hullGroups = () => { const by = new Map(); for (const h of hulls()) { const f = h.folder ?? 'Hulls'; by.set(f, [...(by.get(f) ?? []), h]); } return [...by]; };
+// How a hull flies: [table, row of the Database]. A hull without a row flies like the first ship
+export function flightOf(id) {
+  for (const table of ['ships', 'enemies']) { const row = rowsOf(table).find(r => r.hull === id); if (row) return [table, row]; }
+  return ['ships', rowsOf('ships')[0]];
+}
 export const isBuild = b => typeof b?.hull === 'string' && !!b.parts && typeof b.parts === 'object';
 // An edited hull does not carry its start, the default one does
 export const startOf = hull => hull.start ?? SPRITES.find(h => h.id === hull.id)?.start ?? {};
