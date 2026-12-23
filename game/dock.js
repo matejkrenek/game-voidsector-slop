@@ -4,7 +4,7 @@
 // The screen Dock (ui/screens.js) reads data.dock: { marks: [{ key, kind: 'block' | 'free' | 'mount', name, sign, on: something is fitted, x, y, w, h: middle and size in parts of the picture }], lit: key of the chosen one, panel: is its list open,
 //   title, at, rows: [{ sign, name, cost, can, full: 0 to 1, count, note, fitted, open }], gain, look(key), pick(key), use(), hover(i), move(dx, dy), back(), leave() } and data.store, data.stored, data.max_store.
 // gain = what the chosen row would add, shown around the module or the ship like the numbers of an ally: { key, at, r, from: places in parts of the picture, list: [{ id: of a sign, now, next, most, unit }] or { id, name } for what a room makes possible }
-import { rowOf, rowsOf, spriteOf } from 'engine';
+import { makeSprite, rowOf, rowsOf, spriteOf, wholeSprite } from 'engine';
 import { KINDS } from '../art/parts.js';
 import { choices, fit, hullOf } from '../ships/build.js';
 import { placeOn } from '../ships/craft.js';
@@ -15,11 +15,13 @@ import { canPay, costOf, pay } from './price.js';
 const SERVICES = { armory: ['bullets', 'rockets'], garage: ['repair', 'fuel'] }, SOLD = { armory: ['gun', 'rocket'], hangar: ['wing', 'engine', 'extra'] };
 const SELLER = kind => Object.keys(SOLD).find(role => SOLD[role].includes(kind));
 const SIGNS = { '': 'base', armory: 'cannon', garage: 'wrench', hangar: 'wing', factory: 'build', wing: 'wing', storage: 'cargo', engine: 'nitro', extra: 'build', repair: 'hp', gun: 'cannon', rocket: 'rockets' };
+const FLOOR = '#04080a', RIM = '#a9ffc4';   // under the ship in its detail and around it, so that it stands out
+const TRIAL = 'dock-trial';
 const ASIDE = 68, EDGE = 26;   // how far beside the middle of the picture a module is while its list is open on the left, free space around the whole base
 
 export function createDock(stage, pilot, base) {
   const { data, camera, particles, sfx } = stage, ship = pilot.body;
-  let on = false, detail = false, open = '', lit = '', marks = [], at = 0, rows = [], wait = 0, gain = null, makes = '', made = 0, eye = { x: 0, y: 0 };   // detail: the ship is looked at instead of the base. open, lit: keys of marks, whose list is open and which is pointed at. makes: the material of the factory, made: how much of the next piece is done
+  let on = false, detail = false, open = '', lit = '', marks = [], shade = 0, trial = null, at = 0, rows = [], wait = 0, gain = null, makes = '', made = 0, eye = { x: 0, y: 0 };   // detail: the ship is looked at instead of the base. open, lit: keys of marks, whose list is open and which is pointed at. trial: the ship as it would look with the chosen part, { key, box: of that part }. makes: the material of the factory, made: how much of the next piece is done
 
   // --- Supplies of the ship: loaded and in reserve together
   const keysOf = id => id === 'repair' ? ['hp'] : AMMO.includes(id) ? [id, 'spare_' + id] : [id];
@@ -49,7 +51,7 @@ export function createDock(stage, pilot, base) {
     if (!price.length) return [];
     // What comes off, with other wings also weapons that have no mount there
     const next = fit(build, mount.path, part.id, part.part === 'wing').parts, off = [...new Set(Object.entries(build.parts).filter(([path, id]) => next[path] !== id).map(([, id]) => name(id)))], can = canPay(price);
-    return [{ sign, name: row.name, cost: price, can, gain: () => gainOf(build, next, mount), note: off.join(', '), run() {
+    return [{ sign, name: row.name, cost: price, can, next, gain: () => gainOf(build, next, mount), note: off.join(', '), run() {
       if (!can) return false;
       pay(price, data);
       pilot.ship(hullOf(build.hull), next, false);
@@ -91,10 +93,10 @@ export function createDock(stage, pilot, base) {
 
   // --- What can be pointed at, from the middle of the core
   const has = role => base.blocks.some(b => b.role === role), offered = () => rowsOf('blocks').filter(r => r.role && spriteOf(r.part) && (r.role === 'storage' || !has(r.role)));
+  function boxOf({ box: { x, y, w, h } }) { const [u, v] = placeOn(ship, { x, y }), side = Math.abs(Math.cos(ship.rot)) > 0.7; return { x: u - base.at.x, y: v - base.at.y, w: side ? w : h, h: side ? h : w }; }
   function pointed() {
     if (detail) return mountsOf(pilot.build.hull, pilot.build.parts).filter(m => has('hangar') || m.kinds.some(k => has(SELLER(k)))).map(m => {
-      const [x, y] = placeOn(ship, m.box), side = Math.abs(Math.cos(ship.rot)) > 0.7, { w, h } = m.box;
-      return { key: m.path, kind: 'mount', mount: m, on: !!m.part, name: m.part ? spriteOf(m.part).name : m.name, x: x - base.at.x, y: y - base.at.y, w: side ? w : h, h: side ? h : w };
+      return { key: m.path, kind: 'mount', mount: m, on: !!m.part, name: m.part ? spriteOf(m.part).name : m.name, ...boxOf(m) };
     });
     return [
       ...base.modules.map(m => ({ ...m, key: 'block' + m.x + ',' + m.y, kind: 'block', name: m.row.name, sign: SIGNS[m.row.role ?? ''] })),
@@ -125,8 +127,19 @@ export function createDock(stage, pilot, base) {
     at = Math.max(0, Math.min(at, rows.length - 1));
     const row = rows[at], g = row?.gain?.();
     base.rooms.show(row?.place ?? null, row?.row);
+    tryOn(row?.next ?? null);
     gain = g?.list.length ? { key: open + at + g.list.map(l => l.next).join(), about: row.place ?? mark, ...g } : null;
     Object.assign(data.dock, { title: mark?.kind === 'free' ? 'Build' : mark?.name ?? '', panel: !!mark, lit, rows, at });
+  }
+  // The chosen part is seen on the ship before it is paid
+  function tryOn(next) {
+    const key = next ? open + JSON.stringify(next) : '';
+    if (key === (trial?.key ?? '')) return;
+    if (!next) { trial = null; return; }
+    const { hull } = pilot.build;
+    makeSprite(wholeSprite(TRIAL, 'Ship with the chosen part', hullOf(hull), next, { turns: 4 }));
+    stage.gfx.prepare([TRIAL]);
+    trial = { key, box: boxOf(mountsOf(hull, next).find(m => m.path === open)) };
   }
   function close() { open = ''; at = 0; }
   // The detail of the ship and back
@@ -160,8 +173,8 @@ export function createDock(stage, pilot, base) {
   const spot = (x, y) => { const p = camera.toScreen(x, y); return [p.x / camera.w, p.y / camera.h]; };
   // What the camera shows: the whole base, a module beside its list, or the ship
   function aim() {
-    const mark = marks.find(m => m.key === open), side = open ? ASIDE : 0;
-    let x = ship.x - base.at.x, y = ship.y - base.at.y, zoom = Math.min(6, camera.h * 0.27 / ship.r);
+    const mark = marks.find(m => m.key === open), side = open ? detail ? ASIDE - 10 : ASIDE : 0;
+    let x = ship.x - base.at.x, y = ship.y - base.at.y, zoom = Math.min(6, camera.h * (open ? 0.23 : 0.27) / ship.r);
     if (!detail && mark) ({ x, y } = mark), zoom = mark.kind === 'free' ? 1.4 : Math.min(2.5, camera.h * 0.5 / Math.max(mark.w, mark.h));
     else if (!detail) {
       const from = k => Math.min(...marks.map(m => m[k] - m[k === 'x' ? 'w' : 'h'] / 2)) - EDGE, to = k => Math.max(...marks.map(m => m[k] + m[k === 'x' ? 'w' : 'h'] / 2)) + EDGE, [l, t, r, b] = [from('x'), from('y'), to('x'), to('y')];
@@ -170,15 +183,29 @@ export function createDock(stage, pilot, base) {
     eye.x = base.at.x + x - side / zoom; eye.y = base.at.y + y;
     camera.zoomTo(zoom);
   }
-  function shut() { on = detail = false; gain = null; close(); lit = ''; base.peek(false); base.rooms.show(null); }
+  // The detail: a dark floor and a bright rim behind the ship
+  function light(g) {
+    const { x, y } = base.at, k = Math.round(1 / camera.zoom * 1e3) / 1e3;
+    g.layer('dock-floor', { z: -200 });
+    g.rect(x - 32, y - 28, 64, 78, FLOOR, { alpha: 0.92 * shade });
+    for (const [u, v] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) g.sprite(trial ? TRIAL : ship.sprite, ship.x + u * k * 2, ship.y + v * k * 2, { rot: ship.rot, flash: 1, flashColor: RIM, alpha: shade });
+    if (trial) { g.layer('ship'); g.sprite(TRIAL, ship.x, ship.y, { rot: ship.rot }); }
+  }
+  function shut() { on = detail = false; shade = 0; trial = null; gain = null; close(); lit = ''; base.peek(false); base.rooms.show(null); }
   return {
     // Before every picture, the camera moves
-    draw() {
+    draw(g) {
+      if (shade > 0 && base.at) light(g);
       if (!on) return;
-      const { x, y } = base.at, about = gain && (detail ? { x: ship.x - x, y: ship.y - y, w: ship.r * 1.7, h: 0 } : gain.about), size = camera.zoom / camera.h;
-      data.dock.marks = marks.map(m => { const [u, v] = spot(x + m.x, y + m.y); return { key: m.key, kind: m.kind, name: m.name, sign: m.sign, on: m.on, x: u, y: v, w: m.w * camera.zoom / camera.w, h: m.h * size }; });
+      const { x, y } = base.at, about = gain && (detail ? { x: ship.x - x, y: ship.y - y, w: 2 * Math.max(...marks.map(m => (trial && m.key === open ? trial.box : m)).map(m => Math.abs(m.x + x - ship.x) + m.w / 2)), h: 0 } : gain.about), size = camera.zoom / camera.h;
+      data.dock.marks = marks.map(all => {
+        const m = trial && all.key === open ? { ...all, ...trial.box, on: true } : all, [u, v] = spot(x + m.x, y + m.y);
+        return { key: m.key, kind: m.kind, name: m.name, sign: m.sign, on: m.on, x: u, y: v, w: m.w * camera.zoom / camera.w, h: m.h * size };
+      });
       data.dock.gain = gain && { ...gain, at: spot(x + about.x, y + about.y), r: Math.max(about.w, about.h) / 2 * size, from: gain.from ? spot(...gain.from) : spot(x + about.x, y + about.y) };
     },
+    // Is the ship drawn here with another part?
+    get trying() { return !!trial; },
     // Plain data of the factory for the saved game
     get state() { return { makes, made }; },
     load(was) { makes = was?.makes ?? ''; made = was?.made ?? 0; },
@@ -188,6 +215,7 @@ export function createDock(stage, pilot, base) {
     close: shut,
     update(dt) {
       produce(dt);
+      shade = Math.max(0, Math.min(1, shade + (detail ? dt : -dt) * 4));
       if (!on) return;
       if ((wait -= dt) <= 0) { wait = 0.1; list(); }
       aim();
