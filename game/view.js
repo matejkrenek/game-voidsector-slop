@@ -41,6 +41,7 @@ export function createGameView(root) {
   let background = null, menu = null, pilot = null, field = null, targets = null, allies = null, talk = null, player = null, base = null, dock = null, start = null, execution = null, crash = null, opening = null, supplies = null, playing = null;   // playing: is the game on, or the menu. null = neither yet
   let dark = 0, then = null;   // black over the picture, then() runs once it is complete
   let song = SCREENS.find(s => s.id === 'hud').music;   // the situation that plays in the game, chosen in the debug menu
+  let out = false;   // was the power out in the last step? It has music of its own
   // What the debug menu changes on the ship. text(value) is written next to the slider
   const filled = (id, name) => ({ name, max: () => stage.data['max_' + id], get: () => stage.data[id], set: v => { stage.data[id] = v; }, text: v => `${Math.ceil(v)} / ${stage.data['max_' + id]}` });
   const ammo = (id, name) => ({ name, max: () => stage.data['max_' + id] + stage.data['max_spare_' + id], get: () => stage.data[id] + stage.data['spare_' + id], set: v => { const n = Math.min(v, stage.data['max_' + id]); stage.data[id] = n; stage.data['spare_' + id] = v - n; }, text: v => `${v} / ${stage.data['max_' + id] + stage.data['max_spare_' + id]}` });
@@ -69,13 +70,14 @@ export function createGameView(root) {
       if (start.on) { pilot.update(dt, { ...stage, time: stage.time, input: IDLE }); start.update(dt); return field.update(dt, true); }
       if (execution.on) return execution.update(dt);   // the rest of the world waits
       if (then) { if ((dark += dt / 0.5) >= 1) { dark = 1; if (!player.dead) then(); then = null; } } else dark = Math.max(0, dark - dt / 0.8);
-      talk.update(dt, base.busy || crash.out);
+      talk.update(dt, base.busy || crash.out, crash.out);
       if (!talk.partner && stage.input.hit('order')) allies.order();
       if (!player.dead) { pilot.update(dt, { ...stage, time: stage.time, input: crash.input ?? base.input ?? talk.input }); base.update(dt, !talk.partner && !crash.out); dock.update(dt, stage.ui.screen === 'place'); field.update(dt, base.busy || crash.out); }
       if (!player.dead) save.update(dt);
       allies.update(dt, targets.pool, targets.fire, talk.partner);
       targets.update(dt, pilot.shots, allies.shots);
       crash.update(dt);
+      if (out !== crash.out) { out = crash.out; if (stage.ui.screen === 'hud') tune(); }
       if (player.update(dt)) targets.arm();
       stage.data.abilities = pilot.abilities;
       stage.data.heading = pilot.body.rot + Math.PI / 2;
@@ -115,7 +117,7 @@ export function createGameView(root) {
     frames = 0; since = now;
     debug.refresh();
   }
-  function tune() { stage.tune(song); debug.playing(song); }
+  function tune() { stage.tune(crash?.out ? 'blackout' : song); debug.playing(song); }
   function anyShip() {
     const hulls = partsOf('hull'), hull = hulls[Math.floor(Math.random() * hulls.length)];
     pilot.ship(hull, randomBuild(hull).parts);
@@ -178,6 +180,7 @@ export function createGameView(root) {
     pilot.enter(was?.ship.x ?? 0, was?.ship.y ?? 0);
     field.enter(was?.field);
     crash.prepare();
+    stage.music.prepare(['blackout']);
     base.reset();
     dock.reset();
     if (was) {

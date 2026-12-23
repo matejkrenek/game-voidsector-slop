@@ -60,8 +60,8 @@ export function createTalk(stage, { allies, radio, player, watch, song, execute 
     draw() { data.ally = partner && about(); if (partner) data.order = partner.wants ? 'FORM UP' : 'ROAM FREE'; },
     // Whom the player talks to
     get partner() { return partner; },
-    // busy = the ship is docking, it cannot begin now
-    update(dt, busy) {
+    // busy = the ship is docking, it cannot begin now. broken = the ship has no power, the radio only crackles
+    update(dt, busy, broken) {
       if (partner) {
         if (partner.dead || player.dead || data.hp < felt) stage.show('hud');   // no time for talking
         else { felt = data.hp; if (input.hit('Pad1')) stage.show('hud'); else if (input.hit('Pad8')) api.next(); else if (input.hit('Pad2')) api.recruit(); else if (input.hit('Pad3')) api.execute(); }
@@ -69,7 +69,7 @@ export function createTalk(stage, { allies, radio, player, watch, song, execute 
         near = player.dead || busy ? null : allies.near(near);
         if (near && input.hit('talk')) api.open(near);
       }
-      radio.update(dt, allies.pilots, partner);
+      radio.update(dt, allies.pilots, partner, broken);
     }
   };
   return api;
