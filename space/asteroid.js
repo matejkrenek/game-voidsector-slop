@@ -14,7 +14,7 @@ function outline(rnd, r, { long, corners, rough }) {
 const within = (points, x, y) => points.reduce((odd, [ax, ay], i) => { const [bx, by] = points[(i + 1) % points.length]; return ay > y !== by > y && x < (bx - ax) * (y - ay) / (by - ay) + ax ? !odd : odd; }, false);
 
 // The ore sprite in the colour of its material
-function oreFrame(id, color, frame) {
+export function oreFrame(id, color, frame) {
   const s = spriteOf(id);
   if (!s) return null;
   const keys = Object.keys(s.colors ?? {}), colors = keys.map(k => s.colors[k]), main = s.colors && mainOf(colors, colors.map(() => 1), s.main);
@@ -22,8 +22,8 @@ function oreFrame(id, color, frame) {
   return picture({ ...s, turns: 0, ...(s.colors && { colors: Array.isArray(s.colors) ? next : Object.fromEntries(keys.map((k, i) => [k, next[i]])) }) }, frame % frameCount(s));
 }
 
-// Returns a sprite definition and in `stones` where each stone is and what it is of
-export function asteroidSprite(row, seed = 1) {
+// The whole asteroid before it is painted: rows of letters, whose stone each pixel is and where the ore lies
+export function asteroidShape(row, seed = 1) {
   const rnd = random('asteroid', seed), R = row.size / 2, W = Math.ceil(row.size * 1.3) + 4, m = (W - 1) / 2, count = Math.round(row.stones);
   const mix = Object.entries(row.materials ?? {}).filter(([id, n]) => n > 0 && rowOf('materials', id)), first = Math.floor(rnd() * mix.length);
   // Every material gets a stone while there are enough of them, the rest is drawn by weight
@@ -55,16 +55,24 @@ export function asteroidSprite(row, seed = 1) {
     const n = Math.max(1, Math.round(s.r * s.r / 55 * row.ore));
     for (let i = 0; i < n; i++) {
       const big = mat.ore && s.r > 5 && i % 5 < 2, id = big ? mat.ore : mat.oreSmall || mat.ore, sp = spriteOf(id), at = sp && spot(s, Math.max(sp.w ?? 3, sp.h ?? 3) / 2 - (big ? 0.5 : 0.8));
-      if (at) ores.push({ id, color: mat.color, x: Math.round(at[0] - (sp.w ?? 3) / 2), y: Math.round(at[1] - (sp.h ?? 3) / 2) });
+      if (at) ores.push({ id, color: mat.color, x: Math.round(at[0] - (sp.w ?? 3) / 2), y: Math.round(at[1] - (sp.h ?? 3) / 2), stone: stones.indexOf(s) });
     }
   }
   for (let i = 0; i < Math.round(row.craters); i++) { const r = Math.max(1, R * (0.07 + rnd() * rnd() * 0.12)), at = spot(stones[i % count], r); if (at) crater(rows, ...at, r, 'H', 'D'); }
-  rows = edged(rows);
+  return { row, seed, rows, owner, stones, ores, m };
+}
+
+// Returns a sprite definition, in `stones` where each stone is and what it is of, and in `middle` how far its middle is from that of the whole asteroid.
+// keep = which stones are left (all), for an asteroid that is being mined. shape = from asteroidShape, when more pieces are made of one
+export function asteroidSprite(row, seed = 1, { keep = null, shape = asteroidShape(row, seed) } = {}) {
+  const { owner, stones, m } = shape, left = i => !keep || keep.includes(i), who = (x, y) => owner[y]?.[x] ?? -1, ores = shape.ores.filter(o => left(o.stone));
+  const rows = edged(keep ? shape.rows.map((r, y) => r.map((c, x) => left(who(x, y)) ? c : '.')) : shape.rows);
   const [x0, y0, w, h] = bounds(rows), tints = stones.map(s => { const c = s.material && rowOf('materials', s.material).color; return c ? Object.fromEntries(Object.entries(STONE).map(([k, v]) => [k, blend(v, c, TINT * (k === 'G' || k === 'H' ? 0.4 : 1))])) : STONE; });
   const frames = Math.max(1, ...ores.map(o => frameCount(spriteOf(o.id)))), lively = ores.find(o => frameCount(spriteOf(o.id)) > 1);
   return {
-    id: `asteroid-${row.id}-${seed}`, name: row.name, w, h, frames, fps: lively ? spriteOf(lively.id).fps ?? 8 : 8, hidden: true,
+    id: `asteroid-${row.id}-${seed}${keep ? '-' + keep.join('.') : ''}`, name: row.name, w, h, frames, fps: lively ? spriteOf(lively.id).fps ?? 8 : 8, hidden: true,
     stones: stones.map(s => ({ x: m + s.x - x0 - (w - 1) / 2, y: m + s.y - y0 - (h - 1) / 2, r: s.r, material: s.material })),   // measured from the middle
+    middle: [x0 + (w - 1) / 2 - m, y0 + (h - 1) / 2 - m],
     draw(g, _w, _h, frame) {
       g.translate(-x0, -y0);
       paint(g, rows, (c, x, y) => tints[who(x, y)][c]);

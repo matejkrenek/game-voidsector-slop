@@ -4,7 +4,7 @@ import { skinOf } from 'engine';
 import { GREEN } from './look.js';
 
 const TAU = Math.PI * 2, TURN = 3;   // seconds per turn of the beam
-const DOT = { rock: { size: 1.1, left: 0.45 }, enemy: { size: 1.7, left: 0.8 }, station: { size: 1.8, left: 0.7 } };   // left = light just before the beam returns
+const DOT = { rock: { size: 1.1, left: 0.45 }, enemy: { size: 1.7, left: 0.8 }, station: { size: 1.8, left: 0.7 }, planet: { size: 2.6, left: 0.6 } };   // left = light just before the beam returns
 const GRAIN = Array.from({ length: 150 }, (_, i) => [i * 0.61803 % 1 * TAU, Math.sqrt((i + 0.5) / 150), i * 0.7548 % 1]);   // specks of the phosphor: angle, distance, light
 
 export function drawCompass(g, b, el, c) {
