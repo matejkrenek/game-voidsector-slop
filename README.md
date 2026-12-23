@@ -19,6 +19,17 @@ Players get the same page with the developer mode off: only the game, without th
 
 `.github/workflows/pages.yml` puts it on GitHub Pages after every change of `main`, once Pages are turned on in the settings of the repository (Source: GitHub Actions). The engine is a repository of its own: while it is private, the secret `ENGINE_TOKEN` holds a token that can read it. There is no database there, saved games stay in the browser and edits from the editors come from `data/edits.js`, a copy of the database of the artifact, which has to be copied again after editing.
 
+## App and Steam
+The same game as a program for Windows and Linux, without the internet, the developer mode and the editors (`engine/desktop/`, described in `engine/README.md`). `npm run desktop:setup` once, then `npm run desktop` starts it and `npm run desktop:build` makes both apps in `node_modules/.desktop/win32` and `linux`. Its name, icon and ids of Steam are in `desktop/`. The main menu has Quit there, F11 or Alt + Enter switch the whole screen, and the logo of the studio does not wait for a key.
+
+`.github/workflows/desktop.yml`, started by hand, makes both, tries them on Windows and Linux and offers them for download. With a branch of Steam filled in it also uploads them.
+
+What Steam needs, once:
+1. An account at [Steamworks](https://partner.steamgames.com) and the fee for the app. Its id and the ids of its depots, one for Windows and one for Linux, go to `steam` in `desktop/desktop.json`.
+2. Launch options: `Voidsector.exe` for Windows, `Voidsector` with the argument `--no-sandbox` for Linux (Steam cannot install the helper of the sandbox of Chromium, which has to belong to root).
+3. Steam Cloud, Auto-Cloud: root `WinAppDataRoaming`, subdirectory `Voidsector Slop/saves`, pattern `*.json`, all systems, with an override for Linux to `LinuxXdgDataHome`.
+4. Uploading: sign in once with `steamcmd +login <account>`, then `npm run desktop:build` and `STEAM_USER=<account> npm run steam -- --branch=beta`. Only a person can make a build public, in Steamworks.
+
 ## Content
 The game is built step by step from an empty canvas in the editors of the engine: sprites and effects, sounds, UI, and only then the game itself. So far it has modular ships and the UI: main menu, settings and HUD.
 - `project.js` plugs the content into the engine, formats are in `engine/README.md`

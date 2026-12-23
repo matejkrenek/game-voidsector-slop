@@ -20,6 +20,9 @@ export const screens = () => [
       ['m-controls', 'button', { name: 'Controls', text: 'OVLÁDÁNÍ', font: 'text', action: 'go:controls', ...at('lc', 44, 90, 146, 20), enter: 'fade' }],
       ['m-credits', 'button', { name: 'Credits', text: 'TVŮRCI', font: 'text', action: 'go:credits', ...at('lc', 44, 114, 146, 20), enter: 'fade' }],
       ['m-full', 'toggle', { name: 'Fullscreen', value: 'fullscreen', show: 'windowable', ...at('lc', 44, 142, 146, 16), enter: 'fade' }],
+      // In the app: Quit is one of the buttons, so the switch is under it
+      ['m-quit', 'button', { name: 'Quit', text: 'UKONČIT', font: 'text', show: 'app', action: 'do:quit', ...at('lc', 44, 138, 146, 20), snd: { press: 'back' }, enter: 'fade' }],
+      ['m-full-app', 'toggle', { name: 'Fullscreen in the app', value: 'fullscreen', show: 'app', ...at('lc', 44, 164, 146, 16), enter: 'fade' }],
       fps('m-fps'),
       crt('m-crt')
     ])
