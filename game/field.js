@@ -1,12 +1,13 @@
 // What lies in space around the player and can be mined: asteroids and planets, scattered at random by a seed, new in every game.
 // Space is cut into cells and what is in a cell is given by its place and the seed. What the player has changed is remembered, so on the way back it is as they left it.
 // An asteroid is mined stone by stone (space/asteroid.js), without its largest stone it falls apart. A planet has places with ore on it. Both give pieces of ore that the ship draws in.
-// Patches of space are biomes (the table Biomes, engine/2d/biomes.js), such as a field crowded with asteroids. Moving asteroids push others out of their way.
+// Patches of space are biomes (the table Biomes, biomes.js), such as a field crowded with asteroids. Moving asteroids push others out of their way.
 // How often things are met, what is in them and how hard it is, is in the tables: Asteroids and Planets in the Sprites view, Materials, Rarities and Tools in the Database (chances.js)
-import { collide, createBiomes, createGrid, createPool, createScatter, effectOf, frameCount, makeSprite, onTable, random, rayCircle, rowOf, rowsOf, spriteOf } from 'engine';
+import { collide, createGrid, createPool, createScatter, effectOf, frameCount, makeSprite, onTable, random, rayCircle, rowOf, rowsOf, spriteOf } from 'engine';
 import { asteroidShape, asteroidSprite, oreFrame } from '../space/asteroid.js';
 import { planetSprite } from '../space/planet.js';
 import { heldOf } from '../ships/supplies.js';
+import { createBiomeMap } from './biomes.js';
 import { chances } from './chances.js';
 import { massOf } from './crash.js';
 
@@ -27,21 +28,21 @@ const toughness = (r, id) => (0.35 + r * 0.07) * materialOf(id).hard;   // secon
 export function createField(stage, pilot, { crash = () => null, onOre } = {}) {
   const { fx, sfx, camera, particles, data } = stage, ship = pilot.body, ores = createPool(), shapes = new Map(), pieces = new Map(), made = new Set(), whole = new Map(), grid = createGrid(96);
   let seed = 1, cells = new Map(), left = new Map(), changed = new Set(), rocks = [], planets = [], beam = null, target = null, tick = 0, told = false, biomes = null, scatter = null, alone = null;   // alone: a biome shown on its own in the Biomes view
-  const guessed = new Map();   // what is in cells where nobody has been, for the sensor
+  const visited = new Set(), guessed = new Map();   // what is in cells where nobody has been, for the sensor
   stage.track(ores);
   onTable(() => { guessed.clear(); shapes.clear(); whole.clear(); pieces.clear(); made.clear(); if (biomes && !alone) lay(); });
 
   // --- What is where
   const rock = (cell, row, look, x, y, more) => ({ cell, row, look, x, y, px: x, py: y, vx: 0, vy: 0, rot: 0, prot: 0, spin: 0, r: row.size * 0.55, keep: null, stones: null, sprite: '', lit: 0, ...more });
   function lay() {
-    biomes = createBiomes({ seed, rows: () => rowsOf('biomes'), only: alone });
+    biomes = createBiomeMap({ seed, only: alone });
     scatter = createScatter({
       seed, cell: CELL, gap: t => t.row.gap,
       things: (cx, cy, rnd) => biomes.near(cx * CELL, cy * CELL, CELL * 0.71).flatMap(({ row }) => {
         const kinds = Object.entries(row.kinds ?? {}).map(([id, n]) => [rowOf('asteroids', id), n]).filter(([kind, n]) => kind && n > 0);
         return kinds.length ? Array.from({ length: row.crowd }, () => { const kind = rnd.weighted(kinds); return { row, kind, r: kind.size * 0.55, look: 1 + Math.floor(rnd() * LOOKS), rot: rnd() * TAU, spin: (rnd() - 0.5) * 0.3, edge: rnd() }; }) : [];
       }).sort((a, b) => b.r - a.r),
-      ok(x, y, t) { const at = biomes.at(x, y); return at?.row === t.row && t.edge < at.deep * EDGE; }
+      ok(x, y, t) { const at = biomes.at(x, y); return at?.row.id === t.row.id && t.edge < at.deep * EDGE; }
     });
   }
   // The usual space with biomes over it
@@ -91,7 +92,7 @@ export function createField(stage, pilot, { crash = () => null, onOre } = {}) {
     return list;
   }
   function look() {
-    const reach = alone ? Math.max(REACH, Math.ceil(alone.size * 2.6 / CELL)) : REACH;   // the Biomes view shows a whole patch at once
+    const reach = alone ? Math.max(REACH, Math.ceil(alone.radius * 2.6 / CELL)) : REACH;   // the Biomes view shows a whole patch at once
     const px = Math.round(ship.x / CELL), py = Math.round(ship.y / CELL);
     for (let cy = py - reach; cy <= py + reach; cy++) for (let cx = px - reach; cx <= px + reach; cx++) {
       const key = cx + ',' + cy;
@@ -356,7 +357,7 @@ export function createField(stage, pilot, { crash = () => null, onOre } = {}) {
     // only = a row of Biomes, then there is nothing but one patch of it at 0, 0.
     // A new game: other asteroids and planets, empty hold. A saved one has its state
     enter({ seed: next = Math.floor(Math.random() * 1e9), changes = {}, only = null } = {}) {
-      seed = next; alone = only; lay(); cells.clear(); left.clear(); changed.clear(); guessed.clear(); change(changes); rocks = []; planets = []; beam = target = null;
+      seed = next; alone = only; lay(); cells.clear(); left.clear(); changed.clear(); guessed.clear(); visited.clear(); change(changes); rocks = []; planets = []; beam = target = null;
       ores.clear();
       for (const m of rowsOf('materials')) data[m.id] = 0;
       const tool = rowOf('tools', 'beam');
@@ -374,8 +375,12 @@ export function createField(stage, pilot, { crash = () => null, onOre } = {}) {
       }
     },
     piece, placeOf, burn,
-    // The nearest patch of a biome: { x, y, far: how far it reaches }, null = there is none around
-    biome: id => biomes.find(id, ship.x, ship.y) ?? biomes.find(id, ship.x, ship.y, 18),   // some begin only far away
+    // The nearest patch of a biome: { x, y, far: how far it reaches, row }, null = there is none around. Of the modular ones another each time, because they differ
+    biome(id) {
+      const fits = p => p.row.id === id || p.row.of === id && !visited.has(p.x + ',' + p.y), p = biomes.find(fits, ship.x, ship.y) ?? biomes.find(fits, ship.x, ship.y, 18);   // some begin only far away
+      if (p?.row.of) visited.add(p.x + ',' + p.y);
+      return p;
+    },
     // Patches of biomes within r of the camera, for the background of space
     patches: r => biomes?.near(camera.x, camera.y, r) ?? [],
     // Puts a planet of a kind next to the ship, for the debug menu. It is gone once the player flies far away

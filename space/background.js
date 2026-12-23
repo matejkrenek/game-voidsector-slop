@@ -9,7 +9,7 @@ import { blend } from './pixels.js';
 import { planetSprite } from './planet.js';
 
 const W = 320, H = 270, REGION = 2, KEEP = 160;   // size of a cell, how many cells wide a region is, how far around the picture things are made
-const VOID = 0.6, STAY = { nebulae: 0.4, galaxies: 0.4, auroras: 0.25, stars: 0.5 }, PLANETS = 0.1;   // how many regions are empty, how much of a row is left in the others, how often a cell has a planet
+const VOID = 0.6, STAY = { nebulae: 0.4, galaxies: 0.4, auroras: 0.25, stars: 0.5 }, PLANETS = 0.03;   // how many regions are empty, how much of a row is left in the others, how often a cell has a planet
 const DEPTH = [0.07, 0.09, 0.12, 0.15], FAR = [0.1, 0.14];   // parallax of nebulae, galaxies, auroras and stars; of small planets and of large ones
 const REST = 6, EVERY = 2, SHAPES = 3;   // rest after a frame drawn ahead, in multiples of the time it took; which frames of a thing are used; how many surfaces a planet can have
 export const READY = 1500;   // from how far the sky of a biome is made ready (px)
@@ -57,8 +57,8 @@ export function createBackground({ seed = 1, home, belts = [] }) {
   function fillScene({ row, key }, depth, cx, cy) {
     const x0 = (cx - 0.5) * W, y0 = (cy - 0.5) * H, sky = rowOf('skies', row.sky);
     if (depth < 4) return skyThings(sky, [seed, key, cx, cy].join(), W, H, (table, id, r) => ({ table, id, flip: r() < 0.5, over: table !== 'auroras' && r() < 0.5 })).filter(t => t.depth === depth).map(t => ({ ...t.sprite, shape: shape(t.sprite.table, t.sprite.id), x: x0 + t.x, y: y0 + t.y }));
-    const r = random('scene', seed, key, cx, cy), kinds = Object.entries(row.planets ?? {}).map(([id, n]) => [rowOf('planets', id), n]).filter(([p, n]) => p && n > 0), placed = [];
-    for (let i = 0; kinds.length && i < Math.round(row.balls ?? 0); i++) {
+    const r = random('scene', seed, key, cx, cy), kinds = Object.entries(row.planets ?? {}).map(([id, n]) => [rowOf('planets', id), n]).filter(([p, n]) => p && n > 0), placed = [], many = Math.floor(row.balls ?? 0) + (r() < (row.balls ?? 0) % 1);
+    for (let i = 0; kinds.length && i < many; i++) {
       const p = r.weighted(kinds), far = r(), free = q => Math.min(1e4, ...placed.map(o => Math.hypot(o.x - q.x, o.y - q.y))), tries = Array.from({ length: 8 }, () => ({ x: x0 + r() * W, y: y0 + r() * H })), n = 1 + Math.floor(r() * SHAPES);
       placed.push({ ...tries.reduce((a, b) => free(b) > free(a) ? b : a), depth: p.size > 56 ? 5 : 4, id: p.id, n, tint: shade(0.35 + far * 0.25) });
     }
