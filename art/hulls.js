@@ -6,7 +6,7 @@ const ARMS = ['gun', 'rocket'];
 // [id, name, kinds, place in units, how: 'both' sides, 'under' the hull]
 function hull(id, name, list, sockets, start) {
   const { cell, ...picture } = shapes(list);
-  return { id, name, folder: 'Hulls', part: 'hull', outline: true, start, ...picture, sockets: sockets.map(([id, name, kinds, at, how]) => ({ id, name, kinds: [].concat(kinds), at: cell(at), both: how.includes('both'), under: how.includes('under') })) };
+  return { id, name, folder: 'Hulls', part: 'hull', main: PAINT, outline: true, start, ...picture, sockets: sockets.map(([id, name, kinds, at, how]) => ({ id, name, kinds: [].concat(kinds), at: cell(at), both: how.includes('both'), under: how.includes('under') })) };
 }
 export default [
   hull('fighter', 'Fighter', [

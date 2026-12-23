@@ -9,11 +9,11 @@ const FOLDERS = { gun: 'Guns', rocket: 'Rockets', engine: 'Engines', extra: 'Equ
 
 const whole = rows => rows.trim().split(/\s+/).map(r => r + [...r].slice(0, -1).reverse().join(''));
 // marks: [[name, x, y]], joint = row where it is attached
-const part = (kind, id, name, joint, marks, half) => { const rows = whole(half), mid = rows[0].length >> 1; return { id, name, folder: FOLDERS[kind], part: kind, outline: true, colors: LETTERS, rows, w: rows[0].length, h: rows.length, joint: [mid, joint], marks: marks.map(([name, x, y]) => ({ name, at: [x, y] })) }; };
+const part = (kind, id, name, joint, marks, half) => { const rows = whole(half), mid = rows[0].length >> 1; return { id, name, folder: FOLDERS[kind], part: kind, main: PAINT, outline: true, colors: LETTERS, rows, w: rows[0].length, h: rows.length, joint: [mid, joint], marks: marks.map(([name, x, y]) => ({ name, at: [x, y] })) }; };
 const mount = (id, name, at) => ({ id, name, kinds: ['gun', 'rocket'], at, both: false, under: true });
 function wing(id, name, list, mounts) {
   const { cell, ...picture } = shapes(list);
-  return { id, name, folder: 'Wings', part: 'wing', outline: true, ...picture, joint: cell([0, 2]), sockets: mounts.map(([id, name, at]) => mount(id, name, cell(at))) };
+  return { id, name, folder: 'Wings', part: 'wing', main: PAINT, outline: true, ...picture, joint: cell([0, 2]), sockets: mounts.map(([id, name, at]) => mount(id, name, cell(at))) };
 }
 
 export default [
