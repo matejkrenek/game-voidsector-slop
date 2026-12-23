@@ -11,6 +11,7 @@ import { GROUPS, ROW, drawControls, drawTally } from './controls.js';
 import { drawBurning, drawHeat, drawSunName, drawSunWay } from './sun.js';
 import { drawBoot, drawOutage } from './outage.js';
 import { drawNotice, drawScan } from './scan.js';
+import { drawEntry } from './archive.js';
 import { drawBuilder, tileAt } from './builder.js';
 import { drawDock, drawGain, drawYard, listOf, markAt } from './dock.js';
 import { inPanel, rowAt, sideAt, walk } from './panel.js';
@@ -252,7 +253,7 @@ export const elements = {
     draw: drawYard
   },
   dock: {
-    name: 'Panel in the dock', size: [264, 230], make: { action: 'do:dock', of: '' }, props: [{ k: 'of', label: 'Shows', type: 'select', options: [['', 'The dock'], ['trade', 'A merchant']] }, ACTION],
+    name: 'Panel in the dock', size: [264, 230], make: { action: 'do:dock', of: '' }, props: [{ k: 'of', label: 'Shows', type: 'select', options: [['', 'The dock'], ['trade', 'A merchant'], ['archive', 'The archive']] }, ACTION],
     at(el, b, host, p) { const list = listOf(el, host.data), i = list ? rowAt(list, b, p) : -1; return i >= 0 ? { key: 'row' + i, i, side: sideAt(b, p[0]) } : list && inPanel(list, b, p) ? { key: 'none', i: -1 } : null; },   // between the rows nothing happens, aside of it the list closes
     press(el, b, host, { i, side }) {
       const list = listOf(el, host.data), row = list.rows[i];
@@ -264,6 +265,7 @@ export const elements = {
     step(el, host, dx, dy) { const list = listOf(el, host.data); if (list) walk(list, dx, dy); return true; },
     draw: drawDock
   },
+  entry: { name: 'An entry of the archive', size: [340, 300], make: {}, props: [], draw: drawEntry },
   tree: { name: 'Tree of a recipe', size: [330, 280], make: {}, props: [], draw: drawTree },
   gain: { name: 'What it adds', size: [60, 40], full: true, make: {}, props: [], draw: drawGain },
   controls: { name: 'Controls', size: [230, ROW * 8], make: { of: 'flight' }, props: [{ k: 'of', label: 'Shows', type: 'select', options: GROUPS.map(k => [k, k[0].toUpperCase() + k.slice(1)]) }], draw: drawControls },

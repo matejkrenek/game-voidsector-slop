@@ -1,19 +1,19 @@
-// The scanner of the ship, a part of its own kind (art/parts.js), made in the core of the base. Close to a fragment it reads its blueprint (blueprints.js, where fragments lie is in finds.js), and from farther everything else around, about which it shows a card for a while (readings.js). The key is held until it is read, a blow to the ship interrupts it and it begins again. A fragment that has been read is gone.
+// The scanner of the ship, a part of its own kind (art/parts.js), made in the core of the base. Close to a fragment it reads its blueprint (blueprints.js, where fragments lie is in finds.js), and from farther everything else around, around which it shows for a while what it is (readings.js) and which it enters in the archive (archive.js). The key is held until it is read, a blow to the ship interrupts it and it begins again. A fragment that has been read is gone.
 // Fragments go first, then what is near and rather in front of the nose. Numbers and sounds are in the Database, table Tools.
-// The HUD reads data.scan, drawn by ui/scan.js: null | { x, y: of the thing and r: its size, in parts of the picture (r of its height), part: 0 to 1, able: is there a scanner, inside: the fragment is in an asteroid that has to be broken first, lost: it has just been interrupted, none: nothing is in reach, at: null | { x, y, r } of the thing on the card, card: from readings.js, fade: 1 to 0 }
+// The HUD reads data.scan, drawn by ui/scan.js: null | { x, y: of the thing and r: its size, in parts of the picture (r of its height), part: 0 to 1, able: is there a scanner, inside: the fragment is in an asteroid that has to be broken first, lost: it has just been interrupted, none: nothing is in reach, web: null | what has been read, for ui/web.js, with t: seconds since then and fade: 1 to 0 }
 import { spriteOf } from 'engine';
 import { levelOf, tuned } from '../ships/levels.js';
 import FRAGMENTS, { GLOW } from '../art/fragments.js';
 
 const SIZE = 9, WIDEST = 40;   // of a fragment, the widest fan of light on a larger thing
 const LOST = 1.2, DRIFT = 2;   // seconds for which it says that it was interrupted or that nothing is there, pixels by which fragments sway
-const SHOWN = 8, FADES = 0.5, LEFT = 260;   // seconds a card is shown and in which it goes away, how much farther than it can be read the ship may fly before that (px)
+const SHOWN = 8, FADES = 0.5, LEFT = 260;   // seconds for which it shows what it has read and in which it goes away, how much farther than it can be read the ship may fly before that (px)
 const ASIDE = 45, UNDER = 30;   // px that a radian from the nose and being over the thing cost when one is chosen
 const far = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 
-export function createScanner(stage, pilot, field, blueprints, finds, readings) {
+export function createScanner(stage, pilot, field, blueprints, finds, readings, archive) {
   const { data, camera, fx, sfx } = stage, ship = pilot.body, tool = () => tuned('scanner', levelOf(fitted())), play = (id, at, vol = 0.8) => { if (id) sfx.play(id, { x: at.x, y: at.y, vol }); };
-  let target = null, t = 0, lost = 0, none = 0, health = 0, spent = false, card = null;   // target: one of finds.pieces() or of readings.things(), which have `of`. t: seconds of reading, health: of the ship in the last step, spent: the key has to be pressed again, card: { thing, t: seconds left }
+  let target = null, t = 0, lost = 0, none = 0, health = 0, spent = false, card = null;   // target: one of finds.pieces() or of readings.things(), which have `of`. t: seconds of reading, health: of the ship in the last step, spent: the key has to be pressed again, card: what it shows, { thing, about, t: seconds left }
   const fitted = () => Object.values(pilot.build.parts).find(id => spriteOf(id)?.part === 'scanner'), able = () => !!fitted();
   const same = (a, b) => a && b && (a.of || b.of ? a.of === b.of : a.id === b.id && a.i === b.i && a.inside === b.inside && far(a, b) < 20);
   const edge = p => Math.max(0, far(p, ship) - (p.r ?? 0) - ship.r), reach = p => p.of ? tool().sight + (p.extra ?? 0) : tool().reach, near = p => (p.of ? edge(p) : far(p, ship) - ship.r) < reach(p);
@@ -28,8 +28,13 @@ export function createScanner(stage, pilot, field, blueprints, finds, readings) 
   }
   function done() {
     play(tool().done, target);
-    if (target.of) card = { thing: target, t: SHOWN }; else { blueprints.find(target.id, target.i); stage.particles.play('hit', target.x, target.y); }
+    if (target.of) { card = { thing: target, about: target.about(), t: SHOWN }; archive.discover(card.about.finds); } else { blueprints.find(target.id, target.i); stage.particles.play('hit', target.x, target.y); }
     target = null; t = 0; spent = true;
+  }
+  const part = ([x, y]) => { const at = camera.toScreen(x, y); return [at.x / camera.w, at.y / camera.h]; };
+  function web() {
+    const { x, y, r } = card.thing, { title, sub, color, lines } = card.about;
+    return { at: part([x, y]), r: r * camera.zoom / camera.h, title: title.toUpperCase(), sub, color, lines: lines.map(l => l.from ? { ...l, from: part(l.from) } : l), t: SHOWN - card.t, fade: Math.min(1, card.t / FADES) };
   }
   const place = p => { const at = camera.toScreen(p.x, p.y); return { x: at.x / camera.w, y: at.y / camera.h, r: (p.r ?? SIZE) * camera.zoom / camera.h }; };
   return {
@@ -61,15 +66,14 @@ export function createScanner(stage, pilot, field, blueprints, finds, readings) 
       } else stop();
       if (target?.of && !t && !lost) target = null;
       if (card) {
-        const now = things.find(p => same(p, card.thing));   // a new card is of a thing found in this step
-        if (now) card.thing = now;
+        const now = things.find(p => same(p, card.thing));
+        if (now) { card.thing = now; card.about = now.about(); }
         card.t = !now || edge(now) > reach(now) + LEFT ? Math.min(card.t, FADES) - dt : card.t - dt;
         if (card.t <= 0 || !free) card = null;
       }
       const shown = target ?? (none ? ship : null);
       data.scan = shown || card ? {
-        ...shown && place(shown), idle: !shown, part: target ? t / (target.of ? tool().glance : tool().time) : 0, able: able(), inside: !!target?.inside, lost: lost > 0 && !!target, none: !target && none > 0,
-        at: card && place(card.thing), card: card && (card.about = things.some(p => p === card.thing) ? card.thing.about() : card.about ?? card.thing.about()), fade: card ? Math.min(1, card.t / FADES) : 0
+        ...shown && place(shown), idle: !shown, part: target ? t / (target.of ? tool().glance : tool().time) : 0, able: able(), inside: !!target?.inside, lost: lost > 0 && !!target, none: !target && none > 0, web: card && web()
       } : null;
     },
     draw(g) {

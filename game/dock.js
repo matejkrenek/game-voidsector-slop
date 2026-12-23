@@ -446,6 +446,8 @@ export function createDock(stage, pilot, base, sites, decor, sensor, robots, blu
   function shut() { on = detail = false; dress = ''; decor.look('', '', null); shade = 0; trial = null; gain = null; close(); lit = ''; base.peek(false); }
   const stash = (id, n) => { measureStore(); n = Math.max(0, Math.min(n, data.max_store - data.stored)); data.store[id] = (data.store[id] ?? 0) + n; data.stored += n; return n; };
   return {
+    // How a blueprint looks in a list: { sign, icon }
+    pictureOf,
     // Before every picture, the camera moves
     draw(g) {
       if (shade > 0 && base.at) light(g);

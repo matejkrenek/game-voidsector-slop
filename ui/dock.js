@@ -37,8 +37,8 @@ export function drawYard(g, b, el, c) {
   if (!ship) { g.fillStyle = GREEN.back + 'd8'; g.fillRect(x - 5, y, wide + 10, 13); }
   write(g, text, x, y, wide, 13, { font: 'tiny', color: GREEN.main });
 }
-// Which list an element shows: of the dock, or of a merchant (game/trade.js)
-export const listOf = (el, data) => el.of === 'trade' ? data.trade : data.dock;
+// Which list an element shows: of the dock, of a merchant (game/trade.js) or of the archive (game/archive.js)
+export const listOf = (el, data) => el.of ? data[el.of] : data.dock;
 export function drawDock(g, b, el, c) {
   const list = listOf(el, c.data);
   if (list) drawPanel(g, b, list, c);
