@@ -52,6 +52,19 @@ export default [
   { id: 'power-up', name: 'Power is back', folder: 'Crashes', parts: [
     flash('#7af0a4', 34, 0.35), { shape: 'ring', n: 1, ...still, life: [0.4, 0.4], size: [4, 36], colors: GREEN, alpha: [0.9, 0], add: 1 }
   ] },
+  // The hull in the heat of a sun (game/suns.js), the angle is away from it
+  { id: 'heat-embers', name: 'Hot hull', folder: 'Suns', lasting: true, parts: [
+    { shape: 'dot', rate: 46, speed: [40, 150], spread: 34, life: [0.35, 1], size: [2, 1], colors: FIRE, alpha: [1, 0.1], add: 1, drag: 1.1, area: 9, inherit: 0.8 },
+    { shape: 'line', rate: 18, speed: [90, 230], spread: 20, life: [0.1, 0.35], size: [6, 2], colors: FIRE, add: 1, drag: 2, area: 8, inherit: 0.8 }
+  ] },
+  { id: 'heat-smoke', name: 'Burning hull', folder: 'Suns', lasting: true, parts: [
+    { shape: 'disc', rate: 26, speed: [30, 90], spread: 30, life: [0.4, 1], size: [2, 7], colors: ['#ffb35c', '#a04418', '#4a3028', '#241c1a'], alpha: [0.65, 0], drag: 1.2, area: 8, inherit: 0.7 },
+    { shape: 'glow', rate: 9, speed: [10, 40], spread: 60, life: [0.12, 0.3], size: [14, 5], colors: ['#ff7a3c'], alpha: [0.7, 0], add: 1, area: 9, inherit: 1 }
+  ] },
+  { id: 'heat-steam', name: 'Hull cools down', folder: 'Suns', parts: [
+    { shape: 'disc', n: 26, speed: [15, 80], spread: 360, life: [0.6, 1.7], size: [2, 9], colors: ['#dfeef4', '#8fa4ae', '#4a5a62'], alpha: [0.45, 0], drag: 1.8, area: 9, inherit: 0.7 },
+    { shape: 'dot', n: 12, speed: [20, 90], spread: 360, life: [0.4, 1], size: [1, 1], colors: ['#ffffff', '#9adcff'], add: 1, drag: 1.5, area: 8, inherit: 0.7 }
+  ] },
   // The colour of the material is given by the game
   { id: 'rock-hit', name: 'Rock hit', folder: 'Mining', parts: [sparks(['#ffffff'], 4, { spread: 200, speed: [30, 110], inherit: 0.3 }), { shape: 'dot', n: 3, speed: [15, 60], spread: 240, life: [0.3, 0.7], size: [2, 1], colors: ['#44544f', '#2a3633'], drag: 2, inherit: 0.5 }] },
   { id: 'rock-break', name: 'Stone falls apart', folder: 'Mining', parts: [
