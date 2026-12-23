@@ -1,4 +1,4 @@
-// What flies out of guns and rockets, nose to the right. Which weapon fires which one is in ships/weapons.js
+// What flies out of guns and rockets, nose to the right. Which weapon fires which one is in data/weapons.js
 import { MAIN } from './colors.js';
 
 const shot = (id, name, colors, rows) => ({ id, name, folder: 'Shots', colors, w: rows[0].length, h: rows.length, rows, turns: 64 });
