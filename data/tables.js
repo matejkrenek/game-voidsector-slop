@@ -9,6 +9,8 @@ import supplies from './supplies.js';
 import abilities from './abilities.js';
 import tools from './tools.js';
 import moves from './moves.js';
+import blasts from './blasts.js';
+import jumps from './jumps.js';
 import enemies from './enemies.js';
 import blocks from './blocks.js';
 import services from './services.js';
@@ -26,4 +28,4 @@ import nebulae from './nebulae.js';
 import stars from './stars.js';
 import skies from './skies.js';
 
-export const tables = [materials, weapons, ships, sizes, parts, supplies, abilities, tools, moves, impacts, enemies, blocks, strongholds, services, sites, decorations, films, biomes, asteroids, planets, skies, auroras, galaxies, nebulae, stars];
+export const tables = [materials, weapons, ships, sizes, parts, supplies, abilities, jumps, tools, moves, blasts, impacts, enemies, blocks, strongholds, services, sites, decorations, films, biomes, asteroids, planets, skies, auroras, galaxies, nebulae, stars];

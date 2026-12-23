@@ -318,7 +318,7 @@ export function createField(stage, pilot, { crash = () => null, onOre } = {}) {
     g.layer('field-rocks', { z: -400 });
     for (const o of [...planets, ...rocks]) {
       const [id] = Object.entries(o.row.materials ?? {}).reduce((a, b) => b[1] > a[1] ? b : a, ['', 0]), long = 90 + o.r * 3;
-      if (camera.sees(o.x, o.y, long)) g.line(o.x - c * long, o.y - s * long, o.x + c * long, o.y + s * long, materialOf(id).color, { width: Math.max(1, o.r * 0.5), alpha: o.spots ? 0.16 : 0.4, add: 1 });
+      if (camera.sees(o.x, o.y, long)) g.line(o.x - c * long, o.y - s * long, o.x + c * long, o.y + s * long, materialOf(id).color, { width: Math.min(4, Math.max(1, o.r * 0.25)), alpha: o.spots ? 0.16 : 0.35, add: 1 });
     }
   }
   const api = {

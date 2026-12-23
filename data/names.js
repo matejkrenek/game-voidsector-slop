@@ -19,6 +19,8 @@ const NAMES = {
   biomes: { rocks: 'Pole asteroidů' },
   planets: { jupiter: 'Jupiter', moon: 'Měsíc', forest: 'Lesní planeta', ice: 'Ledová planeta', lava: 'Lávová planeta', desert: 'Pouštní planeta', giant: 'Obr s prstencem' },
   enemies: { mite: 'Roztoč', tick: 'Klíště', needle: 'Jehla', moth: 'Můra', shard: 'Střep', fang: 'Tesák', crab: 'Krab', scythe: 'Kosa', lancer: 'Kopiník', brute: 'Hromotluk', hive: 'Královna úlu', leviathan: 'Leviatan', foundry: 'Slévárna nula', cathedral: 'Katedrála', star: 'Poslední hvězda' },
+  blasts: { burst: 'Výbuch', chain: 'Řetěz výbuchů', core: 'Kolaps reaktoru', split: 'Rozlomení', tumble: 'Neřízený pád', dust: 'Rozpad na prach' },
+  jumps: { lines: 'Hvězdné čáry', tunnel: 'Červí díra', bubble: 'Ohnutý prostor', grid: 'Mřížka', comet: 'Kometa' },
   merchants: { cosmic: 'Obyčejný obchodník', xmas: 'Vánoční obchodník', homie: 'Homie obchodník' },
   decorations: {
     hat: 'Santova čepice', antlers: 'Parohy', nose: 'Červený nos', wreath: 'Věnec', star: 'Hvězda', gifts: 'Dárky', bauble: 'Baňky', cane: 'Lízátka', bell: 'Zvonky', party: 'Barevná světýlka', warm: 'Teplá světýlka',
