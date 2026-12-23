@@ -29,7 +29,7 @@ export const sample = d => Object.assign(d, {
   radio: { name: 'Havran', text: 'Měl jsem mapu tohohle sektoru. Pak se sektor pohnul.', shown: 99, on: true },
   order: 'ROZCHOD',
   ally: { ours: false, at: [0.5, 0.45], r: 0.14, health: 0.8, speed: 0.7, engine: [0.5, 0.56], weapons: [{ id: 'bullets', name: 'Kanón', at: [0.45, 0.42] }, { id: 'rockets', name: 'Střela', at: [0.44, 0.47] }] },
-  core: { at: 0, turn() {}, list: [{ id: 'arrow', name: 'Šíp', hp: 0.3, cargo: 0.2, fuel: 0.4, nitro: 1 }, { id: 'dart', name: 'Šipka', hp: 0.4, cargo: 0.3, fuel: 0.5, nitro: 0.9 }] },
+  core: { at: 0, turn() {}, grow() {}, sizes: ['Lehká', 'Výpravná', 'Kolos'], size: 0, list: [{ id: 'arrow', name: 'Šíp', hp: 0.3, cargo: 0.2, fuel: 0.4, nitro: 1, turn: 1, mounts: 0.4 }, { id: 'dart', name: 'Šipka', hp: 0.4, cargo: 0.3, fuel: 0.5, nitro: 0.9, turn: 1, mounts: 0.4 }] },
   build: { at: 1, over: -1, adds: [{ id: 'cargo', name: '+100' }], say: { text: 'VYBER MÍSTO' }, cost: null, items: [['Chodba', 1, 0], ['Sklad', 30, 0], ['Hangár', 40, 15], ['Zbrojnice', 25, 5], ['Těžební prstenec', 40, 10]].map(([name, iron, crystal]) => ({ id: name, name, can: true, off: '', cost: [{ id: 'iron', have: 60, need: iron }, ...(crystal ? [{ id: 'crystal', have: 15, need: crystal }] : [])] })) },
   goal: { cost: [{ id: 'iron', have: 18, need: 30 }, { id: 'crystal', have: 10, need: 10 }], ready: false, home: null, tow: { cargo: 45 } },
   dock: { marks: [{ key: 'a', kind: 'block', name: 'Zbrojnice', sign: 'cannon', x: 0.6, y: 0.5, w: 0.2, h: 0.36 }], lit: 'a', panel: true, title: 'Zbrojnice', at: 1, gain: { key: 'sample', at: [0.64, 0.5], r: 0.1, from: [0.66, 0.46], list: [{ id: 'nitro', now: 215, next: 208, most: 215 }, { id: 'bullets', now: 20, next: 120, most: 120 }, { id: 'cannon', now: 0, next: 59, most: 59 }] }, rows: [{ as: 'gauge', group: 'Zásoby', sign: 'bullets', name: 'Střelivo', can: true, full: 0.4, after: 1, text: '48/120', cost: [{ id: 'iron', have: 30, need: 4 }] }, { as: 'tile', group: 'Kanóny', icon: 'twin', name: 'Dvojkanón', can: true, note: 'Kanón', cost: [{ id: 'iron', have: 30, need: 20 }, { id: 'crystal', have: 9, need: 5 }] }, { as: 'tile', group: 'Kanóny', icon: 'rail', name: 'Railgun', can: false, cost: [{ id: 'crystal', have: 9, need: 20 }] }] },
@@ -61,6 +61,7 @@ export const commands = {
   dock: { name: 'Do what is chosen in the dock', run: d => d.dock?.use?.() }, back: { name: 'Back in the dock', run: d => { d.dock?.back?.(); } }, leave: { name: 'Leave the dock', run: d => { d.dock?.leave?.(); } },   // game/dock.js
   trade: { name: 'Do what is chosen at a merchant', run: d => d.trade?.use?.() }, tradeBack: { name: 'Back at a merchant', run: d => { d.trade?.back?.(); } },   // game/trade.js
   prevCore: { name: 'Previous core ship', run: d => { d.core?.turn(-1); } }, nextCore: { name: 'Next core ship', run: d => { d.core?.turn(1); } },
+  largerCore: { name: 'Larger ship', run: d => { d.core?.grow(1); } }, smallerCore: { name: 'Smaller ship', run: d => { d.core?.grow(-1); } },
   fps: { name: 'FPS on or off', run() { setSetting('fps', settings.fps ? 0 : 1); } },
   mouse: { name: 'Steering with the mouse on or off', run() { setSetting('mouse', settings.mouse ? 0 : 1); } },
   fullscreen: {

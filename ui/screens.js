@@ -92,12 +92,14 @@ export const screens = () => [
   // Then the player chooses the ship, the one behind it is the real one (game/start.js). A and D do the same as the arrows
   {
     id: 'core', name: 'Choose the core', music: 'menu', els: make([
-      ['c-title', 'text', { name: 'Title', text: 'VYBER SI JÁDRO', font: 'text', align: 0.5, edge: 'none', ...at('ct', 0, 20, 240, 20) }],
+      ['c-title', 'text', { name: 'Title', text: 'VYBER SI JÁDRO A VELIKOST', font: 'text', align: 0.5, edge: 'none', ...at('ct', 0, 20, 240, 20) }],
       ['c-cores', 'cores', { name: 'Core ships', action: 'go:hud', ...at('cc', 0, 0, 380, 250) }],
       ['c-launch', 'button', { name: 'Launch', text: 'START', font: 'text', look: 'solid', align: 0.5, action: 'go:hud', ...at('cb', 0, -20, 120, 20), snd: { press: 'start-game' } }],
       ['c-back', 'button', { name: 'Back', text: 'ZPĚT', font: 'small', look: 'solid', align: 0.5, key: 'Esc', action: 'go:menu', ...at('lb', 18, -20, 70, 20), snd: { press: 'back' } }],
       ['c-prev', 'button', { name: 'Previous core', text: 'PŘEDCHOZÍ', look: 'none', key: 'A', action: 'do:prevCore', ...at('lt', 0, 0, 0, 0), snd: { press: 'part-install' } }],
       ['c-next', 'button', { name: 'Next core', text: 'DALŠÍ', look: 'none', key: 'D', action: 'do:nextCore', ...at('lt', 0, 0, 0, 0), snd: { press: 'part-install' } }],
+      ['c-larger', 'button', { name: 'Larger ship', text: 'VĚTŠÍ', look: 'none', key: 'W', action: 'do:largerCore', ...at('lt', 0, 0, 0, 0), snd: { press: 'part-install' } }],
+      ['c-smaller', 'button', { name: 'Smaller ship', text: 'MENŠÍ', look: 'none', key: 'S', action: 'do:smallerCore', ...at('lt', 0, 0, 0, 0), snd: { press: 'part-remove' } }],
       fps('c-fps'),
       crt('c-crt')
     ])

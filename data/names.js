@@ -6,6 +6,7 @@ import { tables } from './tables.js';
 const NAMES = {
   materials: { iron: 'Železo', crystal: 'Krystal', plasma: 'Plazma', dark: 'Temná hmota' },
   ships: { arrow: 'Šíp', dart: 'Šipka', claw: 'Dráp', medium: 'Střední', hauler: 'Tahač' },
+  sizes: { small: 'Lehká', middle: 'Výpravná', large: 'Kolos' },
   parts: {
     cannon: 'Kanón', twin: 'Dvojkanón', gatling: 'Gatling', rail: 'Railgun', missile: 'Střela', pod: 'Raketomet', torpedo: 'Torpédo',
     swept: 'Šípové křídlo', delta: 'Delta křídlo', forward: 'Dopředné křídlo', heavy: 'Bojové křídlo',
@@ -39,7 +40,7 @@ export const KIND_NAMES = { gun: 'Kanóny', rocket: 'Rakety', wing: 'Křídla', 
 // Places of decorations, as the name over the goods that belong there
 export const PLACE_NAMES = { nose: 'Nos', top: 'Hřbet', wing: 'Konce křídel', chain: 'Řetěz', around: 'Kolem lodi', module: 'Na modul', gate: 'U brány', walls: 'Podél zdí', roof: 'Střechy' };
 // Mounts of ships by their English name
-const MOUNTS = { 'Back deck': 'Zadní paluba', Back: 'Záď', 'Claw gun': 'Zbraň v drápu', Engine: 'Motor', 'Side engine': 'Boční motor', 'Front deck': 'Přední paluba', 'Side gun': 'Boční zbraň', 'Main engine': 'Hlavní motor', 'Inner mount': 'Vnitřní úchyt', 'Middle mount': 'Střední úchyt', 'Outer mount': 'Vnější úchyt', 'Under wing': 'Pod křídlem', 'Middle deck': 'Střední paluba', 'Nose gun': 'Zbraň v nose', 'Side mount': 'Boční úchyt', 'Wing tip': 'Konec křídla', Top: 'Hřbet', Wing: 'Křídlo' };
+const MOUNTS = { 'Added deck': 'Přídavná paluba', 'Added mount': 'Přídavný úchyt', 'Back deck': 'Zadní paluba', Back: 'Záď', 'Claw gun': 'Zbraň v drápu', Engine: 'Motor', 'Side engine': 'Boční motor', 'Front deck': 'Přední paluba', 'Side gun': 'Boční zbraň', 'Main engine': 'Hlavní motor', 'Inner mount': 'Vnitřní úchyt', 'Middle mount': 'Střední úchyt', 'Outer mount': 'Vnější úchyt', 'Under wing': 'Pod křídlem', 'Middle deck': 'Střední paluba', 'Nose gun': 'Zbraň v nose', 'Side mount': 'Boční úchyt', 'Wing tip': 'Konec křídla', Top: 'Hřbet', Wing: 'Křídlo' };
 
 // The name of a row { id, name } of a table or a list above
 export function nameOf(table, row) {

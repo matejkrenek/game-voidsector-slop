@@ -6,6 +6,7 @@ import { settings } from '../ui/data.js';
 import { createEngineSound, engineSounds } from './engine-sound.js';
 import { createLight, lightRow, lightSounds } from './light.js';
 import { createMoves } from './moves.js';
+import { sizeRow } from './sizes.js';
 import { flightWith, lightness, statsOf } from './stats.js';
 import { effectAt, effectsOf, isRocket, weaponAt } from './weapons.js';
 
@@ -23,7 +24,7 @@ const shade = dim => '#' + [1, 0.97, 1.1].map(k => Math.round(Math.min(255, 255 
 // supplies = from supplies.js, the ship then burns fuel and uses up ammo. Without them it has no end of both
 // A stage calls update and draw, the ship has to be chosen first
 export function createPilot(stage, id = 'flown-ship', { onWave, onLight, supplies } = {}) {
-  const ship = { x: 0, y: 0, px: 0, py: 0, vx: 0, vy: 0, rot: -Math.PI / 2, prot: -Math.PI / 2, sprite: id, thrust: 0, lit: 0, hurt: 0, spin: 0, adrift: false, dim: 0, marks: [] }, shots = createPool();
+  const ship = { x: 0, y: 0, px: 0, py: 0, vx: 0, vy: 0, rot: -Math.PI / 2, prot: -Math.PI / 2, sprite: id, thrust: 0, lit: 0, hurt: 0, spin: 0, adrift: false, dim: 0, size: 1, heavy: 1, agile: 1, voice: 1, marks: [] }, shots = createPool();
   let marks = [], nose = 0, hull = null, fly = null, shock = null, ready = new Map(), wave = 0, left = null, shot = { bullets: -1, rockets: -1 }, asked = new Set(), parts = {}, stats = null, extra = 0, whole = false;   // left: where the pointer was when a half loop began. whole: a dash asked by a button lasts as long as it can, extra: weight added in the debug menu
   const moves = createMoves(ship), engine = createEngineSound(ship), light = createLight(ship, stage, { tell: onLight, watch: () => api.watch(false) }), place = ({ x, y }) => moves.at(x, y);
   stage.track(shots);
@@ -35,6 +36,8 @@ export function createPilot(stage, id = 'flown-ship', { onWave, onLight, supplie
     stats = statsOf(hull, parts);
     if (supplies && stats) supplies.fit(stats, fresh);
     ship.burst = stats?.boost ?? 0;
+    const { scale = 1, weight = 1, turn = 1 } = sizeRow(hull) ?? {};
+    Object.assign(ship, { size: scale, heavy: weight, agile: Math.sqrt(turn), voice: scale ** -0.35 });   // a large ship pushes others away, its maneuvers are slower and shorter and its engines sound deeper
     weigh(); shock = rowOf('abilities', 'shockwave');
     stage.sfx.prepare([...engineSounds, ...lightSounds(), ...effectsOf(marks).map(id => effectOf(id)?.sound)]);
   }
@@ -143,7 +146,7 @@ export function createPilot(stage, id = 'flown-ship', { onWave, onLight, supplie
       if (want.rocket) fire(true, { fx, camera, time });
       supplies?.update(dt);
       for (const m of marks) {
-        if (m.name !== 'muzzle' && ship.thrust > 0.05 && effectAt(m)) { const [x, y] = place(m); fx.stream(effectAt(m), x, y, dt * ship.thrust, { angle: ship.rot, vx: ship.vx, vy: ship.vy, quiet: true }); fx.animate(m.name, x, y, ship.thrust); }
+        if (m.name !== 'muzzle' && ship.thrust > 0.05 && effectAt(m)) { const [x, y] = place(m); fx.stream(effectAt(m), x, y, dt * ship.thrust, { angle: ship.rot, vx: ship.vx, vy: ship.vy, scale: ship.size ** 0.7, quiet: true }); fx.animate(m.name, x, y, ship.thrust); }
       }
       if ((input.hit('wave') || asked.delete('wave')) && !fast && time >= wave) {
         wave = time + shock.every; ship.lit = 1;

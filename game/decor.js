@@ -6,7 +6,6 @@ import { nameOf } from '../data/names.js';
 import { lightsOf } from '../ships/idle.js';
 
 const SHIP = [['nose', 'Nos'], ['top', 'Hřbet'], ['wing', 'Konce křídel'], ['chain', 'Řetěz'], ['around', 'Světla']];
-const GATE = [44, 38], CROWN = [0, -41];   // beside the gate, and the place of the core, from its middle
 const STEP = 5, WALL = 12;   // pixels between lights of the ship and of the base
 const HANG = 7;   // how far under an edge snow can reach
 
@@ -102,15 +101,15 @@ export function createDecor({ sfx }) {
     // What hung on a module that is gone can be hung again, without a key on the whole base
     free(key) { for (const k of key ? [key] : Object.keys(worn.base)) { const id = worn.base[k]; if (id) owned[id] = (owned[id] ?? 0) + 1; delete worn.base[k]; } },
     // --- For the dock
-    // Where they can be put. from = middles in pixels from the middle of the core: ship { x, y, rot, sprite }, modules of the base
-    places(side, { ship, modules }) {
+    // Where they can be put. from = middles in pixels from the middle of the core: ship { x, y, rot, sprite }, modules of the base, spots = beside the gate and on the core (game/base.js)
+    places(side, { ship, modules, spots: { gate, crown } }) {
       if (side === 'ship') {
         const s = spriteOf(ship.sprite), c = Math.cos(ship.rot), n = Math.sin(ship.rot), [u, v] = lightsOf(s).tip, spots = { nose: [noseOf(s) - 1, 0], top: [0, 0], wing: [u, v], chain: [chainOf(s).low, 0], around: [endsOf(s)[1] - 4, 0] };
         return SHIP.map(([key, name]) => { const [a, b] = spots[key]; return { key, name, x: ship.x + a * c - b * n, y: ship.y + a * n + b * c, w: 8, h: 8 }; });
       }
       return [
-        ...modules.map((m, i) => ({ key: m.x + ',' + m.y, name: nameOf('blocks', m.row), x: m.x + (i ? 0 : CROWN[0]), y: m.y + (i ? 0 : CROWN[1]), w: i ? m.w * 0.6 : 34, h: i ? m.h * 0.6 : 22 })),
-        { key: 'gate', name: 'Brána', x: GATE[0], y: GATE[1], w: 18, h: 26 }, { key: 'walls', name: 'Zdi', x: -50, y: 0, w: 18, h: 30 }, { key: 'roof', name: 'Střechy', x: 46, y: -20, w: 18, h: 26 }
+        ...modules.map((m, i) => ({ key: m.x + ',' + m.y, name: nameOf('blocks', m.row), x: m.x + (i ? 0 : crown[0]), y: m.y + (i ? 0 : crown[1]), w: i ? m.w * 0.6 : 34, h: i ? m.h * 0.6 : 22 })),
+        { key: 'gate', name: 'Brána', x: gate[0], y: gate[1], w: 18, h: 26 }, { key: 'walls', name: 'Zdi', x: -50, y: 0, w: 18, h: 30 }, { key: 'roof', name: 'Střechy', x: 46, y: -20, w: 18, h: 26 }
       ];
     },
     has: (side, key) => !!row(worn[side][key]),
@@ -145,7 +144,7 @@ export function createDecor({ sfx }) {
       if (nose) hang(nose, noseOf(s) - (spriteOf(nose.sprite)?.h ?? 0) * 0.2, 0);
     },
     // On the base: its middle, its modules, its whole picture (id of the sprite and where the middle of that is), bay: the place of the ship in it, from its middle
-    base(g, { x, y, modules, sprite, px, py, bay, time }) {
+    base(g, { x, y, modules, sprite, px, py, bay, spots, time }) {
       const s = spriteOf(sprite), roof = at('base', 'roof'), walls = at('base', 'walls'), gate = at('base', 'gate');
       if (roof && s) {
         const colors = roof.make === 'cover' ? bulbs(roof) : null, key = roof.id + colors;
@@ -159,8 +158,8 @@ export function createDecor({ sfx }) {
       });
       else if (walls && s) edgeOf(s, WALL).forEach(([u, v], i) => bulb(g, px + u, py + v, bulbs(walls), i, time, 2, 1));
       const stand = (r, u, v, flip) => { if (r.glow) g.glow(x + u, y + v - 4, r.glow, r.color1, { alpha: 0.5 + 0.12 * Math.sin(time * 3 + u) }); if (spriteOf(r.sprite)) g.sprite(r.sprite, x + u, y + v, { flip, rot: time * (r.spin ?? 0) * Math.PI * 2 }); };
-      modules.forEach((m, i) => { const r = at('base', m.x + ',' + m.y); if (r) stand(r, m.x + (i ? 0 : CROWN[0]), m.y + (i ? 0 : CROWN[1])); });
-      if (gate) for (const side of [1, -1]) stand(gate, GATE[0] * side, GATE[1], side < 0);
+      modules.forEach((m, i) => { const r = at('base', m.x + ',' + m.y); if (r) stand(r, m.x + (i ? 0 : spots.crown[0]), m.y + (i ? 0 : spots.crown[1])); });
+      if (gate) for (const side of [1, -1]) stand(gate, spots.gate[0] * side, spots.gate[1], side < 0);
     },
     // Plain data for the saved game
     get state() { return { owned, worn }; },
