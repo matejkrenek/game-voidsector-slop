@@ -70,7 +70,8 @@ export function createGameView(root) {
       background.draw(g, stage.time, { light: 0.6 });   // so that the HUD can be read and ships are seen
       field.draw(g, alpha);
       targets.draw(g, alpha);
-      allies.draw(g, alpha, { near: talk.near, film: talk.on });
+      talk.draw();
+      allies.draw(g, alpha, talk.partner);
       pilot.draw(g, alpha, stage, player.dead);
     },
     onUse(el, kind, id) { if (id === 'next') { talk.next(); return false; } },

@@ -52,7 +52,7 @@ export const screens = () => [
   {
     id: 'talk', name: 'Talk', els: make([
       ['t-bars', 'bars', { name: 'Film bars', lock: true }],
-      ['t-ally', 'ally', { name: 'About the ally', ...at('lc', 36, -26, 170, 130), enter: 'fade' }],
+      ['t-ally', 'ally', { name: 'About the ally', lock: true }],
       ['t-radio', 'message', { name: 'What it says', font: 'text', back: 0, ...at('cb', 0, -14, 440, 58) }],
       ['t-next', 'button', { name: 'Next', text: 'NEXT', look: 'hint', key: 'F', action: 'do:next', ...at('rt', -84, 8, 52, 15) }],
       ['t-close', 'button', { name: 'Close', text: 'CLOSE', look: 'hint', key: 'Esc', action: 'go:hud', ...at('rt', -12, 8, 68, 15), snd: { press: 'back' } }],

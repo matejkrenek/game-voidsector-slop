@@ -27,11 +27,11 @@ export function meets(t, s) {
   }
   return null;
 }
-// t: { x, y, r, health, most, shield, cover }, most and cover = when full. A ship without a shield has no cover
-export function drawHealth(g, t, color, ink, shieldColor) {
+// t: { x, y, r, health, most, shield, cover }, most and cover = when full. A ship without a shield has no cover. ink = colour of the number, without it there is only the bar
+export function drawHealth(g, t, color, { ink, shield } = {}) {
   const w = Math.max(24, Math.min(60, t.r * 1.6)), x = t.x - w / 2, y = t.y + t.r + 7;
   if (!g.camera.sees(t.x, y, w)) return;
-  if (t.cover) { g.rect(x, y - 3, w, 2, shieldColor, { alpha: 0.2 }); g.rect(x, y - 3, w * t.shield / t.cover, 2, shieldColor); }
+  if (t.cover) { g.rect(x, y - 3, w, 2, shield, { alpha: 0.2 }); g.rect(x, y - 3, w * t.shield / t.cover, 2, shield); }
   g.rect(x, y, w, 2, color, { alpha: 0.25 }); g.rect(x, y, w * t.health / t.most, 2, color);
-  g.text(Math.ceil(t.health + (t.shield ?? 0)), t.x, y + 10, { font: 'small', color: ink, edge: 'none', alpha: 0.9 });
+  if (ink) g.text(Math.ceil(t.health + (t.shield ?? 0)), t.x, y + 10, { font: 'small', color: ink, edge: 'none', alpha: 0.9 });
 }

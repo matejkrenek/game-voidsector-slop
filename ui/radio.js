@@ -1,6 +1,7 @@
-// The radio and the talk with an ally in the look of the phosphor monitor. What they show is described in game/radio.js and game/allies.js (about)
+// The radio and the talk with an ally in the look of the phosphor monitor. What they show is described in game/radio.js and game/talk.js
 import { drawText, measure } from 'engine';
-import { GREEN } from './look.js';
+import { GAUGES, GREEN } from './look.js';
+import { sign } from './signs.js';
 
 const write = (g, text, x, y, w, h, o) => drawText(g, String(text), x, y, w, h, { edge: 'none', ...o });
 // The message: who speaks, the wave of the voice and the text as it is typed
@@ -25,20 +26,32 @@ function lines(text, font, width) {
   for (const word of text.split(' ')) { const more = out.at(-1) ? out.at(-1) + ' ' + word : word; if (measure(more, font) > width && out.at(-1)) out.push(word); else out[out.length - 1] = more; }
   return out;
 }
-// What the ally is: rows of name and value
+// What the ally is, written around the ship: thin lines lead from its own parts to signs, one after another. Weapons on the left, hull and engine on the right
 export function drawAlly(g, b, el, c) {
-  const a = c.data.ally;
+  const a = c.data.ally, m = c.memory;
   if (!a) return;
-  g.fillStyle = GREEN.back + 'c0'; g.fillRect(b.x, b.y, b.w, b.h);
-  g.strokeStyle = GREEN.line; g.lineWidth = 1; g.strokeRect(b.x + 0.5, b.y + 0.5, b.w - 1, b.h - 1);
-  const x = b.x + 10, w = b.w - 20;
-  write(g, a.name.toUpperCase(), x, b.y + 7, w, 20, { font: 'big', color: GREEN.main });
-  const rows = [['SHIP', a.ship], ['HULL', `${Math.ceil(a.health)} / ${a.most}`], ['WEIGHT', a.weight + ' t'], ['SPEED', a.speed], ...a.weapons.map((n, i) => [i ? '' : 'WEAPONS', n])];
-  rows.forEach(([k, v], i) => {
-    const y = b.y + 34 + i * 13, low = k === 'HULL' && a.health < a.most * 0.3;
-    write(g, k, x, y, w, 12, { font: 'tiny', color: GREEN.dim });
-    write(g, String(v).toUpperCase(), x + w - measure(String(v).toUpperCase(), 'tiny'), y, w, 12, { font: 'tiny', color: low ? GREEN.warn : GREEN.ink });
-  });
+  m.t = c.live ? (m.t ?? -0.7) + c.dt : 9;   // it waits for the camera
+  const at = ([x, y]) => [b.x + x * b.w, b.y + y * b.h], [cx, cy] = at(a.at), far = a.r * b.h + 16, wide = 44;
+  let n = 0;
+  // The line goes from the part to the height of the sign and then aside. It is drawn first, the sign after it
+  const lead = (from, side, dy, draw) => {
+    const t = Math.max(0, Math.min(1, (m.t - n++ * 0.16) / 0.4)), k = 1 - (1 - t) ** 3, [x, y] = at(from), tx = cx + side * far, ty = cy + dy, bend = tx - side * Math.min(Math.abs(ty - y), Math.max(4, Math.abs(tx - x) - 4));
+    if (!t) return;
+    g.save();
+    g.beginPath(); g.moveTo(x, y); g.lineTo(x + (bend - x) * Math.min(1, k * 2), y + (ty - y) * Math.min(1, k * 2)); if (k > 0.5) g.lineTo(bend + (tx - bend) * (k * 2 - 1), ty);
+    g.strokeStyle = GAUGES.ink; g.lineWidth = 0.75; g.globalAlpha = 0.45; g.stroke();
+    g.fillStyle = GAUGES.ink; g.globalAlpha = 0.9; g.fillRect(x - 1, y - 1, 2, 2);
+    g.globalAlpha = Math.max(0, t * 2 - 1);
+    draw(tx + side * 5, ty);
+    g.restore();
+  };
+  const gauge = (id, v, color) => (x, y) => { g.fillStyle = GREEN.back + 'b0'; g.fillRect(x - 3, y - 6, wide + 19, 12); sign(g, id, x, y - 4, 8, color); g.fillStyle = GAUGES.track; g.fillRect(x + 13, y - 1.5, wide, 3); g.fillStyle = color; g.fillRect(x + 13, y - 1.5, wide * v, 3); };
+  a.weapons.forEach((w, i) => lead(w.at, -1, (i - (a.weapons.length - 1) / 2) * 18 - 12, (x, y) => {
+    sign(g, w.id, x - 8, y - 4, 8, GAUGES[w.id]);
+    write(g, w.name, x - 13 - measure(w.name, 'micro'), y - 6, 120, 12, { font: 'micro', color: GAUGES.ink });
+  }));
+  lead(a.at, 1, -14, gauge('hp', a.health, a.health < 0.3 ? GAUGES.low : GAUGES.hp));
+  if (a.engine) lead(a.engine, 1, 18, gauge('nitro', a.speed, GAUGES.nitro));
 }
 // Black bars like in a film, sliding in
 export function drawBars(g, b, el, c) {

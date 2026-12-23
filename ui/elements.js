@@ -5,6 +5,7 @@ import { drawLogo } from './logo.js';
 import { drawCompass } from './compass.js';
 import { drawRadar } from './radar.js';
 import { drawAlly, drawBars, drawRadio } from './radio.js';
+import { SOLID, sign } from './signs.js';
 import { SETTINGS, setSetting, settings, uiVolume } from './data.js';
 
 const { TEXT, KEY, ACTION, FONT, ALIGN } = PROPS;
@@ -13,30 +14,6 @@ const write = (g, text, x, y, w, h, o) => drawText(g, String(text), x, y, w + 40
 const right = (g, text, x, y, w, h, o) => write(g, text, x + w - measure(text, o.font), y, w, h, o);
 function frame(g, x, y, w, h, color, wide = 1) { g.strokeStyle = color; g.lineWidth = wide; g.strokeRect(x + wide / 2, y + wide / 2, w - wide, h - wide); }
 
-// Small signs instead of words, drawn in a square of 10
-const SIGNS = {
-  iron: g => { g.moveTo(3, 1); g.lineTo(8, 1.5); g.lineTo(9.5, 6); g.lineTo(6, 9.3); g.lineTo(1.5, 8); g.lineTo(0.7, 4); g.closePath(); },
-  crystal: g => { g.moveTo(5, 0.3); g.lineTo(8.5, 5); g.lineTo(5, 9.7); g.lineTo(1.5, 5); g.closePath(); g.moveTo(1.5, 5); g.lineTo(8.5, 5); },
-  plasma: g => { g.arc(5, 5, 4.2, 0, 7); g.moveTo(6.6, 5); g.arc(5, 5, 1.6, 0, 7); },
-  dark: g => { g.rect(1, 1, 8, 8); g.moveTo(1, 1); g.lineTo(9, 9); g.moveTo(9, 1); g.lineTo(1, 9); },
-  other: g => { g.rect(2, 2, 6, 6); },
-  nitro: g => { for (const y of [0.8, 4.8]) { g.moveTo(1.2, y + 4.4); g.lineTo(5, y); g.lineTo(8.8, y + 4.4); } },
-  pulse: g => { g.arc(5, 5, 1, 0, 7); g.moveTo(9.4, 5); g.arc(5, 5, 4.4, 0, 7); },
-  cannon: g => { g.arc(5, 5, 3, 0, 7); for (const [x, y] of [[1, 0], [0, 1], [-1, 0], [0, -1]]) { g.moveTo(5 + x * 1.6, 5 + y * 1.6); g.lineTo(5 + x * 5, 5 + y * 5); } },
-  cargo: g => { g.rect(0.8, 1.5, 8.4, 7.5); g.moveTo(0.8, 4); g.lineTo(9.2, 4); g.moveTo(5, 4); g.lineTo(5, 6); }
-};
-const SOLID = {
-  hp: g => { g.moveTo(5, 9.4); g.lineTo(0.6, 4.8); g.bezierCurveTo(-0.8, 2.2, 2.8, -0.8, 5, 2.4); g.bezierCurveTo(7.2, -0.8, 10.8, 2.2, 9.4, 4.8); g.closePath(); },
-  fuel: g => { g.moveTo(5, 0.2); g.bezierCurveTo(6, 2.6, 8.6, 4.2, 8.6, 6.4); g.arc(5, 6.4, 3.6, 0, Math.PI); g.bezierCurveTo(1.4, 4.2, 4, 2.6, 5, 0.2); g.closePath(); },
-  bullets: g => { for (const x of [0.6, 3.9, 7.2]) { g.moveTo(x, 9.5); g.lineTo(x, 3.2); g.quadraticCurveTo(x + 0.2, 1, x + 1.1, 0.5); g.quadraticCurveTo(x + 2, 1, x + 2.2, 3.2); g.lineTo(x + 2.2, 9.5); g.closePath(); } },
-  rockets: g => { g.moveTo(5, 0); g.quadraticCurveTo(7, 1.8, 7, 4); g.lineTo(7, 6); g.lineTo(9.2, 8.8); g.lineTo(6.6, 8.2); g.lineTo(5, 10); g.lineTo(3.4, 8.2); g.lineTo(0.8, 8.8); g.lineTo(3, 6); g.lineTo(3, 4); g.quadraticCurveTo(3, 1.8, 5, 0); g.closePath(); }
-};
-function sign(g, id, x, y, size, color) {
-  g.save(); g.translate(x, y); g.scale(size / 10, size / 10); g.beginPath();
-  if (SOLID[id]) { SOLID[id](g); g.fillStyle = color; g.fill(); }
-  else { (SIGNS[id] ?? SIGNS.other)(g); g.strokeStyle = color; g.lineWidth = 1.5; g.stroke(); }
-  g.restore();
-}
 const blink = c => !c.live || Math.floor(c.time * 4) % 2 > 0;
 
 const ABILITIES = ['nitro', 'pulse', 'cannon', 'rockets'], AMMO = [['bullets', 'cannon'], ['rockets', 'rockets']];   // ammo and the ability that uses it
@@ -226,7 +203,7 @@ export const elements = {
   },
   compass: { name: 'Compass', size: [80, 80], make: {}, props: [], draw: drawCompass },
   message: { name: 'Radio message', size: [300, 48], make: { font: 'small', back: 1 }, props: [FONT, { k: 'back', label: 'Dark behind it', type: 'num', min: 0, max: 1 }], draw: drawRadio },
-  ally: { name: 'About an ally', size: [170, 130], make: {}, props: [], draw: drawAlly },
+  ally: { name: 'About an ally', size: [60, 40], full: true, make: {}, props: [], draw: drawAlly },
   bars: { name: 'Film bars', size: [60, 40], full: true, make: { top: 30, bottom: 84 }, props: [{ k: 'top', label: 'Top', type: 'num', min: 0, max: 180 }, { k: 'bottom', label: 'Bottom', type: 'num', min: 0, max: 180 }], draw: drawBars },
   logo: { name: 'Logo', size: [230, 104], make: {}, props: [], draw(g, b, el, c) { drawLogo(g, b, skinOf(c.skin).accent, c.live ? c.time : 3); } },
   crt: {

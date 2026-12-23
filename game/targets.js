@@ -91,7 +91,7 @@ export function createTargets(stage, ours) {
       for (const t of pool) if (g.camera.sees(t.x, t.y, t.reach)) drawCraft(g, t, alpha, stage.time);
       g.layer('shots'); for (const s of fire) g.object(s, alpha);
       g.layer('target-marks', { z: 1000 });
-      for (const t of pool) drawHealth(g, t, HEALTH, INK, SHIELD);
+      for (const t of pool) drawHealth(g, t, HEALTH, { ink: INK, shield: SHIELD });
       for (const n of numbers) g.text(n.text, n.x, n.y, { font: 'small', color: n.color, edge: 'none', alpha: Math.min(1, n.left * 3) });
     }
   };
