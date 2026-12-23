@@ -1,4 +1,4 @@
-// The Game view: the name of the studio (studio.js), the menu and settings with a fight behind them, and the game. A new game begins with a film (opening.js), then the player flies a random bare ship (start.js), whose abilities are found one by one (owned.js), Continue in the menu goes on with the saved one (save.js). So far the game is flying through endless space, mining what is there (field.js) and building a base to dock in (base.js), where the ship is supplied (dock.js). Everything is built in the build mode (builder.js). A destroyed ship begins again in the base, without one the game is over. The debug menu adds enemies and allies, small enemies live a life of their own (targets.js, hunt.js).
+// The Game view: the name of the studio (studio.js), the menu and settings with a fight behind them, and the game. A new game begins with a film (opening.js), then the player flies a random bare ship (start.js), whose abilities are found one by one (owned.js, blueprints.js, scanner.js), Continue in the menu goes on with the saved one (save.js). So far the game is flying through endless space, mining what is there (field.js) and building a base to dock in (base.js), where the ship is supplied (dock.js). Everything is built in the build mode (builder.js). A destroyed ship begins again in the base, without one the game is over. The debug menu adds enemies and allies, small enemies live a life of their own (targets.js, hunt.js).
 // Esc in the game opens its menu: the game goes on behind it, dark and without controls. It has statistics (tally.js), and settings and controls open from there too.
 // Level and experience in the HUD are samples, the rest is real. Enemies from the debug menu hurt the ship (player.js)
 import { SCREENS, SITUATIONS, createStage2d, openDialogues, openTables, partsOf, picture, rowOf, rowsOf, spriteOf } from 'engine';
@@ -15,6 +15,7 @@ import { READY, createBackground } from '../space/background.js';
 import { createAhead } from './ahead.js';
 import { createAllies } from './allies.js';
 import { IDLE, createBase } from './base.js';
+import { blueprintName, createBlueprints } from './blueprints.js';
 import { createBuilder } from './builder.js';
 import { createDock } from './dock.js';
 import { createSites } from './sites.js';
@@ -35,6 +36,7 @@ import { createRadio } from './radio.js';
 import { createRescue } from './rescue.js';
 import { TOP, createRobots } from './robots.js';
 import { createSave } from './save.js';
+import { createScanner } from './scanner.js';
 import { createSensor } from './sensor.js';
 import { startShip } from './start.js';
 import { createStudio } from './studio.js';
@@ -68,7 +70,7 @@ const YOUNG = 15;   // seconds of a new game before it takes the place of the sa
 const SPOKEN = 0.5;   // how loud the music is under a voice on the radio
 
 export function createGameView(root) {
-  let background = null, menu = null, own = null, blasts = null, pilot = null, field = null, targets = null, strongholds = null, allies = null, talk = null, player = null, base = null, dock = null, sites = null, turrets = null, sensor = null, suns = null, builder = null, execution = null, crash = null, waking = null, opening = null, rescue = null, supplies = null, ahead = null, decor = null, merchants = null, trade = null, visiting = null, playing = null;   // playing: is the game on, or the menu. null = neither yet
+  let background = null, menu = null, own = null, blasts = null, pilot = null, field = null, targets = null, strongholds = null, allies = null, talk = null, player = null, base = null, dock = null, sites = null, turrets = null, sensor = null, blueprints = null, scanner = null, suns = null, builder = null, execution = null, crash = null, waking = null, opening = null, rescue = null, supplies = null, ahead = null, decor = null, merchants = null, trade = null, visiting = null, playing = null;   // playing: is the game on, or the menu. null = neither yet
   let aside = false;   // the menu of the game is open, or what was opened from it
   let dark = 0, then = null, towed = false;   // black over the picture, then() runs once it is complete
   let song = '', feel = null;   // the situation of the music chosen in the debug menu, '' = by what happens (mood.js)
@@ -96,6 +98,7 @@ export function createGameView(root) {
     blasts: () => named('blasts', blastRows()), blast(kind) { const { body } = pilot, d = body.r * 2 + 34, c = Math.cos(body.rot), s = Math.sin(body.rot); blasts.play({ sprite: body.sprite, r: body.r, rot: body.rot, x: body.x + c * d, y: body.y + s * d, vx: body.vx, vy: body.vy }, { kind, kick: 0.6 }); },
     looks: () => [{ id: '', name: 'Náhodně' }, ...named('jumps', lookRows())], look: () => pilot.light.look ?? '', setLook(id) { pilot.light.look = id; },
     abilities: () => ABILITIES.map(id => ({ id, name: abilityName(id), on: owned.has(id) })), ability(id) { if (!id) ABILITIES.forEach(owned.add); else if (owned.has(id)) owned.remove(id); else owned.add(id); },
+    blueprints: () => rowsOf('blueprints').filter(b => !b.start).map(b => ({ id: b.id, name: blueprintName(b), on: blueprints.has(b.id) })), blueprint(id) { if (!id) for (const b of rowsOf('blueprints')) blueprints.learn(b.id); else if (blueprints.has(id)) blueprints.forget(id); else blueprints.learn(id); },
     grant: () => base.grant(), robots: () => robots.load((robots.level + 1) % (TOP + 1)), crew: () => robots.level, outage: () => crash.outage(),
     situations: [{ id: '', name: 'Podle dění' }, ...named('music', SITUATIONS)], enemies: () => named('enemies', targets.known()), picture: id => targets.picture(id),
     tune(id) { song = id; tune(); }, ship: anyShip, enemy: id => targets.add(id, pilot.body), clear: () => targets.clear(),
@@ -132,6 +135,7 @@ export function createGameView(root) {
       allies.update(dt, { list: [...targets.pool.list, ...strongholds.marks] }, targets.fire, talk.partner);
       turrets.update(dt);
       sensor.update(dt);
+      blueprints.update(dt); scanner.update(dt, alive && free());
       if (alive) suns.update(dt);
       strongholds.update(dt, pilot.shots, allies.shots, turrets.shots);
       targets.update(dt, pilot.shots, allies.shots, turrets.shots);
@@ -167,7 +171,7 @@ export function createGameView(root) {
       const film = execution.on || rescue.on, still = film ? 1 : alpha;
       own.draw(g);
       field.draw(g, rescue.home ? alpha : still);
-      strongholds.draw(g, still); sites.draw(g, still); base.draw(g, rescue.home ? alpha : still);
+      scanner.draw(g); strongholds.draw(g, still); sites.draw(g, still); base.draw(g, rescue.home ? alpha : still);
       targets.draw(g, still, film);
       merchants.draw(g, still, !film && talk.partner && talk.partner !== merchants.one ? 0.2 : 1);
       if (rescue.on) { allies.draw(g, still, () => 1); rescue.draw(g, alpha); return pilot.draw(g, alpha, stage); }
@@ -205,7 +209,7 @@ export function createGameView(root) {
   }
   // Over a planet or on the way there: the rest of the world waits
   function away(dt) {
-    visiting.update(dt);
+    visiting.update(dt); blueprints.update(dt); stage.data.scan = null;
     const { abilities } = pilot;
     stage.data.abilities = { ...abilities, light: abilities.light && { on: false, wait: 0, off: true } };
     stage.data.heading = pilot.body.rot + Math.PI / 2;
@@ -216,6 +220,7 @@ export function createGameView(root) {
     Object.assign(body, { px: body.x, py: body.y, prot: body.rot });
     pilot.rest(dt);
     base.update(dt, false); turrets.rest(dt); sites.update(dt); dock.update(dt); field.update(dt, true);
+    blueprints.update(dt); stage.data.scan = null;
     save.update(dt);
     builder.update(dt);
   }
@@ -275,7 +280,7 @@ export function createGameView(root) {
   function state() {
     if (!menu || !flying() || young && save.time) return null;
     const { build } = pilot, at = visiting.from ?? pilot.body;
-    return { abilities: owned.state, ship: { ...build, x: at.x, y: at.y, rot: at.rot }, supplies: supplies.state, field: field.state, base: base.state, sites: sites.state, strongholds: strongholds.state, store: stage.data.store, robots: robots.level, works: dock.works, allies: allies.state, decor: decor.state, grown: dock.grown, tally: tally.state };
+    return { abilities: owned.state, ship: { ...build, x: at.x, y: at.y, rot: at.rot }, supplies: supplies.state, field: field.state, base: base.state, sites: sites.state, strongholds: strongholds.state, store: stage.data.store, robots: robots.level, blueprints: blueprints.state, works: dock.works, allies: allies.state, decor: decor.state, grown: dock.grown, tally: tally.state };
   }
   const save = createSave(state, yes => { const first = yes && !stage.data.saved; stage.data.saved = yes; if (first && stage.ui.screen === 'menu') stage.ui.show('menu'); if (menu && playing === false && save.time !== shown) behind(); });
   // The saved game that can be continued, null = there is none
@@ -353,7 +358,7 @@ export function createGameView(root) {
     allies.clear();
     stage.camera.zoom = 1; stage.camera.zoomTo(1);
     pilot.watch();
-    owned.load(was ? was.abilities : []); young = was ? 0 : YOUNG; robots.load(was ? was.robots : 0);
+    owned.load(was ? was.abilities : []); young = was ? 0 : YOUNG; robots.load(was ? was.robots : 0); blueprints.load(was ? was.blueprints : { known: [] });
     if (was) pilot.ship(was.hull, was.ship.parts); else startShip(pilot);
     pilot.enter(was?.ship.x ?? 0, was?.ship.y ?? 0);
     if (!again) field.enter(was && { ...was.field, old: was.field.old ?? knownOf(was) });
@@ -363,7 +368,7 @@ export function createGameView(root) {
     merchants.reset();
     base.reset();
     turrets.reset();
-    sensor.reset();
+    sensor.reset(); scanner.reset();
     suns.reset();
     dock.reset();
     sites.reset();
@@ -397,7 +402,7 @@ export function createGameView(root) {
       field = createField(stage, pilot, { crash: () => crash, onOre: n => tally.add('ore', n) });
       visiting = createVisit(stage, pilot, field, {
         mined: planet => sites.on(planet),
-        begun() { if (stage.data.radio) radio.stop(); Object.assign(stage.data, { trader: null, sensor: null, goal: null, needs: [], contacts: [] }); suns.leave(); grounded = true; stage.show('visit'); stage.music.linger(3); tune(); },
+        begun() { if (stage.data.radio) radio.stop(); Object.assign(stage.data, { scan: null, trader: null, sensor: null, goal: null, needs: [], contacts: [] }); suns.leave(); grounded = true; stage.show('visit'); stage.music.linger(3); tune(); },
         landed: () => stage.show('hud'),
         leaves() { grounded = false; stage.show('visit'); stage.music.linger(4); tune(); },
         back: () => stage.show('hud')
@@ -408,8 +413,10 @@ export function createGameView(root) {
       sensor = createSensor(stage, base, field, pilot.body);
       suns = createSuns(stage, pilot, field, player, { safe: () => base.busy || builder.on || !!talk.partner });
       sites = createSites(stage, pilot, field, base, { crash: () => crash, room: () => dock.room, store: (id, n) => dock.store(id, n), robots });
-      dock = createDock(stage, pilot, base, sites, decor, sensor, robots);
-      builder = createBuilder(stage, pilot, { base, sites, dock, robots });
+      blueprints = createBlueprints(stage, { owned, lab: () => base.blocks.find(b => b.role === 'research') ?? null });
+      scanner = createScanner(stage, pilot, field, blueprints);
+      dock = createDock(stage, pilot, base, sites, decor, sensor, robots, blueprints);
+      builder = createBuilder(stage, pilot, { base, sites, dock, robots, blueprints, scanner });
       stage.paper.addEventListener('pointerdown', e => { if (builder.on) stage.input.way = e.pointerType === 'touch' ? 'touch' : 'mouse'; }, { capture: true });   // before the UI gets it
       radio = createRadio(stage);
       allies = createAllies(stage, pilot.body, field, radio, blasts);

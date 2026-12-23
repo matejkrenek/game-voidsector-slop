@@ -1,4 +1,4 @@
-// Levels of rooms in the player's base. A room begins at level 1, a higher one makes what it does stronger: a storage holds more, a sensor sees farther, a turret hurts more, a hangar and an armoury fill more for the same price.
+// Levels of rooms in the player's base. A room begins at level 1, a higher one makes what it does stronger: a storage holds more, a sensor sees farther, a turret hurts more, a hangar and an armoury fill more for the same price, a research centre studies faster.
 // A block of the plan remembers its `level` (base.js), how much a level adds and costs is in the table Building blocks: columns `levels`, `grows` and `dearer`
 const PRICES = row => Object.keys(row).filter(k => k.startsWith('cost_'));
 

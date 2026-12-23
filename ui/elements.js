@@ -10,6 +10,7 @@ import { drawGoal, drawNeeds, drawSensor, drawTow, drawTrader } from './goal.js'
 import { GROUPS, ROW, drawControls, drawTally } from './controls.js';
 import { drawBurning, drawHeat, drawSunName, drawSunWay } from './sun.js';
 import { drawBoot, drawOutage } from './outage.js';
+import { drawNotice, drawScan } from './scan.js';
 import { drawBuilder, tileAt } from './builder.js';
 import { drawDock, drawGain, drawYard, listOf, markAt } from './dock.js';
 import { inPanel, rowAt, sideAt, walk } from './panel.js';
@@ -219,6 +220,8 @@ export const elements = {
   heat: { name: 'Heat of the hull', size: [104, 9], make: {}, props: [], draw: drawHeat },
   burning: { name: 'The hull burns', size: [160, 16], make: {}, props: [], draw: drawBurning },
   needs: { name: 'What outlines need', size: [60, 40], full: true, make: {}, props: [], draw: drawNeeds },
+  scan: { name: 'Scanning a fragment', size: [60, 40], full: true, make: {}, props: [], draw: drawScan },
+  notice: { name: 'Notice of a blueprint', size: [240, 30], make: {}, props: [], draw: drawNotice },
   tow: { name: 'Out of fuel', size: [200, 28], make: { action: 'do:home' }, props: [ACTION], draw: drawTow },
   boot: { name: 'Waking ship', size: [60, 40], full: true, make: {}, props: [], draw: drawBoot },
   outage: { name: 'Power outage', size: [200, 50], make: {}, props: [], draw: drawOutage },
