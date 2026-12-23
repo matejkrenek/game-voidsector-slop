@@ -10,6 +10,7 @@ const SPEED = 110, HIGH = 0.5, SMALL = 0.6;   // of the ship when the film gives
 const HOLD = 6;   // seconds the ship stays in the clouds at most when the ground is not painted yet
 const FALLS = [16, 24], SHADOW = 0.38;   // where the shadow of the ship lies, how dark it is
 const CLOUDS = 640, OVER = 0.22, DRIFT = 9;   // cells of clouds over the ground, how much faster than the ground they pass, their own speed (px/s)
+const ROUND = 0.5, FLAT = 0.45, SKY = '#05060c';   // the planet as a ball: its radius against the longer side of the picture, how much flatter it is under the clouds, space behind it
 const PUFFS = 4, FLYING = (() => { const rnd = random('visit'); return Array.from({ length: 52 }, (_, i) => ({ i, a: rnd() * Math.PI * 2, at: (i + rnd()) / 52 })); })(), HOT = ['#fff0c0', '#ffb35c', '#ff7a3c', '#c4502a'];
 
 // Clouds in three flat tones, drawn white and coloured by the air
@@ -53,6 +54,11 @@ export function createVisit(stage, pilot, field, { begun = () => {}, landed = ()
   }
   const now = t => phase === 'down' ? down(t) : up(t), lasts = () => phase === 'down' ? row('visit').dive + row('visit').air + row('visit').land : row('leave').climb + row('leave').clouds + row('leave').out;
   const once = (id, at, fn) => { if (t >= at && !told.has(id)) { told.add(id); fn(); } };
+  // The ground is a ball, flat in the clouds, so that it bends as they open
+  function bend({ haze = 0, high = 0 } = {}) {
+    const k = (1 - haze) * (1 - FLAT * high);
+    camera.globe = k > 0.02 ? { r: Math.max(camera.w, camera.h) * ROUND / k, rim: map.air ? map.haze : null, sky: SKY } : null;
+  }
   function go(to) {
     phase = to; t = last = held = 0; told.clear();
     data.visit = ''; data.surface = false;
@@ -68,6 +74,7 @@ export function createVisit(stage, pilot, field, { begun = () => {}, landed = ()
   }
   function land() {
     give(down(lasts()));
+    bend();
     for (const end = performance.now() + 300; !ground.ready(camera) && performance.now() < end;) ground.update(camera, 8);   // the film was skipped before it was painted
     phase = 'ground'; data.surface = true; data.visit = 'ODLETĚT';
     landed();
@@ -77,6 +84,7 @@ export function createVisit(stage, pilot, field, { begun = () => {}, landed = ()
     phase = '';
     give(end);
     field.keepOut(end.x, end.y, ship.r + 12);
+    camera.globe = null;
     ground.leave(); planet = map = from = null; data.surface = false;
     back();
   }
@@ -118,7 +126,7 @@ export function createVisit(stage, pilot, field, { begun = () => {}, landed = ()
     },
     skip() { if (phase === 'down') land(); else if (phase === 'up') home(); },
     // The game was left, the place of the ship is up to it
-    reset() { phase = ''; ground.leave(); planet = map = from = near = null; data.visit = ''; data.surface = false; },
+    reset() { phase = ''; camera.globe = null; ground.leave(); planet = map = from = near = null; data.visit = ''; data.surface = false; },
     update(dt) {
       clock += dt;
       if (phase === 'ground') {
@@ -132,7 +140,7 @@ export function createVisit(stage, pilot, field, { begun = () => {}, landed = ()
       const { dive, air } = row('visit'), { climb, clouds } = row('leave');
       if (phase === 'down') {
         // Painted ahead for the moment when the clouds open
-        const [x, y] = polar([0, 0], film.way, SPEED * air), first = { x, y, w: camera.w, h: camera.h, zoom: HIGH };
+        const [x, y] = polar([0, 0], film.way, SPEED * air), first = { x, y, w: camera.w, h: camera.h, zoom: HIGH, wide: 1.15 };
         ground.update(t < dive + air ? first : camera, 6);
         once('dive', 0, () => sfx.play('planet-dive', { vol: 0.9 }));
         once('open', dive + air * 0.8, () => sfx.play('planet-break', { vol: 0.8 }));
@@ -148,8 +156,9 @@ export function createVisit(stage, pilot, field, { begun = () => {}, landed = ()
     },
     // Over space or instead of it. The camera belongs to the film, so call it before anything is drawn: aim(alpha)
     aim(alpha) {
-      if (!api.film) return;
+      if (!api.film) { if (phase) bend(); return; }
       const s = film.shown = now(Math.max(0, t + (alpha - 1) * last));
+      if (s.space) camera.globe = null; else bend(s);
       Object.assign(camera, { x: s.eye[0], y: s.eye[1], zoom: s.zoom });
     },
     draw(g, alpha) {
@@ -168,7 +177,7 @@ export function createVisit(stage, pilot, field, { begun = () => {}, landed = ()
   };
   // Clouds between the ship and the ground and their shadows on it
   function skies(g) {
-    const hw = camera.w / camera.zoom / 2 + 190, hh = camera.h / camera.zoom / 2 + 190, u = camera.x * (1 + OVER) - clock * DRIFT, v = camera.y * (1 + OVER), list = [];
+    const hw = camera.w * camera.wide / camera.zoom / 2 + 190, hh = camera.h * camera.wide / camera.zoom / 2 + 190, u = camera.x * (1 + OVER) - clock * DRIFT, v = camera.y * (1 + OVER), list = [];
     for (let cy = Math.floor((v - hh) / CLOUDS); cy * CLOUDS < v + hh; cy++) for (let cx = Math.floor((u - hw) / CLOUDS); cx * CLOUDS < u + hw; cx++) {
       const rnd = random('sky', planet.x, cx, cy);
       for (let i = Math.floor(rnd() * 3 + 0.7); i > 0; i--) list.push({ x: (cx + rnd()) * CLOUDS - u + camera.x, y: (cy + rnd()) * CLOUDS - v + camera.y, id: cloud(Math.floor(rnd() * PUFFS)), scale: 0.8 + rnd() * 0.9, flip: rnd() < 0.5 });
@@ -182,7 +191,7 @@ export function createVisit(stage, pilot, field, { begun = () => {}, landed = ()
   function thick(g, { haze }) {
     const { w, h } = camera, reach = Math.hypot(w, h) / 2 + 150, fast = phase === 'down' ? 0.85 : -0.85;
     g.layer('visit-air', { z: 40, screen: true });
-    g.rect(0, 0, w, h, map.haze, { alpha: haze });
+    g.rect(-w, -h, w * 3, h * 3, map.haze, { alpha: haze });
     const puffs = FLYING.map(o => ({ ...o, p: ((o.at + clock * fast) % 1 + 1) % 1 })).sort((a, b) => a.p - b.p);
     for (const { i, a, p } of puffs) {
       const d = 14 + p ** 2 * reach;
