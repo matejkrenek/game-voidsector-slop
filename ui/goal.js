@@ -22,13 +22,24 @@ export function drawGoal(g, b, el, c) {
   const from = b.x + (goal.home ? 56 : 0);   // an outline of the core that is out of sight has its arrow first
   sign(g, 'base', from, mid - 4, 8, goal.ready ? GREEN.main : GAUGES.dim);
   write(g, GOAL, from + 13, b.y, 90, b.h, { font: 'micro', color: goal.ready ? GREEN.main : GAUGES.ink });
-  let x = from + 21 + measure(GOAL, 'micro');
-  for (const { id, have, need } of goal.cost) {
+  drawCost(g, goal.cost, from + 21 + measure(GOAL, 'micro'), b);
+}
+function drawCost(g, cost, x, b) {
+  for (const { id, have, need } of cost) {
     const text = Math.min(have, need) + '/' + need, done = have >= need;
-    sign(g, id, x, mid - 3.5, 7, wareOf(id)?.color ?? GAUGES.ink);
+    sign(g, id, x, b.y + b.h / 2 - 3.5, 7, wareOf(id)?.color ?? GAUGES.ink);
     write(g, text, x + 9, b.y, 60, b.h, { font: 'micro', color: done ? GREEN.main : GAUGES.ink });
     x += measure(text, 'micro') + 17;
   }
+}
+// What to do next, once the base stands (game/steps.js), and what it costs
+export function drawStep(g, b, el, c) {
+  const step = c.data.step;
+  if (!step) return;
+  const ready = step.cost.length > 0 && step.cost.every(o => o.have >= o.need);
+  sign(g, step.sign, b.x, b.y + b.h / 2 - 4, 8, GREEN.main);
+  write(g, step.text, b.x + 13, b.y, 200, b.h, { font: 'micro', color: ready ? GREEN.main : GAUGES.ink });
+  drawCost(g, step.cost, b.x + 21 + measure(step.text, 'micro'), b);
 }
 // A merchant is around: a bauble, the way there, near them the key that opens the talk, and the material they want
 export function drawTrader(g, b, el, c) {
