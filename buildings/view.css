@@ -1,0 +1,13 @@
+.buildings .modes{right:10px;width:fit-content}
+.buildings .modes i{width:10px}
+.buildings .modes button:disabled{opacity:.4}
+.buildings .keys{color:#ffb347}
+.buildings main canvas{outline:0}
+.buildings .head input{width:100%;font-weight:600}
+.buildings .hues{display:flex;gap:4px}
+.buildings .hues button{width:34px;min-width:0;padding:0}
+.buildings .hues button[aria-pressed=true]{outline:2px solid #fff;outline-offset:-2px}
+.buildings .hues input{height:34px}
+.buildings .grid small{color:var(--dim)}
+.buildings .grid button[aria-pressed=true] small{color:inherit}
+.buildings .foot{flex-wrap:wrap}

@@ -7,5 +7,6 @@ import enemyParts from './enemy-parts.js';
 import flames from './flames.js';
 import shots from './shots.js';
 import ores from './ores.js';
+import blocks, { LINK } from './blocks.js';
 
-export default [...hulls, ...parts, ...enemyHulls, ...bosses, ...enemyParts, ...flames, ...shots, ...ores];
+export default [...hulls, ...parts, ...enemyHulls, ...bosses, ...enemyParts, ...flames, ...shots, ...ores, ...blocks, LINK];

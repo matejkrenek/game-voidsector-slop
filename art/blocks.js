@@ -1,0 +1,163 @@
+// Blocks of buildings, seen from above, one square = 16 pixels (engine/2d/building.js). They leave two pixels free on each side, `link` joins them.
+// Green is the default colour, a plan paints them in the colour of its faction. Ids are stored in plans, they must not change
+import { any, beam, box, disc, every, octagon, ring, shaped } from './shapes.js';
+
+export const CELL = 16;
+export const KINDS = { core: 'Core', hall: 'Corridor', room: 'Room', defence: 'Defence' };
+const FOLDERS = { core: 'Building cores', hall: 'Corridors', room: 'Rooms', defence: 'Defences' };
+
+// w, h in squares. more: { round, over: [pixels it reaches over on the sides, up and down], ports, marks: [[name, x, y]] }
+function block(kind, id, name, w, h, paint, { round = false, over = [0, 0], ports, marks } = {}) {
+  const d = shaped(w * CELL + over[0] * 2, h * CELL + over[1] * 2, round, paint);
+  return { id: 'block-' + id, name, folder: FOLDERS[kind], part: kind, cells: [w, h], ...(ports && { ports }), ...d, marks: (marks ?? []).map(([name, x, y]) => ({ name, at: [x, y] })) };
+}
+const seams = (n, at = 0) => (u, v, d) => d > 2 && every(n, at)(v) ? 'M' : null;    // across the plating
+const ribs = (n, at = 0) => (u, v, d) => d > 2 && every(n, at)(u) ? 'M' : null;     // along it
+
+export const LINK = { id: 'block-link', name: 'Joint', folder: 'Corridors', ...shaped(8, 16, false, ({ piece, fill }) => { piece(box(0, -7, 3, 7), '#KJ'); fill('M', box(0, -4, 2, -4), box(0, 4, 2, 4)); }) };
+
+export default [
+  // --- Cores
+  block('core', 'core', 'Command core', 3, 3, ({ piece, fill, dot }) => {
+    piece(octagon(21), '#KMJJL', (u, v, d) => d > 2 && v === 0 ? 'M' : null);
+    piece(octagon(11), '#KMK');
+    fill('P', box(0, 0, 4, 1), box(0, 0, 3, 3));
+    dot('P', [17, 5], [17, 6]);
+  }, { round: true }),
+  block('core', 'fortress', 'Fortress core', 5, 5, ({ piece, fill, dot }) => {
+    piece(octagon(37), '#KKMJJL', (u, v, d) => d > 4 && every(6, 2)(u) ? 'M' : null);
+    piece(octagon(21), '#KMJ', (u, v, d) => d > 2 && v === 0 ? 'M' : null);
+    piece(octagon(11), '#KMK');
+    piece(disc(23, 23, 4), '#KJ');
+    fill('P', box(0, 0, 5, 1), box(0, 0, 3, 3), box(23, 23, 23, 23));
+    dot('P', [32, 6], [32, 7], [32, 8], [32, 9]);
+  }, { round: true }),
+  block('core', 'ring', 'Ring core', 7, 7, ({ piece, fill, dot }) => {
+    piece(box(14, 0, 44, 3), '#KM');
+    piece(ring(0, 0, 38, 50), '#KMJL', (u, v, d) => { const a = Math.atan2(v, u) * 24 / Math.PI; return d > 2 && Math.abs(a - Math.round(a)) < 0.12 ? 'M' : null; });
+    piece(box(44, 0, 53, 10, 2), '#KMJ', ribs(3, 50));
+    piece(disc(31.5, 31.5, 8), '#KMJ');
+    piece(disc(0, 0, 19), '#KMJJL', (u, v, d) => d > 3 && u === v ? 'M' : null);
+    piece(disc(0, 0, 9), '#KMJ');
+    fill('P', ring(0, 0, 2, 3.6), disc(31.5, 31.5, 1), box(49, 0, 50, 4));
+    dot('P', [43, 13], [43, 14], [41, 19], [41, 20], [14, 5], [14, 6], [25, 0], [32, 0]);
+  }, { round: true }),
+  // The heart of a gigantic outpost
+  block('core', 'nexus', 'Nexus', 7, 7, ({ piece, fill, dot }) => {
+    piece(octagon(53, 1.5), '#KKMJJL', (u, v, d) => d > 4 && (every(7, 4)(u) || u > 40 && every(8, 4)(v)) ? 'M' : null);
+    piece(octagon(38), 'KKKMJ', (u, v, d) => d > 3 && v < 2 ? 'L' : null);
+    piece(octagon(31), '#KMJJL', (u, v, d) => d > 3 && every(5, 0)(u) ? 'M' : null);
+    piece(disc(35, 35, 7), '#KMJ');
+    piece(octagon(18), '#KKM');
+    piece(octagon(13), '#J');
+    fill('P', ring(0, 0, 7, 10), box(0, 0, 3, 3), disc(35, 35, 1.6), box(47, 0, 48, 6));
+    dot('P', [48, 14], [48, 15], [48, 20], [48, 21], [27, 8], [27, 9]);
+  }, { round: true }),
+
+  // --- Corridors
+  block('hall', 'corridor', 'Corridor', 1, 1, ({ piece, fill }) => { piece(octagon(5, 1.7), '#KJ'); fill('P', box(0, 0, 0, 0)); }, { round: true }),
+  block('hall', 'hall', 'Long corridor', 1, 3, ({ piece, dot }) => { piece(box(0, -21, 4, 21), '#KJ', (u, v) => every(6)(v) ? 'M' : null); dot('P', [2, -15], [2, 15], [2, -3], [2, 3]); }, { ports: 'ns' }),
+  block('hall', 'truss', 'Truss', 1, 3, ({ piece, fill }) => {
+    piece(any(...[-20, -10, 0, 10].map(v => any(beam(0, v, 5, v + 5, 0.7), beam(5, v + 5, 0, v + 10, 0.7)))), 'M');
+    piece(any(box(4, -21, 6, 21), box(0, -21, 6, -19), box(0, 19, 6, 21)), '#K');
+  }, { ports: 'ns' }),
+  block('hall', 'plaza', 'Crossing', 3, 3, ({ piece, fill, dot }) => {
+    piece(box(0, 0, 21, 5), '#KM', ribs(5));
+    piece(octagon(14, 1.5), '#KMJ');
+    piece(octagon(6), '#K');
+    fill('P', box(0, 0, 1, 1));
+    dot('P', [10, 4], [10, 5]);
+  }, { round: true }),
+
+  // --- Rooms
+  block('room', 'habitat', 'Quarters', 3, 2, ({ piece, dot, fill }) => {
+    piece(box(0, -13, 21, 13, 4), '#KMJL', seams(5));
+    fill('K', box(0, -1, 17, 0));
+    dot('P', ...[4, 5, 9, 10, 14, 15].flatMap(u => [[u, -7], [u, 7]]));
+  }),
+  block('room', 'dome', 'Dome', 2, 2, ({ piece, fill }) => {
+    piece(octagon(13, 1.7), '#KM');
+    piece(disc(0, 0, 10), '#MJL', (u, v, d) => d > 1 && (u === v || v === 0) ? 'M' : null);
+    fill('P', disc(0, 0, 1.4));
+  }, { round: true }),
+  block('room', 'tank', 'Tank', 2, 2, ({ piece, fill }) => {
+    piece(disc(0, 0, 13), '#KMJJL', (u, v, d) => d > 2 && v === 0 ? 'M' : null);
+    piece(disc(0, 0, 4), '#KJ');
+    fill('P', disc(0, 0, 1));
+  }, { round: true }),
+  block('room', 'store', 'Storage', 2, 2, ({ piece, fill }) => {
+    piece(box(0, -13, 13, 13, 1), '#KJ');
+    for (const v of [-10, 2]) piece(box(2, v, 10, v + 8), 'MJL', (u, w, d) => every(3, 2)(u) ? 'K' : null);
+    fill('P', box(12, 0, 12, 0), box(12, -1, 12, -1));
+  }),
+  block('room', 'reactor', 'Reactor', 3, 3, ({ piece, fill, dot }) => {
+    piece(box(0, 0, 21, 9, 2), '#KM', ribs(4, 1));
+    piece(disc(0, 0, 18), '#KKMJ');
+    piece(ring(0, 0, 9, 12), '#K');
+    fill('P', disc(0, 0, 5.4));
+    fill('M', box(3, 3, 9, 3), box(0, 0, 0, 0));
+    dot('P', [15, 0], [14, 6]);
+  }, { round: true }),
+  block('room', 'factory', 'Factory', 5, 3, ({ piece, fill, dot }) => {
+    piece(box(0, -21, 37, 21, 6), '#KKMJL', (u, v, d) => d > 3 && every(8, 4)(u) ? 'M' : null);
+    piece(box(0, -13, 13, 13, 3), '#KMJ', seams(4));
+    for (const v of [-10, 10]) { piece(disc(25, v, 6), '#KMK'); fill('P', disc(25, v, 1.4)); }
+    fill('P', box(0, -1, 8, 0));
+    dot('P', [33, -3], [33, -2], [33, 2], [33, 3]);
+  }),
+  // Ships land in it, the open side is down
+  block('room', 'hangar', 'Hangar', 5, 4, ({ piece, fill, dot }) => {
+    piece(box(0, -29, 37, -10, 5), '#KKMJL', (u, v, d) => d > 3 && every(7)(u) ? 'M' : null);
+    piece(box(22, -18, 37, 29, 4), '#KMJL', seams(6));
+    piece(box(0, -11, 21, 24), 'KJ', (u, v) => v > -9 && (u === 14 || every(8, 2)(v) && u < 14) ? 'K' : null);
+    fill('P', box(0, -24, 9, -23), box(20, 19, 20, 24), box(0, -6, 0, -3), box(0, 3, 0, 6), box(0, 12, 0, 15), box(1, -5, 1, -4), box(1, 4, 1, 5), box(1, 13, 1, 14));
+    dot('P', [29, 24], [30, 24], [31, 24]);
+  }, { ports: 'new' }),
+  // Arms that hold a ship, the open side is down
+  block('room', 'dock', 'Dock', 3, 3, ({ piece, fill }) => {
+    piece(box(0, -21, 21, -10, 3), '#KMJ', ribs(5));
+    piece(box(14, -12, 20, 21, 2), '#KMJ', (u, v, d) => d > 1 && every(5)(v) ? 'M' : null);
+    for (const v of [-2, 12]) piece(box(10, v - 2, 15, v + 2), '#J');
+    fill('P', box(0, -12, 4, -11), box(10, -3, 10, -1), box(10, 11, 10, 13));
+  }, { ports: 'new' }),
+  block('room', 'solar', 'Solar panels', 3, 2, ({ piece, fill, dot }) => {
+    piece(box(0, -14, 1, 13), '#M');
+    piece(box(3, -13, 21, 6), '#K', (u, v) => every(6, 3)(u) || every(5, -13)(v) ? 'M' : null);
+    piece(box(0, 5, 7, 13, 2), '#KJ');
+    fill('P', box(0, 9, 2, 9));
+    dot('P', [21, -13]);
+  }, { ports: 's' }),
+  block('room', 'dish', 'Antenna', 3, 3, ({ piece, fill }) => {
+    piece(octagon(20, 1.6), '#KM', (u, v, d) => d > 2 && (every(6)(u) || every(6)(v)) ? 'J' : null);
+    piece(disc(0, 0, 16), '#MLJJK', (u, v, d) => d > 1 && (u === 0 || v === 0) ? 'M' : null);
+    piece(disc(0, 0, 3), '#J');
+    fill('P', box(0, 0, 0, 0));
+  }, { round: true }),
+
+  // --- Defences, guns point up
+  block('defence', 'wall', 'Armour', 3, 1, ({ piece, dot }) => { piece(box(0, -6, 22, 6, 2), '#KMML', ribs(7, 4)); dot('P', [18, 0]); }),
+  block('defence', 'bastion', 'Bastion', 2, 2, ({ piece, fill }) => { piece(octagon(14, 1.55), '#KKMJ'); piece(octagon(6), '#M'); fill('P', box(0, 0, 0, 1)); }, { round: true }),
+  block('defence', 'turret', 'Small turret', 1, 1, ({ piece, fill }) => {
+    piece(octagon(6, 1.6), '#K');
+    piece(box(1, -14, 2, -3), 'E');
+    piece(disc(0, 0, 4), '#JL');
+    fill('P', box(0, 0, 0, 1), box(2, -14, 2, -14));
+  }, { over: [0, 7], marks: [['muzzle', 5, 1], ['muzzle', 10, 1]] }),
+  block('defence', 'cannon', 'Heavy cannon', 3, 3, ({ piece, fill }) => {
+    piece(octagon(21), '#KKMJ');
+    for (const u of [4]) piece(box(u, -34, u + 4, -4), '#K', (_, v) => every(6)(v) ? 'M' : null);
+    piece(box(0, -11, 12, 10, 4), '#KMJL', seams(5));
+    fill('P', box(5, -34, 7, -33), box(0, 0, 4, 1), box(17, 0, 17, 3));
+  }, { over: [0, 12], marks: [['muzzle', 17, 2], ['muzzle', 30, 2]] }),
+  block('defence', 'missiles', 'Missile battery', 2, 2, ({ piece, fill }) => {
+    piece(box(0, -13, 13, 13, 3), '#KMJ');
+    for (const u of [1, 7]) for (const v of [-10, 1]) { piece(box(u, v, u + 4, v + 8), '#K'); fill('P', box(u + 2, v + 2, u + 2, v + 4)); fill('L', box(u + 2, v + 5, u + 2, v + 6)); }
+  }, { marks: [['muzzle', 6, 8], ['muzzle', 12, 8], ['muzzle', 19, 8], ['muzzle', 25, 8]] }),
+  block('defence', 'shield', 'Shield generator', 3, 3, ({ piece, fill }) => {
+    piece(octagon(20, 1.5), '#KM');
+    piece(beam(0, 0, 14, 14, 2.4), '#J');
+    piece(ring(0, 0, 13, 16), '#J');
+    piece(disc(0, 0, 8), '#KMJ');
+    fill('P', disc(0, 0, 3), disc(14, 14, 1), box(18, 0, 18, 3));
+  }, { round: true })
+];
