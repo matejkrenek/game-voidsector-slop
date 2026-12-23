@@ -1,6 +1,7 @@
 // Trying a ship out: flying, shooting from its own guns and the shockwave in an empty space. Nothing else is here. All its numbers are in the Database (data/)
-import { createBackdrop2d, createPool, createStage2d, effectOf, makeSprite, onTable, rowOf, rowsOf, spriteOf, wholeSprite } from 'engine';
+import { createBackdrop2d, createPool, createStage2d, effectOf, makeSprite, onTable, rowOf, spriteOf, wholeSprite } from 'engine';
 import { effectsVolume, onSetting } from '../ui/data.js';
+import { flightOf } from './build.js';
 import { effectAt, effectsOf, isRocket, weaponAt } from './weapons.js';
 
 export function createFlight(host) {
@@ -11,8 +12,7 @@ export function createFlight(host) {
 
   // The numbers of the ship and its ability, read again after every change in the Database
   function tune() {
-    const ships = rowsOf('ships');
-    fly = ships.find(s => s.hull === hull) ?? ships[0]; shock = rowOf('abilities', 'shockwave');
+    fly = flightOf(hull)[1]; shock = rowOf('abilities', 'shockwave');
     stage.sfx.prepare(['engine-start', 'engine-off', ...effectsOf(marks).map(id => effectOf(id)?.sound)]);
   }
   function shoot(m, i, fx, camera) {

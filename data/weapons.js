@@ -13,6 +13,9 @@ export default {
     weapon('cannon', 'Cannon', 'bolt', 0.3, 420), weapon('twin', 'Twin cannon', 'needle', 0.17, 520), weapon('gatling', 'Gatling', 'tracer', 0.07, 560, { spread: 5 }),
     weapon('rail', 'Railgun', 'beam', 1.1, 1500, { kick: 0.22 }), weapon('turret', 'Turret', 'orb', 0.42, 260),
     weapon('missile', 'Missile', 'rocket', 0.9, 380, { from: 60, push: 420, trail: 'trail-rocket' }), weapon('pod', 'Rocket pod', 'mini-rocket', 0.35, 400, { from: 140, push: 600, trail: 'trail-rocket', spread: 8 }),
-    weapon('torpedo', 'Torpedo', 'heavy-rocket', 1.6, 240, { from: 20, push: 160, trail: 'trail-torpedo', kick: 0.18 })
+    weapon('torpedo', 'Torpedo', 'heavy-rocket', 1.6, 240, { from: 20, push: 160, trail: 'trail-torpedo', kick: 0.18 }),
+    // Of enemies
+    weapon('enemy-spike', 'Spike gun', 'bolt', 0.6, 300, { effect: 'fire-cannon' }), weapon('enemy-stinger', 'Stinger', 'beam', 2, 1100, { effect: 'fire-rail', kick: 0.1 }), weapon('enemy-maw', 'Maw', 'orb', 0.9, 200, { effect: 'fire-turret' }),
+    weapon('enemy-rack', 'Rocket rack', 'mini-rocket', 1.2, 320, { effect: 'fire-pod', from: 100, push: 400, trail: 'trail-rocket', spread: 10 })
   ]
 };

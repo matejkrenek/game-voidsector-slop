@@ -1,8 +1,9 @@
 // Parts of ships, nose up, ids are stored in builds. How they are drawn is in colors.js.
 // A part made in the Sprites view works the same way, this is only what the game starts with
 import { drawing, mirrored } from './colors.js';
+import { ENEMY_KINDS } from './enemy.js';
 
-export const KINDS = { hull: 'Hull', gun: 'Gun', rocket: 'Rocket', wing: 'Wing', engine: 'Engine', extra: 'Equipment' };
+export const KINDS = { hull: 'Hull', gun: 'Gun', rocket: 'Rocket', wing: 'Wing', engine: 'Engine', extra: 'Equipment', ...ENEMY_KINDS };
 export const MARKS = { muzzle: 'Muzzle', flame: 'Flame', 'flame-big': 'Big flame', 'flame-ion': 'Blue flame' };   // flames are sprites with these ids
 const FOLDERS = { gun: 'Guns', rocket: 'Rockets', engine: 'Engines', extra: 'Equipment' };
 

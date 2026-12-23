@@ -1,8 +1,11 @@
 // All sprites of the game: extend({ sprites }). Folders are those of the list in the Sprites view
 import hulls from './hulls.js';
 import parts from './parts.js';
+import enemyHulls from './enemy-hulls.js';
+import bosses from './bosses.js';
+import enemyParts from './enemy-parts.js';
 import flames from './flames.js';
 import shots from './shots.js';
 import ores from './ores.js';
 
-export default [...hulls, ...parts, ...flames, ...shots, ...ores];
+export default [...hulls, ...parts, ...enemyHulls, ...bosses, ...enemyParts, ...flames, ...shots, ...ores];

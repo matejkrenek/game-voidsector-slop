@@ -4,7 +4,8 @@ import materials from './materials.js';
 import weapons from './weapons.js';
 import ships from './ships.js';
 import abilities from './abilities.js';
+import enemies from './enemies.js';
 import asteroids from './asteroids.js';
 import planets from './planets.js';
 
-export const tables = [materials, weapons, ships, abilities, asteroids, planets];
+export const tables = [materials, weapons, ships, abilities, enemies, asteroids, planets];
