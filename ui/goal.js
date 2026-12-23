@@ -26,9 +26,9 @@ export function drawCores(g, b, el, c) {
   });
   core.list.forEach((_, i) => { g.fillStyle = i === core.at ? s.accent : s.trim[1]; g.fillRect(mid + (i - (core.list.length - 1) / 2) * 10 - 2, y + 36, 4, 4); });
 }
-// The sign of the base and what it still needs, then the key that builds it. Once it stands there is an arrow back to it, when it is out of sight, and what can be built here (game/sites.js)
+// The sign of the base and what it still needs, all lit once there is enough. Once it stands there is an arrow back to it, when it is out of sight
 export function drawGoal(g, b, el, c) {
-  const goal = c.data.goal, blink = !c.live || Math.floor(c.time * 3) % 2 > 0, mid = b.y + b.h / 2;
+  const goal = c.data.goal, mid = b.y + b.h / 2;
   if (!goal) return;
   if (goal.home) {
     const { angle, far } = goal.home;
@@ -38,16 +38,9 @@ export function drawGoal(g, b, el, c) {
     g.restore();
     write(g, Math.round(far / 10), b.x + 29, b.y, 60, b.h, { font: 'micro', color: GAUGES.dim });
   }
-  if (goal.site) drawPrice(g, goal.site, goal.home ? b.x + 62 : b.x, b, blink);
-  if (goal.cost.length) drawPrice(g, { sign: 'base', ...goal }, b.x, b, blink);
-}
-// What can be built here: its price, or the key once there is enough for it
-function drawPrice(g, goal, left, b, blink) {
-  const mid = b.y + b.h / 2;
-  sign(g, goal.sign, left, mid - 4, 8, goal.placing && goal.blocked ? GAUGES.low : goal.ready ? GREEN.main : GAUGES.dim);
-  let x = left + 15;
-  if (goal.placing && goal.blocked && goal.why) { write(g, goal.why, x, b.y, 120, b.h, { font: 'micro', color: GAUGES.low }); return; }
-  if (goal.ready) { if (goal.placing || blink) write(g, goal.placing ? '[SPACE]' : '[B]', x, b.y, 80, b.h, { font: 'micro', color: goal.placing && goal.blocked ? GAUGES.low : GREEN.main }); return; }
+  if (!goal.cost.length) return;
+  sign(g, 'base', b.x, mid - 4, 8, goal.ready ? GREEN.main : GAUGES.dim);
+  let x = b.x + 15;
   for (const { id, have, need } of goal.cost) {
     const text = Math.min(have, need) + '/' + need, done = have >= need;
     sign(g, id, x, mid - 3.5, 7, rowOf('materials', id)?.color ?? GAUGES.ink);

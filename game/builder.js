@@ -1,0 +1,198 @@
+// The build mode (the button Build or B, in flight and in the dock): the player picks a thing from a row of icons and puts it anywhere with the pointer. The screen is Build (ui/screens.js, ui/builder.js).
+// The core comes first. A room put away from the others gets a corridor to them by itself, a corridor alone is led from one place to another (plan.js, base.js), rings and outposts are from sites.js.
+// Meanwhile the ship and everybody else wait, only robots build and mines work. The camera is moved by the keys of flight, by dragging and by the wheel, the right button and Esc go a step back.
+// The UI reads data.build: { items: [{ id, name, icon, cost, can, off: why it is not offered }], at: the picked one, over: the one pointed at, adds: signs of what it brings, say: { text, bad } or null, cost: with corridors, choose(i), hover(i), press(u, v), drag(u, v), back() }, u, v = place in the picture 0 to 1
+import { canvasOf, picture, rowOf, rowsOf, spriteOf } from 'engine';
+import { canPay, costOf } from './price.js';
+
+const GREEN = '#3fdc78', LIGHT = '#7af0a4', BLOCKED = '#ff4d40';
+const ORDER = ['corridor', 'storage', 'hangar', 'armory', 'factory', 'multi'], REPEATED = ['corridor', 'storage', 'multi'];   // roles from the left, those that can be built more times
+const PAN = 420, ZOOM = [0.45, 2], AROUND = 1300, HOME = 520, EDGE = 80;   // px/s, limits of the zoom, how far from the ship and from the base the camera gets, free space around the whole base
+const ICON = 30, CELL = 16;
+const far = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+
+export function createBuilder(stage, pilot, { base, sites, dock }) {
+  const { data, camera, input, sfx } = stage, ship = pilot.body, icons = new Map();
+  let on = false, docked = false, list = [], picked = '', first = null, tap = null, done = null, want = null, spot = null, key = '', wait = 0, zoom = 1, drag = null;
+  // picked: id of an item. first: the square where a corridor begins. tap: where a finger has pointed, a mouse is read all the time. done: where something was just put down. want: what would be built at spot, as base.js and sites.js return it
+  const eye = { x: 0, y: 0 };
+
+  // --- What is offered
+  function iconOf(id, from) {
+    if (!icons.has(id)) {
+      const c = canvasOf(ICON, ICON), g = c.getContext('2d'), k = Math.min(1, ICON / Math.max(from.width, from.height)), w = Math.round(from.width * k), h = Math.round(from.height * k);
+      g.imageSmoothingQuality = 'high';
+      g.drawImage(from, Math.floor((ICON - w) / 2), Math.floor((ICON - h) / 2), w, h);
+      icons.set(id, c);
+    }
+    return icons.get(id);
+  }
+  // A piece of a corridor with a bend, so that it is not only a line
+  function tubes() {
+    const c = canvasOf(ICON, ICON), g = c.getContext('2d'), tube = picture(spriteOf('block-tube')), put = (img, x, y, turn = 0) => { g.save(); g.translate(x, y); g.rotate(turn * Math.PI / 2); g.drawImage(img, -Math.floor(img.width / 2), -Math.floor(img.height / 2)); g.restore(); };
+    put(tube, 8, 22); put(tube, 8, 14); put(tube, 14, 8, 1); put(tube, 22, 8, 1); put(picture(spriteOf('block-bend')), 8, 8);
+    return c;
+  }
+  function offer() {
+    const rows = rowsOf('blocks'), core = rows.find(r => r.part === 'block-home'), rooms = rows.filter(r => r.role && spriteOf(r.part) && costOf(r, data).length).sort((a, b) => (ORDER.indexOf(a.role) + 99) % 99 - (ORDER.indexOf(b.role) + 99) % 99);
+    const item = (id, kind, row, icon, off = '') => { const cost = costOf(row, data); return { id, kind, row, name: row.name, icon, cost, can: !off && canPay(cost), off }; }, locked = base.at ? '' : 'BASE FIRST', { roles } = base;
+    list = [
+      ...(base.at ? [] : [item('core', 'core', core, iconOf('core', picture(spriteOf(core.part))))]),
+      ...rooms.map(r => item(r.id, r.role === 'corridor' ? 'corridor' : 'room', r, r.role === 'corridor' ? icons.get('tube') ?? icons.set('tube', tubes()).get('tube') : iconOf(r.id, picture(spriteOf(r.part))), locked || (!REPEATED.includes(r.role) && roles.includes(r.role) ? 'BUILT' : ''))),
+      item('ring', 'ring', rowOf('sites', 'ring'), iconOf('ring', picture(spriteOf('ring-icon'))), locked), item('outpost', 'outpost', rowOf('sites', 'outpost'), iconOf('outpost', sites.icon), locked)
+    ];
+    data.build.items = list;
+  }
+  const now = () => list.find(i => i.id === picked);
+  // What the pointed or picked thing brings
+  function adds(item) {
+    if (!item) return [];
+    if (item.kind === 'room') return dock.adds(item.row);
+    if (item.kind === 'core') return [{ id: 'cargo', name: '+' + (item.row.storage ?? 0) }, { id: 'base', name: 'Docking' }];
+    if (item.kind === 'corridor') return [];
+    const mix = item.id === picked && want?.mix;
+    return mix && Object.keys(mix).length ? Object.entries(mix).map(([id, part]) => ({ id, name: Math.round(item.row.rate * part * 10) / 10 + '/min' })) : [{ id: item.id, name: item.row.rate + '/min' }];
+  }
+
+  // --- Picking and putting down
+  function choose(i) {
+    const item = list[i];
+    if (!item || item.off) { sfx.play('error'); return; }
+    if (picked === item.id) { pick(''); return; }
+    pick(item.id);
+    sfx.play('upgrade-offer', { vol: 0.4 });
+    // The camera goes where the thing can be
+    if (['room', 'corridor'].includes(item.kind)) {
+      const { frame } = base, seen = Math.min(1, camera.w / (frame.w + EDGE * 2), camera.h / (frame.h + EDGE * 2.5));
+      if (zoom > seen) zoom = Math.max(ZOOM[0], seen);
+      if (Math.abs(frame.x - eye.x) + frame.w / 2 + CELL * 2 > camera.w / zoom / 2 || frame.y - frame.h / 2 - CELL * 2 < eye.y - camera.h / zoom / 2 || frame.y + frame.h / 2 > eye.y + camera.h / zoom / 4) { eye.x = frame.x; eye.y = frame.y + EDGE / 4; }
+    } else if (item.kind === 'ring') {
+      const planet = sites.planets.sort((a, b) => far(a, eye) - far(b, eye))[0];
+      if (planet && !camera.sees(planet.x, planet.y, -planet.r)) { eye.x = planet.x; eye.y = planet.y; }
+    }
+  }
+  function pick(id) { picked = id; first = tap = want = done = null; key = ''; show(); }
+  function show() { const kind = now()?.kind; base.show(want && ['core', 'room', 'corridor'].includes(kind) ? want : null); sites.show(want && ['ring', 'outpost'].includes(kind) ? want : null); }
+  // What would be built where the pointer is. A room next to a planet or a mine has no place there, only the base knows about the rest
+  function propose(item, { x, y }) {
+    if (item.kind === 'core') return base.core(x, y);
+    if (item.kind === 'ring' || item.kind === 'outpost') return sites.look(item.kind, x, y);
+    if (item.kind === 'corridor') return first ? base.corridor(first, base.under(x, y).square) : null;
+    const place = base.room(item.row, x, y), taken = place.ok && (sites.near(place.x, place.y, place.r) || !docked && Math.abs(ship.x - place.x) < place.r + ship.r && Math.abs(ship.y - place.y) < place.r + ship.r);
+    return taken ? { ...place, ok: false, why: 'SOMETHING IS IN THE WAY' } : place;
+  }
+  function aim() {
+    const item = now(), touch = input.way === 'touch';
+    spot = !item || data.build.over >= 0 ? null : touch ? tap : camera.toWorld(input.x, input.y);
+    if (done && spot && far(done, spot) < CELL) spot = null; else if (spot) done = null;   // the next one shows once the pointer moves away
+    if (!spot) { if (want) { want = null; key = ''; show(); } return; }
+    const next = [picked, Math.round(spot.x / (base.at && item.kind !== 'outpost' ? CELL / 2 : 1)), Math.round(spot.y / (base.at && item.kind !== 'outpost' ? CELL / 2 : 1)), first?.x, first?.y].join();
+    if (next === key && wait > 0) return;
+    key = next; wait = 0.25;   // prices and space change by themselves too
+    want = propose(item, spot);
+    show();
+  }
+  function place() {
+    const item = now();
+    if (!item) return;
+    aim();
+    if (!spot) return;
+    if (item.kind === 'corridor' && !first) {
+      const under = base.under(spot.x, spot.y);
+      if (under.free) { first = under.square; tap = null; key = ''; sfx.play('part-install', { vol: 0.6 }); } else sfx.play('error');
+      return;
+    }
+    const door = docked || far(ship, spot) > 700 ? [base.at?.x, base.at?.y] : [ship.x, ship.y];
+    if (!want || !(['ring', 'outpost'].includes(item.kind) ? sites.begin(want, door) : base.order(want))) { sfx.play('error'); return; }
+    done = item.kind === 'corridor' ? null : spot;
+    first = tap = want = null; key = '';
+    offer();
+    if (now()?.off || !now()) picked = '';   // what can be built again stays in the hand
+    show();
+  }
+  function back() {
+    if (first) { first = tap = want = null; key = ''; show(); } else if (picked) pick(''); else close();
+  }
+  function say() {
+    const item = now();
+    if (!item) return null;
+    if (want && !want.ok) return { text: want.why, bad: true };
+    if (want && !canPay(want.cost)) return { text: 'NOT ENOUGH MATERIALS', bad: true };
+    if (item.kind === 'corridor') return { text: first ? 'POINT B' : 'POINT A' };
+    return { text: item.kind === 'ring' ? 'PICK A PLANET' : item.kind === 'outpost' ? 'NEAR ASTEROIDS WITH ORE' : 'PICK A PLACE' };
+  }
+  const world = (u, v) => camera.toWorld(u * camera.w, v * camera.h);
+  data.build = {
+    items: [], at: -1, over: -1, adds: [], say: null, cost: null,
+    choose, back,
+    hover(i) { data.build.over = i; },
+    // A finger points first and puts down with another tap at the same place
+    press(u, v) {
+      const p = world(u, v);
+      drag = { u, v };
+      data.build.over = -1;
+      if (input.way === 'touch' && !(now()?.kind === 'corridor' && !first) && !(tap && far(tap, p) < CELL * 1.5)) { tap = p; return; }
+      if (input.way === 'touch') tap ??= p;
+      place();
+    },
+    drag(u, v) {
+      if (picked) { if (input.way === 'touch') tap = world(u, v); return; }
+      eye.x -= (u - drag.u) * camera.w / camera.zoom; eye.y -= (v - drag.v) * camera.h / camera.zoom;
+      drag = { u, v };
+    }
+  };
+
+  function open() {
+    if (on) return;
+    on = true; docked = stage.ui.screen === 'dock';
+    if (docked) dock.close();
+    pick(''); data.build.over = -1; zoom = 1;
+    offer();
+    if (docked) { const { frame } = base; eye.x = frame.x; eye.y = frame.y + EDGE / 4; zoom = Math.max(ZOOM[0], Math.min(1, camera.w / (frame.w + EDGE * 2), camera.h / (frame.h + EDGE * 2.5))); } else { eye.x = ship.x; eye.y = ship.y; }
+    camera.follow(eye, { smooth: 9, now: false });
+    stage.show('build');
+    if (!base.at) choose(0);
+  }
+  function close() {
+    end();
+    if (docked) { dock.open(); stage.show('dock'); } else stage.show('hud');
+  }
+  // Another screen may end it too
+  function end() {
+    if (!on) return;
+    on = false; pick('');
+    camera.zoomTo(1); pilot.watch(false);
+  }
+  return {
+    get on() { return on; },
+    open, end,
+    update(dt) {
+      const { move } = input, x = eye.x, y = eye.y;
+      wait -= dt;
+      if (input.hit('build')) return close();
+      if (input.hit('Mouse2')) { if (picked) back(); }
+      for (let i = 0; i < list.length; i++) if (input.hit('Digit' + (i + 1))) choose(i);
+      if (input.wheel) zoom = Math.max(ZOOM[0], Math.min(ZOOM[1], zoom * 0.85 ** input.wheel));
+      eye.x += move.x * PAN * dt / zoom; eye.y += move.y * PAN * dt / zoom;
+      if (far(eye, ship) > AROUND && !(base.at && far(eye, base.at) < HOME)) { eye.x = x; eye.y = y; }
+      camera.zoomTo(zoom);
+      offer();
+      aim();
+      const b = data.build, item = list[b.over] ?? now();
+      Object.assign(b, { at: list.findIndex(i => i.id === picked), adds: adds(item), name: item?.name ?? '', say: b.over >= 0 && list[b.over]?.id !== picked ? null : say(), cost: want?.cost ?? null });
+    },
+    // Marks over the world: squares around the pointer, both ends of a corridor
+    draw(g) {
+      const item = now();
+      if (!on || !item || !spot || !base.at || !['room', 'corridor'].includes(item.kind)) return;
+      const { square, box, block, free } = base.under(spot.x, spot.y), { x: hx, y: hy } = base.at;
+      g.layer('build-marks', { z: 540 });
+      for (let u = -5; u <= 6; u++) for (let v = -5; v <= 6; v++) { const d = Math.hypot(u - 0.5, v - 0.5); if (d < 6) g.rect(hx + (square.x + u) * CELL - 8.5, hy + (square.y + v) * CELL - 8.5, 1, 1, LIGHT, { alpha: 0.45 * (1 - d / 6) }); }
+      if (item.kind !== 'corridor') return;
+      const mark = (b, color) => { const w = b.w / 2, h = b.h / 2, k = Math.min(7, w); for (const s of [-1, 1]) for (const t of [-1, 1]) { g.line(b.x + s * w, b.y + t * h, b.x + s * (w - k), b.y + t * h, color, { width: 1.5 }); g.line(b.x + s * w, b.y + t * h, b.x + s * w, b.y + t * (h - k), color, { width: 1.5 }); } };
+      if (first) mark(base.under(hx + first.x * CELL, hy + first.y * CELL).box, GREEN);
+      mark(box, free && (!want || want.ok) ? GREEN : BLOCKED);
+      if (!block && !want) g.glow(box.x, box.y, 10, GREEN, { alpha: 0.5 });
+    }
+  };
+}

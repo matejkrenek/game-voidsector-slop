@@ -5,7 +5,7 @@ import { drawText, measure, skinOf } from 'engine';
 const CONTROLS = {
   flight: [['Forward', 'W'], ['Turn', 'A  D'], ['Brake', 'S'], ['Dash, hold to boost', 'SHIFT'], ['Barrel roll', 'SHIFT + A / D'], ['Half loop', 'SHIFT + S'], ['Light speed', 'V'], ['Menu', 'ESC']],
   weapons: [['Guns', 'SPACE / LEFT BUTTON'], ['Rockets', 'F / RIGHT BUTTON'], ['Shockwave', 'Q'], ['Reload', 'C']],
-  world: [['Mine', 'R'], ['Base, ring or outpost', 'B'], ['Leave the dock', 'W'], ['Talk to an ally', 'F'], ['Allies roam or return', 'G']]
+  world: [['Mine', 'R'], ['Build', 'B'], ['Leave the dock', 'W'], ['Talk to an ally', 'F'], ['Allies roam or return', 'G']]
 };
 export const GROUPS = Object.keys(CONTROLS), ROW = 17;
 

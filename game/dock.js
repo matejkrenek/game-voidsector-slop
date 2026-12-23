@@ -1,7 +1,7 @@
-// What can be done in the dock of the base (base.js): rooms are built to it, the armoury sells ammo and weapons, the hangar repairs, refuels and sells wings, engines and equipment, the factory makes the chosen material all the time, also when the ship is away, until the storage is full, a storage makes room for more materials, corridors join them, and what a multi-purpose room does is chosen by the player. Everything is paid with materials from the hold and the storage of the base.
-// The core alone tops the ship up a little, for nothing. Materials are moved between the hold and the storage by hand, in the core or in a storage. Mining sites (sites.js) are looked at and rings ordered in the core. All numbers are in the Database: Building blocks (rooms, storage), Materials (how fast they are made), Base services, Ship parts (their prices).
-// Everything is done by pointing: at a module of the base, which opens what it does, at a free place beside it, where a room is added, and in the detail of the ship (from the hangar or the armoury) at a part or an empty mount.
-// The screen Dock (ui/screens.js) reads data.dock: { marks: [{ key, kind: 'block' | 'free' | 'mount', name, sign, on: something is fitted, x, y, w, h: middle and size in parts of the picture }], lit: key of the chosen one, panel: is its list open,
+// What can be done in the dock of the base (base.js): the armoury sells ammo and weapons, the hangar repairs, refuels and sells wings, engines and equipment, the factory makes the chosen material all the time, also when the ship is away, until the storage is full, a storage makes room for more materials, and what a multi-purpose room does is chosen by the player. Everything is paid with materials from the hold and the storage of the base.
+// The core alone tops the ship up a little, for nothing. Materials are moved between the hold and the storage by hand, in the core or in a storage. Mining sites (sites.js) are looked at in the core. New rooms are put down in the build mode (builder.js). All numbers are in the Database: Building blocks (storage), Materials (how fast they are made), Base services, Ship parts (their prices).
+// Everything is done by pointing: at a module of the base, which opens what it does, and in the detail of the ship (from the hangar or the armoury) at a part or an empty mount.
+// The screen Dock (ui/screens.js) reads data.dock: { marks: [{ key, kind: 'block' | 'mount', name, sign, on: something is fitted, x, y, w, h: middle and size in parts of the picture }], lit: key of the chosen one, panel: is its list open,
 //   title, at, rows: [{ sign, name, cost, can, full: 0 to 1, count, note, fitted: true or a word, open, ship, base: amounts of a material, shift(way): moves it }], gain, look(key), pick(key), use(), hover(i), move(dx, dy), back(), leave() } and data.store, data.stored, data.max_store.
 // gain = what the chosen row would add, shown around the module or the ship like the numbers of an ally: { key, at, r, from: places in parts of the picture, list: [{ id: of a sign, now, next, most, unit }] or { id, name } for what a room makes possible }
 import { makeSprite, rowOf, rowsOf, spriteOf, twin, wholeSprite } from 'engine';
@@ -15,7 +15,7 @@ import { canPay, costOf, pay } from './price.js';
 const SERVICES = { armory: ['bullets', 'rockets'], hangar: ['repair', 'fuel'] }, SOLD = { armory: ['gun', 'rocket'], hangar: ['wing', 'engine', 'extra'] };
 const SELLER = kind => Object.keys(SOLD).find(role => SOLD[role].includes(kind));
 const SIGNS = { '': 'base', armory: 'cannon', hangar: 'wrench', corridor: 'corridor', multi: 'multi', factory: 'build', wing: 'wing', storage: 'cargo', engine: 'nitro', extra: 'build', repair: 'hp', gun: 'cannon', rocket: 'rockets' };
-const USES = ['armory', 'hangar', 'factory', 'storage'], REPEATED = ['storage', 'corridor', 'multi'];   // what a multi-purpose room can be, rooms that can be built more times
+const USES = ['armory', 'hangar', 'factory', 'storage'];   // what a multi-purpose room can be
 const FLOOR = '#04080a';   // under the ship in its detail, so that it stands out
 const TRIAL = 'dock-trial';
 const ASIDE = 68, EDGE = 26;   // how far beside the middle of the picture a module is while its list is open on the left, free space around the whole base
@@ -87,23 +87,14 @@ export function createDock(stage, pilot, base, sites) {
     if (row.storage && row.role === 'storage') list.push({ id: 'cargo', now: data.max_store, next: data.max_store + row.storage, most: data.max_store + row.storage });
     return { list };
   }
-  // A room for the free place that was pointed at
-  function room(row, spot) {
-    const place = base.rooms.at(row.part, spot), cost = costOf(row, data), can = canPay(cost);
-    return place ? [{ sign: SIGNS[row.role], name: row.name, cost, can, place, row, gain: () => use(row), run() { if (!base.rooms.put(row, place)) return false; close(); } }] : [];
-  }
-
   // --- What can be pointed at, from the middle of the core
-  const has = role => base.blocks.some(b => b.role === role), priced = () => rowsOf('blocks').filter(r => r.role && spriteOf(r.part) && costOf(r, data).length), roomOf = role => priced().find(r => r.role === role), offered = () => priced().filter(r => REPEATED.includes(r.role) || !base.blocks.some(b => b.own === r.role));
+  const has = role => base.blocks.some(b => b.role === role), roomOf = role => rowsOf('blocks').find(r => r.role === role && spriteOf(r.part) && costOf(r, data).length);
   function boxOf({ box: { x, y, w, h } }) { const [u, v] = placeOn(ship, { x, y }), side = Math.abs(Math.cos(ship.rot)) > 0.7; return { x: u - base.at.x, y: v - base.at.y, w: side ? w : h, h: side ? h : w }; }
   function pointed() {
     if (detail) return mountsOf(pilot.build.hull, pilot.build.parts).filter(m => has('hangar') || m.kinds.some(k => has(SELLER(k)))).map(m => {
       return { key: m.path, kind: 'mount', mount: m, on: !!m.part, name: m.part ? spriteOf(m.part).name : m.name, ...boxOf(m) };
     });
-    return [
-      ...base.modules.filter(m => m.row.role !== 'corridor').map(m => ({ ...m, key: 'block' + m.x + ',' + m.y, kind: 'block', name: m.row.name, sign: SIGNS[m.row.role ?? ''] })),
-      ...(base.job ? [] : base.rooms.spots(offered().map(r => r.part)).map(({ x, y }) => ({ key: 'free' + x + ',' + y, kind: 'free', name: 'Build', x, y, w: 18, h: 18 })))
-    ];
+    return base.modules.filter(m => m.row.role !== 'corridor').map(m => ({ ...m, key: 'block' + m.x + ',' + m.y, kind: 'block', name: m.row.name, sign: SIGNS[m.row.role ?? ''] }));
   }
   // --- Materials between the ship and the storage
   const step = () => Math.max(10, Math.round(data.max_cargo / 100) * 10), heldNow = () => Math.floor(heldOf(data));
@@ -123,28 +114,19 @@ export function createDock(stage, pilot, base, sites) {
     return [all, ...some.map(m => ({ sign: m.id, name: m.name, cost: [], can: true, ship: Math.floor(data[m.id] ?? 0), base: Math.floor(data.store[m.id] ?? 0), shift: way => carry(m.id, way), run: () => carry(m.id, -1) }))];
   }
 
-  // --- Mining sites: those that stand, then planets around that can get a ring
-  const yields = (mix, rate) => () => ({ list: Object.entries(mix).map(([id, part]) => ({ id, name: Math.round(rate * part * 10) / 10 + '/min' })) });
-  function mining() {
-    const row = rowOf('sites', 'ring'), cost = costOf(row, data), can = !sites.busy && canPay(cost);
-    return [
-      ...sites.list.map(s => ({ sign: s.kind, name: s.name, count: s.rings > 1 ? s.rings : 0, cost: [], can: true, fitted: s.building ? 'BUILDING' : Math.round(s.rate) + '/MIN', gain: s.rate ? yields(s.mix, s.rate) : undefined, run: () => false })).slice(0, 6),
-      ...sites.planets.slice(0, 4).map(p => ({ sign: 'ring', name: 'Ring: ' + p.name, cost, can, gain: yields(p.mix, row.rate), run: () => can && sites.ring(p.planet) })),
-      { sign: 'outpost', name: 'Outpost: B in space', cost: costOf(rowOf('sites', 'outpost'), data), can: false, run: () => false }
-    ];
-  }
+  // --- Mining sites that stand
+  const mining = () => sites.list.slice(0, 10).map(s => ({ sign: s.kind, name: s.name, count: s.rings > 1 ? s.rings : 0, cost: [], can: true, fitted: s.building ? 'BUILDING' : Math.round(s.rate) + '/MIN', gain: s.rate ? () => ({ list: Object.entries(s.mix).map(([id, part]) => ({ id, name: Math.round(s.rate * part * 10) / 10 + '/min' })) }) : undefined, run: () => false }));
   // What a multi-purpose room can be
   const uses = ({ i, row }) => USES.map(role => ({ sign: SIGNS[role], name: roomOf(role)?.name ?? role, cost: [], can: true, fitted: row.role === role && 'IN USE', gain: () => use({ ...roomOf(role), role, storage: role === 'storage' && row.role !== role ? rowOf('blocks', row.id).storage : 0 }), run() { if (row.role === role) return false; base.assign(i, role); sub = ''; at = 0; sfx.play('part-install'); } }));
   const further = (id, sign, name) => ({ sign, name, cost: [], can: true, open: true, run() { sub = id; at = 0; } });
   function work(role) {
     if (role === 'factory') return products().map(product);
     if (role === 'storage') return goods();
-    if (!role) return [...goods(), further('mining', 'ring', 'Mining'), { sign: 'nitro', name: 'Fly out', cost: [], can: true, run: base.leave }];
+    if (!role) return [...goods(), ...(sites.list.length ? [further('mining', 'ring', 'Mining')] : []), { sign: 'nitro', name: 'Fly out', cost: [], can: true, run: base.leave }];
     const services = (SERVICES[role] ?? []).flatMap(service), ship = { sign: role === 'armory' ? 'cannon' : 'wing', name: role === 'armory' ? 'Weapons' : 'Upgrade ship', cost: [], can: true, open: true, run: enter };
     return role === 'armory' ? [...services, ship] : [ship, ...services];
   }
   function rowsAt(mark) {
-    if (mark.kind === 'free') return offered().flatMap(r => room(r, mark));
     if (mark.kind === 'mount') {
       const { kinds } = mark.mount, away = [...new Set(kinds.map(SELLER))].filter(role => role && !has(role));
       return [...choices(mark.mount).filter(p => has(SELLER(p.part))).flatMap(p => fitting(mark.mount, p)), ...away.map(role => ({ sign: SIGNS[role], name: 'Needs ' + (roomOf(role)?.name ?? ''), cost: [], can: false, run: () => false }))];
@@ -159,14 +141,13 @@ export function createDock(stage, pilot, base, sites) {
     marks = pointed();
     const mark = marks.find(m => m.key === open);
     if (!mark) open = '';
-    if (!marks.some(m => m.key === lit)) lit = base.job ? '' : marks[0]?.key ?? '';   // nothing is in the way of building
+    if (!marks.some(m => m.key === lit)) lit = marks[0]?.key ?? '';
     rows = mark ? rowsAt(mark) : [];
     at = Math.max(0, Math.min(at, rows.length - 1));
     const row = rows[at], g = row?.gain?.();
-    base.rooms.show(row?.place ?? null, row?.row);
     tryOn(row?.next ?? null);
-    gain = g?.list.length ? { key: open + sub + at + g.list.map(l => l.next).join(), about: row.place ?? mark, ...g } : null;
-    Object.assign(data.dock, { title: mark?.kind === 'free' ? 'Build' : sub ? { mining: 'Mining', use: 'Works as' }[sub] : mark?.name ?? '', panel: !!mark, lit, rows, at });
+    gain = g?.list.length ? { key: open + sub + at + g.list.map(l => l.next).join(), about: mark, ...g } : null;
+    Object.assign(data.dock, { title: sub ? { mining: 'Mining', use: 'Works as' }[sub] : mark?.name ?? '', panel: !!mark, lit, rows, at });
   }
   // The chosen part is seen on the ship before it is paid
   function tryOn(next) {
@@ -212,10 +193,10 @@ export function createDock(stage, pilot, base, sites) {
   function aim() {
     const mark = marks.find(m => m.key === open), side = open ? detail ? ASIDE - 10 : ASIDE : 0;
     let x = ship.x - base.at.x, y = ship.y - base.at.y, zoom = Math.min(6, camera.h * (open ? 0.23 : 0.27) / ship.r);
-    if (!detail && mark) ({ x, y } = mark), zoom = mark.kind === 'free' ? 1.4 : Math.min(2.5, camera.h * 0.5 / Math.max(mark.w, mark.h));
+    if (!detail && mark) ({ x, y } = mark), zoom = Math.min(2.5, camera.h * 0.5 / Math.max(mark.w, mark.h));
     else if (!detail) {
-      const seen = [...marks, ...base.modules, ...(base.job ? [base.job] : [])], from = k => Math.min(...seen.map(m => m[k] - m[k === 'x' ? 'w' : 'h'] / 2)) - EDGE, to = k => Math.max(...seen.map(m => m[k] + m[k === 'x' ? 'w' : 'h'] / 2)) + EDGE, [l, t, r, b] = [from('x'), from('y'), to('x'), to('y')];
-      x = (l + r) / 2; y = (t + b) / 2; zoom = Math.min(rowOf('films', 'dock').zoom, camera.w / (r - l), camera.h / (b - t));
+      const { frame } = base, w = frame.w + EDGE * 2, h = frame.h + EDGE * 2;
+      x = frame.x - base.at.x; y = frame.y - base.at.y; zoom = Math.min(rowOf('films', 'dock').zoom, camera.w / w, camera.h / h);
     }
     eye.x = base.at.x + x - side / zoom; eye.y = base.at.y + y;
     camera.zoomTo(zoom);
@@ -227,7 +208,7 @@ export function createDock(stage, pilot, base, sites) {
     g.rect(x - 32, y - 28, 64, 78, FLOOR, { alpha: 0.92 * shade });
     if (trial) { g.layer('ship'); g.sprite(TRIAL, ship.x, ship.y, { rot: ship.rot }); }
   }
-  function shut() { on = detail = false; shade = 0; trial = null; gain = null; close(); lit = ''; base.peek(false); base.rooms.show(null); }
+  function shut() { on = detail = false; shade = 0; trial = null; gain = null; close(); lit = ''; base.peek(false); }
   return {
     // Before every picture, the camera moves
     draw(g) {
@@ -243,6 +224,8 @@ export function createDock(stage, pilot, base, sites) {
     // The storage of the base, also while the ship is away: how much it can still take, and putting something there, which returns how much of it fitted in
     get room() { measureStore(); return data.max_store - data.stored; },
     store(id, n) { measureStore(); n = Math.max(0, Math.min(n, data.max_store - data.stored)); data.store[id] = (data.store[id] ?? 0) + n; data.stored += n; return n; },
+    // What a room would make possible, for the build mode: [{ id: of a sign, name } or { id, now, next, unit }]
+    adds: row => use(row).list,
     // Is the ship drawn here with another part?
     get trying() { return !!trial; },
     // Plain data of the factory for the saved game

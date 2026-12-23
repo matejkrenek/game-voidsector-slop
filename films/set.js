@@ -21,7 +21,7 @@ import { SPACE } from '../game/view.js';
 
 const HOLOGRAM = [0.5, 1.8], TALK = [0.8, 7, 1.2];   // seconds: when the hologram shows and when it is put down; before a talk, the talk, after it
 const BELOW = 190, SLOW = 75;   // how far under the base the ship comes from, how fast it flies in
-const HOME = { x: 0, y: 0 };
+const HOME = { x: 0, y: 0 }, PLACE = 125;   // the base in films, how far from the ship it is built
 
 export function createSet(stage) {
   const { camera, data } = stage, background = createBackground(SPACE), pilot = createPilot(stage, 'flown-ship-film'), ship = pilot.body, field = createField(stage, pilot), radio = createRadio(stage), builds = openBuilds(), nobody = createPool();
@@ -80,12 +80,12 @@ export function createSet(stage) {
       id: 'home', name: 'Building the base', song, options: [],
       parts: [{ name: 'Hologram', time: HOLOGRAM[1] }, { name: 'Building', table: 'blocks', get row() { return core().id; }, k: 'time' }, { name: 'Done', time: 1.6 }],
       moments: ([, build, done]) => [[HOLOGRAM[0], 'Hologram'], [build, 'Put down'], [done, 'Core stands']],
-      begin() { withBase(); base.grant(); pilot.watch(); },
+      begin() { withBase(); base.grant(); camera.follow(null); camera.jump(ship.x + PLACE / 2, ship.y); },
       update(dt, t) {
         fly(dt);
-        if (t < HOLOGRAM[0] && t + dt >= HOLOGRAM[0]) base.ask();
+        if (t < HOLOGRAM[0] && t + dt >= HOLOGRAM[0]) base.show(base.core(ship.x + PLACE, ship.y));
         base.update(dt, true);
-        if (t < HOLOGRAM[1] && t + dt >= HOLOGRAM[1]) base.put();
+        if (t < HOLOGRAM[1] && t + dt >= HOLOGRAM[1]) base.order(base.core(ship.x + PLACE, ship.y));
       }
     },
     {
