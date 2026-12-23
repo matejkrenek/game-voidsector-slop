@@ -108,9 +108,9 @@ export const screens = () => [
       crt('t-crt')
     ])
   },
-  // The film of an execution (game/execution.js), cut to its music
+  // The film of an execution (game/execution.js), cut to its music, which it starts itself
   {
-    id: 'execution', name: 'Execution', music: 'betrayal', els: make([
+    id: 'execution', name: 'Execution', els: make([
       ['x-bars', 'bars', { name: 'Film bars', lock: true, top: 44, bottom: 84 }],
       ['x-radio', 'message', { name: 'What is said', font: 'text', back: 0, ...at('cb', 0, -14, 440, 58) }],
       ['x-skip', 'button', { name: 'Skip', text: 'SKIP', look: 'hint', key: 'Esc', action: 'go:hud', ...at('rt', -12, 8, 62, 15), snd: { press: 'back' } }],

@@ -1,6 +1,6 @@
 // The Game view: the menu and settings with a fight behind them, and the game. A new game begins with choosing the core ship (start.js). So far the game is flying through endless space, mining what is there (field.js) and building a base to dock in (base.js), where the ship is supplied and more rooms are built (dock.js). A destroyed ship begins again in the base, without one the game is over. The debug menu adds enemies and allies.
 // Level and experience in the HUD are samples, the rest is real. Only enemies armed in the debug menu hurt the ship (player.js)
-import { SCREENS, SITUATIONS, createStage2d, openTables, partsOf, rowsOf } from 'engine';
+import { SCREENS, SITUATIONS, createStage2d, openTables, partsOf, picture, rowsOf, spriteOf } from 'engine';
 import { GREEN } from '../ui/look.js';
 import { effectsVolume, musicVolume, onSetting, uiVolume } from '../ui/data.js';
 import { randomBuild } from '../ships/build.js';
@@ -47,7 +47,9 @@ export function createGameView(root) {
   ];
   function refill() { for (const k of ['hp', 'fuel', ...AMMO.flatMap(k => [k, 'spare_' + k])]) stage.data[k] = stage.data['max_' + k]; }
   const debug = createDebug(root, {
-    gauges, refill, unload() { for (const m of rowsOf('materials')) stage.data[m.id] = 0; stage.data.cargo = 0; }, grant: () => base.grant(),
+    gauges, refill, unload() { for (const m of rowsOf('materials')) stage.data[m.id] = 0; stage.data.cargo = 0; }, materials: () => rowsOf('materials'), ore: m => picture(spriteOf(m.ore)),
+    give(id, n) { const to = stage.ui.screen === 'dock' ? stage.data.store : stage.data; to[id] = (to[id] ?? 0) + n; },   // more than the hold can take is fine here
+    grant: () => base.grant(),
     situations: SITUATIONS, enemies: () => targets.known(), picture: id => targets.picture(id),
     tune(id) { song = id; tune(); }, ship: anyShip, enemy: id => targets.add(id, pilot.body), clear: () => targets.clear(),
     allies: () => allies.known(), allyPicture: id => allies.picture(id), ally: id => allies.add(id), dismiss: () => allies.clear(), roaming: () => allies.roaming, roam: () => allies.order(),
@@ -157,8 +159,8 @@ export function createGameView(root) {
       start = createStart(stage, pilot);
       const radio = createRadio(stage);
       allies = createAllies(stage, pilot.body, field, radio);
-      execution = createExecution(stage, { allies, pilot, radio, after() { pilot.watch(); targets.arm(); } });
-      talk = createTalk(stage, { allies, player, watch: pilot.watch, radio, execute: execution.begin });
+      execution = createExecution(stage, { allies, pilot, radio, tune: stage.tune, after() { pilot.watch(); targets.arm(); } });
+      talk = createTalk(stage, { allies, player, watch: pilot.watch, radio, song: () => execution.song, execute: execution.begin });
       targets = createTargets(stage, () => [player, ...allies.foes]);
       turn(stage.ui.screen);
     }

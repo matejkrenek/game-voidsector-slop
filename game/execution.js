@@ -1,6 +1,6 @@
 // The execution of a pilot, a film on the screen Execution: the player and all recruited allies come, last words, the shots in slow motion, then only pieces are left. Nothing else in the world moves meanwhile.
 // What they do and how it is filmed is in films.js, one of several films is drawn and none comes twice in a row. This plays it: ships fly to their places, speak, shoot and explode.
-// It is cut to its music (the song betrayal, 72 beats a minute): the shots fall into the silence of the fifth bar, the explosion is where everybody comes in with the sixth. Skipped with Esc, the pilot is then gone too
+// It is cut to its music (the songs of sound/music/scenes.py, bars of 3.33 s): the shots fall into the silence of the fifth bar, the explosion is where everybody comes in with the sixth. Skipped with Esc, the pilot is then gone too
 import { createPool, makeSprite, picture, random, rowOf, spriteOf } from 'engine';
 import { after as AFTER, ours as OURS, strangers as STRANGERS } from '../data/last-words.js';
 import { flamesOf, moveShot, placeOn, shootFrom } from '../ships/craft.js';
@@ -43,13 +43,14 @@ function shatter(ship) {
   });
 }
 
-// after() = the film is over, the game goes on
-export function createExecution(stage, { allies, pilot, radio, after }) {
+// tune(situation) = the music of the film, after() = the film is over, the game goes on
+export function createExecution(stage, { allies, pilot, radio, tune, after }) {
   const { camera, data, fx, loop } = stage, shots = createPool(), wreck = createPool();
   let film = null, t = 0, clock = 0, real = 0, step = 0, time = 0, dawn = 0, deck = [], shown = null;   // t = seconds of the film as it is in films.js, clock = the same of the game (slow in slow motion), real and step = how long the last step was in both, time = real seconds from the beginning, dawn = when the picture of the game starts to come back
   stage.track(shots, wreck);
 
   // Every film is seen before any comes again
+  let next = draw();
   function draw() {
     if (!deck.length) { deck = [...FILMS].sort(() => Math.random() - 0.5); if (deck.at(-1) === shown) deck.unshift(deck.pop()); }
     return shown = deck.pop();
@@ -122,6 +123,8 @@ export function createExecution(stage, { allies, pilot, radio, after }) {
   }
   const api = {
     get on() { return !!film; },
+    // Music of the film that comes next, to be loaded ahead
+    get song() { return next.song; },
     // Seconds of the film, real ones
     get time() { return time; },
     // How much of an ally is seen: those who only wait nearby stay in the dark
@@ -138,8 +141,11 @@ export function createExecution(stage, { allies, pilot, radio, after }) {
     begin(victim, { film: id, seed = Math.floor(Math.random() * 1e9) } = {}) {
       if (film || victim.dead) return;
       const start = [camera.x, camera.y, camera.zoom];
+      const { song } = id ? FILMS.find(f => f.id === id) : next;
       stage.show('execution');
-      film = { ...prepare(victim, id ?? draw().id, seed), at: [victim.x, victim.y], start, words: any(victim.ours ? OURS : STRANGERS) };
+      tune?.(song);
+      film = { ...prepare(victim, id ?? next.id, seed), at: [victim.x, victim.y], start, words: any(victim.ours ? OURS : STRANGERS) };
+      if (!id) next = draw();
       t = clock = time = 0;
       camera.follow(null, { now: false }); camera.wantZoom = null;
       stage.sfx.prepare(['explosion-large', 'dash']);
