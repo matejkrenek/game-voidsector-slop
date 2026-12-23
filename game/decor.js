@@ -2,9 +2,10 @@
 // What they are is in the Database, table Decorations. A place holds one of them, taking it off gives it back.
 // The ship asks for its picture through body.decor (ships/craft.js), so they follow it through every maneuver, the base through draw(…) of game/base.js
 import { canvasOf, makeSprite, noise, picture, rowOf, rowsOf, spriteOf } from 'engine';
+import { nameOf } from '../data/names.js';
 import { lightsOf } from '../ships/idle.js';
 
-const SHIP = [['nose', 'Nose'], ['top', 'Top'], ['wing', 'Wing tips'], ['chain', 'Chain'], ['around', 'Lights']];
+const SHIP = [['nose', 'Nos'], ['top', 'Hřbet'], ['wing', 'Konce křídel'], ['chain', 'Řetěz'], ['around', 'Světla']];
 const GATE = [44, 38], CROWN = [0, -41];   // beside the gate, and the place of the core, from its middle
 const STEP = 5, WALL = 12;   // pixels between lights of the ship and of the base
 const HANG = 7;   // how far under an edge snow can reach
@@ -108,8 +109,8 @@ export function createDecor({ sfx }) {
         return SHIP.map(([key, name]) => { const [a, b] = spots[key]; return { key, name, x: ship.x + a * c - b * n, y: ship.y + a * n + b * c, w: 8, h: 8 }; });
       }
       return [
-        ...modules.map((m, i) => ({ key: m.x + ',' + m.y, name: m.row.name, x: m.x + (i ? 0 : CROWN[0]), y: m.y + (i ? 0 : CROWN[1]), w: i ? m.w * 0.6 : 34, h: i ? m.h * 0.6 : 22 })),
-        { key: 'gate', name: 'Gate', x: GATE[0], y: GATE[1], w: 18, h: 26 }, { key: 'walls', name: 'Walls', x: -50, y: 0, w: 18, h: 30 }, { key: 'roof', name: 'Roofs', x: 46, y: -20, w: 18, h: 26 }
+        ...modules.map((m, i) => ({ key: m.x + ',' + m.y, name: nameOf('blocks', m.row), x: m.x + (i ? 0 : CROWN[0]), y: m.y + (i ? 0 : CROWN[1]), w: i ? m.w * 0.6 : 34, h: i ? m.h * 0.6 : 22 })),
+        { key: 'gate', name: 'Brána', x: GATE[0], y: GATE[1], w: 18, h: 26 }, { key: 'walls', name: 'Zdi', x: -50, y: 0, w: 18, h: 30 }, { key: 'roof', name: 'Střechy', x: 46, y: -20, w: 18, h: 26 }
       ];
     },
     has: (side, key) => !!row(worn[side][key]),

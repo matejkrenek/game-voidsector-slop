@@ -3,11 +3,11 @@ import { drawText, measure, skinOf } from 'engine';
 import { settings } from './data.js';
 
 // Keys as they are set in ships/pilot.js, game/view.js and the screens
-const STEER = { mouse: [['Turn', 'MOUSE'], ['Forward, brake', 'W  S'], ['Slip aside', 'A  D']], keys: [['Forward', 'W'], ['Turn', 'A  D'], ['Brake', 'S']] };   // by the switch in the settings
+const STEER = { mouse: [['Zatáčení', 'MYŠ'], ['Vpřed, brzda', 'W  S'], ['Úkrok do strany', 'A  D']], keys: [['Vpřed', 'W'], ['Zatáčení', 'A  D'], ['Brzda', 'S']] };   // by the switch in the settings
 const CONTROLS = {
-  flight: [['Dash, hold to boost', 'SHIFT'], ['Barrel roll', 'SHIFT + A / D'], ['Half loop', 'SHIFT + S'], ['Light speed', 'V'], ['Menu', 'ESC']],
-  weapons: [['Guns', 'SPACE / LEFT BUTTON'], ['Rockets', 'F / RIGHT BUTTON'], ['Shockwave', 'Q'], ['Reload', 'C']],
-  world: [['Mine', 'R'], ['Build', 'B'], ['Leave the dock', 'W'], ['Talk to a pilot or merchant', 'F'], ['Allies roam or return', 'G']]
+  flight: [['Výpad, držet = turbo', 'SHIFT'], ['Výkrut', 'SHIFT + A / D'], ['Půlpřemet', 'SHIFT + S'], ['Rychlost světla', 'V'], ['Menu', 'ESC']],
+  weapons: [['Kanóny', 'MEZERNÍK / LEVÉ TL.'], ['Rakety', 'F / PRAVÉ TL.'], ['Rázová vlna', 'Q'], ['Přebít', 'C']],
+  world: [['Těžit', 'R'], ['Stavět', 'B'], ['Odletět z doku', 'W'], ['Promluvit s pilotem, obchodníkem', 'F'], ['Rozchod nebo návrat spojenců', 'G']]
 };
 export const GROUPS = Object.keys(CONTROLS), ROW = 17;
 

@@ -20,7 +20,7 @@ const DODGE = 0.6;   // the chance that a pilot reacts to a shot
 const ASIDE = 90, BLOW = 0.5;   // when the player flies at them this fast (px/s) and would hit them this soon (s), they roll aside
 const BACKWARDS = 2.2, SHOW = [2.5, 5];   // turning by more than this, in radians, can be a half loop; how long they fly plainly between maneuvers of an attack (s)
 const TALK = 150;   // from how far they can be talked to
-const NAMES = ['Rook', 'Magpie', 'Dusty', 'Halo', 'Biscuit', 'Vega', 'Old Tom', 'Sprocket', 'Juno', 'Mole', 'Pepper', 'Echo', 'Nine', 'Turnip', 'Wren', 'Baron', 'Socks', 'Ember', 'Fidget', 'Moss', 'Captain Ruth', 'Lucky', 'Tin', 'Oslo'];
+const NAMES = ['Havran', 'Straka', 'Prášek', 'Halo', 'Suchar', 'Vega', 'Starej Tom', 'Kolečko', 'Juno', 'Krtek', 'Pepř', 'Echo', 'Devítka', 'Tuřín', 'Střízlík', 'Baron', 'Fusekle', 'Uhlík', 'Neposeda', 'Mech', 'Kapitán Rum', 'Šťastlivec', 'Plech', 'Oslo'];
 const HEALTH = '#3dff74', STRANGER = '#9aaba6', GAP = 100;   // GAP: how far in front of the player a new pilot appears
 
 // leader = the player's ship

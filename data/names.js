@@ -1,0 +1,53 @@
+// Czech names of things for the player. The game is in Czech, the editors are in English, so tables and sprites keep English names and the game shows them through here.
+// A thing that was renamed or added in an editor is shown under the name it has there
+import { rowsOf, spriteOf } from 'engine';
+import { tables } from './tables.js';
+
+const NAMES = {
+  materials: { iron: 'Železo', crystal: 'Krystal', plasma: 'Plazma', dark: 'Temná hmota' },
+  ships: { arrow: 'Šíp', dart: 'Šipka', claw: 'Dráp', medium: 'Střední', hauler: 'Tahač' },
+  parts: {
+    cannon: 'Kanón', twin: 'Dvojkanón', gatling: 'Gatling', rail: 'Railgun', missile: 'Střela', pod: 'Raketomet', torpedo: 'Torpédo',
+    swept: 'Šípové křídlo', delta: 'Delta křídlo', forward: 'Dopředné křídlo', heavy: 'Bojové křídlo',
+    cone: 'Kuželový motor', double: 'Dvojitý motor', booster: 'Posilovač', ion: 'Iontový motor', turret: 'Věžička', shield: 'Jádro štítu', radar: 'Radar', cargo: 'Nákladový box'
+  },
+  weapons: { cannon: 'Kanón', twin: 'Dvojkanón', gatling: 'Gatling', rail: 'Railgun', turret: 'Věžička', missile: 'Střela', pod: 'Raketomet', torpedo: 'Torpédo' },
+  blocks: { home: 'Domovské jádro', armory: 'Zbrojnice', garage: 'Malá garáž', tube: 'Chodba', hall: 'Dlouhá chodba', plaza: 'Křižovatka', multi: 'Víceúčelový modul', store: 'Sklad', hangar: 'Hangár' },
+  sites: { ring: 'Těžební prstenec', outpost: 'Těžební stanice' },
+  services: { repair: 'Oprava', fuel: 'Palivo', bullets: 'Střelivo', rockets: 'Rakety' },
+  planets: { jupiter: 'Jupiter', moon: 'Měsíc', forest: 'Lesní planeta', ice: 'Ledová planeta', lava: 'Lávová planeta', desert: 'Pouštní planeta', giant: 'Obr s prstencem' },
+  enemies: { mite: 'Roztoč', tick: 'Klíště', needle: 'Jehla', moth: 'Můra', shard: 'Střep', fang: 'Tesák', crab: 'Krab', scythe: 'Kosa', lancer: 'Kopiník', brute: 'Hromotluk', hive: 'Královna úlu', leviathan: 'Leviatan', foundry: 'Slévárna nula', cathedral: 'Katedrála', star: 'Poslední hvězda' },
+  merchants: { cosmic: 'Obyčejný obchodník', xmas: 'Vánoční obchodník', homie: 'Homie obchodník' },
+  decorations: {
+    hat: 'Santova čepice', antlers: 'Parohy', nose: 'Červený nos', wreath: 'Věnec', star: 'Hvězda', gifts: 'Dárky', bauble: 'Baňky', cane: 'Lízátka', bell: 'Zvonky', party: 'Barevná světýlka', warm: 'Teplá světýlka',
+    tree: 'Vánoční stromek', snowman: 'Sněhulák', bigwreath: 'Velký věnec', bigstar: 'Velká hvězda', pile: 'Hromada dárků', candle: 'Svíčky', bigcane: 'Velká lízátka', garland: 'Barevná girlanda', candlelit: 'Teplá girlanda', snow: 'Sníh',
+    antennae: 'Mimozemská tykadla', eye: 'Třetí oko', planet: 'Planeta s prstencem', hole: 'Kapesní černá díra', saucer: 'Talíř na hraní', comet: 'Komety', shard: 'Měsíční krystaly', stardust: 'Hvězdný prach', nebula: 'Světla mlhoviny',
+    gnome: 'Astrotrpaslík', flamingo: 'Vesmírný plameňák', lava: 'Lávová lampa', galaxy: 'Galaxie ve sklenici', tentacle: 'Chapadlo v květináči', torch: 'Plazmové pochodně', monolith: 'Monolity', aurora: 'Girlanda z polární záře', runway: 'Přistávací světla', night: 'Hvězdné střechy', dust: 'Měsíční prach',
+    lock: 'Kubánský řetěz', medal: 'Řetěz s dolarem', gem: 'Diamantový řetěz', cap: 'Kšiltovka', shades: 'Zlaté brýle', grill: 'Zlatý grillz', crown: 'Koruna', boombox: 'Boombox', rim: 'Chromová kola', dollar: 'Dolary', underglow: 'Podsvícení', ice: 'Samý diamant',
+    stack: 'Věž repráků', bust: 'Zlatý homie', disco: 'Diskokoule', neon: 'Neonový dolar', sub: 'Subwoofery', bars: 'Zlaté cihly', links: 'Obří zlatý řetěz', strip: 'Fialový neon', ingot: 'Zlaté střechy', spray: 'Střechy s graffiti'
+  },
+  // Situations of the music (sound/music.js), chosen in the debug menu
+  music: {
+    menu: 'Menu', exile: 'Úvod', dock: 'Mapa', drift: 'Průzkum', mourning: 'Po popravě', fight: 'Boj', storm: 'Nabíjení pohonu', light: 'Rychlost světla', arrival: 'Rychlost světla: přílet', mining: 'Těžba', boss: 'Boss', shop: 'Obchod', docked: 'V doku', upgrade: 'Vylepšení', deep: 'Hluboký vesmír',
+    'boss-hive': 'Královna úlu', 'boss-leviathan': 'Leviatan', 'boss-foundry': 'Slévárna nula', 'boss-cathedral': 'Katedrála', 'boss-twin': 'Dvojče', 'boss-star': 'Poslední hvězda',
+    betrayal: 'Poprava: řada', requiem: 'Poprava: kruh', mercy: 'Poprava: útěk', march: 'Poprava: ulička', descent: 'Poprava: nálet', blackout: 'Výpadek energie', rescue: 'Záchrana', limbo: 'Ztracená loď'
+  }
+};
+// Kinds of parts, as the name over a group of them
+export const KIND_NAMES = { gun: 'Kanóny', rocket: 'Rakety', wing: 'Křídla', engine: 'Motory', extra: 'Vybavení' };
+// Places of decorations, as the name over the goods that belong there
+export const PLACE_NAMES = { nose: 'Nos', top: 'Hřbet', wing: 'Konce křídel', chain: 'Řetěz', around: 'Kolem lodi', module: 'Na modul', gate: 'U brány', walls: 'Podél zdí', roof: 'Střechy' };
+// Mounts of ships by their English name
+const MOUNTS = { 'Back deck': 'Zadní paluba', Back: 'Záď', 'Claw gun': 'Zbraň v drápu', Engine: 'Motor', 'Side engine': 'Boční motor', 'Front deck': 'Přední paluba', 'Side gun': 'Boční zbraň', 'Main engine': 'Hlavní motor', 'Inner mount': 'Vnitřní úchyt', 'Middle mount': 'Střední úchyt', 'Outer mount': 'Vnější úchyt', 'Under wing': 'Pod křídlem', 'Middle deck': 'Střední paluba', 'Nose gun': 'Zbraň v nose', 'Side mount': 'Boční úchyt', 'Wing tip': 'Konec křídla', Top: 'Hřbet', Wing: 'Křídlo' };
+
+// The name of a row { id, name } of a table or a list above
+export function nameOf(table, row) {
+  const was = tables.find(t => t.id === table)?.rows.find(r => r.id === row?.id);
+  return was && was.name !== row.name ? row.name : NAMES[table]?.[row?.id] ?? row?.name ?? '';
+}
+export const named = (table, rows) => rows.map(r => ({ ...r, name: nameOf(table, r) }));
+// The name of a part of a ship by the id of its sprite. One drawn in the editor may have no row
+export function partName(id) { const row = rowsOf('parts').find(r => r.part === id); return row ? nameOf('parts', row) : spriteOf(id)?.name ?? ''; }
+export const mountName = name => MOUNTS[name] ?? name;
+// A mining site remembers the name of its planet as it was when the site was built
+export const siteName = ({ kind, name }) => kind === 'ring' ? nameOf('planets', rowsOf('planets').find(r => r.name === name) ?? { name }) : NAMES.sites.outpost;

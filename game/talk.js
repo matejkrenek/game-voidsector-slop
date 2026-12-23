@@ -2,6 +2,7 @@
 // A merchant (merchants.js) is talked to the same way, only the screen is Trade (trade.js) and nobody recruits or executes them. When both are near, the merchant is meant.
 // Opened by the key of the action `talk` when an ally is near and nobody fights, otherwise the same key shoots rockets
 import { lineOf, rowOf } from 'engine';
+import { nameOf } from '../data/names.js';
 import { placeOn } from '../ships/craft.js';
 import { IDLE } from './base.js';
 import { isRocket, weaponAt } from '../ships/weapons.js';
@@ -18,7 +19,7 @@ export function createTalk(stage, { allies, merchants = { speakers: [], near: ()
   // What the screen Talk shows around the ship. Places are parts of the picture: [0 to 1, 0 to 1], so that they fit the UI whatever its size is
   function about() {
     const a = partner, spot = ([x, y]) => { const p = camera.toScreen(x, y); return [p.x / camera.w, p.y / camera.h]; }, place = m => spot(placeOn(a, m)), weapons = new Map();
-    for (const m of a.marks) if (m.name === 'muzzle') { const w = weaponAt(m), at = place(m), had = weapons.get(w.id); if (!had || at[0] < had.at[0]) weapons.set(w.id, { id: isRocket(m) ? 'rockets' : 'bullets', name: w.name, at }); }
+    for (const m of a.marks) if (m.name === 'muzzle') { const w = weaponAt(m), at = place(m), had = weapons.get(w.id); if (!had || at[0] < had.at[0]) weapons.set(w.id, { id: isRocket(m) ? 'rockets' : 'bullets', name: nameOf('weapons', w), at }); }
     const engine = a.marks.filter(m => m.name !== 'muzzle').map(place).sort((p, q) => q[0] - p[0])[0];
     return { ours: a.ours, at: spot([a.x, a.y]), r: a.r * camera.zoom / camera.h, health: a.health / a.most, speed: Math.min(1, a.fly.push / Math.max(0.2, a.fly.drag) / FASTEST), engine, weapons: [...weapons.values()].slice(0, 5) };
   }
@@ -66,7 +67,7 @@ export function createTalk(stage, { allies, merchants = { speakers: [], near: ()
     },
     reset() { partner = near = null; camera.zoom = 1; camera.wantZoom = null; radio.reset(); },
     // Before every picture
-    draw() { const ally = partner && !partner.trader; data.ally = ally ? about() : null; if (ally) data.order = partner.wants ? 'FORM UP' : 'ROAM FREE'; },
+    draw() { const ally = partner && !partner.trader; data.ally = ally ? about() : null; if (ally) data.order = partner.wants ? 'FORMACE' : 'ROZCHOD'; },
     // Whom the player talks to
     get partner() { return partner; },
     // busy = the ship is docking, it cannot begin now. broken = the ship has no power, the radio only crackles

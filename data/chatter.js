@@ -1,203 +1,203 @@
 // What allies say on the radio, just so that the world feels alive. Nobody has to answer and nothing in the game depends on it. One line = one message, up to about 150 characters
 export default `
-Radio check. One, two. If you hear breathing, that is me. If you hear two of us breathing, turn around.
-Did you know the Void Sector was called Garden Nine on the old maps? Nobody remembers who planted what.
-I have eaten the same soup for forty days. We are friends now, the soup and I.
-My grandmother flew an Arrow. Same hull, she claimed. I found her initials under the seat, so maybe.
-You ever notice the stars go quiet before something big shows up? No? Just me then.
-I once saw the Leviathan. Well, I saw a planet move. Same thing.
-They say dark matter hums if you hold it close to your ear. They also say do not do that.
-Engine two is making that noise again. The happy one, not the bad one. I think.
-I put a plant in my cockpit. It has a better survival record than my last three wingmen.
-Somebody is broadcasting a cooking show on channel six. It is from ninety years ago. The cake never comes out right.
-If I die out here, tell the dock I am not paying for parking.
-The Hive Queen does not sleep. She waits. My instructor told me that, and then he took a job on a farm.
-I had a map of this sector. Then the sector moved.
-Quiet today. I hate quiet. Quiet is just loud that has not arrived.
-Foundry Zero was built to make ploughs. Someone forgot to tell it when to stop.
-I count asteroids to fall asleep. Yesterday one of them counted back.
-You fly like someone who has read the manual. That was not a compliment.
-My left boot is magnetic. The right one is not. You learn to walk with it.
-There is an old custom: you name your ship, or the ship names you. Mine calls me Overheating.
-Found a crystal with a tiny ship inside. Perfect little ship. Lights on and everything. I put it back.
-The Cathedral sings on the hour. Nobody agrees on which hour.
-I used to haul ice. Honest work. Nobody shoots at ice.
-If you ever meet a trader named Osso, he owes me a fuel pump and an apology.
-They pay by the kilo for iron and by the scream for plasma.
-My autopilot started saying please. I do not know who taught it that.
-There was a colony here once. They left the kettle on. You can still see it on infrared.
-I do not trust any planet I can see the whole of.
-Do you smell burnt toast? No, of course you do not. Different ships. Never mind.
-Last Star is just a name, they said. Then the others went out.
-I have been saving up for a window that opens. Do not tell me why it is a bad idea.
-Someone painted a face on that asteroid. Someone else gave it a hat. I love this sector.
-My horoscope says avoid red ships today. Very helpful, thank you.
-I met a man who had been out here thirty years. He asked me if the war was over. I asked which one.
-Static on nine again. If you slow it down it is a lullaby. I stopped slowing it down.
-Three things keep a pilot alive: fuel, luck, and never asking what is in the crates.
-I wrote a poem about the void. It is a blank page. The editor called it derivative.
-The Brutes are not stupid. They are patient. Stupid would be easier.
-I tried to teach my cat zero gravity. She was already better at it than me.
-Know why the docks smell of oranges? Nobody does. There are no oranges.
-There used to be a lighthouse out past the belt. Now there is just the light.
-My father told me never to fly into anything I could not spell. So no nebulae for me.
-Hull is fine. Coffee is critical.
-I hear the enemy pilots are only half pilots. The other half is wiring.
-Once I drifted for nine days. On day six I won an argument with the airlock.
-They promised us jump gates. We got a bus stop.
-You can tell a fresh pilot by the clean gloves. You can tell an old one by the missing ones.
-I saw a door out there. Just a door, floating. It was locked, which is somehow worse.
-If the scope shows nothing, that is good. If it shows nothing and it blinks, that is less good.
-My ship passed inspection. The inspector did not.
-I am told there is music in the engines if you stay awake long enough. I am on the second verse.
-Every outpost has the same poster. Do your part. Nobody can tell me which part.
-I bet two crystals that you would be taller. How tall are you? Never mind, I already paid.
-Iron tastes like home. Do not ask me how I know.
-Command stopped answering in spring. We still send the reports. It is polite.
-There is a Needle pilot out there who waves before he shoots. I almost like him.
-My toolbox has one tool in it. It is a bigger toolbox.
-I dreamt of rain last night. Woke up and it was the coolant.
-In the old songs the sector had a king. In the older songs it still does.
-Never play cards with a hauler crew. They have nothing but time and spare cards.
-Sometimes I turn off everything and just float. Then I remember that heating is also everything.
-The stars you see are old light. The ones you do not see are older bills.
-I had a wingman who swore he could smell plasma. He could. Once.
-Whoever built the outposts had very short legs. Look at the stairs next time.
-Rumour says the Leviathan has a crew. Rumour says they never signed on.
-I am not lost. I am early for somewhere.
-This seat remembers four pilots. I can feel all their elbows.
-A Moth followed me home once. Never fired. Just looked at the lights.
-There is a stone near here with a name carved on it. It is my name. Common name, though.
-I keep a tooth of a Fang on my dashboard. Fine, it is a bolt. Do not ruin it.
-If you find a red button with no label, you have found my ship. Please close the door.
-They used to teach us that space is empty. Then came the parking fees.
-My sister works on a real planet. She sends me pictures of puddles.
-The Foundry leaves gifts sometimes. Little machines. They walk for a day and stop facing the same way.
-I once traded a rocket for a blanket. Best deal I ever made.
-Do you talk to your ship? Good. Does it answer? Also good. Does it start first? Land.
-I learned to fly in a simulator. It had fewer screws in the air.
-Someone keeps moving the beacons one metre a year. I respect the patience.
-All these planets and not one decent bakery.
-The Queen was somebody's science project. I hope they got a good grade.
-Checked my mirrors. We do not have mirrors. That is when I got worried.
-Ice giants make a sound like a cello. Gas giants just complain.
-I was going to retire this year. I was going to retire last year too. It is a tradition.
-A Tick got into the vents once. Tiny ship, tiny pilot, enormous attitude.
-They found the first ship ever sent here. The logbook was full. Every page said: nearly there.
-I fix radios for fun. So if I go quiet, I am having a great time.
-Do not follow lights that follow you. That is the whole safety course, really.
-I sold my shadow at a dock once. Bad lighting, good price.
-Cathedral bells again. No air to carry them, and yet here we are.
-Some nights the whole belt lines up like teeth. I fly around, thank you very much.
-I have a cousin in every outpost. Two of them are real.
-Space is not cold. Space just does not care about you, and it feels similar.
-My lucky number is seven. My engine number is thirteen. We compromise at ten.
-They sent a priest to the Cathedral. He sends lovely letters. The handwriting changes.
-You should see the sector from above. There is no above, but you should see it.
-I replaced the alarm with birdsong. Now I am terrified of birds.
-We had a mascot. A lizard. It got promoted, and now I report to it.
-The trick with asteroids is to look bored. They only hit the nervous ones.
-Old miners tap the rock three times before drilling. If it taps back they go and have lunch.
-I heard they are putting ads on nebulae. Pretty soon we will miss the war.
-My compass points at me. Flattering, but useless.
-A Crab pilot surrendered to me once. I did not know the procedure, so we shared a sandwich.
-There is a planet here that nobody has landed on twice. Reviews are mixed.
-I still have the letter that brought me here. Exciting opportunities, it says. Light danger.
-Nobody knows who drew the borders of the sector. The ink is still wet in places.
-If my thruster coughs, just talk over it. That is what I do.
-I keep hearing a dog bark on the open channel. I leave it on. Good dog.
-The Last Star had planets once. It kept them very close.
-My hands smell of iron and my dreams smell of paperwork.
-You ever wonder who refuels the fuel stations?
-I have a theory about the void. It is unfinished. So is the void, that is the theory.
-Pilots say goodbye with see you later. Mechanics say goodbye with bring it back.
-I named all my rockets. It makes the shooting very emotional.
-Yesterday I overtook my own radio message. It said slow down.
-There is an auction for Garden Nine's old gate. Starting price: one garden.
-The Scythe is a beautiful ship. I would love to see one from further away.
-My helmet has a crack shaped like a rabbit. I refuse to replace it.
-If we get medals for this, I want the edible kind.
-A ghost ship is just a ship with better manners.
-They told me to write down anything strange. I am on my fourth notebook. This week.
-Everything out here is either very old or trying to kill you. Some things multitask.
-I had a perfect landing once. Nobody saw it. I think about that a lot.
-Your trails look nice from here. Just saying. Carry on.
-The dock cat has its own docking permit. I am still on a waiting list.
-Did the stars just blink? All of them? At once? Fine. Fine.
-Somewhere out here is a vending machine still taking coins. That is my retirement plan.
-I trained for the Lancer. Then I met the Lancer. Then I trained for gardening.
-The first settlers tied bells to their ships. So that the void would hear them coming and move aside.
-I am down to my last joke. It is about an airlock. It opens badly.
-You cannot steal from the void. You can only borrow and get chased.
-My mother thinks I work in an office. In a way, this is a very small office.
-There was a storm of glass past the ice moon. Prettiest thing that ever tried to peel me.
-I think my ship likes you. It has never dimmed the lights for anyone before.
-One day I will find who put raisins in the emergency rations.
-Before the Foundry there were six Foundries. Nobody numbers from zero by accident.
-They say if you fly straight for a year, you come back as someone else. I only have fuel for a week.
-The enemy paints everything red. Either it is a warning or there was a discount.
-I tried meditation. The void meditated back. We both felt awkward.
-Never lend a miner your drill. You will get it back shorter.
-I had a clock that ran backwards near the Cathedral. I got a whole Tuesday back.
-It is my birthday today. Or it was. Hard to tell with no sunrise.
-My shield is mostly optimism.
-Somewhere there is a pilot who has read all the safety stickers. We should be afraid of that pilot.
-The wreck by the belt still answers when you hail it. It says it is fine.
-Nothing on the scope. I am going to sing. You were warned.
-They gave the Shard ships no windows. The pilots kept asking what they were looking at.
-Gravity is a rumour started by planets.
-I used to be afraid of the dark. Now I have a mortgage in it.
-I found a glove out here. Just one. Somebody is either very cold or very elsewhere.
-The Leviathan hunts by sound. So let us both agree to be charming but brief.
-My chief engineer is a sticker that says do not touch. It does its job.
-Asked for a transfer to somewhere calm. They sent me here. I think they misread the map.
-Plasma is just angry light. I relate.
-Every pilot has a story about the green flash. Every story ends one minute too early.
-I bought a used cockpit. There was a shopping list in it. I got everything except the eggs.
-Is it me, or are the constellations rearranged? That one used to be a spoon.
-Home is where the docking clamps recognise you.
-I keep a jar of real soil. When it gets bad out here, I open it for one second.
-Two moons, one sun, zero restaurants. This is why nobody visits.
-You know what I miss? Doors that do not hiss.
-A trader told me that the Queen was human once. Then he asked for double. So, who knows.
-I have a scar from a paper cut. In this sector. Imagine that.
-Our squad had nine ships when I joined. We still set nine cups. It is good for the cups.
-I would not call it a fear of silence. I would call it a strong preference for talking.
-The void looks different on Thursdays. Do not ask me how I know it is Thursday.
-I once raced a comet. It did not know. I won.
-They are breeding smaller Mites now. Soon we will be fighting dust.
-Someone left flowers on the outer beacon. Fresh ones. Nobody lives within a month of it.
-My ship has two speeds: no, and sorry.
-Listen, if you hear me count down, just fly away. It is probably nothing. It is a hobby.
-Rule one of the belt: big rocks are slow. Rule two: rule one was written by a small rock.
-I met the lady who names the stars. She is up to the letter C.
-The sector has a smell. Tin, dust, and a little bit of birthday candle.
-Ion drives are for people with somewhere to be. I like a drive that has doubts.
-They finally answered my complaint from eleven years ago. They said: noted.
-Do you think the enemy has a radio channel like this? I hope they are boring.
-I carry a spare key for a house that is now a crater. It is a very nice key.
-Cathedral, Queen, Leviathan. Whoever is naming these needs a holiday.
-Everything I own fits in this cockpit. Including, regrettably, me.
-I flew through an aurora once. My hair stood up for a month. I got compliments.
-Some say Garden Nine is still there, under everything. That would explain the worms.
-The old miners left a word on every rock they emptied. Always the same word. Sorry.
-Has anybody seen my other wing light? Small, red, blinks when it is scared.
-We were told the war would be over by winter. Nobody said on which planet.
-If you win a staring contest with the void, do not celebrate out loud.
-I do my own repairs. That is why it flies like a question.
-Do not look for meaning in the noise. Look for spare parts.
-I have been on this channel for six years. You are the first one who flew over.
-There is a bet going on what is past the edge. The leading answer is more edge.
-Whatever the bosses pay you, ask for snacks on top.
-My first ship was a Dart. My second ship was most of a Dart.
-Sleep when the engine sleeps, my trainer said. The engine has not slept since.
-I think that nebula is shaped like my landlord. Permission to open fire?
-The Last Star is getting closer. Stars do not do that. I have written a stern letter.
-I asked the void what it wants. It sent an invoice.
-Two pilots, one sandwich, zero gravity. That was the real battle of the outer belt.
-They shut down the school on Garden Nine because the pupils kept drawing the same red ship.
-My seat warmer has been on since I bought this thing. I no longer consider it a fault.
-Somebody has to be the last one out of this sector. I hope they remember the lights.
-An old miner once told me the rocks are eggs. Then he laughed. Then he stopped laughing.
-Still here. Just checking that I am. Thanks for listening.
+Zkouška rádia. Raz, dva. Jestli slyšíš dech, to jsem já. Jestli slyšíš dva, otoč se.
+Víš, že se Void Sector na starých mapách jmenoval Zahrada devět? Kdo tam co zasadil, už nikdo neví.
+Čtyřicet dní jím tu samou polívku. Už jsme kamarádi, já a ta polívka.
+Moje babička létala na Šípu. Prý na tomhle samém. Pod sedačkou jsem našel její iniciály, takže možná.
+Všiml sis někdy, že hvězdy ztichnou, než se objeví něco velkého? Ne? Tak to jen já.
+Jednou jsem viděl Leviatana. Teda viděl jsem, jak se hnula planeta. To je to samé.
+Říká se, že temná hmota brouká, když si ji dáš k uchu. Taky se říká, ať to nikdo nedělá.
+Dvojka motor zase dělá ten zvuk. Ten veselý, ne ten špatný. Myslím.
+Dal jsem si do kokpitu kytku. Přežívá líp než moji poslední tři parťáci.
+Na šestém kanálu běží pořad o vaření. Je devadesát let starý. Ten dort se nikdy nepovede.
+Jestli tu umřu, vyřiďte doku, že parkovné neplatím.
+Královna úlu nespí. Čeká. To mi řekl můj instruktor a pak šel dělat na statek.
+Měl jsem mapu tohohle sektoru. Pak se sektor pohnul.
+Dneska je ticho. Nesnáším ticho. Ticho je jen rámus, co ještě nedorazil.
+Slévárna nula měla vyrábět pluhy. Někdo jí zapomněl říct, kdy má přestat.
+Na usnutí počítám asteroidy. Včera jeden z nich počítal mě.
+Létáš jako někdo, kdo si přečetl návod. To nebyla poklona.
+Levou botu mám magnetickou. Pravou ne. Člověk se s tím naučí chodit.
+Je takový starý zvyk: buď pojmenuješ loď ty, nebo ona tebe. Ta moje mi říká Přehřátí.
+Našel jsem krystal a v něm malinkou loď. Úplně dokonalou, i se světýlky. Dal jsem ho zpátky.
+Katedrála zpívá každou celou hodinu. Na tom, která to je, se nikdo neshodne.
+Dřív jsem vozil led. Poctivá práce. Po ledu nikdo nestřílí.
+Jestli někdy potkáš obchodníka jménem Osso, dluží mi palivové čerpadlo a omluvu.
+Za železo se platí od kila, za plazmu od výkřiku.
+Autopilot mi začal říkat prosím. Nevím, kdo ho to naučil.
+Kdysi tu byla kolonie. Nechali zapnutou konvici. Na infračerveném je vidět dodnes.
+Nevěřím žádné planetě, kterou vidím celou.
+Taky cítíš připálený toust? No jasně že ne. Každý jsme v jiné lodi. Nic.
+Poslední hvězda je jenom jméno, říkali. Pak ty ostatní zhasly.
+Šetřím si na okno, co jde otevřít. Neříkej mi, proč je to špatný nápad.
+Někdo namaloval na ten asteroid obličej. Někdo jiný mu dal klobouk. Miluju tenhle sektor.
+Horoskop říká, ať se dnes vyhýbám červeným lodím. Moc užitečné, díky.
+Potkal jsem chlapa, co tu byl třicet let. Ptal se, jestli už skončila válka. Já se ptal která.
+Na devítce zase šumí. Když to zpomalíš, je to ukolébavka. Tak už to nezpomaluju.
+Pilota drží při životě tři věci: palivo, štěstí a neptat se, co je v těch bednách.
+Napsal jsem báseň o prázdnotě. Je to prázdná stránka. Redaktor říkal, že už to tu bylo.
+Hromotluci nejsou hloupí. Jsou trpěliví. S hloupými by to bylo snazší.
+Chtěl jsem naučit kočku stav beztíže. Už ho uměla líp než já.
+Víš, proč to v docích voní pomerančem? Nikdo to neví. Žádné pomeranče tam nejsou.
+Za pásem býval maják. Teď je tam už jenom to světlo.
+Táta mi říkal, ať nelétám do ničeho, co neumím napsat. Takže mlhoviny s ypsilonem, nebo s i?
+Trup v pořádku. Káva kritická.
+Prý jsou nepřátelští piloti jen napůl piloti. Ta druhá půlka jsou dráty.
+Jednou jsem driftoval devět dní. Šestý den jsem vyhrál hádku s přechodovou komorou.
+Slíbili nám skokové brány. Dostali jsme autobusovou zastávku.
+Nového pilota poznáš podle čistých rukavic. Starého podle těch chybějících.
+Viděl jsem tam venku dveře. Jenom dveře, jak se vznášejí. Bylo zamčeno, což je snad ještě horší.
+Když radar nic neukazuje, je to dobré. Když nic neukazuje a bliká, je to míň dobré.
+Moje loď prošla technickou. Technik ne.
+Prý v motorech hraje hudba, když vydržíš dost dlouho vzhůru. Já už jsem u druhé sloky.
+Na každé stanici visí ten samý plakát. Udělej svůj díl. Který díl, to ti nikdo neřekne.
+Vsadil jsem dva krystaly, že budeš vyšší. Kolik vlastně měříš? To je jedno, už jsem zaplatil.
+Železo chutná jako domov. Neptej se, jak to vím.
+Velení přestalo odpovídat na jaře. Hlášení posíláme dál. Je to slušnost.
+Lítá tu jeden pilot na Jehle, co před střelbou zamává. Skoro ho mám rád.
+Mám v bedně na nářadí jeden nástroj. Je to větší bedna na nářadí.
+V noci se mi zdálo o dešti. Vzbudil jsem se a byla to chladicí kapalina.
+Ve starých písničkách měl sektor krále. V těch ještě starších ho má pořád.
+Nikdy nehraj karty s posádkou tahače. Mají jenom čas a karty navíc.
+Občas všechno vypnu a jen tak pluju. Pak si vzpomenu, že topení je taky všechno.
+Hvězdy, které vidíš, jsou staré světlo. Ty, které nevidíš, jsou staré účty.
+Měl jsem parťáka, co přísahal, že plazmu ucítí. Ucítil. Jednou.
+Kdokoli stavěl ty základny, měl hodně krátké nohy. Příště se podívej na schody.
+Povídá se, že Leviatan má posádku. Povídá se, že se na něj nikdy nepřihlásila.
+Neztratil jsem se. Jen jsem někam dorazil moc brzo.
+Tahle sedačka si pamatuje čtyři piloty. Cítím všechny jejich lokty.
+Jednou za mnou letěla až domů Můra. Vůbec nestřílela. Jen koukala na světla.
+Kousek odsud je kámen s vytesaným jménem. Je moje. Ale je to běžné jméno.
+Na palubce mám zub z Tesáka. No dobře, je to šroub. Nekaž mi to.
+Jestli najdeš červený knoflík bez popisku, našel jsi moji loď. Zavři prosím dveře.
+Učili nás, že vesmír je prázdný. Pak přišlo parkovné.
+Moje ségra dělá na opravdové planetě. Posílá mi fotky kaluží.
+Slévárna občas nechává dárky. Malé strojky. Den chodí a pak se zastaví, všechny čelem stejným směrem.
+Jednou jsem vyměnil raketu za deku. Nejlepší obchod mého života.
+Mluvíš se svou lodí? Dobře. Odpovídá? Taky dobře. Začíná první? Přistaň.
+Létat jsem se učil na simulátoru. Poletovalo v něm míň šroubků.
+Někdo každý rok posouvá majáky o metr. Té trpělivosti si vážím.
+Tolik planet a ani jedna slušná pekárna.
+Královna byla něčí školní projekt. Doufám, že za ni dostal jedničku.
+Kouknul jsem do zrcátek. My žádná zrcátka nemáme. Tehdy jsem znervózněl.
+Ledoví obři zní jako violoncello. Plynní obři si jen stěžují.
+Letos jsem chtěl jít do důchodu. Loni taky. Už je to tradice.
+Jednou se mi dostalo do větrání Klíště. Malá loď, malý pilot, obrovské ego.
+Našli první loď, kterou sem kdy poslali. Deník byl plný. Na každé stránce stálo: už tam skoro jsme.
+Pro zábavu opravuju rádia. Takže když se odmlčím, náramně se bavím.
+Neleť za světly, která letí za tebou. Víc v kurzu bezpečnosti vlastně není.
+V jednom doku jsem kdysi prodal svůj stín. Mizerné světlo, dobrá cena.
+Zase zvony z Katedrály. Není tu vzduch, co by je nesl, a stejně je slyšíme.
+Některé noci se celý pás srovná jako zuby. Já ho obletím, děkuju pěkně.
+Na každé stanici mám bratrance. Dva z nich jsou skuteční.
+Vesmír není studený. Vesmíru jsi jenom ukradený a ono to působí podobně.
+Moje šťastné číslo je sedm. Číslo motoru je třináct. Domluvili jsme se na desítce.
+Do Katedrály poslali kněze. Píše krásné dopisy. Jen se v nich mění rukopis.
+Měl bys ten sektor vidět seshora. Žádné seshora tu není, ale měl bys.
+Vyměnil jsem alarm za zpěv ptáků. Teď se ptáků děsím.
+Měli jsme maskota. Ještěrku. Povýšili ji a teď jsem jejím podřízeným.
+Trik s asteroidy je tvářit se znuděně. Narážejí jenom do nervózních.
+Staří horníci na skálu třikrát zaťukali, než začali vrtat. Když zaťukala zpátky, šli na oběd.
+Prý budou dávat reklamy na mlhoviny. Za chvíli se nám po válce bude stýskat.
+Kompas mi ukazuje na mě. Lichotivé, ale k ničemu.
+Jednou se mi vzdal pilot Kraba. Neznal jsem postup, tak jsme se rozdělili o sendvič.
+Je tu planeta, na které nikdo nepřistál dvakrát. Hodnocení jsou smíšená.
+Pořád mám ten dopis, co mě sem přivedl. Vzrušující příležitosti, píšou. Mírné nebezpečí.
+Nikdo neví, kdo nakreslil hranice sektoru. Inkoust na některých místech ještě nezaschl.
+Když mi zakašle tryska, prostě mluv dál. Já to dělám taky tak.
+Na otevřeném kanálu pořád slyším štěkat psa. Nechávám ho puštěný. Hodný pes.
+Poslední hvězda kdysi měla planety. Držela si je hodně u těla.
+Ruce mi voní železem a sny papírováním.
+Přemýšlel jsi někdy, kdo tankuje čerpacím stanicím?
+Mám teorii o prázdnotě. Není dokončená. Prázdnota taky ne, to je ta teorie.
+Piloti se loučí slovy tak zatím. Mechanici slovy ať to přivezeš zpátky.
+Všechny svoje rakety jsem pojmenoval. Střílení je pak hrozně dojemné.
+Včera jsem předletěl vlastní zprávu z vysílačky. Říkala: zpomal.
+Draží se stará brána ze Zahrady devět. Vyvolávací cena: jedna zahrada.
+Kosa je nádherná loď. Moc rád bych nějakou viděl z větší dálky.
+Mám na helmě prasklinu ve tvaru králíka. Odmítám ji vyměnit.
+Jestli za tohle budou medaile, chci tu čokoládovou.
+Loď duchů je prostě loď s lepším vychováním.
+Řekli mi, ať si zapisuju všechno divné. Mám čtvrtý sešit. Tenhle týden.
+Všechno je tu buď strašně staré, nebo tě to chce zabít. Některé věci zvládají obojí.
+Jednou jsem dokonale přistál. Nikdo to neviděl. Hodně na to myslím.
+Tvoje stopy jsou odsud hezké. Jen říkám. Pokračuj.
+Kočka z doku má vlastní povolení k dokování. Já jsem pořád v pořadníku.
+Mrkly teď ty hvězdy? Všechny? Najednou? Dobře. Dobře.
+Někde tady je automat, který ještě bere mince. To je můj plán na důchod.
+Trénoval jsem na Kopiníka. Pak jsem Kopiníka potkal. Pak jsem trénoval na zahradníka.
+První osadníci si na lodě věšeli zvonky. Aby je prázdnota slyšela přicházet a uhnula.
+Zbývá mi poslední vtip. Je o přechodové komoře. Má mizerný začátek, hned to vyšumí.
+Prázdnotě nic neukradneš. Můžeš si jen půjčit a nechat se honit.
+Máma si myslí, že dělám v kanceláři. Svým způsobem je tohle hodně malá kancelář.
+Za ledovým měsícem byla skleněná bouře. Nic hezčího se mě ještě nepokusilo oloupat.
+Myslím, že se mojí lodi líbíš. Ještě nikdy pro nikoho neztlumila světla.
+Jednou zjistím, kdo dal do nouzových přídělů rozinky.
+Před Slévárnou bylo šest jiných Sléváren. Od nuly nikdo nečísluje náhodou.
+Prý když letíš rok rovně, vrátíš se jako někdo jiný. Já mám palivo jen na týden.
+Nepřítel natírá všechno na červeno. Buď je to varování, nebo měli slevu.
+Zkoušel jsem meditovat. Prázdnota meditovala zpátky. Oběma nám to bylo trapné.
+Nikdy nepůjčuj horníkovi vrtačku. Vrátí ti ji kratší.
+Měl jsem hodiny, které šly u Katedrály pozpátku. Dostal jsem zpátky celé úterý.
+Dneska mám narozeniny. Nebo jsem měl. Bez východu slunce se to blbě pozná.
+Můj štít je hlavně optimismus.
+Někde existuje pilot, co si přečetl všechny bezpečnostní nálepky. Toho pilota bychom se měli bát.
+Vrak u pásu pořád odpovídá, když ho zavoláš. Říká, že je v pořádku.
+Na radaru nic. Budu zpívat. Varoval jsem tě.
+Střepům nedali okna. Piloti se pořád ptali, na co se to dívají.
+Gravitace je pomluva, kterou rozšířily planety.
+Dřív jsem se bál tmy. Teď v ní mám hypotéku.
+Našel jsem tu rukavici. Jen jednu. Někomu je buď hrozná zima, nebo je hrozně jinde.
+Leviatan loví podle zvuku. Tak se domluvme, že budeme okouzlující, ale struční.
+Můj hlavní inženýr je nálepka s nápisem nesahat. Práci odvádí dobře.
+Požádal jsem o přeložení někam do klidu. Poslali mě sem. Asi špatně četli mapu.
+Plazma je jenom naštvané světlo. Rozumím jí.
+Každý pilot má historku o zeleném záblesku. Každá končí o minutu dřív, než by měla.
+Koupil jsem ojetý kokpit. Byl v něm nákupní seznam. Sehnal jsem všechno kromě vajec.
+Zdá se mi to, nebo někdo přeházel souhvězdí? Tamto bývala lžička.
+Domov je tam, kde tě poznají dokovací svorky.
+Mám sklenici opravdové hlíny. Když je tu zle, na vteřinu ji otevřu.
+Dva měsíce, jedno slunce, nula restaurací. Proto sem nikdo nejezdí.
+Víš, co mi chybí? Dveře, které nesyčí.
+Jeden obchodník tvrdil, že Královna bývala člověk. Pak chtěl dvojnásobek. Takže kdo ví.
+Mám jizvu od papíru. V tomhle sektoru. Představ si to.
+Když jsem nastoupil, měla letka devět lodí. Pořád stavíme devět hrnků. Hrnkům to prospívá.
+Neřekl bych tomu strach z ticha. Řekl bych tomu silná záliba v mluvení.
+Prázdnota vypadá ve čtvrtek jinak. Neptej se, jak vím, že je čtvrtek.
+Jednou jsem závodil s kometou. Nevěděla o tom. Vyhrál jsem.
+Teď šlechtí ještě menší Roztoče. Brzo budeme bojovat s prachem.
+Někdo nechal u vnějšího majáku květiny. Čerstvé. Do měsíce letu tu nikdo nebydlí.
+Moje loď má dvě rychlosti: ne a pardon.
+Hele, kdybys slyšel, že odpočítávám, prostě uleť. Asi to nic není. Je to koníček.
+První pravidlo pásu: velké kameny jsou pomalé. Druhé: to první napsal malý kámen.
+Potkal jsem paní, co pojmenovává hvězdy. Je u písmene C.
+Sektor má svoji vůni. Plech, prach a trošku svíčky na dortu.
+Iontové motory jsou pro lidi, co někam spěchají. Já mám rád pohon, který pochybuje.
+Konečně mi odpověděli na stížnost starou jedenáct let. Napsali: bereme na vědomí.
+Myslíš, že má nepřítel taky takový kanál? Doufám, že se tam nudí.
+Nosím náhradní klíč od domu, ze kterého je teď kráter. Je to moc hezký klíč.
+Katedrála, Královna, Leviatan. Ten, kdo to pojmenovává, potřebuje dovolenou.
+Všechno, co mám, se vejde do tohohle kokpitu. Bohužel včetně mě.
+Jednou jsem proletěl polární září. Měsíc mi stály vlasy. Lidi mi to chválili.
+Někdo tvrdí, že Zahrada devět je pořád tady, pod vším tím. To by vysvětlovalo ty žížaly.
+Staří horníci nechali na každém vytěženém kameni slovo. Vždycky to samé. Promiň.
+Neviděl někdo moje druhé křídlové světlo? Malé, červené, bliká, když se bojí.
+Říkali nám, že do zimy bude po válce. Na které planetě, to neřekl nikdo.
+Když přehraješ prázdnotu v koukané, neslav to nahlas.
+Loď si opravuju sám. Proto létá jako otázka.
+Nehledej v tom šumu smysl. Hledej náhradní díly.
+Na tomhle kanálu jsem šest let. Jsi první, kdo přiletěl.
+Sází se na to, co je za okrajem. Zatím vede další okraj.
+Ať ti šéfové platí, co chtějí, řekni si k tomu ještě o svačinu.
+Moje první loď byla Šipka. Moje druhá loď byla většina Šipky.
+Spi, když spí motor, říkal můj učitel. Motor od té doby nespal.
+Podle mě má tamta mlhovina tvar mého domácího. Žádám o povolení střílet.
+Poslední hvězda se přibližuje. To hvězdy nedělají. Napsal jsem jí přísný dopis.
+Zeptal jsem se prázdnoty, co chce. Poslala fakturu.
+Dva piloti, jeden sendvič, nulová gravitace. To byla ta pravá bitva o vnější pás.
+Školu na Zahradě devět zavřeli, protože žáci pořád kreslili tu samou červenou loď.
+Vyhřívání sedačky mi běží od té doby, co jsem tuhle věc koupil. Už to nepovažuju za závadu.
+Někdo musí odejít z tohohle sektoru poslední. Doufám, že zhasne.
+Starý horník mi řekl, že ty kameny jsou vejce. Pak se smál. Pak se smát přestal.
+Pořád tu jsem. Jen si to ověřuju. Díky za poslech.
 `.trim().split('\n');

@@ -1,4 +1,4 @@
-.debug{position:absolute;z-index:2;left:18px;top:17%;display:flex;flex-direction:column;align-items:flex-start;gap:6px;width:300px;max-width:calc(100% - 36px);max-height:66%;color:#b4ffc4;font:13px/1.3 "Share Tech Mono",monospace;pointer-events:none}
+.debug{position:absolute;z-index:2;left:18px;top:17%;display:flex;flex-direction:column;align-items:flex-start;gap:6px;width:300px;max-width:calc(100% - 36px);max-height:66%;color:#b4ffc4;font:13px/1.3 "Voidsector Mono",monospace;pointer-events:none}
 .debug>*{pointer-events:auto}
 .debug button{min-height:26px;padding:0 8px;border:1px solid #1f7a3c;border-radius:0;background:#030a05d8;color:#b4ffc4}
 .debug button:hover{background:#12401f}

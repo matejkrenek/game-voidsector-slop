@@ -12,7 +12,7 @@ import { partsNow, realTime } from './timeline.js';
 const BAR = 3, WAIT = 6;   // seconds: a bar of the music, how long the film waits for it at most
 const T = { hole: BAR * 4, see: 14.6, fall: 18, jump: BAR * 7, split: 23.5, torn: 26, alone: BAR * 10, doubles: BAR * 12, face: 38.6, home: BAR * 14, run: 44.2, title: BAR * 16, out: 52 };
 const PARTS = { squad: T.hole, hole: T.jump, jump: T.alone, alone: T.doubles, doubles: T.home, home: T.title, title: T.out };   // the parts of the table Cutscenes and where they end here
-const NAMES = ['Log', 'Rook', 'Vega', 'Juno', 'Mole'], PITCH = [0.86, 1, 1.22, 1.1, 0.92];
+const NAMES = ['Deník', 'Havran', 'Vega', 'Juno', 'Krtek'], PITCH = [0.86, 1, 1.22, 1.1, 0.92];
 const SPOTS = [[0, 0], [-46, -44], [-46, 44], [-96, -86], [-96, 86]];   // places in the formation, flying to the right
 const LOW = 20 / 360;   // the free picture between the film bars is this much above the middle
 const HOLE = { x: 1900, y: 40, r: 58 }, NOWHERE = { x: 5200, y: 2600 }, AWAY = -2.72;   // where the black hole is, where the player comes out, where it flies in the end (rad)
@@ -183,7 +183,7 @@ export function createOpening(stage, { radio, after }) {
       const cut = now(T.jump) || now(T.alone) || now(T.doubles);
       if (cut) stage.particles.clear();
       place(dt, cut);
-      for (const [at, who, text] of LINES) if (now(at)) { const i = +who || 0, other = who === 'double'; radio.say({ name: other ? 'You?' : NAMES[i], voice: PITCH[i] * (other ? 0.72 : 1) }, text, 0); }
+      for (const [at, who, text] of LINES) if (now(at)) { const i = +who || 0, other = who === 'double'; radio.say({ name: other ? 'Ty?' : NAMES[i], voice: PITCH[i] * (other ? 0.72 : 1) }, text, 0); }
       if (data.radio) radio.update(dt, [], null);
       if (now(19)) sfx.play('jump-charge', { vol: 0.7 });
       if (now(T.jump - 0.4)) { sfx.play('jump'); camera.shake(0.8); }

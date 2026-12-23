@@ -66,22 +66,22 @@ export const cellOf = b => ({ x: b.x, y: b.y, sides: sidesOf(b) });
 // A room with its left top corner on a square, and the corridor that joins it to the nearest thing: { ok, why, entries: in the order of building, cells: new squares of the corridor }
 export function placeRoom(blocks, part, x, y) {
   const [w, h] = cellsOf(spriteOf(part)), block = { part, x, y, turn: 0 }, stand = standing(blocks), n = blocks.length;
-  if (kept(x, y, w, h)) return { ok: false, why: x <= 3 && x + w > -3 && y > 0 && y <= REACH ? 'THE WAY OUT OF THE BASE' : 'TOO FAR FROM THE BASE', entries: [{ block }], cells: 0 };
-  if (stand.some(b => x < b.x + b.w && b.x < x + w && y < b.y + b.h && b.y < y + h)) return { ok: false, why: 'NO ROOM HERE', entries: [{ block }], cells: 0 };
+  if (kept(x, y, w, h)) return { ok: false, why: x <= 3 && x + w > -3 && y > 0 && y <= REACH ? 'TUDY SE LÉTÁ ZE ZÁKLADNY' : 'MOC DALEKO OD ZÁKLADNY', entries: [{ block }], cells: 0 };
+  if (stand.some(b => x < b.x + b.w && b.x < x + w && y < b.y + b.h && b.y < y + h)) return { ok: false, why: 'TADY NENÍ MÍSTO', entries: [{ block }], cells: 0 };
   if (linksOf(standing([...blocks, block])).some(l => l.a.i === n || l.b.i === n)) return { ok: true, why: '', entries: [{ block }], cells: 0 };
   const way = route(blocks, { block: { ...standing([block])[0], i: -1 } }, null);
-  return way ? { ok: true, why: '', entries: [{ cells: way.cells.reverse() }, { block }], cells: way.fresh } : { ok: false, why: 'NO WAY FOR A CORRIDOR', entries: [{ block }], cells: 0 };
+  return way ? { ok: true, why: '', entries: [{ cells: way.cells.reverse() }, { block }], cells: way.fresh } : { ok: false, why: 'CHODBA TUDY NEPROJDE', entries: [{ block }], cells: 0 };
 }
 // A corridor from one place to another, a place is a square: that of a room means the room, a free one that the corridor ends there
 export function placeCorridor(blocks, a, b) {
   const at = p => { const block = blockOn(blocks, p.x, p.y); return block && !isTile(block) ? { block } : { x: p.x, y: p.y }; }, from = at(a), to = at(b);
   const no = why => ({ ok: false, why, entries: [], cells: 0 });
-  if (from.block ? from.block.i === to.block?.i : !to.block && from.x === to.x && from.y === to.y) return no('PICK ANOTHER PLACE');
-  if (![a, b].some(p => blockOn(blocks, p.x, p.y))) return no('ONE END HAS TO BE AT THE BASE');
+  if (from.block ? from.block.i === to.block?.i : !to.block && from.x === to.x && from.y === to.y) return no('VYBER JINÉ MÍSTO');
+  if (![a, b].some(p => blockOn(blocks, p.x, p.y))) return no('JEDEN KONEC MUSÍ BÝT U ZÁKLADNY');
   const way = route(blocks, from, to);
-  if (!way) return no('NO WAY FOR A CORRIDOR');
+  if (!way) return no('CHODBA TUDY NEPROJDE');
   const entry = { cells: way.cells };
-  return added(blocks, entry).some((b, i) => b.part !== blocks[i]?.part || b.turn !== blocks[i].turn) ? { ok: true, why: '', entries: [entry], cells: way.fresh } : no('ALREADY JOINED');
+  return added(blocks, entry).some((b, i) => b.part !== blocks[i]?.part || b.turn !== blocks[i].turn) ? { ok: true, why: '', entries: [entry], cells: way.fresh } : no('UŽ JE PROPOJENO');
 }
 
 // The best way between two places, { block } or a square, `to` null = whatever is the nearest. It leads through corridors that stand, for almost nothing, likes straight lines and the middle of walls, and keeps away from walls it only passes.

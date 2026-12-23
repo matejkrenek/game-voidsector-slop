@@ -194,7 +194,7 @@ export function createBase(stage, pilot, field, { onDock, onTow, crash = () => n
     // --- For the build mode. show(): the hologram, null = none
     show(what) { ghost = what; },
     // The core at a place: { ok, why, cost }
-    core(x, y) { const near = Math.hypot(x - ship.x, y - ship.y) < ROOM + 26, close = field.crowded(x, y, ROOM); return { x: Math.round(x), y: Math.round(y), ok: !near && !close, why: near ? 'TOO CLOSE TO THE SHIP' : close ? 'A PLANET IS IN THE WAY' : '', cost: price() }; },
+    core(x, y) { const near = Math.hypot(x - ship.x, y - ship.y) < ROOM + 26, close = field.crowded(x, y, ROOM); return { x: Math.round(x), y: Math.round(y), ok: !near && !close, why: near ? 'MOC BLÍZKO LODI' : close ? 'PŘEKÁŽÍ PLANETA' : '', cost: price() }; },
     // What stands or is ordered under a point of the world: { square: [x, y], block, box: { x, y, w, h: in the world }, free: a corridor can lead there }
     under(x, y) {
       const u = Math.round((x - home.x) / CELL), v = Math.round((y - home.y) / CELL), blocks = planned(), block = blockOn(blocks, u, v), m = middle(block ?? { part: 'block-tube', x: u, y: v, turn: 0 });

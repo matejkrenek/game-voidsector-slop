@@ -11,6 +11,7 @@ import { choices, fit, hullOf } from '../ships/build.js';
 import { placeOn } from '../ships/craft.js';
 import { abilityOf, mountsOf } from '../ships/stats.js';
 import { AMMO, heldOf } from '../ships/supplies.js';
+import { KIND_NAMES, mountName, nameOf, partName, siteName } from '../data/names.js';
 import { lookOf } from './decor.js';
 import { canPay, costOf, pay } from './price.js';
 
@@ -18,7 +19,6 @@ const SERVICES = { armory: ['bullets', 'rockets'], hangar: ['repair', 'fuel'] };
 export const SOLD = { armory: ['gun', 'rocket'], hangar: ['wing', 'engine', 'extra'] };
 const SELLER = kind => Object.keys(SOLD).find(role => SOLD[role].includes(kind));
 const SIGNS = { '': 'base', armory: 'cannon', hangar: 'wrench', corridor: 'corridor', wing: 'wing', storage: 'cargo', engine: 'nitro', extra: 'build', repair: 'hp', gun: 'cannon', rocket: 'rockets' };
-const GROUPS = { gun: 'Guns', rocket: 'Rockets', wing: 'Wings, both sides', engine: 'Engines' };
 const FLOOR = '#04080a';   // under the ship in its detail, so that it stands out
 const TRIAL = 'dock-trial';
 const ASIDE = 78, EDGE = 26;   // how far beside the middle of the picture a module is while its list is open on the left, free space around the whole base
@@ -46,16 +46,16 @@ export function createDock(stage, pilot, base, sites, decor) {
     const row = rowOf('services', id), full = most(id), missing = full - amount(id);
     if (!row || !full) return [];
     const one = costOf(row, data), units = Math.max(1, Math.min(Math.ceil(missing / row.per), ...one.map(c => Math.floor(c.have / c.need)))), cost = missing > 0 ? costOf(row, data, units) : [], can = missing > 0 && canPay(cost);
-    return [{ as: 'gauge', group: 'Supplies', sign: SIGNS[id] ?? id, name: row.name, cost, can, full: amount(id) / full, after: (amount(id) + (missing > 0 ? units * row.per : 0)) / full, text: `${Math.ceil(amount(id))}/${full}`, gain: () => ({ list: [{ id: SIGNS[id] ?? id, now: amount(id), next: Math.min(full, amount(id) + (missing > 0 ? units * row.per : 0)), most: full }] }), run() { if (!can) return false; pay(cost, data); add(id, units * row.per); if (row.sound) sfx.play(row.sound); sparks(); } }];
+    return [{ as: 'gauge', group: 'Zásoby', sign: SIGNS[id] ?? id, name: nameOf('services', row), cost, can, full: amount(id) / full, after: (amount(id) + (missing > 0 ? units * row.per : 0)) / full, text: `${Math.ceil(amount(id))}/${full}`, gain: () => ({ list: [{ id: SIGNS[id] ?? id, now: amount(id), next: Math.min(full, amount(id) + (missing > 0 ? units * row.per : 0)), most: full }] }), run() { if (!can) return false; pay(cost, data); add(id, units * row.per); if (row.sound) sfx.play(row.sound); sparks(); } }];
   }
   // A part for the mount that was pointed at, wings always on both sides
   function fitting(mount, part) {
-    const { build } = pilot, name = id => rowsOf('parts').find(r => r.part === id)?.name ?? '', row = rowsOf('parts').find(r => r.part === part.id), price = costOf(row, data), look = { as: 'tile', group: GROUPS[part.part] ?? KINDS[part.part], icon: part.id, sign: SIGNS[part.part] };
-    if (mount.part === part.id) return [{ ...look, name: name(part.id) || part.name, cost: [], can: true, fitted: true, run: () => false }];
+    const { build } = pilot, name = partName, row = rowsOf('parts').find(r => r.part === part.id), price = costOf(row, data), look = { as: 'tile', group: KIND_NAMES[part.part] ?? KINDS[part.part], icon: part.id, sign: SIGNS[part.part] };
+    if (mount.part === part.id) return [{ ...look, name: name(part.id), cost: [], can: true, fitted: true, run: () => false }];
     if (!price.length) return [];
     // What comes off, with other wings also weapons that have no mount there
     const next = fit(build, mount.path, part.id, part.part === 'wing').parts, off = [...new Set(Object.entries(build.parts).filter(([path, id]) => next[path] !== id).map(([, id]) => name(id)))], can = canPay(price);
-    return [{ ...look, name: row.name, cost: price, can, next, gain: () => gainOf(build, next, mount), note: off.join(', '), run() {
+    return [{ ...look, name: name(part.id), cost: price, can, next, gain: () => gainOf(build, next, mount), note: off.join(', '), run() {
       if (!can) return false;
       pay(price, data);
       pilot.ship(hullOf(build.hull), next, false);
@@ -71,8 +71,8 @@ export function createDock(stage, pilot, base, sites, decor) {
   // What a room makes possible: supplies against what the core does alone, what is sold there, more storage
   function use(row) {
     const list = (SERVICES[row.role] ?? []).map(id => ({ id: SIGNS[id] ?? id, now: Math.round((rowOf('services', id).core ?? 0) * 100), next: 100, most: 100, unit: '%' }));
-    for (const kind of SOLD[row.role] ?? []) list.push({ id: SIGNS[kind], name: KINDS[kind] });
-    if (row.role === 'multi') list.push({ id: 'star', name: 'Only for looks' });
+    for (const kind of SOLD[row.role] ?? []) list.push({ id: SIGNS[kind], name: KIND_NAMES[kind] });
+    if (row.role === 'multi') list.push({ id: 'star', name: 'Jen na parádu' });
     if (row.storage && row.role === 'storage') list.push({ id: 'cargo', now: data.max_store, next: data.max_store + row.storage, most: data.max_store + row.storage });
     return { list };
   }
@@ -82,9 +82,9 @@ export function createDock(stage, pilot, base, sites, decor) {
   function pointed() {
     if (dress) return decor.places(dress, { ship: { x: ship.x - base.at.x, y: ship.y - base.at.y, rot: ship.rot, sprite: ship.sprite }, modules: base.modules.filter(m => m.row.role !== 'corridor') }).map(p => ({ ...p, kind: 'mount', place: true, on: decor.has(dress, p.key) }));
     if (detail) return mountsOf(pilot.build.hull, pilot.build.parts).filter(m => has('hangar') || m.kinds.some(k => has(SELLER(k)))).map(m => {
-      return { key: m.path, kind: 'mount', mount: m, on: !!m.part, name: m.part ? spriteOf(m.part).name : m.name, ...boxOf(m) };
+      return { key: m.path, kind: 'mount', mount: m, on: !!m.part, name: m.part ? partName(m.part) : mountName(m.name), ...boxOf(m) };
     });
-    return base.modules.filter(m => !['corridor', 'multi'].includes(m.row.role)).map(m => ({ ...m, key: 'block' + m.x + ',' + m.y, kind: 'block', name: m.row.name, sign: SIGNS[m.row.role ?? ''] }));
+    return base.modules.filter(m => !['corridor', 'multi'].includes(m.row.role)).map(m => ({ ...m, key: 'block' + m.x + ',' + m.y, kind: 'block', name: nameOf('blocks', m.row), sign: SIGNS[m.row.role ?? ''] }));
   }
   // --- Materials between the ship and the storage
   const step = () => Math.max(10, Math.round(data.max_cargo / 100) * 10), heldNow = () => Math.floor(heldOf(data));
@@ -100,31 +100,31 @@ export function createDock(stage, pilot, base, sites, decor) {
   }
   function shift(way) { const ok = rows[at]?.shift?.(way) !== false; if (on) list(); return ok; }
   function goods() {
-    const some = rowsOf('materials').filter(m => data.store[m.id] >= 1 || data[m.id] >= 1), all = { as: 'store', from: { icon: ship.sprite, now: heldNow(), most: Math.floor(data.max_cargo) }, to: { icon: 'block-home', now: Math.floor(data.stored), most: data.max_store }, name: 'Store all', cost: [], can: heldNow() > 0 && data.stored < data.max_store, run: () => some.filter(m => carry(m.id, 1, Infinity) !== false).length > 0 };
-    return [all, ...some.map(m => ({ as: 'move', icon: m.ore, sign: m.id, name: m.name, cost: [], can: true, ship: Math.floor(data[m.id] ?? 0), base: Math.floor(data.store[m.id] ?? 0), shift: way => carry(m.id, way), run: () => carry(m.id, -1) }))];
+    const some = rowsOf('materials').filter(m => data.store[m.id] >= 1 || data[m.id] >= 1), all = { as: 'store', from: { icon: ship.sprite, now: heldNow(), most: Math.floor(data.max_cargo) }, to: { icon: 'block-home', now: Math.floor(data.stored), most: data.max_store }, name: 'Uložit vše', cost: [], can: heldNow() > 0 && data.stored < data.max_store, run: () => some.filter(m => carry(m.id, 1, Infinity) !== false).length > 0 };
+    return [all, ...some.map(m => ({ as: 'move', icon: m.ore, sign: m.id, name: nameOf('materials', m), cost: [], can: true, ship: Math.floor(data[m.id] ?? 0), base: Math.floor(data.store[m.id] ?? 0), shift: way => carry(m.id, way), run: () => carry(m.id, -1) }))];
   }
 
   // --- Decorations for the place that was pointed at. The one that hangs there comes off when chosen again
   function hanging(mark) {
-    const all = decor.choices(dress, mark.key).map(({ row, count, fitted, use }) => ({ as: 'good', ...lookOf(row), name: row.name, cost: [], can: true, count, fitted, hang: row.id, run: use }));
-    return all.length ? all : [{ sign: 'bauble', name: 'Merchants sell them', cost: [], can: false, run: () => false }];
+    const all = decor.choices(dress, mark.key).map(({ row, count, fitted, use }) => ({ as: 'good', ...lookOf(row), name: nameOf('decorations', row), cost: [], can: true, count, fitted, hang: row.id, run: use }));
+    return all.length ? all : [{ sign: 'bauble', name: 'Prodávají obchodníci', cost: [], can: false, run: () => false }];
   }
-  const adorning = side => ({ as: 'tile', sign: 'star', icon: rowsOf('decorations').find(r => r.make === 'sprite' && spriteOf(r.sprite) && decor.sideOf(r) === side && decor.owned(r.id))?.sprite, name: 'Decorate ' + side, cost: [], can: true, run: () => adorn(side) });
+  const adorning = side => ({ as: 'tile', sign: 'star', icon: rowsOf('decorations').find(r => r.make === 'sprite' && spriteOf(r.sprite) && decor.sideOf(r) === side && decor.owned(r.id))?.sprite, name: side === 'ship' ? 'Ozdobit loď' : 'Ozdobit základnu', cost: [], can: true, run: () => adorn(side) });
 
   // --- Mining sites that stand
-  const mining = () => sites.list.slice(0, 10).map(s => ({ icon: s.kind === 'ring' ? 'ring-icon' : sites.icon, name: s.name, count: s.rings > 1 ? s.rings : 0, cost: [], can: true, fitted: s.building ? 'BUILDING' : Math.round(s.rate) + '/MIN', gain: s.rate ? () => ({ list: Object.entries(s.mix).map(([id, part]) => ({ id, name: Math.round(s.rate * part * 10) / 10 + '/min' })) }) : undefined, run: () => false }));
+  const mining = () => sites.list.slice(0, 10).map(s => ({ icon: s.kind === 'ring' ? 'ring-icon' : sites.icon, name: siteName(s), count: s.rings > 1 ? s.rings : 0, cost: [], can: true, fitted: s.building ? 'STAVÍ SE' : Math.round(s.rate) + '/MIN', gain: s.rate ? () => ({ list: Object.entries(s.mix).map(([id, part]) => ({ id, name: Math.round(s.rate * part * 10) / 10 + '/min' })) }) : undefined, run: () => false }));
   const further = (id, icon, name) => ({ as: 'tile', icon, name, cost: [], can: true, run() { sub = id; at = 0; } });
   function work(role) {
     if (role === 'storage') return goods();
-    if (!role) return [...goods(), ...(sites.list.length ? [further('mining', 'ring-icon', 'Mining')] : []), adorning('base'), { as: 'tile', sign: 'nitro', name: 'Fly out', cost: [], can: true, run: base.leave }];
-    const services = (SERVICES[role] ?? []).flatMap(service), ship = { as: 'tile', icon: role === 'armory' ? 'gatling' : pilot.body.sprite, name: role === 'armory' ? 'Weapons' : 'Upgrade ship', cost: [], can: true, run: enter };
+    if (!role) return [...goods(), ...(sites.list.length ? [further('mining', 'ring-icon', 'Těžba')] : []), adorning('base'), { as: 'tile', sign: 'nitro', name: 'Odletět', cost: [], can: true, run: base.leave }];
+    const services = (SERVICES[role] ?? []).flatMap(service), ship = { as: 'tile', icon: role === 'armory' ? 'gatling' : pilot.body.sprite, name: role === 'armory' ? 'Zbraně' : 'Vylepšit loď', cost: [], can: true, run: enter };
     return role === 'armory' ? [ship, ...services] : [ship, adorning('ship'), ...services];
   }
   function rowsAt(mark) {
     if (mark.place) return hanging(mark);
     if (mark.kind === 'mount') {
       const { kinds } = mark.mount, away = [...new Set(kinds.map(SELLER))].filter(role => role && !has(role));
-      return [...choices(mark.mount).filter(p => has(SELLER(p.part))).flatMap(p => fitting(mark.mount, p)), ...away.map(role => ({ icon: roomOf(role)?.part, sign: SIGNS[role], name: 'Needs ' + (roomOf(role)?.name ?? ''), cost: [], can: false, run: () => false }))];
+      return [...choices(mark.mount).filter(p => has(SELLER(p.part))).flatMap(p => fitting(mark.mount, p)), ...away.map(role => ({ icon: roomOf(role)?.part, sign: SIGNS[role], name: 'Chybí ' + (roomOf(role) ? nameOf('blocks', roomOf(role)).toLowerCase() : ''), cost: [], can: false, run: () => false }))];
     }
     return sub === 'mining' ? mining() : work(mark.row.role);
   }
@@ -140,7 +140,7 @@ export function createDock(stage, pilot, base, sites, decor) {
     tryOn(row?.next ?? null);
     decor.look(dress, open, row?.hang ?? null);
     gain = g?.list.length ? { key: open + sub + at + g.list.map(l => l.next).join(), about: mark, ...g } : null;
-    Object.assign(data.dock, { title: sub ? 'Mining' : mark?.name ?? '', icon: sub ? 'ring-icon' : mark?.kind === 'block' ? mark.row.part : null, panel: !!mark, lit, rows, at });
+    Object.assign(data.dock, { title: sub ? 'Těžba' : mark?.name ?? '', icon: sub ? 'ring-icon' : mark?.kind === 'block' ? mark.row.part : null, panel: !!mark, lit, rows, at });
   }
   // The chosen part is seen on the ship before it is paid
   function tryOn(next) {

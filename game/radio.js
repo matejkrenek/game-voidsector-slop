@@ -70,7 +70,7 @@ export function createRadio({ data, fx, sfx }) {
         r.shown = Math.min(r.text.length, r.shown + SPEED * dt);
         r.on = r.shown < r.text.length;
         const now = r.text[Math.floor(r.shown)];
-        if ((voice -= dt) <= 0 && r.on && /[a-z]/i.test(now)) { voice = SYLLABLE * (0.8 + Math.random() * 0.5); sfx.play(VOICES[now.toLowerCase().charCodeAt(0) % VOICES.length], { vol: 0.75, rate: who.voice * (0.92 + Math.random() * 0.16) }); }
+        if ((voice -= dt) <= 0 && r.on && /\p{L}/u.test(now)) { voice = SYLLABLE * (0.8 + Math.random() * 0.5); sfx.play(VOICES[now.toLowerCase().charCodeAt(0) % VOICES.length], { vol: 0.75, rate: who.voice * (0.92 + Math.random() * 0.16) }); }
       } else if (sign > 0) { if ((sign -= dt) <= 0) { sign = 0; words.play(0.9 + 0.2 * (who.voice - 0.8)); } }
       else if ((left -= dt) <= 0) { if (partner) api.say(partner); else api.stop(); }
     }

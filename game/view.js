@@ -2,6 +2,7 @@
 // Esc in the game opens its menu: the game goes on behind it, dark and without controls. It has statistics (tally.js), and settings and controls open from there too.
 // Level and experience in the HUD are samples, the rest is real. Enemies from the debug menu hurt the ship (player.js)
 import { SCREENS, SITUATIONS, createStage2d, openDialogues, openTables, partsOf, picture, rowsOf, spriteOf } from 'engine';
+import { named } from '../data/names.js';
 import { GREEN } from '../ui/look.js';
 import { effectsVolume, musicVolume, onSetting, uiVolume } from '../ui/data.js';
 import { hullOf, randomBuild } from '../ships/build.js';
@@ -63,18 +64,18 @@ export function createGameView(root) {
   const filled = (id, name) => ({ name, max: () => stage.data['max_' + id], get: () => stage.data[id], set: v => { stage.data[id] = v; }, text: v => `${Math.ceil(v)} / ${stage.data['max_' + id]}` });
   const ammo = (id, name) => ({ name, max: () => stage.data['max_' + id] + stage.data['max_spare_' + id], get: () => stage.data[id] + stage.data['spare_' + id], set: v => { const n = Math.min(v, stage.data['max_' + id]); stage.data[id] = n; stage.data['spare_' + id] = v - n; }, text: v => `${v} / ${stage.data['max_' + id] + stage.data['max_spare_' + id]}` });
   const gauges = [
-    filled('hp', 'Health'), filled('fuel', 'Fuel'), ammo('bullets', 'Gun ammo'), ammo('rockets', 'Rockets'),
-    { name: 'Weight', min: 1, max: () => Math.max(200, pilot.weight), get: () => pilot.weight, set: v => { pilot.weight = v; }, text: v => `${Math.round(v * 10) / 10} t, speed ${Math.round(pilot.top)}` },
-    { name: 'Cargo space', max: () => Math.max(1000, stage.data.max_cargo), get: () => stage.data.max_cargo, set: v => { stage.data.max_cargo = v; }, text: v => `${stage.data.cargo} / ${v}` }
+    filled('hp', 'Zdraví'), filled('fuel', 'Palivo'), ammo('bullets', 'Střelivo'), ammo('rockets', 'Rakety'),
+    { name: 'Hmotnost', min: 1, max: () => Math.max(200, pilot.weight), get: () => pilot.weight, set: v => { pilot.weight = v; }, text: v => `${Math.round(v * 10) / 10} t, rychlost ${Math.round(pilot.top)}` },
+    { name: 'Nákladový prostor', max: () => Math.max(1000, stage.data.max_cargo), get: () => stage.data.max_cargo, set: v => { stage.data.max_cargo = v; }, text: v => `${stage.data.cargo} / ${v}` }
   ];
   function refill() { for (const k of ['hp', 'fuel', ...AMMO.flatMap(k => [k, 'spare_' + k])]) stage.data[k] = stage.data['max_' + k]; }
   const debug = createDebug(root, {
-    gauges, refill, unload, materials: () => rowsOf('materials'), ore: m => picture(spriteOf(m.ore)),
+    gauges, refill, unload, materials: () => named('materials', rowsOf('materials')), ore: m => picture(spriteOf(m.ore)),
     give(id, n) { const to = stage.ui.screen === 'dock' || builder.on && base.busy ? stage.data.store : stage.data; to[id] = (to[id] ?? 0) + n; },   // more than the hold can take is fine here
     grant: () => base.grant(), outage: () => crash.outage(),
-    situations: [{ id: '', name: 'By what happens' }, ...SITUATIONS], enemies: () => targets.known(), picture: id => targets.picture(id),
+    situations: [{ id: '', name: 'Podle dění' }, ...named('music', SITUATIONS)], enemies: () => named('enemies', targets.known()), picture: id => targets.picture(id),
     tune(id) { song = id; tune(); }, ship: anyShip, enemy: id => targets.add(id, pilot.body), clear: () => targets.clear(),
-    allies: () => allies.known(), allyPicture: id => allies.picture(id), ally: id => allies.add(id), dismiss: () => allies.clear(), merchants: KINDS, merchantPicture: kind => picture(spriteOf(MERCHANTS.find(m => m.kind === kind).sprite)), merchant: kind => merchants.call(kind), decorations: () => { for (const d of rowsOf('decorations')) decor.add(d.id); }, roaming: () => allies.roaming, roam: () => allies.order(),
+    allies: () => named('ships', allies.known()), allyPicture: id => allies.picture(id), ally: id => allies.add(id), dismiss: () => allies.clear(), merchants: named('merchants', KINDS), merchantPicture: kind => picture(spriteOf(MERCHANTS.find(m => m.kind === kind).sprite)), merchant: kind => merchants.call(kind), decorations: () => { for (const d of rowsOf('decorations')) decor.add(d.id); }, roaming: () => allies.roaming, roam: () => allies.order(),
     armed: () => targets.armed, arm: () => targets.arm(!targets.armed),
     after: () => stage.paper.focus({ preventScroll: true })
   });
@@ -192,7 +193,7 @@ export function createGameView(root) {
   }
   function awake() { stage.data.hp = stage.data.max_hp; onDock(true); }
   // --- The saved game
-  const tally = createTally(), count = () => { stage.data.tally = tally.lines([['Allies', allies.crew.length], ['Base modules', base.modules.length]]); };
+  const tally = createTally(), count = () => { stage.data.tally = tally.lines([['Spojenci', allies.crew.length], ['Moduly základny', base.modules.length]]); };
   const flying = () => playing && !start.on && !player.dead && !then && !rescue.on && stage.ui.screen !== 'over';
   function state() {
     if (!menu || !flying()) return null;

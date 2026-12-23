@@ -5,6 +5,7 @@
 // icon: id of a sprite or a canvas, without it `colors` of lamps or a sign. The panel scrolls by itself to the chosen row
 import { canvasOf, drawText, measure, picture, rowOf, spriteOf, wrap } from 'engine';
 import { GAUGES, GREEN } from './look.js';
+import { nameOf } from '../data/names.js';
 import { sign } from './signs.js';
 
 export const HEAD = 24, PAD = 10, FOOT = 32;   // the title, free space at the sides, the strip with the name and price of what is chosen
@@ -133,7 +134,7 @@ const shapes = {
     drawIcon(g, r, mid, y + 17, 26, inkOf(r, lit));
     g.restore();
     names.forEach((t, k) => centred(g, t, mid, y + (names.length > 1 ? 31 : tall ? 34 : 33) + k * 8, 9, { font: 'micro', color: inkOf(r, lit) }));
-    if (r.fitted) centred(g, r.fitted === true ? 'FITTED' : r.fitted, mid, y + 48, 10, { font: 'micro', color: GREEN.main });
+    if (r.fitted) centred(g, r.fitted === true ? 'NASAZENO' : r.fitted, mid, y + 48, 10, { font: 'micro', color: GREEN.main });
     else if (r.cost.length) prices(g, r.cost, mid, y + 48, 10, w - 6);
   },
   good(g, r, { x, y, w }, lit) {
@@ -141,7 +142,7 @@ const shapes = {
     g.save(); if (!r.can) g.globalAlpha *= 0.4;
     drawIcon(g, r, mid, y + (long ? 12 : 16), long ? 20 : 26, inkOf(r, lit));
     g.restore();
-    if (r.fitted) centred(g, 'ON', mid, y + 31, 10, { font: 'micro', color: GREEN.main });
+    if (r.fitted) centred(g, 'VISÍ', mid, y + 31, 10, { font: 'micro', color: GREEN.main });
     else if (long) { prices(g, r.cost.slice(0, 2), mid, y + 22, 10, w - 4); prices(g, r.cost.slice(2), mid, y + 31, 10, w - 4); }
     else if (r.cost.length) prices(g, r.cost, mid, y + 31, 10, w - 4);
     if (r.count) { const text = 'x' + r.count, wide = measure(text, 'micro'); if (r.cost.length) write(g, text, x + w - wide - 2, y, 30, 10, { font: 'micro', color: GREEN.main }); else if (!r.fitted) centred(g, text, mid, y + 31, 10, { font: 'micro', color: inkOf(r, lit) }); }
@@ -155,7 +156,7 @@ const shapes = {
     // Lighter: how full it would be
     if (lit && r.after > full) { g.save(); g.globalAlpha *= 0.4; g.fillStyle = color; g.fillRect(from, y + 17, wide * Math.min(1, r.after), 4); g.restore(); }
     g.fillStyle = color; g.fillRect(from, y + 17, wide * full, 4);
-    if (r.cost.length) prices(g, r.cost, x + w - 31, y, h, 56); else centred(g, 'FULL', x + w - 31, y, h, { font: 'micro', color: GREEN.dim });
+    if (r.cost.length) prices(g, r.cost, x + w - 31, y, h, 56); else centred(g, 'PLNO', x + w - 31, y, h, { font: 'micro', color: GREEN.dim });
   },
   // The ship and the base with what they hold, between them the button that unloads everything
   store(g, r, { x, y, w, h }, lit) {
@@ -185,7 +186,7 @@ const shapes = {
     wrap(r.name, 'tiny', w - 26).forEach((t, i) => write(g, t, x + 22, y + 3 + i * 11, w, 11, { font: 'tiny', color: lit ? '#ffffff' : GREEN.ink }));
   },
   line(g, r, { x, y, w, h }, lit) {
-    const ink = inkOf(r, lit), end = x + w - 6, text = r.fitted === true ? 'FITTED' : r.fitted;
+    const ink = inkOf(r, lit), end = x + w - 6, text = r.fitted === true ? 'NASAZENO' : r.fitted;
     drawIcon(g, r, x + 11, y + h / 2, r.icon ? 15 : 14, ink);
     write(g, r.name.toUpperCase() + (r.count ? ' x' + r.count : ''), x + 22, y, w, h, { font: 'tiny', color: ink });
     if (text) write(g, text, end - measure(text, 'micro'), y, 60, h, { font: 'micro', color: GREEN.dim });
@@ -226,7 +227,7 @@ export function drawPanel(g, b, list, c) {
 // The name and the whole price of what is chosen, and what comes with it
 function drawFoot(g, r, x, y, w, h) {
   const short = r.cost.find(c => c.have < c.need), wide = r.cost.length ? wideOf(r.cost) : 0;
-  const note = short ? ['Not enough ' + (rowOf('materials', short.id)?.name ?? short.id).toLowerCase(), GAUGES.low] : r.note ? ['Replaces ' + r.note, GREEN.warn] : r.count ? ['You have ' + r.count, GREEN.dim] : r.fitted ? [r.hang ? 'Take it off' : 'Fitted', GREEN.dim] : null;
+  const note = short ? ['Chybí ' + nameOf('materials', rowOf('materials', short.id) ?? { id: short.id, name: short.id }).toLowerCase(), GAUGES.low] : r.note ? ['Nahradí: ' + r.note, GREEN.warn] : r.count ? ['Máš ' + r.count, GREEN.dim] : r.fitted ? [r.hang ? 'Sundat' : 'Nasazeno', GREEN.dim] : null;
   g.fillStyle = GREEN.fill; g.fillRect(x, y, w, h);
   write(g, r.name.toUpperCase(), x + PAD, y + (note ? 4 : 0), w, note ? 13 : h, { font: 'small', color: '#ffffff' });
   if (note) write(g, note[0], x + PAD, y + 17, w - PAD * 2 - wide, 11, { font: 'micro', color: note[1] });

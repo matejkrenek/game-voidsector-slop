@@ -16,7 +16,7 @@ import { showcase } from './ships/pictures.js';
 import { SONGS, SITUATIONS } from './sound/music.js';
 
 extend({
-  project: { hide: ['model', 'world'], empty: true, ui: 'smooth', ground: GREEN.back, showcase, sheet: { back: '#060d09', ink: GREEN.ink, main: GREEN.main, dim: GREEN.dim, line: GREEN.line, font: '"Share Tech Mono", monospace' } },
+  project: { hide: ['model', 'world'], empty: true, ui: 'smooth', ground: GREEN.back, showcase, sheet: { back: '#060d09', ink: GREEN.ink, main: GREEN.main, dim: GREEN.dim, line: GREEN.line, font: '"Voidsector Mono", monospace' } },
   views: [
     { id: 'cutscenes', name: 'Cutscenes', icon: 'film', root: 'cutscenes', load: () => import('./films/view.js').then(m => m.createFilmsView) },
     { id: 'game', name: 'Game', icon: 'play', root: 'game', load: () => import('./game/view.js').then(m => m.createGameView) },

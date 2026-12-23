@@ -13,11 +13,11 @@ export const screens = () => [
   {
     id: 'menu', name: 'Main menu', music: 'menu', els: make([
       ['m-logo', 'logo', { name: 'Logo', ...at('lc', 44, -43, 146, 66) }],
-      ['m-continue', 'button', { name: 'Continue', text: 'CONTINUE', font: 'text', action: 'do:continue', show: 'saved', ...at('lc', 44, 18, 146, 20), snd: { press: 'start-game' }, enter: 'fade' }],
-      ['m-play', 'button', { name: 'New game', text: 'NEW GAME', font: 'text', action: 'go:opening', ...at('lc', 44, 42, 146, 20), snd: { press: 'start-game' }, enter: 'fade' }],
-      ['m-settings', 'button', { name: 'Settings', text: 'SETTINGS', font: 'text', action: 'go:settings', ...at('lc', 44, 66, 146, 20), enter: 'fade' }],
-      ['m-controls', 'button', { name: 'Controls', text: 'CONTROLS', font: 'text', action: 'go:controls', ...at('lc', 44, 90, 146, 20), enter: 'fade' }],
-      ['m-credits', 'button', { name: 'Credits', text: 'CREDITS', font: 'text', action: 'go:credits', ...at('lc', 44, 114, 146, 20), enter: 'fade' }],
+      ['m-continue', 'button', { name: 'Continue', text: 'POKRAČOVAT', font: 'text', action: 'do:continue', show: 'saved', ...at('lc', 44, 18, 146, 20), snd: { press: 'start-game' }, enter: 'fade' }],
+      ['m-play', 'button', { name: 'New game', text: 'NOVÁ HRA', font: 'text', action: 'go:opening', ...at('lc', 44, 42, 146, 20), snd: { press: 'start-game' }, enter: 'fade' }],
+      ['m-settings', 'button', { name: 'Settings', text: 'NASTAVENÍ', font: 'text', action: 'go:settings', ...at('lc', 44, 66, 146, 20), enter: 'fade' }],
+      ['m-controls', 'button', { name: 'Controls', text: 'OVLÁDÁNÍ', font: 'text', action: 'go:controls', ...at('lc', 44, 90, 146, 20), enter: 'fade' }],
+      ['m-credits', 'button', { name: 'Credits', text: 'TVŮRCI', font: 'text', action: 'go:credits', ...at('lc', 44, 114, 146, 20), enter: 'fade' }],
       fps('m-fps'),
       crt('m-crt')
     ])
@@ -25,30 +25,30 @@ export const screens = () => [
   // Settings and controls open from the main menu and from the menu of the game, so they have no music of their own. The game leads Back to where they were opened
   {
     id: 'settings', name: 'Settings', els: make([
-      ['s-title', 'text', { name: 'Title', text: 'SETTINGS', font: 'text', edge: 'none', ...at('cc', -115, -112, 200, 24) }],
-      ['s-sound', 'text', { name: 'Sound', text: 'SOUND', font: 'tiny', tone: 'dim', edge: 'none', ...at('cc', -115, -78, 200, 14) }],
+      ['s-title', 'text', { name: 'Title', text: 'NASTAVENÍ', font: 'text', edge: 'none', ...at('cc', -115, -112, 200, 24) }],
+      ['s-sound', 'text', { name: 'Sound', text: 'ZVUK', font: 'tiny', tone: 'dim', edge: 'none', ...at('cc', -115, -78, 200, 14) }],
       ...['master', 'music', 'effects', 'interface'].map((value, i) => ['s-' + value, 'slider', { name: value[0].toUpperCase() + value.slice(1), value, ...at('cc', -115, -52 + i * 34, 200, 24) }]),
-      ['s-display', 'text', { name: 'Display', text: 'DISPLAY', font: 'tiny', tone: 'dim', edge: 'none', ...at('cc', 115, -78, 200, 14) }],
+      ['s-display', 'text', { name: 'Display', text: 'OBRAZ', font: 'tiny', tone: 'dim', edge: 'none', ...at('cc', 115, -78, 200, 14) }],
       ...['glow', 'scanlines'].map((value, i) => ['s-' + value, 'slider', { name: value[0].toUpperCase() + value.slice(1), value, ...at('cc', 115, -52 + i * 34, 200, 24) }]),
       ['s-full', 'toggle', { name: 'Fullscreen', value: 'fullscreen', ...at('cc', 115, 12, 200, 16) }],
       ['s-fps-on', 'toggle', { name: 'Show FPS', value: 'fps', action: 'do:fps', ...at('cc', 115, 34, 200, 16) }],
-      ['s-controls', 'text', { name: 'Controls', text: 'CONTROLS', font: 'tiny', tone: 'dim', edge: 'none', ...at('cc', 115, 64, 200, 14) }],
+      ['s-controls', 'text', { name: 'Controls', text: 'OVLÁDÁNÍ', font: 'tiny', tone: 'dim', edge: 'none', ...at('cc', 115, 64, 200, 14) }],
       ['s-mouse', 'toggle', { name: 'Steer with the mouse', value: 'mouse', action: 'do:mouse', ...at('cc', 115, 84, 200, 16) }],
-      ['s-back', 'button', { name: 'Back', text: 'BACK', font: 'small', look: 'solid', align: 0.5, key: 'Esc', action: 'go:menu', ...at('cc', -180, 100, 70, 20), snd: { press: 'back' } }],
+      ['s-back', 'button', { name: 'Back', text: 'ZPĚT', font: 'small', look: 'solid', align: 0.5, key: 'Esc', action: 'go:menu', ...at('cc', -180, 100, 70, 20), snd: { press: 'back' } }],
       fps('s-fps'),
       crt('s-crt')
     ])
   },
   {
     id: 'controls', name: 'Controls', els: make([
-      ['k-title', 'text', { name: 'Title', text: 'CONTROLS', font: 'text', edge: 'none', ...at('cc', -125, -112, 220, 24) }],
-      ['k-flight-title', 'text', { name: 'Flight', text: 'FLIGHT', font: 'tiny', tone: 'dim', edge: 'none', ...at('cc', -125, -78, 220, 14) }],
+      ['k-title', 'text', { name: 'Title', text: 'OVLÁDÁNÍ', font: 'text', edge: 'none', ...at('cc', -125, -112, 220, 24) }],
+      ['k-flight-title', 'text', { name: 'Flight', text: 'LET', font: 'tiny', tone: 'dim', edge: 'none', ...at('cc', -125, -78, 220, 14) }],
       ['k-flight', 'controls', { name: 'Controls of flight', of: 'flight', ...at('cc', -125, 6, 220, 136) }],
-      ['k-weapons-title', 'text', { name: 'Weapons', text: 'WEAPONS', font: 'tiny', tone: 'dim', edge: 'none', ...at('cc', 125, -78, 220, 14) }],
+      ['k-weapons-title', 'text', { name: 'Weapons', text: 'ZBRANĚ', font: 'tiny', tone: 'dim', edge: 'none', ...at('cc', 125, -78, 220, 14) }],
       ['k-weapons', 'controls', { name: 'Controls of weapons', of: 'weapons', ...at('cc', 125, -28, 220, 68) }],
-      ['k-world-title', 'text', { name: 'Base and allies', text: 'BASE AND ALLIES', font: 'tiny', tone: 'dim', edge: 'none', ...at('cc', 125, 24, 220, 14) }],
+      ['k-world-title', 'text', { name: 'Base and allies', text: 'ZÁKLADNA A SPOJENCI', font: 'tiny', tone: 'dim', edge: 'none', ...at('cc', 125, 24, 220, 14) }],
       ['k-world', 'controls', { name: 'Controls of the base and allies', of: 'world', ...at('cc', 125, 82, 220, 85) }],
-      ['k-back', 'button', { name: 'Back', text: 'BACK', font: 'small', look: 'solid', align: 0.5, key: 'Esc', action: 'go:menu', ...at('cc', -200, 110, 70, 20), snd: { press: 'back' } }],
+      ['k-back', 'button', { name: 'Back', text: 'ZPĚT', font: 'small', look: 'solid', align: 0.5, key: 'Esc', action: 'go:menu', ...at('cc', -200, 110, 70, 20), snd: { press: 'back' } }],
       fps('k-fps'),
       crt('k-crt')
     ])
@@ -56,12 +56,12 @@ export const screens = () => [
   // Who made the game, the lines are in data/credits.js
   {
     id: 'credits', name: 'Credits', els: make([
-      ['r-title', 'text', { name: 'Title', text: 'CREDITS', font: 'text', edge: 'none', align: 0.5, ...at('cc', 0, -112, 300, 24) }],
+      ['r-title', 'text', { name: 'Title', text: 'TVŮRCI', font: 'text', edge: 'none', align: 0.5, ...at('cc', 0, -112, 300, 24) }],
       ...credits.flatMap(([what, who], i) => [
         ['r-what-' + i, 'text', { name: what, text: what, font: 'tiny', tone: 'dim', edge: 'none', align: 0.5, ...at('cc', 0, -78 + i * 32, 300, 14) }],
         ['r-who-' + i, 'text', { name: who, text: who, font: 'text', edge: 'none', align: 0.5, ...at('cc', 0, -64 + i * 32, 300, 16) }]
       ]),
-      ['r-back', 'button', { name: 'Back', text: 'BACK', font: 'small', look: 'solid', align: 0.5, key: 'Esc', action: 'go:menu', ...at('cc', 0, 128, 70, 20), snd: { press: 'back' } }],
+      ['r-back', 'button', { name: 'Back', text: 'ZPĚT', font: 'small', look: 'solid', align: 0.5, key: 'Esc', action: 'go:menu', ...at('cc', 0, 128, 70, 20), snd: { press: 'back' } }],
       fps('r-fps'),
       crt('r-crt')
     ])
@@ -70,10 +70,10 @@ export const screens = () => [
   {
     id: 'pause', name: 'Menu in the game', els: make([
       ['p-title', 'text', { name: 'Title', text: 'MENU', font: 'title', edge: 'none', ...at('lc', 44, -62, 200, 34) }],
-      ['p-continue', 'button', { name: 'Continue', text: 'CONTINUE', font: 'text', key: 'Esc', action: 'go:hud', ...at('lc', 44, -22, 146, 20), enter: 'fade' }],
-      ['p-settings', 'button', { name: 'Settings', text: 'SETTINGS', font: 'text', action: 'go:settings', ...at('lc', 44, 2, 146, 20), enter: 'fade' }],
-      ['p-controls', 'button', { name: 'Controls', text: 'CONTROLS', font: 'text', action: 'go:controls', ...at('lc', 44, 26, 146, 20), enter: 'fade' }],
-      ['p-menu', 'button', { name: 'Main menu', text: 'MAIN MENU', font: 'text', action: 'go:menu', ...at('lc', 44, 50, 146, 20), snd: { press: 'back' }, enter: 'fade' }],
+      ['p-continue', 'button', { name: 'Continue', text: 'POKRAČOVAT', font: 'text', key: 'Esc', action: 'go:hud', ...at('lc', 44, -22, 146, 20), enter: 'fade' }],
+      ['p-settings', 'button', { name: 'Settings', text: 'NASTAVENÍ', font: 'text', action: 'go:settings', ...at('lc', 44, 2, 146, 20), enter: 'fade' }],
+      ['p-controls', 'button', { name: 'Controls', text: 'OVLÁDÁNÍ', font: 'text', action: 'go:controls', ...at('lc', 44, 26, 146, 20), enter: 'fade' }],
+      ['p-menu', 'button', { name: 'Main menu', text: 'HLAVNÍ MENU', font: 'text', action: 'go:menu', ...at('lc', 44, 50, 146, 20), snd: { press: 'back' }, enter: 'fade' }],
       ['p-tally', 'tally', { name: 'Statistics', ...at('rc', -44, 19, 190, 102) }],
       fps('p-fps'),
       crt('p-crt')
@@ -85,19 +85,19 @@ export const screens = () => [
       ['i-bars', 'bars', { name: 'Film bars', lock: true, top: 44, bottom: 84 }],
       ['i-radio', 'message', { name: 'What is said', font: 'text', back: 0, ...at('cb', 0, -14, 440, 58) }],
       ['i-title', 'logo', { name: 'Title', show: 'title', ...at('cc', 0, -20, 230, 104) }],
-      ['i-skip', 'button', { name: 'Skip', text: 'SKIP', look: 'hint', key: 'Esc', action: 'go:core', ...at('rt', -12, 8, 62, 15), snd: { press: 'back' } }],
+      ['i-skip', 'button', { name: 'Skip', text: 'PŘESKOČIT', look: 'hint', key: 'Esc', action: 'go:core', ...at('rt', -12, 8, 96, 15), snd: { press: 'back' } }],
       crt('i-crt')
     ])
   },
   // Then the player chooses the ship, the one behind it is the real one (game/start.js). A and D do the same as the arrows
   {
     id: 'core', name: 'Choose the core', music: 'menu', els: make([
-      ['c-title', 'text', { name: 'Title', text: 'CHOOSE YOUR CORE', font: 'text', align: 0.5, edge: 'none', ...at('ct', 0, 20, 240, 20) }],
+      ['c-title', 'text', { name: 'Title', text: 'VYBER SI JÁDRO', font: 'text', align: 0.5, edge: 'none', ...at('ct', 0, 20, 240, 20) }],
       ['c-cores', 'cores', { name: 'Core ships', action: 'go:hud', ...at('cc', 0, 0, 380, 250) }],
-      ['c-launch', 'button', { name: 'Launch', text: 'LAUNCH', font: 'text', look: 'solid', align: 0.5, action: 'go:hud', ...at('cb', 0, -20, 120, 20), snd: { press: 'start-game' } }],
-      ['c-back', 'button', { name: 'Back', text: 'BACK', font: 'small', look: 'solid', align: 0.5, key: 'Esc', action: 'go:menu', ...at('lb', 18, -20, 70, 20), snd: { press: 'back' } }],
-      ['c-prev', 'button', { name: 'Previous core', text: 'PREVIOUS', look: 'none', key: 'A', action: 'do:prevCore', ...at('lt', 0, 0, 0, 0), snd: { press: 'part-install' } }],
-      ['c-next', 'button', { name: 'Next core', text: 'NEXT', look: 'none', key: 'D', action: 'do:nextCore', ...at('lt', 0, 0, 0, 0), snd: { press: 'part-install' } }],
+      ['c-launch', 'button', { name: 'Launch', text: 'START', font: 'text', look: 'solid', align: 0.5, action: 'go:hud', ...at('cb', 0, -20, 120, 20), snd: { press: 'start-game' } }],
+      ['c-back', 'button', { name: 'Back', text: 'ZPĚT', font: 'small', look: 'solid', align: 0.5, key: 'Esc', action: 'go:menu', ...at('lb', 18, -20, 70, 20), snd: { press: 'back' } }],
+      ['c-prev', 'button', { name: 'Previous core', text: 'PŘEDCHOZÍ', look: 'none', key: 'A', action: 'do:prevCore', ...at('lt', 0, 0, 0, 0), snd: { press: 'part-install' } }],
+      ['c-next', 'button', { name: 'Next core', text: 'DALŠÍ', look: 'none', key: 'D', action: 'do:nextCore', ...at('lt', 0, 0, 0, 0), snd: { press: 'part-install' } }],
       fps('c-fps'),
       crt('c-crt')
     ])
@@ -105,9 +105,9 @@ export const screens = () => [
   // Level and compass are hidden for now, the eye in the UI view shows them again. Esc works without a hint on the screen
   {
     id: 'hud', name: 'HUD', music: 'drift', els: make([
-      ['h-level', 'text', { show: 'powered', name: 'Level', hide: true, text: 'LEVEL {level}', font: 'text', edge: 'none', ...at('lt', 18, 13, 90, 17) }],
+      ['h-level', 'text', { show: 'powered', name: 'Level', hide: true, text: 'ÚROVEŇ {level}', font: 'text', edge: 'none', ...at('lt', 18, 13, 90, 17) }],
       ['h-xp', 'bar', { show: 'powered', name: 'Experience', hide: true, value: 'xp', parts: 0, ...at('lt', 18, 33, 90, 3) }],
-      ['h-build', 'button', { show: 'free', name: 'Build', text: 'BUILD', look: 'hint', key: 'B', action: 'do:build', ...at('lt', 18, 13, 62, 15), snd: { press: 'click' } }],
+      ['h-build', 'button', { show: 'free', name: 'Build', text: 'STAVĚT', look: 'hint', key: 'B', action: 'do:build', ...at('lt', 18, 13, 62, 15), snd: { press: 'click' } }],
       ['h-goal', 'goal', { show: 'powered', name: 'Goal: the base', ...at('lt', 18, 35, 120, 12) }],
       ['h-tow', 'tow', { show: 'powered', name: 'Out of fuel, back to the base', action: 'do:build', ...at('cc', 0, 52, 140, 14) }],
       ['h-trader', 'trader', { show: 'powered', name: 'Merchant nearby', ...at('lt', 18, 51, 120, 12) }],
@@ -137,9 +137,9 @@ export const screens = () => [
       ['d-hull', 'bar', { name: 'Hull', value: 'hp', parts: 0, ...at('lb', 18, -14, 104, 9) }],
       ['d-fuel', 'bar', { name: 'Fuel', value: 'fuel', parts: 0, ...at('lb', 18, -26, 104, 9) }],
       ['d-ammo', 'ammo', { name: 'Ammo', ...at('rb', -18, -14, 70, 24) }],
-      ['d-back', 'button', { name: 'Back', text: 'BACK', look: 'hint', key: 'Esc', action: 'do:back', ...at('lt', 18, 13, 62, 15), snd: { press: 'back' } }],
-      ['d-build', 'button', { name: 'Build', text: 'BUILD', look: 'hint', key: 'B', action: 'do:build', ...at('lt', 104, 13, 62, 15), snd: { press: 'click' } }],
-      ['d-leave', 'button', { name: 'Leave', text: 'LEAVE', look: 'none', key: 'W', action: 'do:leave', ...at('lt', 0, 0, 0, 0), snd: { press: 'back' } }],
+      ['d-back', 'button', { name: 'Back', text: 'ZPĚT', look: 'hint', key: 'Esc', action: 'do:back', ...at('lt', 18, 13, 62, 15), snd: { press: 'back' } }],
+      ['d-build', 'button', { name: 'Build', text: 'STAVĚT', look: 'hint', key: 'B', action: 'do:build', ...at('lt', 104, 13, 62, 15), snd: { press: 'click' } }],
+      ['d-leave', 'button', { name: 'Leave', text: 'ODLETĚT', look: 'none', key: 'W', action: 'do:leave', ...at('lt', 0, 0, 0, 0), snd: { press: 'back' } }],
       fps('d-fps'),
       crt('d-crt')
     ])
@@ -150,15 +150,15 @@ export const screens = () => [
       ['b-builder', 'builder', { name: 'What can be built', lock: true }],
       ['b-store', 'hold', { name: 'Storage of the base', of: 'base', show: 'based', ...at('rt', -18, 13, 200, 11) }],
       ['b-hold', 'hold', { name: 'Materials and cargo', ...at('rt', -18, 27, 200, 11) }],
-      ['b-back', 'button', { name: 'Back', text: 'BACK', look: 'hint', key: 'Esc', action: 'do:unbuild', ...at('lt', 18, 13, 62, 15), snd: { press: 'back' } }],
+      ['b-back', 'button', { name: 'Back', text: 'ZPĚT', look: 'hint', key: 'Esc', action: 'do:unbuild', ...at('lt', 18, 13, 62, 15), snd: { press: 'back' } }],
       fps('b-fps'),
       crt('b-crt')
     ])
   },
   {
     id: 'over', name: 'Game over', music: 'deep', els: make([
-      ['o-title', 'text', { name: 'Title', text: 'GAME OVER', font: 'title', align: 0.5, edge: 'none', ...at('cc', 0, -30, 300, 34) }],
-      ['o-again', 'button', { name: 'New game', text: 'NEW GAME', font: 'text', look: 'solid', align: 0.5, action: 'go:core', ...at('cc', 0, 14, 130, 20), snd: { press: 'start-game' } }],
+      ['o-title', 'text', { name: 'Title', text: 'KONEC HRY', font: 'title', align: 0.5, edge: 'none', ...at('cc', 0, -30, 300, 34) }],
+      ['o-again', 'button', { name: 'New game', text: 'NOVÁ HRA', font: 'text', look: 'solid', align: 0.5, action: 'go:core', ...at('cc', 0, 14, 130, 20), snd: { press: 'start-game' } }],
       ['o-menu', 'button', { name: 'Menu', text: 'MENU', font: 'text', look: 'solid', align: 0.5, key: 'Esc', action: 'go:menu', ...at('cc', 0, 40, 130, 20), snd: { press: 'back' } }],
       crt('o-crt')
     ])
@@ -169,11 +169,11 @@ export const screens = () => [
       ['t-bars', 'bars', { name: 'Film bars', lock: true }],
       ['t-ally', 'ally', { name: 'About the ally', lock: true }],
       ['t-radio', 'message', { name: 'What it says', font: 'text', back: 0, ...at('cb', 0, -14, 440, 58) }],
-      ['t-order', 'button', { name: 'Roam or form up', text: '{order}', look: 'hint', key: 'G', action: 'do:order', show: 'ours', ...at('rt', -146, 8, 86, 15) }],
-      ['t-recruit', 'button', { name: 'Recruit', text: 'RECRUIT', look: 'hint', key: 'E', action: 'do:recruit', show: 'stranger', ...at('lt', 98, 8, 72, 15) }],
-      ['t-execute', 'button', { name: 'Execute', text: 'EXECUTE', look: 'hint', key: 'X', skin: 'danger', action: 'do:execute', ...at('lt', 12, 8, 72, 15) }],
-      ['t-next', 'button', { name: 'Next', text: 'NEXT', look: 'hint', key: 'F', action: 'do:next', ...at('rt', -84, 8, 52, 15) }],
-      ['t-close', 'button', { name: 'Close', text: 'CLOSE', look: 'hint', key: 'Esc', action: 'go:hud', ...at('rt', -12, 8, 68, 15), snd: { press: 'back' } }],
+      ['t-order', 'button', { name: 'Roam or form up', text: '{order}', look: 'hint', key: 'G', action: 'do:order', show: 'ours', ...at('rt', -160, 8, 74, 15) }],
+      ['t-recruit', 'button', { name: 'Recruit', text: 'NAVERBOVAT', look: 'hint', key: 'E', action: 'do:recruit', show: 'stranger', ...at('lt', 104, 8, 88, 15) }],
+      ['t-execute', 'button', { name: 'Execute', text: 'POPRAVIT', look: 'hint', key: 'X', skin: 'danger', action: 'do:execute', ...at('lt', 12, 8, 76, 15) }],
+      ['t-next', 'button', { name: 'Next', text: 'DALŠÍ', look: 'hint', key: 'F', action: 'do:next', ...at('rt', -94, 8, 58, 15) }],
+      ['t-close', 'button', { name: 'Close', text: 'ZAVŘÍT', look: 'hint', key: 'Esc', action: 'go:hud', ...at('rt', -12, 8, 74, 15), snd: { press: 'back' } }],
       crt('t-crt')
     ])
   },
@@ -185,8 +185,8 @@ export const screens = () => [
       ['v-store', 'hold', { name: 'Storage of the base', of: 'base', show: 'stored', ...at('rt', -18, 48, 200, 11) }],
       ['v-hold', 'hold', { name: 'Materials and cargo', ...at('rt', -18, 34, 200, 11) }],
       ['v-radio', 'message', { name: 'What it says', font: 'text', back: 0, ...at('cb', 0, -14, 440, 58) }],
-      ['v-back', 'button', { name: 'Back', text: 'BACK', look: 'hint', key: 'Esc', action: 'do:tradeBack', ...at('lt', 18, 8, 62, 15), snd: { press: 'back' } }],
-      ['v-next', 'button', { name: 'Next', text: 'NEXT', look: 'hint', key: 'F', action: 'do:next', ...at('rt', -12, 8, 52, 15) }],
+      ['v-back', 'button', { name: 'Back', text: 'ZPĚT', look: 'hint', key: 'Esc', action: 'do:tradeBack', ...at('lt', 18, 8, 62, 15), snd: { press: 'back' } }],
+      ['v-next', 'button', { name: 'Next', text: 'DALŠÍ', look: 'hint', key: 'F', action: 'do:next', ...at('rt', -12, 8, 58, 15) }],
       crt('v-crt')
     ])
   },
@@ -194,7 +194,7 @@ export const screens = () => [
   {
     id: 'rescue', name: 'Rescue', els: make([
       ['r-bars', 'bars', { name: 'Film bars', lock: true, top: 44, bottom: 84 }],
-      ['r-skip', 'button', { name: 'Skip', text: 'SKIP', look: 'hint', key: 'Esc', action: 'do:skip', ...at('rt', -12, 8, 62, 15), snd: { press: 'back' } }],
+      ['r-skip', 'button', { name: 'Skip', text: 'PŘESKOČIT', look: 'hint', key: 'Esc', action: 'do:skip', ...at('rt', -12, 8, 96, 15), snd: { press: 'back' } }],
       crt('r-crt')
     ])
   },
@@ -203,7 +203,7 @@ export const screens = () => [
     id: 'execution', name: 'Execution', els: make([
       ['x-bars', 'bars', { name: 'Film bars', lock: true, top: 44, bottom: 84 }],
       ['x-radio', 'message', { name: 'What is said', font: 'text', back: 0, ...at('cb', 0, -14, 440, 58) }],
-      ['x-skip', 'button', { name: 'Skip', text: 'SKIP', look: 'hint', key: 'Esc', action: 'go:hud', ...at('rt', -12, 8, 62, 15), snd: { press: 'back' } }],
+      ['x-skip', 'button', { name: 'Skip', text: 'PŘESKOČIT', look: 'hint', key: 'Esc', action: 'go:hud', ...at('rt', -12, 8, 96, 15), snd: { press: 'back' } }],
       crt('x-crt')
     ])
   }

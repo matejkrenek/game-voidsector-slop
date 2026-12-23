@@ -8,8 +8,8 @@ export const skins = {
   danger: { name: 'Danger', accent: '#ff5a4d', on: '#120302', ink: '#ffc4bc', dim: '#d0564c', panel: '#2a0c0a', dark: '#0a0303', trim: ['#40140f', '#7a2a22', '#ff5a4d'] }
 };
 
-// size, cap and line are in game pixels (the screen is 360 high). The families are loaded in index.html
-const mono = 'Share Tech Mono';
+// size, cap and line are in game pixels (the screen is 360 high). The family is in font.css
+const mono = 'Voidsector Mono';   // Share Tech Mono with Czech letters, ui/font/build.py
 export const fonts = {
   micro: { name: 'Smallest', family: mono, size: 8.5, cap: 6, line: 11, spacing: 0.2 },
   tiny: { name: 'Tiny', family: mono, size: 9.5, cap: 6.7, line: 12, spacing: 0.3 },

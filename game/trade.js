@@ -3,13 +3,13 @@
 import { dialogueOf, lineOf, rowOf, rowsOf, spriteOf } from 'engine';
 import { wayTo } from './merchants.js';
 import { PLACES } from '../data/decorations.js';
+import { PLACE_NAMES, nameOf } from '../data/names.js';
 import { lookOf } from './decor.js';
 import { canPay, costOf, pay } from './price.js';
 
 const ASKED = 4, SEEK = 1500;   // how many questions are offered at a time, how far they know about ore
-const SHOPS = [['ship', 'For the ship'], ['base', 'For the base']];
+const SHOPS = [['ship', 'Na loď'], ['base', 'Na základnu']];
 const ORDER = PLACES.map(([k]) => k);
-const placeOf = id => (PLACES.find(([k]) => k === id)?.[1] ?? '').split(': ').at(-1);   // the name over the goods that belong there
 
 // close() = the talk ends
 export function createTrade(stage, { player, field, base, decor, radio, close }) {
@@ -21,7 +21,7 @@ export function createTrade(stage, { player, field, base, decor, radio, close })
     if (id === who.id + '-home') return base.built ? wayTo(player, base.at) : null;
     if (id !== who.id + '-ore') return {};
     const o = field.seek(player, SEEK, () => true), s = o && field.ore(o, player);
-    return s ? { ...wayTo(player, o), what: rowOf('materials', s.material)?.name ?? '' } : null;
+    return s ? { ...wayTo(player, o), what: nameOf('materials', rowOf('materials', s.material)).toLowerCase() } : null;
   }
   function offer(n) {
     node = n;
@@ -42,7 +42,7 @@ export function createTrade(stage, { player, field, base, decor, radio, close })
   }
   const goods = side => rowsOf('decorations').filter(r => r.kind === who.kind && decor.sideOf(r) === side && (r.make !== 'sprite' || spriteOf(r.sprite))).sort((p, q) => ORDER.indexOf(p.place) - ORDER.indexOf(q.place)).map(r => {
     const cost = costOf(r, data), can = canPay(cost);
-    return { as: 'good', group: placeOf(r.place), ...lookOf(r), name: r.name, cost, can, count: decor.owned(r.id), good: r, run() {
+    return { as: 'good', group: PLACE_NAMES[r.place] ?? '', ...lookOf(r), name: nameOf('decorations', r), cost, can, count: decor.owned(r.id), good: r, run() {
       if (!canPay(costOf(r, data))) { say(who.id + '-poor'); return false; }
       pay(cost, data); decor.add(r.id); sfx.play('merchant-sale'); say(who.id + '-thanks');
     } };
@@ -52,8 +52,8 @@ export function createTrade(stage, { player, field, base, decor, radio, close })
     const pictures = { ship: player.sprite, base: 'block-home' };
     rows = shop ? goods(shop) : [
       ...SHOPS.map(([id, name]) => ({ as: 'tile', icon: pictures[id], name, cost: [], can: true, run() { shop = id; at = 0; } })),
-      ...asks.map(a => ({ as: 'ask', group: 'Ask', name: a.ask, cost: [], can: true, run: () => ask(a) })),
-      { sign: 'back', name: 'Goodbye', cost: [], can: true, run: close }
+      ...asks.map(a => ({ as: 'ask', group: 'Zeptat se', name: a.ask, cost: [], can: true, run: () => ask(a) })),
+      { sign: 'back', name: 'Rozloučit se', cost: [], can: true, run: close }
     ];
     at = Math.max(0, Math.min(at, rows.length - 1));
     Object.assign(data.trade, { title: shop ? SHOPS.find(s => s[0] === shop)[1] : who.name, icon: pictures[shop] ?? who.sprite, rows, at });

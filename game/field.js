@@ -231,7 +231,7 @@ export function createField(stage, pilot, { crash = () => null, onOre } = {}) {
         if (id) sfx.play(id, { x: p.x, y: p.y, vol: 0.35 });
         continue;
       }
-      if (p.wait <= 0 && room <= 0 && !told && d < ship.r + 30) { told = true; sfx.play('cargo-full'); particles.say('CARGO FULL', ship.x, ship.y - ship.r - 8, { color: '#ffb52e', font: 'tiny', rise: 14, life: 1.4 }); }
+      if (p.wait <= 0 && room <= 0 && !told && d < ship.r + 30) { told = true; sfx.play('cargo-full'); particles.say('NÁKLAD JE PLNÝ', ship.x, ship.y - ship.r - 8, { color: '#ffb52e', font: 'tiny', rise: 14, life: 1.4 }); }
       if (p.wait <= 0 && room > 0 && d < reach + ship.r) { const v = 90 + (1 - d / (reach + ship.r)) * 260, k = 1 - Math.exp(-dt * 7); p.vx += (dx / d * v + ship.vx - p.vx) * k; p.vy += (dy / d * v + ship.vy - p.vy) * k; }
       p.x += p.vx * dt; p.y += p.vy * dt;
       if (p.wait <= 0 && room > 0 && d < ship.r * 0.7 + 4) {

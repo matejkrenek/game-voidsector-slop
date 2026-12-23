@@ -8,7 +8,7 @@ export const KINDS = [
 export default [
   { id: 'zib', kind: 'cosmic', name: 'Zib', sprite: 'merchant-saucer', voice: 1.18, ring: true },
   { id: 'osso', kind: 'xmas', name: 'Osso', sprite: 'merchant-barge', voice: 0.78 },
-  { id: 'quill', kind: 'xmas', name: 'Auntie Quill', sprite: 'merchant-shop', voice: 1.32 },
-  { id: 'tamm', kind: 'xmas', name: 'Brother Tamm', sprite: 'merchant-pilgrim', voice: 0.95 },
-  { id: 'quasar', kind: 'homie', name: 'Big Quasar', sprite: 'merchant-lowrider', voice: 0.7 }
+  { id: 'quill', kind: 'xmas', name: 'Teta Quill', sprite: 'merchant-shop', voice: 1.32 },
+  { id: 'tamm', kind: 'xmas', name: 'Bratr Tamm', sprite: 'merchant-pilgrim', voice: 0.95 },
+  { id: 'quasar', kind: 'homie', name: 'Velkej Quasar', sprite: 'merchant-lowrider', voice: 0.7 }
 ];
