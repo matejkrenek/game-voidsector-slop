@@ -17,7 +17,7 @@ RATE = 44100
 STEP = 0.005  # s, one frame of WORLD
 LENGTH = 4.2
 # word: when its vowel begins (the slam), pitch at the start and end in Hz, how many times longer its vowel is
-WORDS = [('slop', 0.3, 92, 84, 1.25), ('it', 0.95, 92, 88, 1.3), ('hard', 1.55, 88, 58, 11)]
+WORDS = [('slop', 0.3, 165, 150, 1.25), ('it', 0.95, 165, 160, 1.3), ('hard', 1.55, 165, 110, 11)]
 
 
 def speak(text):
@@ -41,7 +41,7 @@ def machine(text, start, end, long):
     frames = np.concatenate([np.arange(0, a), np.linspace(a, b, int((b - a) * long)), np.arange(b, len(f0) - 1)])
     i = frames.astype(int)
     pitch = np.where((f0[i] > 0) & (i <= last), np.linspace(start, end, len(i)), 0)
-    # A bigger throat: the spectrum moves down
+    # A smaller throat: the spectrum moves up
     bins = np.arange(spectrum.shape[1])
     deep = np.array([np.exp(np.interp(bins * 1.0, bins, np.log(row))) for row in spectrum[i]])
     voices = [pyworld.synthesize(np.ascontiguousarray(pitch * k), np.ascontiguousarray(deep), np.ascontiguousarray(noise[i]), rate, STEP * 1000) for k in (1, 1.008, 0.5)]
@@ -49,7 +49,7 @@ def machine(text, start, end, long):
     low = sosfilt(butter(2, 500, fs=rate, output='sos'), voices[2][:n])
     louder = np.interp(np.arange(n) / rate / STEP, np.arange(len(i)), np.where(pitch > 0, 1, 1.6))  # consonants stand out
     full = np.interp(np.arange(n) / rate / STEP, np.arange(len(i)), i >= first)  # a single voice until the vowel, so that an H stays an H
-    y = voices[0][:n] + full * (0.6 * voices[1][:n] + 0.6 * low)
+    y = voices[0][:n] + full * (0.6 * voices[1][:n] + 0.25 * low)
     y = resample_poly(y * louder, RATE, rate)
     return y / np.abs(y).max(), first * STEP
 

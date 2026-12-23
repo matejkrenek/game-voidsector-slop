@@ -78,6 +78,7 @@ export function createGameView(root) {
       allies.update(dt, targets.pool, targets.fire, talk.partner);
       targets.update(dt, pilot.shots, allies.shots);
       crash.update(dt);
+      if (mourning > 0 && (mourning -= dt) <= 0 && music() === 'drift') stage.music.linger(RINGS);
       if (player.update(dt)) targets.arm();
       if (hush !== (player.phase === 'dark')) setVolume();
       if (mood !== music() && stage.ui.screen === 'hud') tune();
@@ -119,8 +120,10 @@ export function createGameView(root) {
     frames = 0; since = now;
     debug.refresh();
   }
-  // A ship without power and a lost one have music of their own
-  const music = () => !crash?.out ? song : player.dead && player.phase !== 'dying' ? 'limbo' : 'blackout';
+  // A ship without power and a lost one have music of their own. After an execution its song rings out, then it is quiet for a while before the usual music grows back
+  const QUIET = 25, RINGS = 10;   // seconds
+  let mourning = 0;
+  const music = () => !crash?.out ? mourning > 0 && song === 'drift' ? 'mourning' : song : player.dead && player.phase !== 'dying' ? 'limbo' : 'blackout';
   function tune() { stage.tune(mood = music()); debug.playing(song); }
   function anyShip() {
     const hulls = partsOf('hull'), hull = hulls[Math.floor(Math.random() * hulls.length)];
@@ -172,6 +175,7 @@ export function createGameView(root) {
     playing = id === 'opening' ? null : game;
     player.reset();
     if (hush) setVolume();
+    mourning = 0;
     talk.reset();
     crash.reset();
     stage.particles.clear();
@@ -213,7 +217,7 @@ export function createGameView(root) {
       start = createStart(stage, pilot);
       const radio = createRadio(stage);
       allies = createAllies(stage, pilot.body, field, radio);
-      execution = createExecution(stage, { allies, pilot, radio, tune: stage.tune, after() { pilot.watch(); targets.arm(); } });
+      execution = createExecution(stage, { allies, pilot, radio, tune: stage.tune, after() { pilot.watch(); targets.arm(); if (stage.ui.screen === 'hud') { mourning = QUIET; stage.music.linger(RINGS); tune(); } } });
       opening = createOpening(stage, { radio, after: () => stage.show('core') });
       talk = createTalk(stage, { allies, player, watch: pilot.watch, radio, song: () => execution.song, execute: execution.begin });
       targets = createTargets(stage, () => [player, ...allies.foes]);
