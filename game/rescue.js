@@ -12,7 +12,7 @@ const PARTS = { alone: T.come, robots: T.pull, tow: T.base, home: T.drop };
 const WAIT = 5;   // seconds the film waits for its music at most
 const LOW = 20 / 360;   // the free picture between the film bars is this much above the middle
 const UP = -Math.PI / 2;
-const SPARK = '#7af0a4', CABLE = '#9fd8b8';
+const SPARK = '#6fcf98', CABLE = '#86b39c';
 const STREAKS = (() => { const rnd = random('tow'); return Array.from({ length: 60 }, () => ({ x: rnd(), y: rnd() * 2 - 1, v: 0.6 + rnd(), long: 14 + rnd() * 46, alpha: 0.1 + rnd() * 0.3 })); })();
 
 // base = from base.js. arrived() = the ship is in the hands of the base, which then docks it and calls its own onDock
@@ -39,7 +39,7 @@ export function createRescue(stage, { pilot, field, base, arrived }) {
   const onHull = (b, i) => placeOn({ x: b[0], y: b[1], rot: b[2] }, film.holds[i]);
   function stand(i, t) {
     const b = body(t), { push, place } = film.tow.crew[i], h = film.holds[i], out = Math.hypot(h.x, h.y), way = t < T.base ? film.way : UP;
-    if (push) { const p = placeOn({ x: b[0], y: b[1], rot: b[2] }, { x: h.x - 6, y: h.y }); return t < T.pull ? p : at(p, b[2], Math.sin(t * 19 + i) * 0.6); }
+    if (push) { const p = placeOn({ x: b[0], y: b[1], rot: b[2] }, { x: h.x - 2.5, y: h.y }); return t < T.pull ? p : at(p, b[2], Math.sin(t * 19 + i) * 0.6); }
     return place({ t, b, way, out, r: ship.r });
   }
   function spot(i, t) {
@@ -123,13 +123,13 @@ export function createRescue(stage, { pilot, field, base, arrived }) {
         if (now(c.comes)) {
           if (!c.push) return chirp(0.4);
           const [x, y] = onHull(body(t), i);
-          sfx.play('robot-grip', { x, y }); stage.particles.play('base-weld', x, y); ship.lit = 0.4; camera.shake(0.1);
+          sfx.play('robot-grip', { x, y }); stage.particles.play('base-weld', x, y); ship.lit = 0.12; camera.shake(0.1);
         }
         if (now(c.leaves + 0.1) && i % 2) chirp(0.6);
       });
       if (shoots.some((c, i) => now(c.cable) && !shoots.some((o, j) => j < i && o.cable === c.cable))) sfx.play('tow-cable', { x: ship.x, y: ship.y });
-      crew.forEach((c, i) => { if (c.link === 'hull' && now(c.cable + 0.3)) { stage.particles.play('base-weld', ...onHull(body(t), i)); ship.lit = 0.5; } });
-      if (now(T.pull)) { sfx.play('tow-pull'); camera.shake(0.6); ship.lit = 0.6; }
+      crew.forEach((c, i) => { if (c.link === 'hull' && now(c.cable + 0.3)) { stage.particles.play('base-weld', ...onHull(body(t), i)); ship.lit = 0.2; } });
+      if (now(T.pull)) { sfx.play('tow-pull'); camera.shake(0.6); ship.lit = 0.2; }
     },
     draw(g, alpha) {
       const c = Math.max(0, t + (alpha - 1) * real), b = body(c);
@@ -143,14 +143,14 @@ export function createRescue(stage, { pilot, field, base, arrived }) {
       const { crew } = film.tow, robots = crew.map((_, i) => robot(i, c));
       robots.forEach((r, i) => {
         if (!r) return;
-        const { beam, cable, leaves, link, strain } = crew[i], held = robots[link], p = [r.x, r.y], tail = beam ? p : at(p, r.rot, -4);
+        const { beam, cable, leaves, link, strain } = crew[i], held = robots[link], p = [r.x, r.y], tail = beam ? p : at(p, r.rot, -1.8);
         // A cable flies out to the hull or to the next robot, hangs loose and tightens
         if (link !== undefined && c > cable && c < leaves && !(c >= crew[link]?.leaves)) {
           const reach = part(c, cable, cable + 0.3), tight = beam ? 1 : part(c, cable + 0.3, strain ? cable + 0.8 : T.pull), [hx, hy] = held ? [held.x, held.y] : onHull(b, i), bx = mix(tail[0], hx, reach), by = mix(tail[1], hy, reach), long = Math.hypot(bx - tail[0], by - tail[1]) || 1;
           let [ux, uy] = tail;
-          for (let n = 1; n <= 8; n++) { const q = n / 8, sag = Math.sin(q * Math.PI) * (1 - tight) * 5 * Math.sin(c * 9 + n * 0.8 + i), v = [mix(tail[0], bx, q) - (by - tail[1]) / long * sag, mix(tail[1], by, q) + (bx - tail[0]) / long * sag]; g.line(ux, uy, ...v, beam ? SPARK : CABLE, { width: 1, add: beam ? 1 : 0 }); [ux, uy] = v; }
-          if (beam) { const flash = 0.18 + 0.12 * Math.sin(c * 20 + i); g.line(...p, mix(r.x, b[0], 0.7 * reach), mix(r.y, b[1], 0.7 * reach), SPARK, { width: 1, alpha: flash, add: 1 }); g.glow(b[0], b[1], ship.r + 14, SPARK, { alpha: 0.05 * reach }); }
-          else if (reach === 1) g.glow(hx, hy, 6, SPARK, { alpha: 0.5 });
+          for (let n = 1; n <= 8; n++) { const q = n / 8, sag = Math.sin(q * Math.PI) * (1 - tight) * 5 * Math.sin(c * 9 + n * 0.8 + i), v = [mix(tail[0], bx, q) - (by - tail[1]) / long * sag, mix(tail[1], by, q) + (bx - tail[0]) / long * sag]; g.line(ux, uy, ...v, beam ? SPARK : CABLE, { width: beam ? 0.8 : 0.7, alpha: 0.8 }); [ux, uy] = v; }
+          if (beam) { const flash = 0.18 + 0.12 * Math.sin(c * 20 + i); g.line(...p, mix(r.x, b[0], 0.7 * reach), mix(r.y, b[1], 0.7 * reach), SPARK, { width: 1, alpha: flash, add: 1 }); g.glow(b[0], b[1], ship.r + 14, SPARK, { alpha: 0.03 * reach }); }
+          else if (reach === 1) g.glow(hx, hy, 4, SPARK, { alpha: 0.25 });
         }
         drawRobot(g, r, stage.time, i);
       });
