@@ -1,6 +1,6 @@
 // Effects of the player's ship with their sounds. Ids: `trail…` belong to the flames of engines, `fire-<part>` to weapons, see ships/weapons.js.
 // Format of the parts in engine/2d/particles.js, all of it can be changed in the Sprites view, tab Effects
-const FIRE = ['#fff0c0', '#ffb35c', '#ff7a3c', '#8a3424'], ION = ['#ffffff', '#8ae0ff', '#3c9cff', '#2440a0'], GREEN = ['#f0fff4', '#7af0a4', '#3fdc78', '#1f7a3c'], SMOKE = ['#5a6660', '#3a4540', '#252d2a'];
+const FIRE = ['#fff0c0', '#ffb35c', '#ff7a3c', '#8a3424'], ION = ['#ffffff', '#8ae0ff', '#3c9cff', '#2440a0'], GREEN = ['#f0fff4', '#7af0a4', '#3fdc78', '#1f7a3c'], RED = ['#fff0e8', '#ff9a80', '#ff4d40', '#8a1f1a'], SMOKE = ['#5a6660', '#3a4540', '#252d2a'];
 const still = { speed: [0, 0], drag: 0, inherit: 1 };   // stays with the ship
 const flash = (color, size, life = 0.08) => ({ shape: 'glow', n: 1, ...still, life: [life, life], size: [size, size * 0.4], colors: [color], alpha: [0.9, 0], add: 1 });
 const sparks = (colors, n, o) => ({ shape: 'line', n, speed: [60, 170], spread: 50, life: [0.06, 0.16], size: [4, 1], colors, add: 1, drag: 5, inherit: 1, ...o });
@@ -23,6 +23,10 @@ export default [
   fire('fire-missile', 'Missile', 'launch-missile', [flash('#ff7a3c', 10, 0.12), smoke(9)]),
   fire('fire-pod', 'Rocket pod', 'launch-pod', [flash('#ffb35c', 7), smoke(3, { life: [0.15, 0.35], size: [1, 2.5] })]),
   fire('fire-torpedo', 'Torpedo', 'launch-torpedo', [flash('#3c9cff', 18, 0.2), smoke(14, { speed: [15, 70], life: [0.4, 0.9], size: [2, 6] }), sparks(ION, 6, { dir: 180, spread: 60 })]),
+  fire('fire-battery', 'Triple battery', 'shot-enemy', [flash('#ff4d40', 16), sparks(RED, 5)]),
+  fire('fire-spitter', 'Plasma spitter', 'shot-turret', [flash('#ff4d40', 20, 0.14), { shape: 'ring', n: 1, ...still, life: [0.2, 0.2], size: [2, 10], colors: RED, alpha: [1, 0], add: 1 }]),
+  fire('fire-lance', 'Beam lance', 'shot-rail', [flash('#ff4d40', 44, 0.25), { shape: 'ring', n: 1, ...still, life: [0.3, 0.3], size: [4, 24], colors: RED, alpha: [1, 0], add: 1 }, sparks(RED, 18, { spread: 26, speed: [140, 380], life: [0.12, 0.35], size: [9, 2] })], 1),
+  fire('fire-hammer', 'Siege hammer', 'launch-torpedo', [flash('#ff7a3c', 36, 0.2), smoke(16, { speed: [20, 90], spread: 200, life: [0.4, 1], size: [2, 8] }), sparks(FIRE, 10, { spread: 40, speed: [100, 260] })], 1),
   { id: 'shockwave', name: 'Shockwave', folder: 'Abilities', sound: 'shockwave', vol: 0.9, parts: [
     flash('#3fdc78', 46, 0.3),
     { shape: 'ring', n: 1, ...still, life: [0.55, 0.55], size: [6, 115], width: 3, colors: GREEN, alpha: [1, 0], add: 1 },
