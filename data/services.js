@@ -8,7 +8,7 @@ export default {
     { k: 'per', label: 'How much a room fills for the price', type: 'range', min: 1, max: 200, step: 1 }, ...prices(), { k: 'sound', label: 'Sound', type: 'sound' }
   ],
   rows: [   // gaining health has a sound in the UI already
-    { id: 'repair', name: 'Repair', core: 0, per: 10, cost_iron: 1, sound: '' }, { id: 'fuel', name: 'Fuel', core: 0.2, per: 20, cost_crystal: 1, sound: 'refuel' },
+    { id: 'repair', name: 'Repair', core: 0, per: 10, cost_iron: 1, sound: '' }, { id: 'fuel', name: 'Fuel', core: 0.5, per: 40, cost_crystal: 1, sound: 'refuel' },
     { id: 'bullets', name: 'Gun ammo', core: 0.1, per: 20, cost_iron: 1, sound: 'ammo-load' }, { id: 'rockets', name: 'Rockets', core: 0.1, per: 2, cost_iron: 1, cost_crystal: 1, sound: 'ammo-load' }
   ]
 };
