@@ -9,8 +9,9 @@ import { effectAt, effectsOf, isRocket, weaponAt } from './weapons.js';
 // For createStage2d
 export const ACTIONS = { fire: ['Space', 'Mouse0', 'Pad7', 'Pad0'], rocket: ['KeyF', 'Mouse2', 'Pad6', 'Pad2'], wave: ['KeyQ', 'Pad3'], move: ['ShiftLeft', 'ShiftRight', 'KeyE', 'Pad5', 'Pad1'] };
 
-// id = of its sprite, every pilot has one of its own. A stage calls update and draw, the ship has to be chosen first
-export function createPilot(stage, id = 'flown-ship') {
+// id = of its sprite, every pilot has one of its own. onWave(x, y, row of the ability) = the shockwave went off.
+// A stage calls update and draw, the ship has to be chosen first
+export function createPilot(stage, id = 'flown-ship', { onWave } = {}) {
   const ship = { x: 0, y: 0, px: 0, py: 0, vx: 0, vy: 0, rot: -Math.PI / 2, prot: -Math.PI / 2, sprite: id, thrust: 0, lit: 0 }, shots = createPool();
   let marks = [], hull = null, fly = null, shock = null, ready = new Map(), wave = 0, burning = false, asked = new Set();
   const moves = createMoves(ship), place = ({ x, y }) => moves.at(x, y);
@@ -29,7 +30,7 @@ export function createPilot(stage, id = 'flown-ship') {
     if (w.kick) camera.shake(w.kick);
   }
   return {
-    body: ship,
+    body: ship, shots,   // a game removes the shots that hit something
     // Changes the ship, it flies on from where it is
     ship(sprite, parts) { const s = wholeSprite(ship.sprite, sprite.name, sprite, parts); makeSprite(s); moves.look(s); moves.paint(sprite); marks = s.marks; hull = sprite.id; ready.clear(); tune(); },
     // A new start: the ship stands at a place, nothing of what it did before is left
@@ -68,6 +69,7 @@ export function createPilot(stage, id = 'flown-ship') {
         wave = time + shock.every; ship.lit = 1;
         if (effectOf(shock.effect)) fx.play(shock.effect, ship.x, ship.y, { vx: ship.vx, vy: ship.vy });
         camera.shake(shock.kick);
+        onWave?.(ship.x, ship.y, shock);
       }
       for (const s of shots) {
         moveShot(s, dt, fx.stream);
