@@ -37,7 +37,7 @@ export function createBackground({ seed = 1, home, belts = [] }) {
       const region = random('region', seed, Math.floor(cx / REGION), cy), own = atHome(cx, cy), row = own ? back : region() < VOID ? null : region.pick(rowsOf('skies').filter(r => r.id !== 'all'));
       return !row ? [] : skyThings(row, [seed, cx, cy].join(), W, H, (table, id, r) => ({ table, id, stay: own || r() < STAY[table], flip: r() < 0.5, over: table !== 'auroras' && r() < 0.5 })).filter(t => t.depth === depth && t.sprite.stay).map(t => ({ ...t.sprite, shape: shape(t.sprite.table, t.sprite.id), x: x0 + t.x, y: y0 + t.y }));
     }
-    const r = random('planet', seed, depth, cx, cy), all = rowsOf('planets').filter(p => p.size > 56 === (depth === 5));
+    const r = random('planet', seed, depth, cx, cy), all = rowsOf('planets').filter(p => !(p.from > 0) && p.size > 56 === (depth === 5));
     if (atHome(cx, cy) || r() > PLANETS || !all.length) return [];
     return [{ shape: ball(r.pick(all).id, 1 + Math.floor(r() * SHAPES)), x: x0 + r() * W, y: y0 + r() * H, tint: shade(depth === 5 ? 0.12 : 0.32) }];
   }

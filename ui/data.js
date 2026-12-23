@@ -1,7 +1,7 @@
 // Values the UI shows and commands of its buttons
 
 export const values = { hp: { name: 'Hull', max: 100, value: 72 }, xp: { name: 'Experience', max: 100, value: 35 }, fuel: { name: 'Fuel', max: 170, value: 96 }, bullets: { name: 'Gun ammo loaded', max: 80, value: 52 }, rockets: { name: 'Rockets loaded', max: 6, value: 4 }, cargo: { name: 'Cargo', max: 260, value: 189 } };
-export const numbers = { iron: ['Iron', 128, 999], crystal: ['Crystal', 46, 999], plasma: ['Plasma', 12, 999], dark: ['Dark matter', 3, 999], spare_bullets: ['Gun ammo in reserve', 320, 999], spare_rockets: ['Rockets in reserve', 24, 99] };
+export const numbers = { iron: ['Iron', 128, 999], crystal: ['Crystal', 46, 999], plasma: ['Plasma', 12, 999], dark: ['Dark matter', 3, 999], titanium: ['Titanium', 0, 999], uranium: ['Uranium', 0, 999], gold: ['Gold', 0, 999], amber: ['Blood amber', 0, 999], heart: ['Heart of a star', 0, 999], spare_bullets: ['Gun ammo in reserve', 320, 999], spare_rockets: ['Rockets in reserve', 24, 99] };
 
 // Settings: 0 to 1, remembered in the browser
 export const SETTINGS = { master: ['Celková hlasitost', 0.8], music: ['Hudba', 0.6], effects: ['Efekty', 0.8], interface: ['Rozhraní', 0.8], glow: ['Záře', 0.6], scanlines: ['Řádkování', 0.5] };

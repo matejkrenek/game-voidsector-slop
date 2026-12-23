@@ -2,14 +2,16 @@
 import { noise, random } from 'engine';
 import { LIGHT, blend, cells, crater, paint } from './pixels.js';
 
-export const SURFACES = { bare: 'Bare', land: 'Land and sea', caps: 'Polar caps', cracks: 'Cracks', bands: 'Bands' };
+export const SURFACES = { bare: 'Bare', land: 'Land and sea', caps: 'Polar caps', cracks: 'Cracks', bands: 'Bands', plates: 'Broken plates', swirl: 'Swirl' };
 // Says where the second colour is. u, v = place on the ball from -1 to 1, k = how much of it there should be, phase = where bands start
 const COVER = {
   bare: () => false,
   land: (n, u, v, k) => n(u * 1.7 + 4, v * 2 + 4, 0.4) > 1 - k,
   caps: (n, u, v, k) => Math.abs(v) + (n(u * 3 + 2, v * 3 + 7, 0.4) - 0.5) * 0.6 > 1.15 - k,
   cracks: (n, u, v, k) => Math.abs(n(u * 2.2 + 3, v * 2.2 + 3, 0.3) - 0.5) < k * 0.09,
-  bands: (n, u, v, k, phase) => Math.sin(v * 9 + phase + (n(u * 1.2 + 3, v * 5 + 3, 0.3) - 0.5) * 2.5) > 1 - k * 2
+  bands: (n, u, v, k, phase) => Math.sin(v * 9 + phase + (n(u * 1.2 + 3, v * 5 + 3, 0.3) - 0.5) * 2.5) > 1 - k * 2,
+  plates: (n, u, v, k) => Math.min(Math.abs(n(u * 1.6 + 3, v * 1.6 + 3, 0.2) - 0.5), Math.abs(n(u * 1.6 + 23, v * 1.6 + 9, 0.2) - 0.5)) < k * 0.07,
+  swirl: (n, u, v, k, phase) => Math.sin(Math.atan2(v, u) * 2 + Math.hypot(u, v) * 7 + phase + (n(u * 2 + 3, v * 2 + 3, 0.3) - 0.5) * 3) > 1 - k * 2
 };
 const DARK = '#05090b', lighter = (c, k) => '#' + [1, 3, 5].map(i => Math.min(255, Math.round(parseInt(c.slice(i, i + 2), 16) * k)).toString(16).padStart(2, '0')).join('');
 const tones = c => [blend(c, DARK, 0.62), blend(c, DARK, 0.4), c, lighter(c, 1.3), lighter(c, 1.55)];   // shade, half shade, colour, light, rim
