@@ -26,7 +26,7 @@ export function setSetting(key, value) {
 
 // Contacts of the compass: x, y from the ship (y down, 1 = the end of its range), kind 'rock' | 'planet' | 'enemy' | 'station'. heading in radians, 0 = north
 export const sample = d => Object.assign(d, {
-  heading: 0.7, fps: 60,
+  heading: 0.7, fps: 60, abilities: { nitro: { on: true, wait: 0.7 }, pulse: { wait: 0.35 }, cannon: { wait: 0 } },
   contacts: [
     { x: 0.32, y: -0.38, kind: 'rock' }, { x: 0.5, y: -0.24, kind: 'rock' }, { x: -0.62, y: 0.18, kind: 'rock' }, { x: -0.2, y: 0.55, kind: 'rock' },
     { x: -0.42, y: -0.5, kind: 'enemy' }, { x: 0.58, y: 0.42, kind: 'station' }

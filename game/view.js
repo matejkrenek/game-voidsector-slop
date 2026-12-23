@@ -53,6 +53,7 @@ export function createGameView(root) {
       if (!player.dead) { pilot.update(dt, stage); field.update(dt); }
       targets.update(dt, pilot.shots);
       if (player.update(dt)) targets.arm();
+      stage.data.abilities = pilot.abilities;
       stage.data.heading = pilot.body.rot + Math.PI / 2;
     },
     draw(g, alpha, stage) {
