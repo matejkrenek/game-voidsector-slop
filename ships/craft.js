@@ -1,4 +1,4 @@
-// What every flying ship shares, whoever steers it: flying by the numbers of the Database, shooting from its own muzzles and drawing with burning engines.
+// Ships that fly by the numbers of the Database, shoot from their own muzzles and burn their engines. Shots are shared with the player's ship (flight.js), which flies with maneuvers on top (moves.js).
 // craft: { x, y, px, py, vx, vy, rot, prot, thrust 0 to 1, sprite, marks, ready: when each muzzle shoots again }
 import { makeSprite, spriteOf, wholeSprite } from 'engine';
 import { effectAt } from './weapons.js';
@@ -18,9 +18,9 @@ export function steer(ship, fly, dt, { turn = 0, push = 0, brake = false }) {
   ship.vx = (ship.vx + Math.cos(ship.rot) * fly.push * push * dt) * slow; ship.vy = (ship.vy + Math.sin(ship.rot) * fly.push * push * dt) * slow;
   ship.x += ship.vx * dt; ship.y += ship.vy * dt;
 }
-// One shot of the weapon w from the muzzle m into the pool. play(effect, x, y, o) = stage.fx.play, or stage.particles.play to stay silent
-export function shootFrom(ship, m, w, shots, play, more) {
-  const [x, y] = placeOn(ship, m), rot = ship.rot + (Math.random() - 0.5) * w.spread * Math.PI / 180, c = Math.cos(rot), s = Math.sin(rot), half = (spriteOf(w.shot)?.w ?? 0) / 2, effect = effectAt(m);
+// One shot of the weapon w from the muzzle m, or from another place, into the pool. play(effect, x, y, o) = stage.fx.play, or stage.particles.play to stay silent
+export function shootFrom(ship, m, w, shots, play, more, [x, y] = placeOn(ship, m)) {
+  const rot = ship.rot + (Math.random() - 0.5) * w.spread * Math.PI / 180, c = Math.cos(rot), s = Math.sin(rot), half = (spriteOf(w.shot)?.w ?? 0) / 2, effect = effectAt(m);
   if (effect) play(effect, x, y, { angle: ship.rot, vx: ship.vx, vy: ship.vy });
   if (w.shot) shots.add({ x: x + c * half, y: y + s * half, rot, sprite: w.shot, v: w.push ? w.from : w.speed, kind: w, half, sx: ship.vx, sy: ship.vy, vx: 0, vy: 0, r: half, life: 2.5, ...more });
 }

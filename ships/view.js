@@ -33,7 +33,7 @@ export function createShipsView(root, onHash) {
   loud.addEventListener('change', () => { if (flying) toShip(); else sounds.play('click'); });
   openArt();
   // A sprite was changed or drawn: the ship is put together again
-  onSprite(id => { if (id !== 'flown-ship' && active && !stale) stale = requestAnimationFrame(() => { stale = 0; open(hull.id); }); });
+  onSprite(id => { if (!id?.startsWith?.('flown-ship') && active && !stale) stale = requestAnimationFrame(() => { stale = 0; open(hull.id); }); });
   const store = openStore(all => { saved = new Map(all.map(b => [b.id, b])); if (active && JSON.stringify(saved.get(hull.id)?.parts ?? startOf(hull)) !== JSON.stringify(build.parts)) open(hull.id); }, s => { state.textContent = s; }, 'ships', isBuild);
   const socket = path => ship.sockets.find(s => s.path === path);
 
@@ -67,7 +67,7 @@ export function createShipsView(root, onHash) {
   // What can be tried and how, the buttons are for fingers
   function drawKeys() {
     const guns = m => m.name === 'muzzle' && !isRocket(m), rockets = m => m.name === 'muzzle' && isRocket(m), key = (k, text) => el('span', {}, el('b', { textContent: k }), text), press = (k, text, what) => { const b = button('', () => { flight.ask(what); toShip(); }); b.append(el('b', { textContent: k }), text); return b; };
-    keys.replaceChildren(key('WASD', 'Fly'), ...(ship.marks.some(guns) ? [key('Space', 'Guns')] : []), ...(ship.marks.some(rockets) ? [press('F', 'Rockets', 'rocket')] : []), press('Q', 'Shockwave', 'wave'));
+    keys.replaceChildren(key('WASD', 'Fly'), ...(ship.marks.some(guns) ? [key('Space', 'Guns')] : []), ...(ship.marks.some(rockets) ? [press('F', 'Rockets', 'rocket')] : []), press('Q', 'Shockwave', 'wave'), press('Shift', 'Dash', 'dash'), press('Shift + A / D', 'Barrel roll', 'roll'), press('Shift + S', 'Half loop', 'loop'));
   }
   function change(next, sound = 'part-install') { sounds.play(sound); build = next; store.save(build); refresh(); }
   const pick = path => { if (path && path !== picked) sounds.play('click'); picked = path; drawList(); drawParts(); };

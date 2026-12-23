@@ -36,6 +36,22 @@ export default [
     { shape: 'dot', n: 12, speed: [15, 80], life: [0.6, 1.4], size: [2, 1], colors: ['#ffb35c', '#4a5650', '#2c3632'], drag: 1, inherit: 0.6, area: 5 },
     smoke(8, { at: 0.1, spread: 360, speed: [6, 30], life: [0.6, 1.2], size: [3, 7], area: 8, alpha: [0.5, 0] })
   ] },
+  { id: 'trail-dash', name: 'Dash trail', folder: 'Maneuvers', lasting: true, parts: [
+    { shape: 'line', rate: 70, speed: [120, 260], dir: 180, spread: 6, life: [0.15, 0.35], size: [16, 4], colors: ION, alpha: [0.7, 0], add: 1, area: 14 },
+    wake(ION, { rate: 110, speed: [0, 20], life: [0.3, 0.8], area: 5 })
+  ] },
+  { id: 'move-dash', name: 'Dash', folder: 'Maneuvers', sound: 'dash', vol: 0.9, parts: [
+    flash('#3c9cff', 26, 0.18), { shape: 'ring', n: 1, speed: [30, 30], dir: 180, spread: 0, life: [0.4, 0.4], size: [3, 26], width: 2, colors: ION, alpha: [1, 0], add: 1 },
+    sparks(ION, 18, { dir: 180, spread: 60, speed: [120, 340], life: [0.12, 0.4], size: [8, 2] })
+  ] },
+  { id: 'move-roll', name: 'Barrel roll', folder: 'Maneuvers', sound: 'roll', vol: 0.9, parts: [
+    sparks(['#ffffff', '#c8e4ff', '#6a94b8'], 12, { dir: 180, spread: 44, speed: [90, 260], life: [0.1, 0.3], size: [6, 1] }),
+    { shape: 'disc', n: 7, speed: [30, 110], dir: 180, spread: 50, life: [0.2, 0.45], size: [1.5, 4.5], colors: ['#c8dce8', '#6a8494', '#34444e'], alpha: [0.6, 0], drag: 4, inherit: 0.4 }
+  ] },
+  { id: 'move-loop', name: 'Half loop', folder: 'Maneuvers', sound: 'half-loop', vol: 0.9, parts: [
+    { shape: 'ring', n: 1, speed: [0, 0], life: [0.5, 0.5], size: [6, 34], colors: ['#c8e4ff', '#6a94b8'], alpha: [0.7, 0], add: 1, inherit: 0.4 },
+    { shape: 'dot', n: 22, speed: [40, 130], life: [0.3, 0.6], size: [2, 1], colors: ION, alpha: [1, 0.2], add: 1, drag: 3, area: 8 }
+  ] },
   { id: 'shockwave', name: 'Shockwave', folder: 'Abilities', sound: 'shockwave', vol: 0.9, parts: [
     flash('#3fdc78', 46, 0.3),
     { shape: 'ring', n: 1, ...still, life: [0.55, 0.55], size: [6, 115], width: 3, colors: GREEN, alpha: [1, 0], add: 1 },
