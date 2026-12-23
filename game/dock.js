@@ -1,15 +1,16 @@
-// What can be done in the dock of the base (base.js): the armoury sells ammo and weapons, the hangar repairs, refuels and sells wings, engines and equipment, a storage makes room for more materials. A multi-purpose room is only for looks, so it is not pointed at. Everything is paid with materials from the hold and the storage of the base.
+// What can be done in the dock of the base (base.js): the armoury sells ammo and weapons, the hangar repairs, refuels, rebuilds the ship to another size and sells wings, engines and equipment, a storage makes room for more materials. A multi-purpose room is only for looks, so it is not pointed at. Everything is paid with materials from the hold and the storage of the base.
 // The core alone tops the ship up a little, for nothing. Materials are moved between the hold and the storage by hand, in the core or in a storage. Mining sites (sites.js) are looked at in the core. New rooms are put down in the build mode (builder.js). All numbers are in the Database: Building blocks (storage), Base services, Ship parts (their prices).
 // Everything is done by pointing: at a module of the base, which opens what it does, and in the detail of the ship (from the hangar or the armoury) at a part or an empty mount.
 // The screen Dock (ui/screens.js) reads data.dock: { marks: [{ key, kind: 'block' | 'mount', name, sign, on: something is fitted, x, y, w, h: middle and size in parts of the picture }], lit: key of the chosen one, panel: is its list open,
-//   title, icon, at, rows: [{ as: its shape and group: the name over it (ui/panel.js), icon: a sprite or a canvas, sign: when there is none, colors: of lamps, name, cost, can, full, after: 0 to 1, now and with this bought, text, count, note: what it replaces, fitted: true or a word, ship, base: amounts of a material, shift(way): moves it, from, to: { icon, now, most } of the ship and the base }],
+//   title, icon, at, rows: [{ as: its shape and group: the name over it (ui/panel.js), icon: a sprite or a canvas, sign: when there is none, colors: of lamps, name, cost, can, full, after: 0 to 1, now and with this bought, text, count, note: what it replaces, why: why it cannot be, fitted: true or a word, ship, base: amounts of a material, shift(way): moves it, from, to: { icon, now, most } of the ship and the base }],
 //   gain, look(key), pick(key), use(), hover(i), move(dx, dy): between marks, back(), leave() } and data.store, data.stored, data.max_store.
 // gain = what the chosen row would add, shown around the module or the ship like the numbers of an ally: { key, at, r, from: places in parts of the picture, list: [{ id: of a sign, now, next, most, unit }] or { id, name } for what a room makes possible }
-import { makeSprite, rowOf, rowsOf, spriteOf, twin, wholeSprite } from 'engine';
+import { compose, makeSprite, rowOf, rowsOf, spriteOf, twin, wholeSprite } from 'engine';
 import { KINDS } from '../art/parts.js';
 import { choices, fit, hullOf } from '../ships/build.js';
+import { baseOf, inSize, rankOf, sizeOf, sizeRows } from '../ships/sizes.js';
 import { placeOn } from '../ships/craft.js';
-import { abilityOf, mountsOf } from '../ships/stats.js';
+import { abilityOf, flightWith, lightness, mountsOf, statsOf } from '../ships/stats.js';
 import { AMMO, heldOf } from '../ships/supplies.js';
 import { KIND_NAMES, mountName, nameOf, partName, siteName } from '../data/names.js';
 import { lookOf } from './decor.js';
@@ -26,7 +27,7 @@ const ASIDE = 78, EDGE = 26;   // how far beside the middle of the picture a mod
 // decor = from decor.js: decorations are hung on the ship and on the base from here
 export function createDock(stage, pilot, base, sites, decor) {
   const { data, camera, particles, sfx } = stage, ship = pilot.body;
-  let on = false, dress = '', detail = false, open = '', sub = '', lit = '', marks = [], shade = 0, trial = null, at = 0, rows = [], wait = 0, gain = null, eye = { x: 0, y: 0 };   // detail: the ship is looked at instead of the base. open, lit: keys of marks, whose list is open and which is pointed at. sub: the list opened from that one, 'mining'. trial: the ship as it would look with the chosen part, { key, box: of that part }. dress: what is being decorated, 'ship' or 'base'
+  let on = false, dress = '', grown = 0, sizeKey = '', detail = false, open = '', sub = '', lit = '', marks = [], shade = 0, trial = null, at = 0, rows = [], wait = 0, gain = null, eye = { x: 0, y: 0 };   // detail: the ship is looked at instead of the base. open, lit: keys of marks, whose list is open and which is pointed at. sub: the list opened from that one, 'mining'. trial: the ship as it would look with the chosen part, { key, box: of that part }. dress: what is being decorated, 'ship' or 'base'
 
   // --- Supplies of the ship: loaded and in reserve together
   const keysOf = id => id === 'repair' ? ['hp'] : AMMO.includes(id) ? [id, 'spare_' + id] : [id];
@@ -68,6 +69,37 @@ export function createDock(stage, pilot, base, sites, decor) {
     const was = abilityOf(build.hull, build.parts), will = abilityOf(build.hull, next);
     return { from: placeOn(ship, mount.at), list: Object.keys(was).filter(id => was[id] !== will[id]).map(id => ({ id, now: was[id], next: will[id], most: Math.max(was[id], will[id]), unit: id === 'boost' ? 's' : '' })) };
   }
+  // --- Sizes of the ship (ships/sizes.js). One is paid once, grown = the largest one so far, it and smaller ones are then free
+  // Pictures of the ship in all sizes against each other
+  function sizeIcons(hull, parts) {
+    const key = baseOf(hull) + JSON.stringify(parts);
+    if (key === sizeKey) return;
+    sizeKey = key;
+    const all = sizeRows().map(({ id }) => ({ id, canvas: compose(hullOf(inSize(hull, id)), parts).canvas })), side = Math.max(...all.flatMap(a => [a.canvas.width, a.canvas.height]));
+    for (const { id, canvas: c } of all) makeSprite({ id: 'dock-size-' + id, name: 'Size of the ship', hidden: true, w: side, h: side, draw: g => g.drawImage(c, (side - c.width) >> 1, (side - c.height) >> 1) });
+  }
+  function sizing() {
+    const { hull, parts } = pilot.build, now = rankOf(sizeOf(hull));
+    sizeIcons(hull, parts);
+    return sizeRows().map(row => {
+      const to = inSize(hull, row.id), rank = rankOf(row.id), cost = rank > Math.max(grown, now) ? costOf(row, data) : [], full = statsOf(to, parts).cargo < heldOf(data), can = canPay(cost) && !full;
+      return { as: 'tile', group: 'Velikost lodi', icon: 'dock-size-' + row.id, name: nameOf('sizes', row), cost, can, fitted: rank === now, why: full && rank !== now ? 'Náklad by se nevešel' : '', gain: rank === now ? undefined : () => sizeGain(hull, to, parts), run() { if (rank === now || !can) return false; pay(cost, data); resize(to, rank); } };
+    });
+  }
+  function sizeGain(from, to, parts) {
+    const [was, will] = [from, to].map(id => ({ ...abilityOf(id, parts), turn: Math.round(flightWith(id, lightness(statsOf(id, parts))).turn * 10), mounts: mountsOf(id, parts).length }));
+    return { close: 0.55, list: Object.keys(was).filter(id => was[id] !== will[id]).map(id => ({ id, now: was[id], next: will[id], most: Math.max(was[id], will[id]) })) };   // close: large numbers need more room at the edge of the picture
+  }
+  // The tanks and magazines hold what was in them, the hull is as damaged as it was
+  function resize(to, rank) {
+    const { parts } = pilot.build, health = data.hp / Math.max(1, data.max_hp), kept = ['fuel', ...AMMO.flatMap(k => [k, 'spare_' + k])].map(k => [k, data[k]]);
+    grown = Math.max(grown, rank, rankOf(sizeOf(pilot.build.hull)));
+    pilot.ship(hullOf(to), parts, false);
+    data.hp = Math.ceil(data.max_hp * health);
+    for (const [k, n] of kept) data[k] = Math.min(n, data['max_' + k]);
+    base.fitted([[-1, -1], [1, -1], [-1, 1], [1, 1]].map(([u, v]) => ({ x: ship.x + u * ship.r * 0.5, y: ship.y + v * ship.r * 0.5, w: ship.r * 0.8, h: ship.r * 0.8 })));
+    ship.lit = 1;
+  }
   // What a room makes possible: supplies against what the core does alone, what is sold there, more storage
   function use(row) {
     const list = (SERVICES[row.role] ?? []).map(id => ({ id: SIGNS[id] ?? id, now: Math.round((rowOf('services', id).core ?? 0) * 100), next: 100, most: 100, unit: '%' }));
@@ -80,7 +112,7 @@ export function createDock(stage, pilot, base, sites, decor) {
   const has = role => base.blocks.some(b => b.role === role), roomOf = role => rowsOf('blocks').find(r => r.role === role && spriteOf(r.part) && costOf(r, data).length);
   function boxOf({ box: { x, y, w, h } }) { const [u, v] = placeOn(ship, { x, y }), side = Math.abs(Math.cos(ship.rot)) > 0.7; return { x: u - base.at.x, y: v - base.at.y, w: side ? w : h, h: side ? h : w }; }
   function pointed() {
-    if (dress) return decor.places(dress, { ship: { x: ship.x - base.at.x, y: ship.y - base.at.y, rot: ship.rot, sprite: ship.sprite }, modules: base.modules.filter(m => m.row.role !== 'corridor') }).map(p => ({ ...p, kind: 'mount', place: true, on: decor.has(dress, p.key) }));
+    if (dress) return decor.places(dress, { ship: { x: ship.x - base.at.x, y: ship.y - base.at.y, rot: ship.rot, sprite: ship.sprite }, spots: base.spots, modules: base.modules.filter(m => m.row.role !== 'corridor') }).map(p => ({ ...p, kind: 'mount', place: true, on: decor.has(dress, p.key) }));
     if (detail) return mountsOf(pilot.build.hull, pilot.build.parts).filter(m => has('hangar') || m.kinds.some(k => has(SELLER(k)))).map(m => {
       return { key: m.path, kind: 'mount', mount: m, on: !!m.part, name: m.part ? partName(m.part) : mountName(m.name), ...boxOf(m) };
     });
@@ -118,7 +150,7 @@ export function createDock(stage, pilot, base, sites, decor) {
     if (role === 'storage') return goods();
     if (!role) return [...goods(), ...(sites.list.length ? [further('mining', 'ring-icon', 'Těžba')] : []), adorning('base'), { as: 'tile', sign: 'nitro', name: 'Odletět', cost: [], can: true, run: base.leave }];
     const services = (SERVICES[role] ?? []).flatMap(service), ship = { as: 'tile', icon: role === 'armory' ? 'gatling' : pilot.body.sprite, name: role === 'armory' ? 'Zbraně' : 'Vylepšit loď', cost: [], can: true, run: enter };
-    return role === 'armory' ? [ship, ...services] : [ship, adorning('ship'), ...services];
+    return role === 'armory' ? [ship, ...services] : [ship, adorning('ship'), ...sizing(), ...services];
   }
   function rowsAt(mark) {
     if (mark.place) return hanging(mark);
@@ -139,7 +171,7 @@ export function createDock(stage, pilot, base, sites, decor) {
     const row = rows[at], g = row?.gain?.();
     tryOn(row?.next ?? null);
     decor.look(dress, open, row?.hang ?? null);
-    gain = g?.list.length ? { key: open + sub + at + g.list.map(l => l.next).join(), about: mark, ...g } : null;
+    gain = g?.list.length ? { key: open + sub + at + g.list.map(l => l.next).join(), about: g.close ? { ...mark, w: mark.w * g.close, h: mark.h * g.close } : mark, ...g } : null;
     Object.assign(data.dock, { title: sub ? 'Těžba' : mark?.name ?? '', icon: sub ? 'ring-icon' : mark?.kind === 'block' ? mark.row.part : null, panel: !!mark, lit, rows, at });
   }
   // The chosen part is seen on the ship before it is paid
@@ -197,9 +229,9 @@ export function createDock(stage, pilot, base, sites, decor) {
   }
   // The detail: a dark floor under the ship
   function light(g) {
-    const { x, y } = base.at;
+    const { x, y } = base.at, { half, top } = base.bay;
     g.layer('dock-floor', { z: -200 });
-    g.rect(x - 32, y - 28, 64, 78, FLOOR, { alpha: 0.92 * shade });
+    g.rect(x - half - 2, y + top - 2, half * 2 + 4, 52 - top, FLOOR, { alpha: 0.92 * shade });
     if (trial) { g.layer('ship'); g.sprite(TRIAL, ship.x, ship.y, { rot: ship.rot }); ship.decor?.(g, { sprite: TRIAL, x: ship.x, y: ship.y, rot: ship.rot, time: stage.time }); }
   }
   function shut() { on = detail = false; dress = ''; decor.look('', '', null); shade = 0; trial = null; gain = null; close(); lit = ''; base.peek(false); }
@@ -222,7 +254,9 @@ export function createDock(stage, pilot, base, sites, decor) {
     adds: row => use(row).list,
     // Is the ship drawn here with another part?
     get trying() { return !!trial; },
-    reset() { shut(); data.store = {}; data.stored = data.max_store = 0; },
+    // The largest size that was paid, for the saved game
+    get grown() { return grown; }, set grown(n) { grown = n; },
+    reset() { shut(); grown = 0; sizeKey = ''; data.store = {}; data.stored = data.max_store = 0; },
     // The ship has come, or it is leaving
     open() { on = true; detail = false; dress = ''; close(); lit = ''; serve(); list(); aim(); camera.follow(eye, { smooth: 5, now: false }); },
     close: shut,

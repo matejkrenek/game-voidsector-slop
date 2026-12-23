@@ -6,7 +6,7 @@ import { collide, createPool, effectOf, frameCount, makeSprite, onTable, random,
 import { asteroidShape, asteroidSprite, oreFrame } from '../space/asteroid.js';
 import { planetSprite } from '../space/planet.js';
 import { heldOf } from '../ships/supplies.js';
-import { MASS } from './crash.js';
+import { massOf } from './crash.js';
 
 const CELL = 480, REGION = 3, REACH = 3;   // size of a cell, how many cells wide a region is, how many cells around the ship are known
 const REGIONS = [['void', 0.5], ['loose', 0.32], ['belt', 0.18]], ROCKS = { void: [0, 0, 0, 1], loose: [0, 1, 1, 2], belt: [2, 3, 4, 5] }, PLANETS = 0.05;   // kinds of regions, how many asteroids are in a cell of each, how often a cell has a planet
@@ -198,7 +198,7 @@ export function createField(stage, pilot, { crash = () => null, onOre } = {}) {
   function touch(o) {
     if (Math.hypot(o.x - ship.x, o.y - ship.y) > o.r + ship.r) return;
     for (const t of partsOf(o)) {
-      const [x, y] = placeOf(o, t), a = { x: ship.x, y: ship.y, r: ship.r * 0.75, vx: ship.vx, vy: ship.vy, m: MASS }, b = { x, y, r: t.r * 0.9, vx: o.vx, vy: o.vy, m: o.r * o.r }, speed = collide(a, b, 0.3);
+      const [x, y] = placeOf(o, t), a = { x: ship.x, y: ship.y, r: ship.r * 0.75, vx: ship.vx, vy: ship.vy, m: massOf(ship) }, b = { x, y, r: t.r * 0.9, vx: o.vx, vy: o.vy, m: o.r * o.r }, speed = collide(a, b, 0.3);
       ship.x = a.x; ship.y = a.y; o.x += b.x - x; o.y += b.y - y;
       if (!speed) continue;
       ship.bx += a.vx - ship.vx; ship.by += a.vy - ship.vy; ship.vx = a.vx; ship.vy = a.vy;

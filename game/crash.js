@@ -5,7 +5,7 @@
 import { collide, rowOf } from 'engine';
 import { touches } from './hits.js';
 
-export const MASS = 500;   // of the ship against asteroids and other ships, whose mass is their radius squared
+export const massOf = ship => 500 * (ship.heavy ?? 1);   // of the ship against asteroids and other ships, whose mass is their radius squared. A larger ship is heavier (ships/sizes.js)
 const BUMP = 25, AGAIN = 0.3;   // the least speed that is heard, seconds before the next crash can hurt
 const CHIP = 0.0045;   // how many seconds of the mining beam one px/s of a crash is worth to a stone
 const RAM = 2;   // enemies are not ready for a crash, it hurts them this many times more
@@ -44,7 +44,7 @@ export function createCrash(stage, pilot, player, { targets, allies, safe }) {
   // The ship hit something at x, y. speed = how fast, m = the mass of the thing, nx, ny = the way it was thrown. Returns true when it was a real crash
   function hit(kind, speed, m, x, y, nx, ny) {
     if (speed < BUMP || player.dead || safe()) return false;
-    const row = rowOf('impacts', kind), share = m === Infinity ? 1 : m / (m + MASS), damage = Math.min(data.max_hp * row.most, row.damage * Math.max(0, speed - row.safe) / 100 * share);
+    const row = rowOf('impacts', kind), share = m === Infinity ? 1 : m / (m + massOf(ship)), damage = Math.min(data.max_hp * row.most, row.damage * Math.max(0, speed - row.safe) / 100 * share);
     if (damage < 1 || stage.time < calm) {
       if (stage.time > bump) { bump = stage.time + 0.25; play('collision', { x, y, vol: Math.min(0.6, speed / 350) }); camera.shake(Math.min(0.3, speed / 700)); fx.play('scrape', x, y, { angle: Math.atan2(ny, nx), vx: ship.vx, vy: ship.vy }); }
       return false;
@@ -70,13 +70,13 @@ export function createCrash(stage, pilot, player, { targets, allies, safe }) {
     if (!at) return;
     const [x, y, nx, ny] = at, m = o.r * o.r, own = -(ship.vx * nx + ship.vy * ny);   // own = who only stands there is not hurt by others
     // Out of each other, one pixel at a time, then the blow as of two circles that touch there
-    const a = { x: nx, y: ny, r: 0.6, vx: ship.vx, vy: ship.vy, m: MASS }, b = { x: 0, y: 0, r: 0.6, vx: o.vx, vy: o.vy, m };
+    const a = { x: nx, y: ny, r: 0.6, vx: ship.vx, vy: ship.vy, m: massOf(ship) }, b = { x: 0, y: 0, r: 0.6, vx: o.vx, vy: o.vy, m };
     for (let i = 0; i < 14 && touches(o, ship.x, ship.y, ship.r * 0.7); i++) { ship.x += nx; ship.y += ny; }
     const speed = Math.min(collide(a, b, 0.35), own);
     if (speed <= 0) return;
     push(a.vx, a.vy); throwIt(b.vx, b.vy);
     const row = rowOf('impacts', 'ship');
-    if (hit('ship', speed, m, x, y, nx, ny)) harm(Math.min(health * row.most, row.damage * (speed - row.safe) / 100 * ram * MASS / (m + MASS)), x, y);
+    if (hit('ship', speed, m, x, y, nx, ny)) harm(Math.min(health * row.most, row.damage * (speed - row.safe) / 100 * ram * massOf(ship) / (m + massOf(ship))), x, y);
   }
   // A new speed of the ship after a blow
   function push(vx, vy) { ship.bx += vx - ship.vx; ship.by += vy - ship.vy; ship.vx = vx; ship.vy = vy; }

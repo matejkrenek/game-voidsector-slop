@@ -22,7 +22,7 @@ export function createEngineSound(ship) {
     update(dt, { engines, push, turn, speed, top }, { fx, sfx }) {
       if (!engines.length) return;
       t += dt;
-      const { x, y, thrust, boost } = ship, all = engines.map(id => KINDS[id] ?? KINDS.trail), most = k => Math.max(...all.map(e => e[k])), pitch = all.reduce((sum, e) => sum + e.pitch, 0) / all.length;
+      const { x, y, thrust, boost } = ship, all = engines.map(id => KINDS[id] ?? KINDS.trail), most = k => Math.max(...all.map(e => e[k])), pitch = all.reduce((sum, e) => sum + e.pitch, 0) / all.length * (ship.voice ?? 1);
       const v = Math.min(1.5, speed / top), drift = (Math.sin(t * 1.3) + Math.sin(t * 3.1 + 2) * 0.7 + Math.sin(t * 7.7 + 4) * 0.4) / 2.1, once = (id, vol, rate = 1) => sfx.play(id, { x, y, vol, rate });
       // The turbine runs up and down slowly. Load: hard work while the ship gains speed, less once it flies fast
       spool = near(spool, Math.max(push, boost), dt, push > spool ? 0.55 : 0.9);
@@ -40,7 +40,7 @@ export function createEngineSound(ship) {
       if (thrust > 0.02) {
         for (const id of new Set(engines)) {
           const e = effectOf(id);
-          if (e?.sound) fx.hold('engine ' + id, e.sound, { x, y, anywhere: true, vol: (e.vol ?? 1) * thrust * (0.55 + 0.45 * load + 0.12 * drift), rate: 0.84 + 0.08 * thrust + 0.12 * v + 0.15 * boost + 0.025 * drift - 0.05 * Math.abs(turn), lp: Math.min(16000, 360 * 2 ** (1.3 * load + 0.6 * v + 0.35 * drift + 0.6 * boost)) });
+          if (e?.sound) fx.hold('engine ' + id, e.sound, { x, y, anywhere: true, vol: (e.vol ?? 1) * thrust * (0.55 + 0.45 * load + 0.12 * drift), rate: (0.84 + 0.08 * thrust + 0.12 * v + 0.15 * boost + 0.025 * drift - 0.05 * Math.abs(turn)) * (ship.voice ?? 1), lp: Math.min(16000, 360 * 2 ** (1.3 * load + 0.6 * v + 0.35 * drift + 0.6 * boost)) });
         }
         track('engine-rumble', most('rumble') * thrust * (0.12 + 0.42 * load + 0.06 * drift), 0.85 + 0.25 * v + 0.03 * drift, 180 + 200 * load);
       }

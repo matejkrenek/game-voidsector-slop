@@ -36,17 +36,18 @@ export function moveShot(s, dt, stream) {
   if (s.kind.trail) stream(s.kind.trail, s.x - c * s.half, s.y - n * s.half, dt, { angle: s.rot });
   s.life -= dt;
 }
+// size = how many times larger it is than its hull (sizes.js), its flames too
 // Between its last two steps, o = more for g.sprite. A ship with maneuvers gives its pose (moves.js), boost makes its flames longer. While it stands it rests (idle.js)
 export function drawCraft(g, ship, alpha, time, o, { look = [ship.sprite, 0], roll = 0, pitch = 0 } = {}) {
   const rest = restOf(ship, time, roll, pitch), x = ship.px + (ship.x - ship.px) * alpha + (rest?.x ?? 0), y = ship.py + (ship.y - ship.py) * alpha + (rest?.y ?? 0), rot = ship.prot + (ship.rot - ship.prot) * alpha, c = Math.cos(rot), s = Math.sin(rot), cu = Math.cos(pitch);
   if (rest?.lean && !pitch) { roll += rest.lean; const f = tumbleFrame(roll); look = f ? [ship.sprite + '-roll', f] : [ship.sprite, 0]; }
-  const cv = Math.cos(roll), burns = ship.thrust > 0.05, ember = rest?.ember ?? 0;
+  const cv = Math.cos(roll), burns = ship.thrust > 0.05, ember = rest?.ember ?? 0, { size = 1 } = ship;
   if (burns || ember > 0.05) for (const m of ship.marks) {   // flames are drawn tips down and hang on the engine by their joint
     const f = m.name !== 'muzzle' && spriteOf(m.name);
     if (!f) continue;
-    const k = Math.max(ember, burns ? 0.5 + 0.5 * ship.thrust + 0.7 * (ship.boost ?? 0) : 0) * Math.abs(cu), [jx, jy] = f.joint ?? [f.w >> 1, 0], u = m.x * cu - (f.h / 2 - jy) * k * Math.sign(cu), v = m.y * cv - (f.w / 2 - 0.5 - jx) * k;
+    const k = Math.max(ember, burns ? 0.5 + 0.5 * ship.thrust + 0.7 * (ship.boost ?? 0) : 0) * size * Math.abs(cu), [jx, jy] = f.joint ?? [f.w >> 1, 0], u = m.x * cu - (f.h / 2 - jy) * k * Math.sign(cu), v = m.y * cv - (f.w / 2 - 0.5 - jx) * k;
     g.sprite(m.name, x + u * c - v * s, y + u * s + v * c, { rot: rot + Math.PI / 2 * (cu < 0 ? -1 : 1), scale: k, t: time, ...(o?.alpha !== undefined && { alpha: o.alpha }) });
-    if (ember && !burns) g.glow(x + m.x * c - m.y * cv * s, y + m.x * s + m.y * cv * c, 9 * f.w / 5 * (0.8 + ember), lightsOf(f).color, { alpha: ember * (o?.alpha ?? 1) });
+    if (ember && !burns) g.glow(x + m.x * c - m.y * cv * s, y + m.x * s + m.y * cv * c, 9 * size * f.w / 5 * (0.8 + ember), lightsOf(f).color, { alpha: ember * (o?.alpha ?? 1) });
   }
   g.sprite(look[0], x, y, { rot, frame: look[1], flash: ship.lit * 0.8, ...o });
   if (rest) drawLights(g, ship, rest, x, y, rot, roll, o?.alpha);

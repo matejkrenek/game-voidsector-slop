@@ -61,8 +61,8 @@ export function createRescue(stage, { pilot, field, base, arrived }) {
 
   // --- The camera: [x, y, zoom]
   function shot(t) {
-    const { way, home } = film, { ahead, zoom } = film.tow.look, [x, y] = body(t), k = (a, b) => part(t, a, b);
-    if (t < T.pull) { const [u, v] = at([x, y], way, mix(0, ahead, k(T.come, 2.4))); return [u, v, t < T.come ? mix(3.2, 2.9, k(0, T.come)) : t < 3 ? mix(2.9, 2.1 * zoom, k(T.come, 2.2)) : mix(2.1, 2.7, k(3, T.pull)) * zoom]; }
+    const { way, home } = film, { ahead } = film.tow.look, far = ship.size ** -0.7, zoom = film.tow.look.zoom * far, [x, y] = body(t), k = (a, b) => part(t, a, b);
+    if (t < T.pull) { const [u, v] = at([x, y], way, mix(0, ahead, k(T.come, 2.4))); return [u, v, t < T.come ? mix(3.2, 2.9, k(0, T.come)) * far : t < 3 ? mix(2.9 * far, 2.1 * zoom, k(T.come, 2.2)) : mix(2.1, 2.7, k(3, T.pull)) * zoom]; }
     if (t < T.base) { const [u, v] = at([x, y], way, mix(ahead, ahead * 0.5, k(T.pull, T.base))); return [u, v, mix(2.7, 2, k(T.pull, T.base - 0.4)) * zoom]; }
     return [home.x, home.y + mix(100, 22, k(T.base, T.drop + 0.6)), mix(1.35, 2, k(T.base, T.drop + 1))];
   }

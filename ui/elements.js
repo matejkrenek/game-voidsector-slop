@@ -6,7 +6,7 @@ import { drawStudio } from './studio.js';
 import { drawCompass } from './compass.js';
 import { drawRadar } from './radar.js';
 import { drawAlly, drawBars, drawRadio } from './radio.js';
-import { drawCores, drawGoal, drawTow, drawTrader } from './goal.js';
+import { drawCores, drawGoal, drawTow, drawTrader, sizeAt } from './goal.js';
 import { GROUPS, ROW, drawControls, drawTally } from './controls.js';
 import { drawBoot, drawOutage } from './outage.js';
 import { drawBuilder, tileAt } from './builder.js';
@@ -213,9 +213,9 @@ export const elements = {
   // The core ships of a new game, the ship itself is drawn by the game in the middle of it
   cores: {
     name: 'Core ships', size: [380, 230], make: { action: 'go:hud' }, props: [ACTION],
-    at: (el, b, host, [x]) => Math.abs(x - b.x - b.w / 2) > b.w / 2 - 50 ? { key: x < b.x + b.w / 2 ? 'left' : 'right', by: x < b.x + b.w / 2 ? -1 : 1 } : null,
-    press(el, b, host, { by }) { host.data.core?.turn(by); },
-    step(el, host, dx) { if (!dx) return false; host.data.core?.turn(dx); return true; },
+    at: (el, b, host, [x, y]) => sizeAt(b, host.data.core, [x, y]) >= 0 ? { key: 'size' + sizeAt(b, host.data.core, [x, y]), size: sizeAt(b, host.data.core, [x, y]) } : Math.abs(x - b.x - b.w / 2) > b.w / 2 - 50 ? { key: x < b.x + b.w / 2 ? 'left' : 'right', by: x < b.x + b.w / 2 ? -1 : 1 } : null,
+    press(el, b, host, { by, size }) { const { core } = host.data; if (by) core?.turn(by); else core?.grow(size - core.size); },
+    step(el, host, dx, dy) { if (dy) return host.data.core?.grow(-dy) === true; if (!dx) return false; host.data.core?.turn(dx); return true; },
     draw: drawCores
   },
   goal: { name: 'Goal: the base', size: [120, 12], make: {}, props: [], draw: drawGoal },
