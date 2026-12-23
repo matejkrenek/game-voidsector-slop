@@ -81,7 +81,7 @@ function layout(rows, w) {
     const { as = 'line', group = '' } = rows[i];
     let n = 1;
     while (rows[i + n] && (rows[i + n].as ?? 'line') === as && (rows[i + n].group ?? '') === group) n++;
-    const wide = Math.min(n, 6) * (small + GAP) - GAP, joins = as === 'good' && beside && beside + wide <= room + 0.5;
+    const wide = Math.max(Math.min(n, 6) * (small + GAP) - GAP, group ? measure(group.toUpperCase(), 'micro') : 0), joins = as === 'good' && beside && beside + wide <= room + 0.5;
     if (!joins) { if (i) y = low + (as === 'move' ? 1 : SPACE); beside = 0; }
     const x = PAD + beside, top = y + (group ? CAPTION : 0);
     if (group) captions.push({ text: group.toUpperCase(), x, y });
@@ -137,11 +137,12 @@ const shapes = {
     else if (r.cost.length) prices(g, r.cost, mid, y + 48, 10, w - 6);
   },
   good(g, r, { x, y, w }, lit) {
-    const mid = x + w / 2;
+    const mid = x + w / 2, long = !r.fitted && r.cost.length > 2;   // a long price has two lines and a smaller picture over them
     g.save(); if (!r.can) g.globalAlpha *= 0.4;
-    drawIcon(g, r, mid, y + 16, 26, inkOf(r, lit));
+    drawIcon(g, r, mid, y + (long ? 12 : 16), long ? 20 : 26, inkOf(r, lit));
     g.restore();
     if (r.fitted) centred(g, 'ON', mid, y + 31, 10, { font: 'micro', color: GREEN.main });
+    else if (long) { prices(g, r.cost.slice(0, 2), mid, y + 22, 10, w - 4); prices(g, r.cost.slice(2), mid, y + 31, 10, w - 4); }
     else if (r.cost.length) prices(g, r.cost, mid, y + 31, 10, w - 4);
     if (r.count) { const text = 'x' + r.count, wide = measure(text, 'micro'); if (r.cost.length) write(g, text, x + w - wide - 2, y, 30, 10, { font: 'micro', color: GREEN.main }); else if (!r.fitted) centred(g, text, mid, y + 31, 10, { font: 'micro', color: inkOf(r, lit) }); }
   },
