@@ -1,14 +1,18 @@
 // Allies: ships of the player's side with their builds from the Ships view. They fly in formation behind the player and attack enemies nearby. The player can talk to them (talk.js).
+// They know the maneuvers of the player (ships/moves.js): roll or dash away from shots, roll past an enemy, turn back with a half loop, catch up with a dash. Like at the player, shots pass them while they roll or loop
 // Flight, weight, health and weapons are from the Database, they never run out of ammo and fuel. Who falls is gone
 import { compose, createPool, rowOf, rowsOf } from 'engine';
 import { hullOf, openBuilds } from '../ships/build.js';
-import { craftSprite, createCraft, drawCraft, flamesOf, moveShot, placeOn, shootFrom, steer } from '../ships/craft.js';
+import { craftSprite, createCraft, drawCraft, flamesOf, moveShot, shootFrom, steer } from '../ships/craft.js';
+import { createMoves } from '../ships/moves.js';
 import { flightWith, lightness, statsOf } from '../ships/stats.js';
 import { effectAt, weaponAt } from '../ships/weapons.js';
 import { drawHealth } from './hits.js';
 
 const LINE = 4, SIDE = 46, BACK = 62;   // how many fly in one line behind the player, how far apart they and the lines are
 const NOTICE = 420, REACH = 230, AIM = 0.2;   // enemies this near to the player are attacked, how far they shoot, how exactly they aim before that
+const DODGE = 0.6, REST = [1.5, 3.5], SOON = 0.45;   // the chance that a pilot reacts to a shot, how long after a dodge they do not (s), how early they see it coming (s)
+const BACKWARDS = 2.2, SHOW = [2.5, 5];   // turning by more than this, in radians, can be a half loop; how long they fly plainly between maneuvers of an attack (s)
 const TALK = 150;   // from how far they can be talked to
 const NAMES = ['Rook', 'Magpie', 'Dusty', 'Halo', 'Biscuit', 'Vega', 'Old Tom', 'Sprocket', 'Juno', 'Mole', 'Pepper', 'Echo', 'Nine', 'Turnip', 'Wren', 'Baron', 'Socks', 'Ember', 'Fidget', 'Moss', 'Captain Ruth', 'Lucky', 'Tin', 'Oslo'];
 const HEALTH = '#3dff74';
@@ -24,39 +28,80 @@ export function createAllies(stage, leader) {
     const back = BACK * (Math.floor(i / LINE) + 0.6), side = SIDE * (Math.floor(i % LINE / 2) + 1) * (i % 2 ? 1 : -1), c = Math.cos(leader.rot), s = Math.sin(leader.rot);
     return [leader.x - back * c - side * s, leader.y - back * s + side * c];
   }
-  // Keeps its place and heading, or flies back to it
+  const can = (a, id) => !a.moves.now && a.moves.wait(id, stage.time) <= 0, go = (a, id, side) => a.moves.ask({ asked: id, side }, stage.time);
+  // The keys of the pilot, returns how much the ship really turns
+  function control(a, fly, dt, turn, push) {
+    turn = clamp(turn * 4) * a.moves.steer;
+    steer(a, fly, dt, { turn, push });
+    return turn;
+  }
+  // Out of the way of the first shot that would hit
+  function dodge(a, fire) {
+    if (stage.time < a.rest || a.moves.now) return;
+    for (const s of fire) {
+      if (s.dead || a.seen.has(s)) continue;
+      const x = s.x - a.x, y = s.y - a.y, vx = s.vx - a.vx, vy = s.vy - a.vy, v = vx * vx + vy * vy, t = v ? -(x * vx + y * vy) / v : -1;
+      if (t < 0 || t > SOON) continue;
+      const mx = x + vx * t, my = y + vy * t;   // where it passes
+      if (Math.hypot(mx, my) > a.r + s.r) continue;
+      a.seen.add(s);   // one chance for every shot
+      if (Math.random() > DODGE) continue;
+      const c = Math.cos(a.rot), n = Math.sin(a.rot), across = Math.abs(vy * c - vx * n) / Math.sqrt(v), side = my * c - mx * n;
+      if (across > 0.8 && can(a, 'dash')) go(a, 'dash'); else if (can(a, 'roll')) go(a, 'roll', Math.abs(side) > 1 ? -Math.sign(side) : 0); else continue;
+      a.rest = stage.time + between(...REST);
+      return;
+    }
+  }
+  // Keeps its place and heading, or flies back to it. Returns how much it turns
   function follow(a, i, dt) {
     const [x, y] = slot(i), dx = x - a.x, dy = y - a.y, far = Math.hypot(dx, dy), vx = leader.vx + dx * 1.5, vy = leader.vy + dy * 1.5;
     if (far < 30) {
       const k = Math.min(1, dt * 3);
-      a.rot += clamp(turnTo(a.rot, leader.rot) * 4) * a.fly.turn * dt;
+      const turn = clamp(turnTo(a.rot, leader.rot) * 4) * a.moves.steer;
+      a.rot += turn * a.fly.turn * dt;
       a.vx += (vx - a.vx) * k; a.vy += (vy - a.vy) * k;
       a.thrust += (leader.thrust - a.thrust) * Math.min(1, dt * 9);
       a.x += a.vx * dt; a.y += a.vy * dt;
-      return;
+      return turn;
     }
     const ax = (vx - a.vx) * 2 + a.vx * a.fly.drag, ay = (vy - a.vy) * 2 + a.vy * a.fly.drag, turn = turnTo(a.rot, Math.atan2(ay, ax)), hurry = 1 + Math.min(1.5, far / 200);   // even a heavy ship has to catch up
-    steer(a, { ...a.fly, push: a.fly.push * hurry }, dt, { turn: clamp(turn * 4), push: Math.abs(turn) < 1 ? Math.min(1, Math.hypot(ax, ay) / (a.fly.push * hurry)) : 0 });
+    if (far > 110 && Math.abs(turn) > BACKWARDS && can(a, 'loop')) go(a, 'loop', Math.sign(turn));
+    else if (far > 260 && Math.abs(turn) < 0.25 && can(a, 'dash')) go(a, 'dash');
+    return control(a, { ...a.fly, push: a.fly.push * hurry }, dt, turn, Math.abs(turn) < 1 ? Math.min(1, Math.hypot(ax, ay) / (a.fly.push * hurry)) : 0);
   }
-  // Flies at the enemy, turns away when too close and comes back
+  // Where to shoot to hit the enemy: [angle, distance]
+  function aim(a, foe) {
+    const dx = foe.x - a.x, dy = foe.y - a.y, d = Math.hypot(dx, dy), lead = d / 420;
+    return [Math.atan2(dy - a.vy * lead, dx - a.vx * lead), d];
+  }
+  // Flies at the enemy, breaks off when too close and comes back. Returns how much it turns
   function attack(a, foe, dt) {
-    const dx = foe.x - a.x, dy = foe.y - a.y, d = Math.hypot(dx, dy), lead = d / 420, at = Math.atan2(dy - a.vy * lead, dx - a.vx * lead);
-    if (a.away <= 0 && d < a.r + foe.r + 40) { a.away = between(0.7, 1.4); a.out = at + Math.PI + between(-1.3, 1.3); }
+    const [at, d] = aim(a, foe);
+    if (a.away <= 0 && !a.moves.now && d < a.r + foe.r + 40) {
+      a.away = between(0.7, 1.4); a.out = at + Math.PI + between(-1.3, 1.3);
+      if (stage.time > a.plain && can(a, 'roll') && Math.random() < 0.5) { go(a, 'roll', Math.sign(turnTo(a.rot, a.out))); a.plain = stage.time + between(...SHOW); }
+    }
     a.away -= dt;
     const turn = turnTo(a.rot, a.away > 0 ? a.out : at);
-    steer(a, a.fly, dt, { turn: clamp(turn * 4), push: Math.abs(turn) < 1 ? 0.7 : 0.35 });
+    if (a.away <= 0 && stage.time > a.plain && Math.abs(turn) > BACKWARDS && can(a, 'loop')) { go(a, 'loop', Math.sign(turn)); a.plain = stage.time + between(...SHOW); }
+    else if (a.away <= 0 && d > REACH + foe.r + 120 && Math.abs(turn) < 0.25 && can(a, 'dash')) go(a, 'dash');
+    return control(a, a.fly, dt, turn, Math.abs(turn) < 1 ? 0.7 : 0.35);
+  }
+  function shoot(a, foe) {
+    const [at, d] = aim(a, foe);
+    if (a.moves.now === 'loop') return;   // not upside down
     if (Math.abs(turnTo(a.rot, at)) > AIM || d > REACH + foe.r) return;
     a.marks.forEach((m, i) => {
       if (m.name !== 'muzzle' || stage.time < (a.ready.get(i) ?? 0)) return;
       const w = weaponAt(m);
       a.ready.set(i, stage.time + w.every);
-      shootFrom(a, m, w, shots, stage.fx.play);
+      shootFrom(a, m, w, shots, stage.fx.play, {}, a.moves.at(m.x, m.y));
     });
   }
   // Nobody flies through another
   function apart(a, o, dt) {
     const x = a.x - o.x, y = a.y - o.y, l = Math.hypot(x, y) || 1, near = (a.r + o.r) * 0.8;
-    if (l < near) { a.vx += x / l * (near - l) * 12 * dt; a.vy += y / l * (near - l) * 12 * dt; }
+    if (l < near) { a.bx += x / l * (near - l) * 12 * dt; a.by += y / l * (near - l) * 12 * dt; }
   }
   function hurt(a, damage, x, y) {
     if (a.dead) return;
@@ -84,22 +129,34 @@ export function createAllies(stage, leader) {
     // Joins the formation
     add(id) {
       const hull = hullOf(rowOf('ships', id).hull), { parts } = builds.get(hull), s = craftSprite('ally-' + id, hull, parts), stats = statsOf(hull.id, parts), [x, y] = slot(pool.list.filter(a => !a.dead).length);
-      const a = createCraft({ x, y, px: x, py: y, rot: leader.rot, prot: leader.rot, vx: leader.vx, vy: leader.vy, sprite: s.id, marks: s.marks, r: Math.max(s.w, s.h) * 0.4, reach: Math.hypot(s.w, s.h) / 2, fly: flightWith(hull.id, lightness(stats)), health: stats.health, most: stats.health, away: 0, out: 0, name: name(), pitch: between(0.8, 1.3) });
-      a.foe = { body: a, get dead() { return a.dead; }, hurt: (...hit) => hurt(a, ...hit) };
+      const a = createCraft({ x, y, px: x, py: y, rot: leader.rot, prot: leader.rot, vx: leader.vx, vy: leader.vy, sprite: s.id, marks: s.marks, r: Math.max(s.w, s.h) * 0.4, reach: Math.hypot(s.w, s.h) / 2, fly: flightWith(hull.id, lightness(stats)), health: stats.health, most: stats.health, away: 0, out: 0, rest: 0, plain: 0, seen: new WeakSet(), name: name(), pitch: between(0.8, 1.3) });
+      a.moves = createMoves(a, { shakes: false });
+      Object.assign(a, { bx: a.vx, by: a.vy, light: lightness(stats) });
+      a.moves.look(s); a.moves.paint(hull);
+      a.foe = { body: a, get dead() { return a.dead; }, get evades() { return a.moves.now === 'roll' || a.moves.now === 'loop'; }, hurt: (...hit) => hurt(a, ...hit) };
       return pool.add(a);
     },
     clear() { pool.clear(); shots.clear(); fight = false; },
-    // enemies = the pool of targets
-    update(dt, enemies) {
+    // enemies = the pool of targets, fire = the pool of their shots
+    update(dt, enemies, fire) {
       const near = enemies.list.filter(e => !e.dead && Math.hypot(e.x - leader.x, e.y - leader.y) < NOTICE + e.r);
       fight = near.length > 0;
       let i = 0;
       for (const a of pool) {
         if (a.dead) continue;
         const place = i++, foe = near.reduce((best, e) => !best || Math.hypot(e.x - a.x, e.y - a.y) < Math.hypot(best.x - a.x, best.y - a.y) ? e : best, null);
-        if (foe) attack(a, foe, dt); else { a.away = 0; follow(a, place, dt); }
+        dodge(a, fire);
+        a.vx = a.bx; a.vy = a.by;   // steering changes only its own speed, that of a maneuver is added after it
+        if (!foe) a.away = 0;
+        const turn = foe ? attack(a, foe, dt) : follow(a, place, dt);
+        a.bx = a.vx; a.by = a.vy;
         for (const o of [leader, ...pool, ...near]) if (o !== a && !o.dead) apart(a, o, dt);
-        if (a.thrust > 0.05) for (const m of flamesOf(a)) stage.fx.stream(effectAt(m), ...placeOn(a, m), dt * a.thrust, { angle: a.rot, vx: a.vx, vy: a.vy, quiet: true });
+        const ox = a.bx, oy = a.by, speed = a.moves.step(dt, turn, stage);
+        if (a.moves.now === 'dash') a.thrust = 1;
+        a.x += (a.vx - ox) * dt; a.y += (a.vy - oy) * dt;
+        a.moves.trace(dt, turn, speed);
+        if (foe) shoot(a, foe);
+        if (a.thrust > 0.05) for (const m of flamesOf(a)) stage.fx.stream(effectAt(m), ...a.moves.at(m.x, m.y), dt * a.thrust, { angle: a.rot, vx: a.vx, vy: a.vy, quiet: true });
         a.lit = Math.max(0, a.lit - dt * 7);
       }
       for (const s of shots) { moveShot(s, dt, stage.fx.stream); if (s.life <= 0) shots.remove(s); }
@@ -107,7 +164,10 @@ export function createAllies(stage, leader) {
     // star = the one in the film, others are only shadows and nothing else is seen
     draw(g, alpha, star) {
       g.layer('allies', { z: -50 });   // over enemies, under the player
-      for (const a of pool) if (g.camera.sees(a.x, a.y, a.reach)) drawCraft(g, a, alpha, stage.time, star && a !== star ? { alpha: 0.2 } : undefined);
+      for (const a of pool) {
+        if (!star) a.moves.drawTrails(g, alpha);
+        if (g.camera.sees(a.x, a.y, a.reach)) drawCraft(g, a, alpha, stage.time, star && a !== star ? { alpha: 0.2 } : undefined, a.moves.pose(alpha));
+      }
       g.layer('shots'); for (const s of shots) g.object(s, alpha);
       if (star) return;
       g.layer('target-marks', { z: 1000 });
