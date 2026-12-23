@@ -238,12 +238,11 @@ export function createGameView(root) {
     stage.camera.jump(body.x, body.y);
     return true;
   }
-  // In front of the nearest patch of a biome
+  // Into the middle of the nearest patch of a biome
   function toBiome(id) {
     const { body } = pilot, to = field.biome(id);
     if (!to) return;
-    const a = Math.atan2(body.y - to.y, body.x - to.x), d = to.far + 60;
-    if (visit({ x: to.x + Math.cos(a) * d, y: to.y + Math.sin(a) * d, rot: a + Math.PI })) stage.particles.say(`${biomeName(to.row)} (${rarityName(to.row.rarity)})`.toUpperCase(), body.x, body.y - body.r - 14, { color: rowOf('rarities', to.row.rarity)?.color, font: 'tiny', rise: 10, life: 4 });
+    if (visit({ ...field.landing(to, body.r, (x, y) => strongholds.near(x, y, 300)), rot: body.rot })) stage.particles.say(`${biomeName(to.row)} (${rarityName(to.row.rarity)})`.toUpperCase(), body.x, body.y - body.r - 14, { color: rowOf('rarities', to.row.rarity)?.color, font: 'tiny', rise: 10, life: 4 });
   }
   function unload() { for (const m of rowsOf('materials')) stage.data[m.id] = 0; stage.data.cargo = 0; }
   // Without fuel: robots come for the ship, the picture is black by now
