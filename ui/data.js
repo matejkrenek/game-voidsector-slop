@@ -5,8 +5,9 @@ export const numbers = { iron: ['Iron', 128, 999], crystal: ['Crystal', 46, 999]
 
 // Settings: 0 to 1, remembered in the browser
 export const SETTINGS = { master: ['Master volume', 0.8], music: ['Music', 0.6], effects: ['Effects', 0.8], interface: ['Interface', 0.8], glow: ['Glow', 0.6], scanlines: ['Scanlines', 0.5] };
+const SWITCHED = { fps: 0 };   // switches, 0 or 1
 const KEY = 'voidsector-settings';
-export const settings = Object.fromEntries(Object.entries(SETTINGS).map(([k, [, v]]) => [k, v]));
+export const settings = { ...Object.fromEntries(Object.entries(SETTINGS).map(([k, [, v]]) => [k, v])), ...SWITCHED };
 try { for (const [k, v] of Object.entries(JSON.parse(localStorage.getItem(KEY)) ?? {})) if (k in settings && v >= 0 && v <= 1) settings[k] = v; } catch {}
 export const uiVolume = () => settings.master * settings.interface;
 export const musicVolume = () => settings.master * settings.music;
@@ -33,6 +34,7 @@ export const sample = d => Object.assign(d, {
 });
 
 export const commands = {
+  fps: { name: 'FPS on or off', run() { setSetting('fps', settings.fps ? 0 : 1); } },
   fullscreen: {
     name: 'Fullscreen on or off',
     run() {

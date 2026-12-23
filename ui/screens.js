@@ -4,7 +4,7 @@ import { createElement } from 'engine';
 const make = list => list.map(([id, type, more]) => createElement(type, { id, ...more }));
 const at = (a, x, y, w, h, more) => ({ a, x, y, w, h, ...more });
 const crt = id => [id, 'crt', { name: 'CRT screen', lock: true }];
-const fps = id => [id, 'text', { name: 'Frames per second', text: '{fps} FPS', font: 'tiny', tone: 'dim', edge: 'none', align: 0.5, ...at('ct', 0, 8, 60, 12) }];
+const fps = id => [id, 'fps', { name: 'Frames per second', ...at('ct', 0, 8, 60, 12) }];
 
 export const screens = () => [
   {
@@ -23,7 +23,8 @@ export const screens = () => [
       ...['master', 'music', 'effects', 'interface'].map((value, i) => ['s-' + value, 'slider', { name: value[0].toUpperCase() + value.slice(1), value, ...at('cc', -115, -52 + i * 34, 200, 24) }]),
       ['s-display', 'text', { name: 'Display', text: 'DISPLAY', font: 'tiny', tone: 'dim', edge: 'none', ...at('cc', 115, -78, 200, 14) }],
       ...['glow', 'scanlines'].map((value, i) => ['s-' + value, 'slider', { name: value[0].toUpperCase() + value.slice(1), value, ...at('cc', 115, -52 + i * 34, 200, 24) }]),
-      ['s-full', 'toggle', { name: 'Fullscreen', ...at('cc', 115, 12, 200, 16) }],
+      ['s-full', 'toggle', { name: 'Fullscreen', value: 'fullscreen', ...at('cc', 115, 12, 200, 16) }],
+      ['s-fps-on', 'toggle', { name: 'Show FPS', value: 'fps', action: 'do:fps', ...at('cc', 115, 34, 200, 16) }],
       ['s-back', 'button', { name: 'Back', text: 'BACK', font: 'small', look: 'solid', align: 0.5, key: 'Esc', action: 'go:menu', ...at('cc', -180, 100, 70, 20), snd: { press: 'back' } }],
       fps('s-fps'),
       crt('s-crt')
@@ -33,14 +34,13 @@ export const screens = () => [
   {
     id: 'hud', name: 'HUD', music: 'drift', els: make([
       ['h-level', 'text', { name: 'Level', hide: true, text: 'LEVEL {level}', font: 'text', edge: 'none', ...at('lt', 18, 13, 90, 17) }],
-      ['h-xp', 'bar', { name: 'Experience', hide: true, value: 'xp', label: '', parts: 0, ...at('lt', 18, 33, 90, 3) }],
-      ...['iron', 'crystal', 'plasma', 'dark'].map((value, i) => ['h-' + value, 'material', { name: value === 'dark' ? 'Dark matter' : value[0].toUpperCase() + value.slice(1), value, ...at('rt', -18, 13 + i * 15, 112, 15) }]),
-      ['h-hull', 'bar', { name: 'Hull', value: 'hp', label: 'HULL', parts: 20, ...at('lb', 18, -16, 104, 20) }],
-      // Fuel over the hull on the left, ammo on the right, cargo under the materials
-      ['h-fuel', 'bar', { name: 'Fuel', value: 'fuel', label: 'FUEL', parts: 20, ...at('lb', 18, -42, 104, 20) }],
-      ['h-cargo', 'stock', { name: 'Cargo', value: 'cargo', ...at('rt', -18, 77, 112, 15) }],
-      ['h-bullets', 'stock', { name: 'Gun ammo', value: 'bullets', ...at('rb', -18, -31, 112, 15) }],
-      ['h-rockets', 'stock', { name: 'Rockets', value: 'rockets', ...at('rb', -18, -16, 112, 15) }],
+      ['h-xp', 'bar', { name: 'Experience', hide: true, value: 'xp', parts: 0, ...at('lt', 18, 33, 90, 3) }],
+      ['h-hold', 'hold', { name: 'Materials and cargo', ...at('rt', -18, 13, 200, 11) }],
+      // Fuel over the hull on the left, ammo on the right
+      ['h-hull', 'bar', { name: 'Hull', value: 'hp', parts: 0, ...at('lb', 18, -14, 104, 9) }],
+      ['h-fuel', 'bar', { name: 'Fuel', value: 'fuel', parts: 0, ...at('lb', 18, -26, 104, 9) }],
+      ['h-bullets', 'stock', { name: 'Gun ammo', value: 'bullets', ...at('rb', -18, -26, 70, 11) }],
+      ['h-rockets', 'stock', { name: 'Rockets', value: 'rockets', ...at('rb', -18, -13, 70, 11) }],
       ['h-compass', 'compass', { name: 'Compass', hide: true, ...at('cb', 0, -12, 80, 80) }],
       ['h-menu', 'button', { name: 'Back to menu', text: 'MENU', look: 'none', key: 'Esc', action: 'go:menu', ...at('rb', 0, 0, 0, 0), snd: { press: 'back' } }],
       fps('h-fps'),
