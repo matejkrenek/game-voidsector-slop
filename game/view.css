@@ -10,9 +10,9 @@
 .debug .music{display:grid;grid-template-columns:1fr 1fr;gap:4px}
 .debug .music button{justify-content:flex-start;overflow:hidden}
 .debug [data-do=arm]{margin-bottom:6px}
-.debug .enemies{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;margin-bottom:4px}
-.debug .enemies button{flex-direction:column;gap:3px;padding:6px 2px;font-size:11px;white-space:normal}
-.debug .enemies canvas{width:40px;height:40px;object-fit:contain;image-rendering:pixelated}
+.debug .crafts{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;margin-bottom:4px}
+.debug .crafts button{flex-direction:column;gap:3px;padding:6px 2px;font-size:11px;white-space:normal}
+.debug .crafts canvas{width:40px;height:40px;object-fit:contain;image-rendering:pixelated}
 .debug .gauges{display:grid;gap:4px;margin:8px 0}
 .debug .gauges label{display:grid;grid-template-columns:1fr auto;gap:0 8px}
 .debug .gauges label[hidden]{display:none}
