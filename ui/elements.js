@@ -12,10 +12,10 @@ import { drawBurning, drawHeat, drawSunName, drawSunWay } from './sun.js';
 import { drawBoot, drawOutage } from './outage.js';
 import { drawNotice, drawScan } from './scan.js';
 import { drawEntry } from './archive.js';
-import { drawPins } from './pins.js';
+import { drawPins, drawResearch } from './pins.js';
 import { drawBuilder, tileAt } from './builder.js';
 import { drawDock, drawGain, drawYard, listOf, markAt } from './dock.js';
-import { inPanel, rowAt, sideAt, walk } from './panel.js';
+import { barAt, inPanel, roll, rollTo, rowAt, sideAt, walk } from './panel.js';
 import { drawTree } from './tree.js';
 import { SOLID, sign } from './signs.js';
 import { SETTINGS, setSetting, settings, uiVolume } from './data.js';
@@ -223,6 +223,7 @@ export const elements = {
     draw: drawRadar
   },
   compass: { name: 'Compass', size: [80, 80], make: {}, props: [], draw: drawCompass },
+  research: { name: 'Running research', size: [200, 16], make: {}, props: [], draw: drawResearch },
   pins: { name: 'Pinned recipes', size: [200, 75], make: {}, props: [], draw: drawPins },
   goal: { name: 'Goal: the base', size: [140, 12], make: {}, props: [], draw: drawGoal },
   trader: { name: 'Merchant nearby', size: [120, 12], make: {}, props: [], draw: drawTrader },
@@ -257,9 +258,23 @@ export const elements = {
   dock: {
     name: 'Panel in the dock', size: [264, 230], make: { action: 'do:dock', of: '' }, props: [{ k: 'of', label: 'Shows', type: 'select', options: [['', 'The dock'], ['trade', 'A merchant'], ['archive', 'The archive']] }, ACTION],
     at(el, b, host, p) { const list = listOf(el, host.data), i = list ? rowAt(list, b, p) : -1; return i >= 0 ? { key: 'row' + i, i, side: sideAt(b, p[0]) } : list && inPanel(list, b, p) ? { key: 'none', i: -1 } : null; },   // between the rows nothing happens, aside of it the list closes
-    press(el, b, host, { i, side }) {
-      const list = listOf(el, host.data), row = list.rows[i];
-      if (!row) return;
+    // Something is done once the pointer is released where it was pressed, until then the list can be dragged
+    press(el, b, host, to) { const list = listOf(el, host.data); list.held = { to, from: null, scroll: list.scroll ?? 0, moved: false }; },
+    drag(el, b, host, p) {
+      const list = listOf(el, host.data), held = list?.held;
+      if (!held) return;
+      if (!held.from) { held.from = p; held.bar = barAt(list, b, p); }
+      const by = p[1] - held.from[1];
+      if (Math.abs(by) > 4 || held.bar) held.moved = true;
+      if (held.moved) rollTo(list, b, held.scroll + (held.bar ? by * held.bar : -by));
+    },
+    wheel(el, b, host, by) { const list = listOf(el, host.data); if (list) roll(list, b, by * 0.45); },
+    release(el, b, host, p) {
+      const list = listOf(el, host.data), held = list?.held;
+      if (!held) return;
+      list.held = null;
+      const { i, side } = held.to, row = list.rows[i];
+      if (!row || !p || held.moved || rowAt(list, b, p) !== i) return;
       // A finger first chooses what is paid, so that its name can be read, and buys it with another touch
       if (i !== list.at) { list.hover?.(i); if (row.cost.length) return; }
       if ((row.shift ? list.shift?.(side) : list.use?.()) === false) host.sound?.play('deny');

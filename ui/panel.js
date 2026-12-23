@@ -2,7 +2,8 @@
 // Rows are from game/dock.js and game/trade.js, `as` is the shape and `group` the name over them:
 //   tile = a picture with a name and a price or a word (`tag`), `about` = a line on it at the bottom, in the colour `tone`, `limit` = the same in red before anything else, good = a small one with a price only, its name is at the bottom of the panel, gauge = supplies of the ship and what filling them costs, or something that goes on with a word (`fitted`),
 //   store and move = materials between the ship on the left and the base on the right, ask = a question, line (the usual one) = a sign and a name.
-// icon: id of a sprite or a canvas, without it `colors` of lamps or a sign. The panel scrolls by itself to the chosen row
+// icon: id of a sprite or a canvas, without it `colors` of lamps or a sign. The panel scrolls by itself to the row chosen by arrows, by the wheel and by dragging it or its bar. list.scroll = where it is, list.to = where it goes
+// list.help = a line or two under the title, what the thing is for
 import { canvasOf, drawText, measure, picture, spriteOf, wrap } from 'engine';
 import { wareName, wareOf } from '../data/wares.js';
 import { GAUGES, GREEN } from './look.js';
@@ -99,17 +100,24 @@ function layout(rows, w) {
   }
   return { boxes, captions, h: low + SPACE, foot: foot ? FOOT : 0 };
 }
+const HELP = 10;   // a line of help
+const helpOf = (list, w) => list.help ? wrap(list.help, 'micro', w - PAD * 2) : [], headOf = (list, w) => { const n = helpOf(list, w).length; return HEAD + (n ? n * HELP + 5 : 0); };
 // The same for a panel in its element. Its height is that of its rows, up to the element
 function placed(list, b) {
-  const all = layout(list.rows, b.w), seen = Math.min(all.h, b.h - HEAD - all.foot);
-  return { ...all, seen, top: b.y + HEAD - Math.min(list.scroll ?? 0, all.h - seen) };
+  const all = layout(list.rows, b.w), head = headOf(list, b.w), seen = Math.min(all.h, b.h - head - all.foot);
+  return { ...all, head, seen, top: b.y + head - Math.min(list.scroll ?? 0, all.h - seen) };
 }
 export function rowAt(list, b, [x, y]) {
   const all = placed(list, b);
-  if (y < b.y + HEAD || y >= b.y + HEAD + all.seen) return -1;
+  if (y < b.y + all.head || y >= b.y + all.head + all.seen) return -1;
   return all.boxes.findIndex(p => x >= b.x + p.x - GAP / 2 && x < b.x + p.x + p.w + GAP / 2 && y >= all.top + p.y - GAP / 2 && y < all.top + p.y + p.h + GAP / 2);
 }
-export const inPanel = (list, b, [, y]) => { const all = placed(list, b); return y >= b.y && y < b.y + HEAD + all.seen + all.foot; };
+export const inPanel = (list, b, [, y]) => { const all = placed(list, b); return y >= b.y && y < b.y + all.head + all.seen + all.foot; };
+// Scrolls by pixels, or at once to a place under a finger
+export function roll(list, b, by) { list.to = Math.max(0, Math.min(placed(list, b).h - placed(list, b).seen, (list.to ?? list.scroll ?? 0) + by)); list.rolled = true; }
+export function rollTo(list, b, to) { list.to = 0; roll(list, b, to); list.scroll = list.to; }
+// Is this over the bar at the side? How many pixels of the list one pixel of it is
+export function barAt(list, b, [x, y]) { const { h, seen, head } = placed(list, b); return h > seen + 1 && x > b.x + b.w - 9 && y >= b.y + head && y < b.y + head + seen ? h / seen : 0; }
 // Where rows are in the picture, for the arrows
 export const layoutOf = list => { if (!list.box) return []; const { boxes, top } = placed(list, list.box); return boxes.map(p => ({ ...p, x: list.box.x + p.x, y: top + p.y })); };
 // Which way a material goes: the left half to the ship, the right one to the base
@@ -200,22 +208,27 @@ export function drawPanel(g, b, list, c) {
   const m = c.memory, p = c.pointer?.join();
   list.box = b;   // for the arrows
   // The pointer chooses only when it moves, so that arrows work under it
-  if (p !== m.p) { m.p = p; const i = p ? rowAt(list, b, c.pointer) : -1; if (i >= 0) list.hover?.(i); }
-  const all = placed(list, b), { boxes, captions, seen, foot } = all, now = boxes[list.at], most = all.h - seen;
-  // The chosen row is always whole
-  const want = now ? Math.max(0, Math.min(most, Math.max(Math.min(list.scroll ?? 0, now.y - CAPTION - SPACE), now.y + now.h + SPACE - seen))) : 0;
+  const name = () => list.title + '/' + list.at;
+  if (p !== m.p || list.rolled) { m.p = p; const i = p && !list.held ? rowAt(list, b, c.pointer) : -1; if (i >= 0 && i !== list.at) { list.hover?.(i); m.chosen = name(); } }
+  const all = placed(list, b), { boxes, captions, seen, foot, head } = all, now = boxes[list.at], most = all.h - seen;
+  // What was chosen in another way than by the pointer is always whole
+  const to = list.to ?? list.scroll ?? 0, chosen = m.chosen !== name();
+  m.chosen = name();
+  const want = list.to = Math.max(0, Math.min(most, now && chosen ? Math.max(Math.min(to, now.y - CAPTION - SPACE), now.y + now.h + SPACE - seen) : to));
   list.scroll = c.live ? want + ((list.scroll ?? 0) - want) * Math.exp(-c.dt * 14) : want;
-  const top = b.y + HEAD - Math.min(list.scroll, most);
-  g.fillStyle = GREEN.back + 'e6'; g.fillRect(b.x, b.y, b.w, HEAD + seen + foot);
+  if (Math.abs(list.scroll - want) < 0.5) list.rolled = false;
+  const top = b.y + head - Math.min(list.scroll, most);
+  g.fillStyle = GREEN.back + 'e6'; g.fillRect(b.x, b.y, b.w, head + seen + foot);
   g.fillStyle = GREEN.fill; g.fillRect(b.x, b.y, b.w, HEAD);
   if (list.icon) drawIcon(g, list, b.x + PAD + 9, b.y + HEAD / 2, 18, GREEN.ink);
   write(g, list.title.toUpperCase(), b.x + PAD + (list.icon ? 25 : 0), b.y, b.w, HEAD, { font: 'small', color: GREEN.main });
+  helpOf(list, b.w).forEach((t, i) => write(g, t, b.x + PAD, b.y + HEAD + 3 + i * HELP, b.w, HELP, { font: 'micro', color: GAUGES.ink }));
   g.save();
-  g.beginPath(); g.rect(b.x, b.y + HEAD, b.w, seen); g.clip();
+  g.beginPath(); g.rect(b.x, b.y + head, b.w, seen); g.clip();
   for (const { text, x, y } of captions) write(g, text, b.x + x, top + y - 1, 120, CAPTION - 2, { font: 'micro', color: GREEN.dim });
   list.rows.forEach((r, i) => {
     const box = { ...boxes[i], x: b.x + boxes[i].x, y: top + boxes[i].y }, lit = i === list.at, as = r.as ?? 'line';
-    if (box.y > b.y + HEAD + seen || box.y + box.h < b.y + HEAD) return;
+    if (box.y > b.y + head + seen || box.y + box.h < b.y + head) return;
     if (as !== 'store' && (lit || !FLAT.has(as))) { g.fillStyle = lit ? LIT : GREEN.fill + 'b0'; g.fillRect(box.x, box.y, box.w, box.h); }
     if (as === 'tile' && c.data.pins?.some(p => p.name === (r.pin ?? r.name))) sign(g, 'pin', box.x + box.w - 10, box.y + 3, 7, GREEN.main);
     shapes[as](g, r, box, lit, lit && c.pointer && rowAt(list, b, c.pointer) === i ? sideAt(b, c.pointer[0]) : 0);
@@ -223,8 +236,8 @@ export function drawPanel(g, b, list, c) {
   g.restore();
   // More above or below
   g.fillStyle = GREEN.main;
-  if (most > 1) { const k = seen / all.h; g.fillRect(b.x + b.w - 3, b.y + HEAD + Math.min(list.scroll, most) * k, 1.5, seen * k); }
-  if (foot && list.rows[list.at]) drawFoot(g, list.rows[list.at], b.x, b.y + HEAD + seen, b.w, foot);
+  if (most > 1) { const k = seen / all.h; g.fillRect(b.x + b.w - 4, b.y + head + Math.min(list.scroll, most) * k, 3, seen * k); }
+  if (foot && list.rows[list.at]) drawFoot(g, list.rows[list.at], b.x, b.y + head + seen, b.w, foot);
 }
 // The name and the whole price of what is chosen, and what comes with it
 function drawFoot(g, r, x, y, w, h) {

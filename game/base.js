@@ -1,7 +1,7 @@
-// The player's base, the first goal of the game: its core and rooms are put down in the build mode (builder.js), paid with materials and built by robots, one after another. Without robots (robots.js) what is put down is only an outline: the ship brings materials to it, from near enough they fly over by themselves, and it grows with them until it is full. Then the ship can fly in and dock (dock.js).
+// The player's base, the first goal of the game: its core and rooms are put down in the build mode (builder.js), paid with materials and built by robots, one after another. Without robots (robots.js) what is put down is only an outline: the ship brings materials to it, from near enough they fly over by themselves, and it grows with them until it is full. What is in the storage of the base goes there by itself too, wherever the ship is. Then the ship can fly in and dock (dock.js).
 // The base is a plan of a building (engine/2d/building.js) with the block Home core (art/blocks.js), rooms and corridors are more blocks of the same plan (plan.js). Their prices are in the Database, table Building blocks.
 // Docking: the ship flies into the bay from below, the base takes it over, turns it to the way out and closes the roof, leave() lets it out again. Without fuel the ship can be brought back, but not its cargo.
-// The HUD reads data.goal: { cost: [{ id, have, need }], ready, home: null | { angle, far }, tow: null | { way: 'tow' = robots come | 'blow' = self-destruct, cargo, left: seconds of its countdown or 0, far: robots do not reach so far, over: there is no base to wake up in } }
+// The HUD reads data.goal: { cost: [{ id, have, need }], ready, home: null | { angle, far }, tow: null | { way: 'tow' = robots come | 'blow' = self-destruct | 'glide' = near enough to get home on the reserve, cargo, left: seconds of its countdown or 0, far: robots do not reach so far, over: there is no base to wake up in } }
 import { cellsOf, composeBuilding, makeSprite, rowOf, rowsOf, spriteOf } from 'engine';
 import { BAYS } from '../art/blocks.js';
 import { isGood, wareOf, waresOf } from '../data/wares.js';
@@ -166,16 +166,18 @@ export function createBase(stage, pilot, field, { onDock, onTow, onBlow = () => 
   // How far each entry is, 0 to 1: the corridor first, then the room
   function parted(plan) { const k = filled(plan), { tube } = plan; return plan.entries.length < 2 ? [k] : [tube > 0 ? clamp(k / tube) : 1, tube < 1 ? clamp((k - tube) / (1 - tube)) : 1]; }
   const reaches = plan => { const near = hands().near + ship.r; return plan.entries.map(boxOf).some(m => Math.hypot(Math.max(0, Math.abs(home.x + m.x - ship.x) - m.w / 2), Math.max(0, Math.abs(home.y + m.y - ship.y) - m.h / 2)) < near); };
+  // From the hold of a ship that is near, and from the storage of the base wherever the ship is
   function deliver(dt, free) {
     clank -= dt;
     flow = Math.min(3, flow + dt * hands().flow);
     for (const plan of [...plans]) {
-      if (free && !dock && reaches(plan)) while (flow >= 1) {
-        const piece = take(plan, data, 1);
+      const near = free && !dock && reaches(plan);
+      while (flow >= 1) {
+        const own = near && take(plan, data, 1), piece = own || home.done && take(plan, data.store, 1);
         if (!piece) break;
         flow--;
         const times = parted(plan), m = boxOf(plan.entries[Math.max(0, times.findIndex(t => t < 1))]);
-        loads.push({ hand: true, sprite: field.piece(piece.id, Math.random() < 0.5 ? '-small' : ''), color: wareOf(piece.id).color, wait: 0, t: 0, x: ship.x, y: ship.y, to: [m.x + (Math.random() - 0.5) * m.w * 0.7, m.y + (Math.random() - 0.5) * m.h * 0.7], bend: (Math.random() - 0.5) * 40 });
+        loads.push({ hand: true, sprite: field.piece(piece.id, Math.random() < 0.5 ? '-small' : ''), color: wareOf(piece.id).color, wait: 0, t: 0, x: own ? ship.x : home.x, y: own ? ship.y : home.y, to: [m.x + (Math.random() - 0.5) * m.w * 0.7, m.y + (Math.random() - 0.5) * m.h * 0.7], bend: (Math.random() - 0.5) * 40 });
       }
       if (filled(plan) < 1) continue;
       plans = plans.filter(p => p !== plan);
@@ -268,11 +270,14 @@ export function createBase(stage, pilot, field, { onDock, onTow, onBlow = () => 
   }
   // The core as an outline
   const core = () => home && !home.done ? plans.find(p => p.entries[0].block?.part === CORE) : null, towed = () => !!home?.done && robots.level > 0 && Math.hypot(home.x - ship.x, home.y - ship.y) <= robots.tow;
+  const gliding = () => !!home?.done && !dock && data.fuel <= 0 && Math.hypot(home.x - ship.x, home.y - ship.y) <= hands().glide;
   const needs = () => { const plan = core(); return plan ? costFrom(Object.entries(plan.need).map(([id, need]) => ({ id, need })), data).map(c => ({ ...c, have: c.have + (plan.got[c.id] ?? 0) })) : home ? [] : price(); };
-  const tell = stuck => { data.goal = { cost: needs(), ready: !home && paid(), tow: stuck ? { way: towed() ? 'tow' : 'blow', cargo: heldOf(data), left: blow, far: !!home?.done && robots.level > 0, over: !home?.done } : null, home: home && !camera.sees(home.x, home.y, 20) ? { angle: Math.atan2(home.y - ship.y, home.x - ship.x), far: Math.hypot(home.x - ship.x, home.y - ship.y) } : null }; };   // the HUD
+  const tell = stuck => { data.goal = { cost: needs(), ready: !home && paid(), tow: stuck ? { way: gliding() ? 'glide' : towed() ? 'tow' : 'blow', cargo: heldOf(data), left: blow, far: !!home?.done && robots.level > 0, over: !home?.done } : null, home: home && !camera.sees(home.x, home.y, 20) ? { angle: Math.atan2(home.y - ship.y, home.x - ship.x), far: Math.hypot(home.x - ship.x, home.y - ship.y) } : null }; };   // the HUD
   return {
     // Is the ship in its hands? Nothing hurts it then
     get busy() { return !!dock; },
+    // Without fuel, but so near that the reserve is enough to get there?
+    get gliding() { return gliding(); },
     // Controls of the ship by now, null = the usual ones
     get input() {
       return dock ? dock.step === 'out' ? AWAY : IDLE : null;
@@ -369,6 +374,8 @@ export function createBase(stage, pilot, field, { onDock, onTow, onBlow = () => 
     welcome() { sfx.play('pit-drop', { x: home.x, y: home.y }); if (!job) crew.call(robots.count, [[home.x, home.y - 40]], { boxes: [{ x: home.x, y: home.y, w: HALF * 2 - 12, h: HALF * 2 - 12 }], time: WELCOME, way: 'ring', stay: 0.5 }); },
     // Is anything only an outline yet?
     get waits() { return plans.length > 0; },
+    // Does any of them need more than there is in the storage?
+    get short() { return plans.some(p => missing(p).some(c => !home.done || (data.store[c.id] ?? 0) < c.need)); },
     // What outlines still need, for the element `needs`: [{ x, y: over each of them in the world, cost: [{ id, need, held: is some of it in the hold }] }]
     get needs() { return home ? plans.map(p => { const m = boxOf(p.entries.at(-1)); return { x: home.x + m.x, y: home.y + m.y - m.h / 2, cost: missing(p).map(c => ({ ...c, held: (data[c.id] ?? 0) >= 1 })) }; }) : []; },
     // The roof opens over a docked ship that is being worked on
@@ -396,7 +403,7 @@ export function createBase(stage, pilot, field, { onDock, onTow, onBlow = () => 
     wait(dt) { crew.update(dt, true); tell(false); },
     // After the ship has moved. free = it can dock now
     update(dt, free) {
-      const stuck = !dock && data.fuel <= 0, tow = stuck && towed(), press = asked || input.hit(tow ? 'build' : 'destruct');
+      const dry = !dock && data.fuel <= 0, stuck = dry && !gliding(), tow = stuck && towed(), press = asked || input.hit(tow ? 'build' : 'destruct');
       asked = false;
       refit();
       if (!stuck || tow) blow = 0;
@@ -421,7 +428,7 @@ export function createBase(stage, pilot, field, { onDock, onTow, onBlow = () => 
       }
       crew.update(dt);
       ship.parked = !!dock;
-      tell(stuck);
+      tell(dry);
     },
     draw(g, alpha) {
       const { time } = stage;

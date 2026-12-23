@@ -17,6 +17,7 @@ export const ACTIONS = { fire: ['Space', 'Mouse0', 'Pad7', 'Pad0'], rocket: ['Ke
 
 // Steering with the mouse: how eagerly the nose goes after the pointer, how much faster than with keys, the push of side thrusters (A and D) against the engines, and how far the pointer has to move (px of the view) before the ship turns to it again after a half loop
 const EAGER = 4.5, QUICK = 1.5, SIDE = 0.55, MOVED = 12;
+const RESERVE = 0.45;   // push of the engines without fuel near the base
 const LOOSE = 0.3;   // drag of a ship without power against the usual one
 const SLOW = 0.4;   // weapons that wait at least this long between shots show it in the HUD, the waiting of faster ones would only flicker
 
@@ -26,9 +27,10 @@ export const shade = dim => '#' + [1, 0.97, 1.1].map(k => Math.round(Math.min(25
 // can(id) = does the ship have the ability: 'dash', 'light', 'guard', 'shockwave' (game/owned.js). Without it the ship has all of them
 // level(id) = levels of abilities and tools, 1 to 3 (levels.js)
 // ahead = what is in the way of the ship (guard.js), without it there is no crash guard
+// reserve() = may it fly slowly without fuel?
 // supplies = from supplies.js, the ship then burns fuel and uses up ammo. Without them it has no end of both
 // A stage calls update and draw, the ship has to be chosen first
-export function createPilot(stage, id = 'flown-ship', { onWave, onLight, ahead, supplies, can = () => true, level = () => 1 } = {}) {
+export function createPilot(stage, id = 'flown-ship', { onWave, onLight, ahead, supplies, reserve = () => false, can = () => true, level = () => 1 } = {}) {
   const ship = { x: 0, y: 0, px: 0, py: 0, vx: 0, vy: 0, rot: -Math.PI / 2, prot: -Math.PI / 2, sprite: id, thrust: 0, lit: 0, hurt: 0, spin: 0, adrift: false, dim: 0, size: 1, heavy: 1, agile: 1, voice: 1, marks: [] }, shots = createPool();
   let marks = [], nose = 0, hull = null, fly = null, shock = null, ready = new Map(), wave = 0, left = null, shot = { bullets: -1, rockets: -1 }, asked = new Set(), parts = {}, stats = null, extra = 0, whole = false;   // left: where the pointer was when a half loop began. whole: a dash asked by a button lasts as long as it can, extra: weight added in the debug menu
   const now = id => tuned(id, level(id));   // the row of an ability at the level of the ship
@@ -126,7 +128,7 @@ export function createPilot(stage, id = 'flown-ship', { onWave, onLight, ahead, 
       if (stick) { const d = Math.atan2(stick.y, stick.x) - ship.rot; turn = Math.max(-1, Math.min(1, Math.atan2(Math.sin(d), Math.cos(d)) * 4)); push = Math.hypot(stick.x, stick.y); }
       const dead = supplies && !supplies.hasFuel, quick = ['roll', 'dash', 'loop'].find(id => asked.delete(id));   // without fuel it only drifts and turns
       ship.cold = dead;
-      if (dead) push = slide = 0;
+      if (dead) { const k = reserve() ? RESERVE : 0; push *= k; slide *= k; ship.cold = !k; }
       if ((input.hit('light') || asked.delete('light')) && can('light') && (!dead || light.phase)) light.ask();
       const swift = light.step(dt, { turn, brake: input.down('down') && !stick, fuel: !dead, top: top() }), fast = swift !== null;   // at light speed there is nothing else to do
       if (guard?.watch(can('guard') && !dead && !fast && !ship.adrift && (!moves.now || moves.now === 'dash' && !guard.on || moves.now === 'roll' && guard.on))) moves.stop();   // a dash or a half loop is the pilot's own way out

@@ -63,6 +63,7 @@ export function createBlueprints(stage, { owned, lab }) {
       if (data.notice && (data.notice.t += dt) > data.notice.long) data.notice = null;
       while (queue.length && (!row(queue[0]) || has(row(queue[0])))) { queue.shift(); t = 0; }
       const room = queue.length ? lab() : null, r = room && row(queue[0]);
+      data.research = r ? { name: blueprintName(r), left: Math.ceil((r.time - t) / (room.power ?? 1)), part: Math.min(1, t / Math.max(1, r.time)), more: queue.length - 1 } : null;   // for the HUD
       if (!r || (t += dt * (room.power ?? 1)) < r.time) return;
       learn(r.id);
       say(signOf(r), 'VYZKOUMÁNO: ' + blueprintName(r).toUpperCase(), r.opens === 'ability' ? 'NOVÁ SCHOPNOST LODI' : r.opens === 'upgrade' ? 'VYLEPŠÍŠ V HANGÁRU' : '');
