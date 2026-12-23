@@ -28,5 +28,11 @@ export function abilityOf(hull, parts) {
     cannon: Math.round(assemble(hullOf(hull), parts).marks.filter(m => m.name === 'muzzle').reduce((sum, m) => { const w = weaponAt(m); return sum + w.damage / w.every; }, 0))
   };
 }
-// Where a socket of a hull is from the middle of the ship, nose to the right like its marks (wholeSprite in the engine)
-export function socketAt(hull, parts, path) { const root = hullOf(hull), mx = (root.w - 1) >> 1, my = (root.h - 1) >> 1, s = assemble(root, parts).sockets.find(s => s.path === path); return s ? { x: my - s.y, y: s.x - mx } : { x: 0, y: 0 }; }
+// Mounts of a ship with their place from its middle, nose to the right like its marks (wholeSprite in the engine): sockets with { at: the joint, box: what can be pointed at: the part, or a small square around an empty one }
+export function mountsOf(hull, parts) {
+  const root = hullOf(hull), { sockets, pieces } = assemble(root, parts), mx = (root.w - 1) >> 1, my = (root.h - 1) >> 1, turned = (x, y) => ({ x: my - y, y: x - mx });
+  return sockets.map(s => {
+    const p = s.part && pieces.find(p => p.path === s.path), at = turned(s.x, s.y);
+    return { ...s, at, box: p ? { ...turned(p.x + (p.part.w - 1) / 2, p.y + (p.part.h - 1) / 2), w: p.part.h, h: p.part.w } : { ...at, w: 7, h: 7 } };
+  });
+}

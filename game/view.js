@@ -65,7 +65,7 @@ export function createGameView(root) {
     after: () => stage.paper.focus({ preventScroll: true })
   });
   const stage = createStage2d(root, {
-    height: 270, background: GREEN.back, bloom: 0.5, live: ['hud', 'talk', 'execution', 'opening'], behind: ['studio', 'menu', 'settings', 'core'], over: ['dock', 'place', 'over'], muffled: ['talk', 'dock', 'place', 'over'], actions: { ...ACTIONS, talk: ['KeyF', 'Pad8'], order: ['KeyG', 'Pad10'] }, hearing: { reach: 900 },
+    height: 270, background: GREEN.back, bloom: 0.5, live: ['hud', 'talk', 'execution', 'opening'], behind: ['studio', 'menu', 'settings', 'core'], over: ['dock', 'over'], muffled: ['talk', 'dock', 'over'], actions: { ...ACTIONS, talk: ['KeyF', 'Pad8'], order: ['KeyG', 'Pad10'] }, hearing: { reach: 900 },
     update(dt, stage) {
       if (!menu) return;
       makeRoom(dt);
@@ -77,7 +77,7 @@ export function createGameView(root) {
       const alive = !player.dead, moves = alive || player.phase === 'dying';   // a lost ship still drifts for a while
       talk.update(dt, base.busy || crash.out, crash.out && moves);
       if (!talk.partner && stage.input.hit('order')) allies.order();
-      if (moves) { pilot.update(dt, { ...stage, time: stage.time, input: crash.input ?? base.input ?? talk.input }); base.update(dt, !talk.partner && !crash.out); dock.update(dt, stage.ui.screen === 'place'); field.update(dt, base.busy || crash.out); }
+      if (moves) { pilot.update(dt, { ...stage, time: stage.time, input: crash.input ?? base.input ?? talk.input }); base.update(dt, !talk.partner && !crash.out); dock.update(dt); field.update(dt, base.busy || crash.out); }
       if (alive) save.update(dt);
       allies.update(dt, targets.pool, targets.fire, talk.partner);
       targets.update(dt, pilot.shots, allies.shots);
@@ -165,7 +165,7 @@ export function createGameView(root) {
   }
   // From the menu to the game and back. was = a saved game
   function turn(id, was) {
-    const game = ['core', 'hud', 'talk', 'execution', 'dock', 'place', 'over'].includes(id);
+    const game = ['core', 'hud', 'talk', 'execution', 'dock', 'over'].includes(id);
     if (id === 'hud') tune();
     if (!menu) return;
     if (id !== 'opening') opening.end();
