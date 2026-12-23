@@ -1,14 +1,15 @@
-// The debug menu over the running game: try music, another ship, how much of everything it has, and enemies to shoot at. Opened by the button on the left or the key under Esc, the game does not stop.
-// Create it before the stage, so that it gets its key first. on: { situations: [{ id, name }], enemies(): [{ id, name }], picture(id): canvas, tune(id), ship(), gauges: [{ name, min, max(), get(), set(v), text(v) }], refill(), unload(), enemy(id), clear(), armed(), arm(), after() }
+// The debug menu over the running game: try music, another ship, how much of everything it has, enemies to shoot at, and allies. Opened by the button on the left or the key under Esc, the game does not stop.
+// Create it before the stage, so that it gets its key first. on: { situations: [{ id, name }], enemies(): [{ id, name }], picture(id): canvas, tune(id), ship(), gauges: [{ name, min, max(), get(), set(v), text(v) }], refill(), unload(), enemy(id), clear(), allies(): [{ id, name }], allyPicture(id): canvas, ally(id), dismiss(), armed(), arm(), after() }
 export function createDebug(root, on) {
   const box = document.createElement('div');
   box.className = 'debug';
   box.hidden = true;
-  box.innerHTML = '<button type="button" data-do="toggle" aria-expanded="false">DEBUG</button><div class="body" hidden><h2>Music</h2><div class="music"></div><h2>Ship</h2><button type="button" data-do="ship">Random ship</button><div class="gauges"></div><button type="button" data-do="refill">Refill all</button> <button type="button" data-do="unload">Empty the cargo</button><h2>Enemies, they stand still</h2><button type="button" data-do="arm" aria-pressed="false">Enemies shoot</button><div class="enemies"></div><button type="button" data-do="clear">Remove all enemies</button></div>';
+  box.innerHTML = '<button type="button" data-do="toggle" aria-expanded="false">DEBUG</button><div class="body" hidden><h2>Music</h2><div class="music"></div><h2>Ship</h2><button type="button" data-do="ship">Random ship</button><div class="gauges"></div><button type="button" data-do="refill">Refill all</button> <button type="button" data-do="unload">Empty the cargo</button><h2>Enemies, they stand still</h2><button type="button" data-do="arm" aria-pressed="false">Enemies shoot</button><div class="enemies crafts"></div><button type="button" data-do="clear">Remove all enemies</button><h2>Allies, they fly with you</h2><div class="allies crafts"></div><button type="button" data-do="dismiss">Remove all allies</button></div>';
   root.append(box);
-  const [toggle, body] = box.children, music = box.querySelector('.music'), enemies = box.querySelector('.enemies'), arm = box.querySelector('[data-do=arm]');
+  const [toggle, body] = box.children, music = box.querySelector('.music'), enemies = box.querySelector('.enemies'), allies = box.querySelector('.allies'), arm = box.querySelector('[data-do=arm]');
   const button = (attribute, id, name) => { const b = document.createElement('button'); b.type = 'button'; b.dataset[attribute] = id; b.append(name); return b; };
   music.append(...on.situations.map(s => button('music', s.id, s.name)));
+  const crafts = (what, list, picture) => list.map(e => { const b = button(what, e.id, e.name); b.prepend(picture(e.id)); return b; });
   const gauges = on.gauges.map(gauge => {
     const line = document.createElement('label'), text = document.createElement('span'), input = Object.assign(document.createElement('input'), { type: 'range', step: 1 });
     line.append(gauge.name, text, input);
@@ -27,15 +28,18 @@ export function createDebug(root, on) {
     body.hidden = !yes;
     toggle.setAttribute('aria-expanded', yes);
     refresh();
-    if (yes) enemies.replaceChildren(...on.enemies().map(e => { const b = button('enemy', e.id, e.name); b.prepend(on.picture(e.id)); return b; }));   // they could have been changed meanwhile
+    if (!yes) return;   // the ships could have been changed meanwhile
+    enemies.replaceChildren(...crafts('enemy', on.enemies(), on.picture));
+    allies.replaceChildren(...crafts('ally', on.allies(), on.allyPicture));
   }
   box.addEventListener('click', e => {
     const b = e.target.closest('button');
     if (!b) return;
-    const { do: what, music, enemy } = b.dataset;
+    const { do: what, music, enemy, ally } = b.dataset;
     if (what === 'toggle') open(body.hidden);
     else if (music) on.tune(music);
     else if (enemy) on.enemy(enemy);
+    else if (ally) on.ally(ally);
     else on[what]();
     refresh();
     on.after();

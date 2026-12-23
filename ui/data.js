@@ -26,6 +26,7 @@ export function setSetting(key, value) {
 
 // Contacts of the compass: x, y from the ship (y down, 1 = the end of its range), kind 'rock' | 'planet' | 'enemy' | 'station'. heading in radians, 0 = north
 export const sample = d => Object.assign(d, {
+  radio: { name: 'Rook', text: 'I had a map of this sector. Then the sector moved.', shown: 99, on: true }, ally: { name: 'Rook', ship: 'Arrow', health: 84, most: 100, weight: 21, speed: 240, weapons: ['Cannon', 'Missile'] },
   heading: 0.7, fps: 60, abilities: { nitro: { on: true, wait: 0.7 }, pulse: { wait: 0.35 }, cannon: { wait: 0 } },
   contacts: [
     { x: 0.32, y: -0.38, kind: 'rock' }, { x: 0.5, y: -0.24, kind: 'rock' }, { x: -0.62, y: 0.18, kind: 'rock' }, { x: -0.2, y: 0.55, kind: 'rock' },
@@ -34,6 +35,7 @@ export const sample = d => Object.assign(d, {
 });
 
 export const commands = {
+  next: { name: 'Next line of an ally' },   // game/talk.js
   fps: { name: 'FPS on or off', run() { setSetting('fps', settings.fps ? 0 : 1); } },
   fullscreen: {
     name: 'Fullscreen on or off',

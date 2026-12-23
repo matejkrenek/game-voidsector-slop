@@ -43,9 +43,21 @@ export const screens = () => [
       ['h-rockets', 'stock', { name: 'Rockets', value: 'rockets', ...at('rb', -18, -49, 70, 11) }],
       ...['cannon', 'pulse', 'nitro'].map((value, i) => ['h-' + value, 'ability', { name: value[0].toUpperCase() + value.slice(1), value, ...at('rb', -18 - i * 23, -12, 18, 18) }]),
       ['h-compass', 'compass', { name: 'Compass', hide: true, ...at('cb', 0, -12, 80, 80) }],
+      ['h-radio', 'message', { name: 'Radio of allies', ...at('cb', 0, -14, 300, 48) }],
       ['h-menu', 'button', { name: 'Back to menu', text: 'MENU', look: 'none', key: 'Esc', action: 'go:menu', ...at('rb', 0, 0, 0, 0), snd: { press: 'back' } }],
       fps('h-fps'),
       crt('h-crt')
+    ])
+  },
+  // Talking to an ally (game/talk.js), the game goes on behind it. It has no music, what plays in the game goes on
+  {
+    id: 'talk', name: 'Talk', els: make([
+      ['t-bars', 'bars', { name: 'Film bars', lock: true }],
+      ['t-ally', 'ally', { name: 'About the ally', ...at('lc', 36, -26, 170, 130), enter: 'fade' }],
+      ['t-radio', 'message', { name: 'What it says', font: 'text', back: 0, ...at('cb', 0, -14, 440, 58) }],
+      ['t-next', 'button', { name: 'Next', text: 'NEXT', look: 'hint', key: 'F', action: 'do:next', ...at('rt', -84, 8, 52, 15) }],
+      ['t-close', 'button', { name: 'Close', text: 'CLOSE', look: 'hint', key: 'Esc', action: 'go:hud', ...at('rt', -12, 8, 68, 15), snd: { press: 'back' } }],
+      crt('t-crt')
     ])
   }
 ];
