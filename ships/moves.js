@@ -4,6 +4,8 @@ import { createRibbon, effectOf, mainOf, makeSprite, picture, rowOf, spriteOf, t
 
 const PI = Math.PI, ease = u => u * u * (3 - 2 * u), LEAN = 0.5, WAIT = 0.05, KEEP = 0.2;   // WAIT: for a direction pressed together with the key, KEEP: how long a press before its time is remembered
 const known = id => id && effectOf(id) ? id : null;
+// The ship turned around an axis, 'roll' or 'pitch': a sprite with the id of the ship and the axis, drawn once it is needed
+export const turned = (s, axis) => tumbled(`${s.id}-${axis}`, s, { axis, thick: Math.max(3, Math.round(Math.min(s.w, s.h) / 12)) });
 export const MOVES = ['roll', 'dash', 'loop'];
 export const moveEffects = () => MOVES.flatMap(id => [rowOf('moves', id).effect, rowOf('moves', id).trail]).filter(known);
 
@@ -34,8 +36,8 @@ export function createMoves(ship, { shakes = true } = {}) {
     at,
     // After every change of the ship: its turned pictures, tips of its wings and its colour
     look(s) {
-      const flat = picture({ ...s, turns: 0 }), d = flat.getContext('2d').getImageData(0, 0, s.w, s.h).data, thick = Math.max(3, Math.round(Math.min(s.w, s.h) / 12));
-      for (const axis of ['roll', 'pitch']) makeSprite(tumbled(`${s.id}-${axis}`, s, { axis, thick }));
+      const flat = picture({ ...s, turns: 0 }), d = flat.getContext('2d').getImageData(0, 0, s.w, s.h).data;
+      for (const axis of ['roll', 'pitch']) makeSprite(turned(s, axis));
       let y = s.h - 1, x = 0;
       const solid = (x, y) => d[(y * s.w + x) * 4 + 3] > 0;
       search: for (; y > s.h / 2; y--) for (x = 0; x < s.w; x++) if (solid(x, y)) break search;

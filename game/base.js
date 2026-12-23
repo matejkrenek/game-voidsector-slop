@@ -232,6 +232,7 @@ export function createBase(stage, pilot, field, { onDock, onTow, name = 'home' }
         if (want !== opening) { opening = want; sfx.play(want ? 'gate-open' : 'gate-close', { x: home.x, y: home.y }); }
         roof = clamp(roof + (opening ? dt : -dt) / film('undock').open);
       }
+      ship.parked = !!dock;
       show(dt);
       data.goal = { cost: home ? [] : price(), ready, placing, blocked: ghost.blocked, tow: stuck ? { cargo: heldOf(data) } : null, home: home && !camera.sees(home.x, home.y, 20) ? { angle: Math.atan2(home.y - ship.y, home.x - ship.x), far: Math.hypot(home.x - ship.x, home.y - ship.y) } : null };
     },
