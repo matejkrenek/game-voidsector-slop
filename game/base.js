@@ -22,8 +22,9 @@ export const IDLE = { fingers: [], move: { x: 0, y: 0 }, aim: null, way: 'mouse'
 const AWAY = { ...IDLE, down: action => action === 'up' };
 
 // onDock(yes) = the roof has closed over the ship, or it is leaving. onTow() = the player wants back without fuel
+// crash = from crash.js, what a blow into a wall does to the ship
 // name = of its pictures, two bases at once need different ones
-export function createBase(stage, pilot, field, { onDock, onTow, name = 'home' }) {
+export function createBase(stage, pilot, field, { onDock, onTow, crash = () => null, name = 'home' }) {
   const { data, fx, sfx, particles, camera, input } = stage, ship = pilot.body;
   let home = null, job = null, walls = WALLS, room = null, spots = [], seen = '', peek = false, placing = false, ghost = { x: 0, y: 0, blocked: true }, dock = null, roof = 0, opening = false, loads = [], size = { w: 0, h: 0, x: 0, y: 0 }, tick = 0, asked = false, look = { x: 0, y: 0, k: 0 };
   // home: { x, y, done: the core is built, blocks: those of its plan }. job, what is being built: { block, row, t: 0 to 1, x, y, w, h: its middle from the middle of the core and size, at: picture against its middle }.
@@ -144,7 +145,7 @@ export function createBase(stage, pilot, field, { onDock, onTow, name = 'home' }
       const into = ship.vx * nx + ship.vy * ny;
       if (into >= 0) continue;
       for (const [a, b] of [['vx', 'vy'], ['bx', 'by']]) { const v = Math.min(0, ship[a] * nx + ship[b] * ny) * 1.3; ship[a] -= nx * v; ship[b] -= ny * v; }
-      if (into < -40) { sfx.play('collision', { x: ship.x, y: ship.y, vol: Math.min(0.7, -into / 350) }); camera.shake(Math.min(0.35, -into / 700)); }
+      crash()?.hit('base', -into, Infinity, ship.x - nx * r, ship.y - ny * r, nx, ny);
     }
   }
   const inBay = () => Math.abs(ship.x - home.x) < BAY.half - 4 && ship.y - home.y > BAY.top && ship.y - home.y < BAY.bottom - 6;
