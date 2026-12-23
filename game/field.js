@@ -371,6 +371,12 @@ export function createField(stage, pilot, { crash = () => null, onOre } = {}) {
     piece, placeOf, burn,
     // The nearest patch of a biome: { x, y, far: how far it reaches }, null = there is none around
     biome: id => biomes.find(id, ship.x, ship.y) ?? biomes.find(id, ship.x, ship.y, 18),   // some begin only far away
+    // Puts a planet of a kind next to the ship, for the debug menu. It is gone once the player flies far away
+    settle(id) {
+      const row = rowOf('planets', id), cell = Math.round(ship.x / CELL) + ',' + Math.round(ship.y / CELL), list = { planets: [] }, r = row.size / 2 * SCALE;
+      planet(list, cell, row, ship.x + Math.cos(ship.rot) * (r + ship.r + 20), ship.y + Math.sin(ship.rot) * (r + ship.r + 20), random('settled', Math.random()));
+      planets.push(...list.planets);
+    },
     // Planets around the ship
     get planets() { return planets; },
     // Asteroids with ore nearer than r to a place
