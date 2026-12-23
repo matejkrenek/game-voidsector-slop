@@ -28,7 +28,8 @@ export default {
     planet('amethyst', 'Amethyst', 72, 'swirl', '#6a3fa8', '#b878e8', { cover: 0.4, materials: { crystal: 1, dark: 1 }, deposits: 7, common: 0, rarity: 'rare' }), planet('honey', 'Honey', 38, 'swirl', '#c88a30', '#f0cc68', { materials: { gold: 1, iron: 2 }, deposits: 4, common: 0, rarity: 'rare' }), planet('mint', 'Mint', 34, 'caps', '#4aa890', '#c8f0dc', { materials: { crystal: 1 }, deposits: 4, common: 0, rarity: 'rare' }),
     // Of guardians (guardians.js), there is only one of each
     planet('hive-world', 'Hive world', 72, 'cracks', '#4a3626', '#e08f24', { cover: 0.35, craters: 6, materials: { crystal: 1, plasma: 1 }, deposits: 0, common: 0, rarity: 'legendary' }),
-    planet('foundry-world', 'Foundry world', 78, 'plates', '#3d3a3c', '#d8642a', { cover: 0.6, craters: 2, materials: { titanium: 1, iron: 1 }, deposits: 0, common: 0, rarity: 'legendary' })
+    planet('foundry-world', 'Foundry world', 78, 'plates', '#3d3a3c', '#d8642a', { cover: 0.6, craters: 2, materials: { titanium: 1, iron: 1 }, deposits: 0, common: 0, rarity: 'legendary' }),
+    planet('leviathan-world', 'Leviathan world', 88, 'swirl', '#1c3630', '#4f7f34', { cover: 0.3, materials: { uranium: 1, crystal: 1 }, deposits: 0, common: 0, rarity: 'legendary' })
   ],
   look: planetSprite
 };

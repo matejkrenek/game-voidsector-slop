@@ -11,15 +11,16 @@ import { nameOf } from '../data/names.js';
 import { spireSprite } from '../space/spire.js';
 import { createFoundry } from './guardians/foundry.js';
 import { createHive } from './guardians/hive.js';
+import { createLeviathan } from './guardians/leviathan.js';
 import { drawHealth } from './hits.js';
 import { createTargets } from './targets.js';
 
-const MINDS = { hive: createHive, foundry: createFoundry };
+const MINDS = { hive: createHive, foundry: createFoundry, leviathan: createLeviathan };
 const APART = 150, SIDE = 0.3, ROCK = [26, 40];   // rocks: between two of them (px), how near the middle and the edge they stand (parts of the radius), their size
 const WIDER = 0.82;   // zoom of the camera in a fight
 const EDGE = 'rock', MASS = 1400;   // a crash into a cliff hurts like one into a large asteroid
 const AMMO = { bullets: 9, rockets: 1 };   // in what is left of a small one, so that nobody runs out
-const BUILT = 5;   // times as much is in what a guardian has built
+const BUILT = 6;   // times as much is in what a guardian has built
 const LAST = 1.6, PRIZE = 3, TAKES = 0.7;   // seconds after the end of the guardian to its last words, to its shard, from the shard to when it starts to fly
 const BAR = '#ff4d40', SHARD = '#c8f4ff', VOICE = 0.72;
 const far = (a, b) => Math.hypot(a.x - b.x, a.y - b.y), between = ([a, b], k) => a + (b - a) * k;
@@ -65,23 +66,22 @@ export function createArena(stage, pilot, visiting, field, { player, crash, blas
     sfx.play('rock-break', { x: o.x, y: o.y });
     if (far(o, ship) < 400) camera.shake(0.4);
   }
-  // A round thing out of rocks and back over the edge. hit(speed, x, y, nx, ny) = a blow. Returns what it touched: 'edge', a rock or null
+  // A round thing out of rocks and back over the edge. hit(speed, x, y, nx, ny, what) = a blow. Returns what it touched: 'edge', a rock or null
   function keep(o, r, hit, all = rocks) {
     let touched = null;
-    const from = (nx, ny, deep, x, y, what) => { o.x += nx * deep; o.y += ny * deep; touched = what; const v = o.vx * nx + o.vy * ny; if (v < 0) hit?.(-v, x, y, nx, ny); };
+    const from = (nx, ny, deep, x, y, what) => { o.x += nx * deep; o.y += ny * deep; touched = what; const v = o.vx * nx + o.vy * ny; if (v < 0) hit?.(-v, x, y, nx, ny, what); };
     for (const q of all) { const dx = o.x - q.x, dy = o.y - q.y, d = Math.hypot(dx, dy) || 1, deep = q.r + r - d; if (deep > 0) from(dx / d, dy / d, deep, q.x + dx / d * q.r, q.y + dy / d * q.r, q); }
     const d = Math.hypot(o.x, o.y) || 1, deep = d + r - visiting.ring.r;
     if (deep > 0) from(-o.x / d, -o.y / d, deep, o.x / d * visiting.ring.r, o.y / d * visiting.ring.r, 'edge');
     return touched;
   }
   const bounce = o => (speed, x, y, nx, ny) => { for (const [u, v] of o.bx === undefined ? [['vx', 'vy']] : [['vx', 'vy'], ['bx', 'by']]) { const k = Math.min(0, o[u] * nx + o[v] * ny) * 1.35; o[u] -= nx * k; o[v] -= ny * k; } };
-  // --- What the guardian has built or grown there: { x, y, r, health, and if it wants most, solid: nobody flies through it, shut: nothing hurts it now, hurt(damage), gone(): it was destroyed }. Its mind moves and draws it
+  // --- What the guardian has built or grown there: { x, y, r, health, and if it wants most, solid: nobody flies through it, soft: a crash into it does not hurt, shut: nothing hurts it now, hurt(damage, x, y): instead of the number that flies off, gone(): it was destroyed }. Its mind moves and draws it
   function harm(o, damage, x, y) {
     if (o.shut) { particles.play('scrape', x, y, { angle: Math.random() * 7 }); if (stage.time > (o.rang ?? 0)) { o.rang = stage.time + 0.12; sfx.play('hit-shield', { x, y, vol: 0.4, rate: 0.7 }); } return; }
     const took = Math.min(damage, o.health);
     o.health -= damage; o.lit = 0.6;
-    targets.number(damage, x, y, '#ffe0d8'); fx.play('hit', x, y);
-    o.hurt?.(took);
+    if (o.hurt) o.hurt(took, x, y); else { targets.number(damage, x, y, '#ffe0d8'); fx.play('hit', x, y); }
     if (o.health > 0 || !things.includes(o)) return;
     drop(o); refill(o, BUILT); o.gone?.();
   }
@@ -185,7 +185,7 @@ export function createArena(stage, pilot, visiting, field, { player, crash, blas
     update(dt) {
       t += dt;
       field.ground(dt);
-      if (!player.gone) keep(ship, ship.r * 0.7, (speed, x, y, nx, ny) => { bounce(ship)(speed, x, y, nx, ny); crash().hit(EDGE, speed, MASS, x, y, nx, ny); }, solid());
+      if (!player.gone) keep(ship, ship.r * 0.7, (speed, x, y, nx, ny, what) => { bounce(ship)(speed, x, y, nx, ny); crash().hit(EDGE, speed, what.soft ? 0 : MASS, x, y, nx, ny); }, solid());
       strikes(pilot.shots);
       targets.update(dt, pilot.shots);
       stop(pilot.shots); stop(targets.fire);
@@ -193,7 +193,7 @@ export function createArena(stage, pilot, visiting, field, { player, crash, blas
       for (const o of [...rocks, ...things]) o.lit = Math.max(0, o.lit - dt * 6);
       if (boss.dead && !won) { won = { t: 0, x: boss.x, y: boss.y, said: false, taken: false }; for (const o of things) fx.play('blast-pop', o.x, o.y, { scale: 1.4 }); things = []; stage.loop.freeze(0.12); visiting.tell(); }
       if (won) step(dt);
-      data.boss = won ? null : { name: speaker.name, part: Math.max(0, boss.health / boss.most), open: !boss.guarded, left: mind?.left ?? 0, word: mind?.word ?? '', warns: !!mind?.warns, t };
+      data.boss = won ? null : { name: speaker.name, part: Math.max(0, boss.health / boss.most), open: mind?.open ?? !boss.guarded, left: mind?.left ?? 0, word: mind?.word ?? '', warns: !!mind?.warns, t };
     },
     draw(g, alpha) {
       if (!row) return;

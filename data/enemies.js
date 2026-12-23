@@ -29,7 +29,7 @@ export default {
     small('lancer', 'Lancer',   55,   0, 160, 1.9, 1.6, 0.5,  520, 380, { iron: 0.5, plasma: 1 }, 4, 'sniper', 0.25, 30, 8),
     small('brute', 'Brute',    140,  40, 100, 1.6, 1.2, 0.8,  360, 200, { iron: 1, plasma: 0.4 }, 8, 'push', 0.05, 0, 30),
     boss('hive', 'Hive Queen',        900,    0, 90, 1.1, 0.45, 1,   700, 210, { crystal: 1, plasma: 1 }, 60),
-    boss('leviathan', 'Leviathan',   2200,  500, 160, 1.1, 1.4, 1,  800, 180, { crystal: 1, dark: 0.5 }, 90),
+    boss('leviathan', 'Leviathan',   1600,    0, 160, 1.1, 0.6, 1,  800, 180, { crystal: 1, dark: 0.5 }, 90),
     boss('foundry', 'Foundry Zero',  2800,    0, 40, 0.4, 0.5, 0.8, 650, 220, { iron: 1, plasma: 0.3 }, 140),
     boss('cathedral', 'The Cathedral', 3000, 1400, 50, 0.5, 1.3, 0.9, 900, 420, { crystal: 0.6, dark: 1 }, 120),
     boss('star', 'Last Star',        5000, 2000, 30, 0.6, 1.5, 1.2, 1000, 300, { iron: 0.5, crystal: 0.5, plasma: 1, dark: 1 }, 200)
