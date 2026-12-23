@@ -100,6 +100,8 @@ export function createFinds(stage, pilot, field, blueprints, { taken, crash = ()
 
   return {
     pieces, signals,
+    // Wrecks and stations around the ship
+    get ruins() { return awake(); },
     // Is something of this within r of a place? Nothing is built over it. An empty wreck is in nobody's way
     near: (x, y, r) => all().some(p => (p.kind === 'station' || wanted(p) && !(p.kind === 'geode' && loose.has(p.key))) && far(p, { x, y }) < r + (p.awake?.r ?? ROOM[p.kind])) || [...loose].some(([key, at]) => places.has(key) && wanted(places.get(key)) && far(at, { x, y }) < r + 9),
     // What the ship can crash into, for ahead.js

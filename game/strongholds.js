@@ -276,6 +276,8 @@ export function createStrongholds(stage, pilot, field, targets, { foes, own, onF
 
   return {
     deliver,
+    // Those near the player
+    get around() { return awake(); },
     // Marks for allies who attack: only of buildings that already fight
     get marks() { return awake().filter(s => s.awake.angry > stage.time).flatMap(s => [...s.awake.marks.values()]); },
     // Buildings whose turrets aim at somebody, for the music

@@ -464,6 +464,9 @@ export function createField(stage, pilot, { crash = () => null, onOre, onOpen = 
     holder: find => rocks.find(o => o.find === find) ?? null,
     // Planets around the ship
     get planets() { return planets; },
+    // Asteroids and pieces of ore around it, for the scanner (readings.js)
+    get rocks() { return rocks; },
+    get loose() { return ores.list.filter(p => !p.dead); },
     // Asteroids with ore nearer than r to a place
     ores: (x, y, r) => rocks.filter(o => Math.hypot(o.x - x, o.y - y) < r && rich(o)),
     // Places with a material within r, also where the player has not been yet, for the sensor (sensor.js): asteroids and planets
