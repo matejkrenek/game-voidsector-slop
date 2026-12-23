@@ -6,7 +6,7 @@ import { cellsOf, composeBuilding, makeSprite, rowOf, rowsOf, spriteOf } from 'e
 import { heldOf } from '../ships/supplies.js';
 import { anyWay, createCrew } from './crew.js';
 import { FRAMES, growth, workDone } from './growth.js';
-import { added, blockOn, canPass, isTile, newJoints, placeCorridor, placeRoom, tileOf } from './plan.js';
+import { added, blockOn, canPass, cellOf, cutOff, isTile, newJoints, placeCorridor, placeRoom, stretch, tileOf, without } from './plan.js';
 import { canPay, costOf, pay } from './price.js';
 import { bump } from './walls.js';
 
@@ -17,11 +17,12 @@ const ROOM = 74, NEAR = 150;   // how much free space the core needs, from how f
 const CARRY = 0.45;   // the part of building in which materials fly over
 const TUBE = 'tube', LINK = 'block-link';   // the row with the price of a square of a corridor, the joint between two blocks
 const GONE = { 'block-factory': { iron: 50, crystal: 20 } };   // rooms that are no longer built: a saved game gives back what was paid for them
+const RUIN = 0.6;   // demolishing takes this part of the time of building
 const REST = 0.3;   // seconds before the ship turns
 const BUILDERS = 8, FITTERS = 8, PIT = 1.7;   // robots on a block and on the ship, seconds of a pit stop
 const film = id => rowOf('films', id);   // docking and leaving: how long the roof, landing and turning take, the speed on the way out
 const UP = -Math.PI / 2, DOWN = Math.PI / 2;
-const GREEN = '#3fdc78', LIGHT = '#7af0a4', BLOCKED = '#ff4d40';
+const GREEN = '#3fdc78', LIGHT = '#7af0a4', BLOCKED = '#ff4d40', DOOMED = '#ffb84d';
 const CELL = 16, FIRST = { part: CORE, x: -3, y: -3, turn: 0 }, planOf = blocks => ({ id: 'home', name: 'Home', blocks });
 const middle = b => { const [w, h] = cellsOf(spriteOf(b.part), b.turn); return { x: (b.x + w / 2) * CELL - 8, y: (b.y + h / 2) * CELL - 8, w: w * CELL, h: h * CELL }; };   // of a block, from the middle of the core
 const ease = t => t * t * (3 - 2 * t), clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), near = (a, b) => Math.atan2(Math.sin(b - a), Math.cos(b - a));
@@ -34,18 +35,20 @@ const AWAY = { ...IDLE, down: action => action === 'up' };
 // name = of its pictures, two bases at once need different ones
 export function createBase(stage, pilot, field, { onDock, onTow, crash = () => null, decor = null, name = 'home' }) {
   const { data, fx, sfx, particles, camera, input } = stage, ship = pilot.body;
-  const crew = createCrew(stage);
-  let home = null, job = null, queue = [], ghost = null, walls = WALLS, peek = false, dock = null, roof = 0, opening = false, loads = [], size = { w: 0, h: 0, x: 0, y: 0 }, asked = false;
+  const crew = createCrew(stage), wreckers = createCrew(stage);
+  let home = null, job = null, queue = [], ghost = null, doomed = null, wrecks = [], fallen = 0, walls = WALLS, peek = false, dock = null, roof = 0, opening = false, loads = [], size = { w: 0, h: 0, x: 0, y: 0 }, asked = false;
   // home: { x, y, done: the core is built, blocks: those of its plan }. queue: what waits until it is built, entries of plan.js: { block } or { cells }. dock: { step: 'land' | 'turn' | 'in' | 'open' | 'out', t, from }
   // job, what is being built: { entry, row, t: 0 to 1, x, y, w, h: its middle from the middle of the core and size, at: picture of a block against its middle, box: where the robots are on a corridor }
   // ghost, a hologram: { x, y } of the core, or { entries } of rooms and corridors, with ok = can it be built
+  // doomed: what is pointed at to be demolished, { entries, ok }. wrecks: what robots take apart, only pictures, it counts no more: { x, y: middle of the core, cells or sprite and at, t: 0 to 1, seconds, box }
   // --- Pictures, made again in every new game, because the block may have been changed in the Sprites view
   function prepare() {
     draw([FIRST]);
     grow(FIRST);
     stage.gfx.prepare([LEAF]);
     crew.prepare();
-    sfx.prepare(['gate-open', 'gate-close', 'base-place', 'base-weld', 'base-done', 'turntable', 'dock', 'undock', 'error']);
+    wreckers.prepare();
+    sfx.prepare(['gate-open', 'gate-close', 'base-place', 'base-weld', 'base-done', 'base-demolish', 'turntable', 'dock', 'undock', 'error']);
   }
   function draw(blocks) {
     const all = composeBuilding(planOf(blocks)), { canvas } = all, { width: w, height: h } = canvas;
@@ -56,9 +59,9 @@ export function createBase(stage, pilot, field, { onDock, onTow, crash = () => n
     stage.gfx.prepare([name, name + '-over']);
   }
   // Returns { x, y: where the picture is against the middle of the core, plates: those of growth() from there }
-  function grow(block, way = 'ring') {
+  function grow(block, way = 'ring', id = name + '-grows') {
     const { canvas, x, y } = composeBuilding(planOf([block]));
-    return { x: canvas.width / 2 - x - 8, y: canvas.height / 2 - y - 8, plates: growth(stage, name + '-grows', canvas, way, block.part).map(p => ({ ...p, x: p.x - x - 8, y: p.y - y - 8 })) };
+    return { x: canvas.width / 2 - x - 8, y: canvas.height / 2 - y - 8, plates: growth(stage, id, canvas, way, block.part).map(p => ({ ...p, x: p.x - x - 8, y: p.y - y - 8 })) };
   }
   const wallsOf = blocks => [...WALLS, ...blocks.slice(1).map(middle).map(m => [m.x - m.w / 2 + 2, m.y - m.h / 2 + 2, m.x + m.w / 2 - 2, m.y + m.h / 2 - 2])];   // the first block is the core
   const rowAt = part => rowsOf('blocks').find(r => r.part === part) ?? (isTile({ part }) ? rowOf('blocks', TUBE) : undefined), price = () => costOf(rowAt(CORE), data), paid = () => canPay(price());
@@ -121,14 +124,34 @@ export function createBase(stage, pilot, field, { onDock, onTow, crash = () => n
 
   const sum = (cost, squares) => { const all = squares ? costOf(rowOf('blocks', TUBE), data, squares) : []; return [...cost.map(c => ({ ...c, need: c.need + (all.find(o => o.id === c.id)?.need ?? 0) })), ...all.filter(o => !cost.some(c => c.id === o.id))]; };   // with squares of a corridor
   // Tiles of a corridor and joints, straight from their sprites
-  function tiles(g, cells, joints, o) {
-    for (const l of joints) g.sprite(LINK, home.x + l.x * CELL - 8, home.y + l.y * CELL - 8, { ...o, rot: l.turn * Math.PI / 2 });
-    for (const c of cells) { const { part, turn } = tileOf(c); g.sprite(part, home.x + c.x * CELL, home.y + c.y * CELL, { ...o, rot: turn * Math.PI / 2 }); }
+  function tiles(g, cells, joints, o, at = home) {
+    for (const l of joints) g.sprite(LINK, at.x + l.x * CELL - 8, at.y + l.y * CELL - 8, { ...o, rot: l.turn * Math.PI / 2 });
+    for (const c of cells) { const { part, turn } = tileOf(c); g.sprite(part, at.x + c.x * CELL, at.y + c.y * CELL, { ...o, rot: turn * Math.PI / 2 }); }
   }
   function hologram(g, e, color, alpha) {
     const o = { alpha, flash: 0.4, flashColor: color };
     tiles(g, e.cells ?? [], e.joints ?? [], o);
     if (e.block) { const m = middle(e.block); g.sprite(e.block.part, home.x + m.x, home.y + m.y, o); }
+  }
+
+  // --- Demolishing: robots take it apart from its edges
+  const entriesOf = blocks => { const cells = blocks.filter(isTile).map(cellOf); return [...(cells.length ? [{ cells }] : []), ...blocks.filter(b => !isTile(b)).map(block => ({ block }))]; };
+  function wreck(entry, door) {
+    const { x, y } = home, m = entry.cells ? bounds(entry.cells) : middle(entry.block), seconds = Math.max(0.6, (rowOfEntry(entry)?.time ?? 1) * (entry.cells?.length ?? 1) * RUIN), w = { x, y, cells: entry.cells, t: 0, seconds, box: { x: x + m.x, y: y + m.y, w: Math.max(8, m.w - 12), h: Math.max(8, m.h - 12) } };
+    if (entry.block) { w.sprite = name + '-falls' + fallen++ % 4; w.at = grow(entry.block, 'ring', w.sprite); }
+    wrecks.push(w);
+    wreckers.call(BUILDERS, [door], { boxes: wrecks.map(w => w.box), time: seconds, way: 'ring', stay: 0.4, plates: [] });
+    sfx.play('base-demolish', { x: x + m.x, y: y + m.y });
+  }
+  function ruin(dt) {
+    for (const w of wrecks) if ((w.t += dt / w.seconds) >= 1) { for (let i = 0; i < 6; i++) particles.play('base-weld', w.box.x + (Math.random() - 0.5) * w.box.w, w.box.y + (Math.random() - 0.5) * w.box.h); if (w.sprite) camera.shake(0.2); }
+    wrecks = wrecks.filter(w => w.t < 1);
+    if (wrecks.length) wreckers.done = 1 - wrecks.at(-1).t; else wreckers.stop();
+    wreckers.update(dt);
+  }
+  function drawWrecks(g) {
+    g.layer('base', { z: -250 });
+    for (const w of wrecks) if (w.cells) tiles(g, w.cells.slice(0, Math.ceil((1 - w.t) * w.cells.length)), [], {}, w); else g.sprite(w.sprite, w.x + w.at.x, w.y + w.at.y, { frame: Math.floor((1 - w.t) * (FRAMES - 1)) });
   }
 
   // --- Flying in and out
@@ -193,6 +216,28 @@ export function createBase(stage, pilot, field, { onDock, onTow, crash = () => n
       order([{ block: FIRST }], place.cost);
       return true;
     },
+    // What would be demolished at a point, null = nothing stands there: { row, squares: of a corridor, core, ordered: it is not finished, cut: rows of what would lose its way to the core, others: how many more blocks there are }. The rules are in demolish.js
+    pick(x, y) {
+      if (!home) return null;
+      const blocks = planned(), gone = stretch(blocks, Math.round((x - home.x) / CELL), Math.round((y - home.y) / CELL));
+      if (!gone.length) return null;
+      const parts = gone.map(i => blocks[i]), waits = [...(job ? [job.entry] : []), ...queue].flatMap(e => e.cells ?? []);
+      return {
+        gone, entries: entriesOf(parts), row: rowAt(parts[0].part), squares: parts.filter(isTile).length || 1, core: gone.includes(0), others: blocks.length - 1,
+        ordered: !home.done || gone.some(i => i >= home.blocks.length) || parts.some(b => isTile(b) && waits.some(c => c.x === b.x && c.y === b.y)),
+        cut: cutOff(blocks, gone).map(i => rowAt(blocks[i].part)).filter(Boolean)
+      };
+    },
+    // Marks what pick() has returned, ok = it can go. null = nothing
+    doom(what, ok) { doomed = what && { entries: what.entries, ok }; },
+    demolish({ gone, entries, core }) {
+      doomed = null;
+      for (const e of entries) wreck(e, core ? [ship.x, ship.y] : [home.x, home.y - 40]);
+      if (core) { decor?.free(); home = null; walls = WALLS; roof = 0; opening = false; loads = []; return; }
+      for (const e of entries) if (e.block) { const m = middle(e.block); decor?.free(m.x + ',' + m.y); }
+      home.blocks = without(home.blocks, gone);
+      draw(home.blocks); walls = wallsOf(home.blocks);
+    },
     // Which rooms are there or ordered, by their own role
     get roles() { return home ? planned().map(b => rowAt(b.part)?.role) : []; },
     // Is there anything of it within r?
@@ -229,12 +274,13 @@ export function createBase(stage, pilot, field, { onDock, onTow, crash = () => n
     recall(quiet) { pilot.enter(home.x, home.y + PAD); dock = {}; next('in'); hold(home.x, home.y + PAD, DOWN); roof = 0; opening = peek = false; if (!quiet) onDock(true); },
     // What stands in it: { row, x, y, w, h: middle from the middle of the core and size }
     get modules() { return home?.done ? home.blocks.map((b, i) => ({ i, row: rowAt(b.part), ...middle(b) })).filter(m => m.row) : []; },
-    reset() { home = dock = job = ghost = null; queue = []; crew.clear(); walls = WALLS; peek = asked = false; roof = 0; opening = false; loads = []; data.goal = null; prepare(); },
+    reset() { home = dock = job = ghost = doomed = null; queue = []; wrecks = []; crew.clear(); wreckers.clear(); walls = WALLS; peek = asked = false; roof = 0; opening = false; loads = []; data.goal = null; prepare(); },
     // After the ship has moved. free = it can dock now
     update(dt, free) {
       const press = input.hit('build') || asked, stuck = home?.done && !dock && data.fuel <= 0;
       asked = false;
       if (stuck && free && press) onTow();
+      ruin(dt);
       if (home) {
         if (job) build(dt);
         carry(dt);
@@ -262,6 +308,8 @@ export function createBase(stage, pilot, field, { onDock, onTow, crash = () => n
         const sweep = y - HALF + (time * 0.6 % 1) * HALF * 2;
         g.line(x - HALF, sweep, x + HALF, sweep, color, { alpha: 0.6, add: 1 });
       }
+      if (wrecks.length) drawWrecks(g);
+      wreckers.draw(g, alpha);
       if (!home) return;
       const { x, y } = home;
       if (camera.sees(x, y, Math.max(size.w, size.h))) {
@@ -288,6 +336,7 @@ export function createBase(stage, pilot, field, { onDock, onTow, crash = () => n
         g.layer('base-plans', { z: 510 });
         for (const e of queue) hologram(g, e, GREEN, 0.3);
         if (ghost?.entries) for (const e of ghost.entries) hologram(g, e, ghost.ok ? GREEN : BLOCKED, 0.75 + 0.15 * Math.sin(time * 5));
+        if (doomed) for (const e of doomed.entries) hologram(g, e, doomed.ok ? DOOMED : BLOCKED, 0.75 + 0.15 * Math.sin(time * 5));
       }
       crew.draw(g, alpha);
       g.layer('base-loads', { z: -190 });

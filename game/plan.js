@@ -36,6 +36,33 @@ export const canPass = (blocks, x, y) => !kept(x, y) && !blockOn(blocks, x, y);
 // Joints that are new after something was added: [{ x, y, turn }]
 export function newJoints(before, after) { const key = l => [l.x, l.y, l.turn].join(), old = new Set(linksOf(standing(before)).map(key)); return linksOf(standing(after)).filter(l => !old.has(key(l))).map(({ x, y, turn }) => ({ x, y, turn })); }
 
+// --- Demolishing. Everything is by the places of blocks in the list
+function joinsOf(blocks) {
+  const next = new Map(standing(blocks).map(b => [b.i, new Set()]));
+  for (const { a, b } of linksOf(standing(blocks))) { next.get(a.i).add(b.i); next.get(b.i).add(a.i); }
+  return next;
+}
+// What goes together with the block on a square: a room alone, a corridor as far as it leads without branching
+export function stretch(blocks, x, y) {
+  const at = blockOn(blocks, x, y);
+  if (!at) return [];
+  const gone = [at.i], next = joinsOf(blocks), plain = i => isTile(blocks[i]) && next.get(i).size <= 2;
+  if (plain(at.i)) for (const i of gone) for (const j of next.get(i)) if (plain(j) && !gone.includes(j)) gone.push(j);
+  return gone;
+}
+// What would lose its way to the core without them
+export function cutOff(blocks, gone) {
+  const next = joinsOf(blocks), reach = without => { const seen = new Set(without.includes(0) ? [] : [0]); for (const i of seen) for (const j of next.get(i) ?? []) if (!without.includes(j)) seen.add(j); return seen; }, after = reach(gone);
+  return [...reach([])].filter(i => !gone.includes(i) && !after.has(i));
+}
+// The blocks that are left. Corridors that led to something that is gone are closed on that side
+export function without(blocks, gone) {
+  const closed = new Map(), close = (b, side) => closed.set(b.i, (closed.get(b.i) ?? 0) | 1 << side);
+  for (const { a, b, turn } of linksOf(standing(blocks))) { if (gone.includes(b.i)) close(a, turn ? 1 : 2); if (gone.includes(a.i)) close(b, turn ? 3 : 0); }
+  return blocks.map((b, i) => { const sides = isTile(b) && closed.has(i) ? sidesOf(b) & ~closed.get(i) : 0; return sides ? tileOf({ x: b.x, y: b.y, sides }) : b; }).filter((_, i) => !gone.includes(i));
+}
+export const cellOf = b => ({ x: b.x, y: b.y, sides: sidesOf(b) });
+
 // A room with its left top corner on a square, and the corridor that joins it to the nearest thing: { ok, why, entries: in the order of building, cells: new squares of the corridor }
 export function placeRoom(blocks, part, x, y) {
   const [w, h] = cellsOf(spriteOf(part)), block = { part, x, y, turn: 0 }, stand = standing(blocks), n = blocks.length;

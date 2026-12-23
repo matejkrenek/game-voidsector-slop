@@ -1,0 +1,52 @@
+// Demolishing in the build mode (builder.js): what stands in the base (base.js) or as a mining site (sites.js) can go only when nothing depends on it, otherwise the player is told what does.
+// The core goes the last, after all modules and sites. The armoury stays while the ship has guns or rockets, the hangar while it has what is sold there, a storage while its materials have nowhere else to be, and a module or a corridor while it is the only way to another.
+// A part of the price comes back (column `back` of Building blocks and Mining sites), as much of it as fits into the storage, or into the ship after the core
+import { rowsOf, spriteOf } from 'engine';
+import { heldOf } from '../ships/supplies.js';
+import { SOLD } from './dock.js';
+import { kitOf } from './start.js';
+import { hullOf } from '../ships/build.js';
+
+const BACK = 50;   // % for rows saved without it
+const MANY = { gun: 'GUNS', rocket: 'ROCKETS', wing: 'WINGS', engine: 'NEW ENGINES', extra: 'EQUIPMENT' };
+
+export function createDemolition(stage, pilot, { base, sites, dock }) {
+  const { data } = stage, space = () => Math.max(0, Math.floor(data.max_cargo - heldOf(data)));
+  // Kinds of parts on the ship that come from a room. The engines it has started with do not
+  function worn(role) {
+    const { hull, parts } = pilot.build, kit = kitOf(hullOf(hull));
+    return (SOLD[role] ?? []).filter(kind => Object.entries(parts).some(([path, id]) => spriteOf(id)?.part === kind && kit[path] !== id));
+  }
+  // Why a block of the base has to stay, '' = it can go. left = how much more the storage takes without it
+  function holds({ row, core, others, ordered, cut }, left) {
+    if (ordered) return 'STILL BEING BUILT';
+    if (core) return others ? 'OTHER MODULES NEED THE CORE' : sites.count ? 'MINING SITES NEED THE CORE' : base.busy ? 'THE SHIP IS INSIDE' : left < 0 ? 'STORED MATERIALS DO NOT FIT IN THE SHIP' : '';
+    const kinds = base.roles.filter(role => role === row?.role).length > 1 ? [] : worn(row?.role), lost = cut.find(r => r.role !== 'corridor') ?? cut[0];
+    return kinds.length ? 'THE SHIP HAS ' + kinds.map(k => MANY[k]).join(' AND ') : left < 0 ? 'STORED MATERIALS WOULD NOT FIT' : lost ? lost.name.toUpperCase() + ' WOULD BE CUT OFF' : '';
+  }
+  // What comes back: [{ id, n }] in whole pieces, at most `left` together, and whether that is all of it
+  function refund(row, times, left) {
+    let whole = true;
+    const list = rowsOf('materials').map(m => { const all = Math.floor((row?.['cost_' + m.id] ?? 0) * times * (row?.back ?? BACK) / 100), n = Math.min(all, Math.max(0, left)); left -= n; if (n < all) whole = false; return { id: m.id, n }; });
+    return { back: list.filter(b => b.n > 0), whole };
+  }
+  return {
+    // What would be demolished at a point: { ok, why, text, back }, null = nothing stands there
+    look(x, y) {
+      const block = base.pick(x, y), site = block ? null : sites.pick(x, y), what = block ?? site;
+      if (!what) return null;
+      const room = dock.room, left = block?.core ? space() - Math.ceil(data.stored) : room - (block?.row?.storage ?? 0), why = block ? holds(block, left) : site.ordered ? 'STILL BEING BUILT' : '', { back, whole } = refund(what.row, block?.squares ?? 1, left), name = (what.row?.name ?? 'Module').toUpperCase();
+      return { block, site, ok: !why, why, back, text: whole ? name : name + ', NOT ALL MATERIALS FIT ' + (block?.core ? 'IN THE SHIP' : 'IN THE STORAGE') };
+    },
+    show(want) { base.doom(want?.block ?? null, want?.ok); sites.doom(want?.site ?? null, want?.ok); },
+    run({ ok, block, site, back }) {
+      if (!ok) return false;
+      if (block?.core) for (const [id, n] of Object.entries(data.store)) { data[id] = (data[id] ?? 0) + n; data.store[id] = 0; }
+      const load = block ? base.demolish(block) : sites.demolish(site);
+      for (const { id, n } of back) if (block?.core) data[id] = (data[id] ?? 0) + n; else dock.store(id, n);
+      for (const [id, n] of Object.entries(load ?? {})) dock.store(id, Math.floor(n));
+      data.cargo = Math.floor(heldOf(data));
+      return true;
+    }
+  };
+}

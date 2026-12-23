@@ -9,9 +9,10 @@ import { canPay, costOf, pay } from './price.js';
 import { drawRobot } from './robot.js';
 import { bump } from './walls.js';
 
-const GREEN = '#3fdc78', LIGHT = '#7af0a4', BLOCKED = '#ff4d40', TAU = Math.PI * 2, CELL = 16;
+const GREEN = '#3fdc78', LIGHT = '#7af0a4', BLOCKED = '#ff4d40', DOOMED = '#ffb84d', TAU = Math.PI * 2, CELL = 16;
 const BY = 60, ROOM = 66, APART = 190, HOME = 230;   // from how near the edge of a planet it can be pointed at, free space around an outpost, distance from other sites and from the core of the base
 const FIRST = 13, STEP = 14, PLATE = 13, SPIN = 0.07;   // of rings: from the planet to the first one, between them, length of a plate, rad/s
+const RUIN = 0.6;   // demolishing takes this part of the time of building
 const BUILDERS = 8, FAR = 1600;   // robots, sites farther than this are only counted
 const DOOR = -40, GAP = 13;   // where robots go into the base, distance between those that fly together
 const total = load => Object.values(load).reduce((n, v) => n + v, 0), far = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
@@ -19,10 +20,12 @@ const radius = (site, i) => site.r + FIRST + i * STEP;
 
 // crash = from crash.js. room() = how much the storage of the base can still take, store(id, n) puts it there and returns how much of it
 export function createSites(stage, pilot, field, base, { crash = () => null, room, store }) {
-  const { data, camera, sfx, fx } = stage, ship = pilot.body, crew = createCrew(stage);
-  let sites = [], convoys = [], job = null, queue = [], ghost = null, plan = 0, shapes = [];
+  const { data, camera, sfx, fx } = stage, ship = pilot.body, crew = createCrew(stage), wreckers = createCrew(stage);
+  let sites = [], convoys = [], job = null, queue = [], ghost = null, doomed = null, wrecks = [], fallen = 0, plan = 0, shapes = [];
   // site: { kind: 'ring' | 'outpost', x, y, name, mix: { material: part of 1 }, load: { material: n }, next: seconds, cell, r, rings (of a planet) | plan }
   // convoy: { site, load, way: pixels flown, long }. job: { site, t, seconds, ends: boxes at the ends of a growing ring }. queue: { site, door } waiting for the robots. ghost: a hologram, from look()
+
+  // doomed: what is pointed at to be demolished, { site, ok }. wrecks: what robots take apart, only pictures: { site, i: which ring, t: 0 to 1, seconds, boxes, sprite: of an outpost }
 
   // --- Pictures of outposts
   function prepare() {
@@ -34,6 +37,8 @@ export function createSites(stage, pilot, field, base, { crash = () => null, roo
     });
     stage.gfx.prepare(['ring-plate', 'ring-drill']);
     crew.prepare();
+    wreckers.prepare();
+    sfx.prepare(['base-demolish']);
   }
 
   // --- What can be built
@@ -71,23 +76,48 @@ export function createSites(stage, pilot, field, base, { crash = () => null, roo
     const seconds = Math.max(0.5, rowFor(site.kind).time);
     job = { site, t, seconds, ends: null };
     const time = seconds * (1 - t) + 9;   // with time to fly there, build() ends it
-    if (site.kind === 'ring') { job.ends = [0, 1].map(() => ({ x: site.x, y: site.y, w: 14, h: 14 })); ends(); crew.call(BUILDERS, [door], { boxes: job.ends, time, way: 'ring' }); return; }
+    if (site.kind === 'ring') { job.ends = [0, 1].map(() => ({ x: site.x, y: site.y, w: 14, h: 14 })); ends(site, site.rings, t, job.ends); crew.call(BUILDERS, [door], { boxes: job.ends, time, way: 'ring' }); return; }
     const s = shapes[site.plan], left = site.x + s.x - s.canvas.width / 2, top = site.y + s.y - s.canvas.height / 2;
     const plates = growth(stage, 'site-grows', s.canvas, 'plates', 'site' + site.plan).map(p => ({ ...p, x: p.x + left, y: p.y + top }));
     crew.call(BUILDERS, [door], { boxes: [{ x: site.x, y: site.y, w: s.canvas.width - 20, h: s.canvas.height - 20 }], time, way: 'plates', plates });
   }
   // A ring grows from one place both ways, the robots work at its ends
-  function ends() { const { site, t } = job, R = radius(site, site.rings), a = turnOf(site.rings); job.ends.forEach((e, i) => { const at = a + (i ? 1 : -1) * Math.PI * t; e.x = site.x + Math.cos(at) * R; e.y = site.y + Math.sin(at) * R; }); }
+  function ends(site, i, t, boxes) { const R = radius(site, i), a = turnOf(i); boxes.forEach((e, k) => { const at = a + (k ? 1 : -1) * Math.PI * t; e.x = site.x + Math.cos(at) * R; e.y = site.y + Math.sin(at) * R; }); }
   function build(dt) {
     const { site } = job;
     job.t = Math.min(1, job.t + dt / job.seconds);
-    if (job.ends) ends();
+    if (job.ends) ends(site, site.rings, job.t, job.ends);
     crew.done = job.ends ? 1 : workDone(job.t);
     if (job.t < 1) return;
     if (site.kind === 'ring') site.rings++; else site.done = true;
     job = null; crew.stop();
     if (queue.length) { const { site, door } = queue.shift(); work(site, 0, door); }
     fx.play('base-done', site.x, site.y, { scale: site.r ? 1.2 : 1 });
+  }
+
+  // --- Demolishing: the last ring of a planet goes first
+  function demolish({ site }) {
+    const seconds = Math.max(0.6, rowFor(site.kind).time * RUIN), door = [base.at.x, base.at.y + DOOR], load = {}, w = { site: { ...site }, i: site.rings - 1, t: 0, seconds };
+    doomed = null;
+    if (site.kind === 'ring') { site.rings--; w.boxes = [0, 1].map(() => ({ x: site.x, y: site.y, w: 14, h: 14 })); ends(w.site, w.i, 1, w.boxes); } else {
+      const s = shapes[site.plan];
+      w.sprite = 'site-falls' + fallen++ % 3; w.boxes = [{ x: site.x, y: site.y, w: s.canvas.width - 20, h: s.canvas.height - 20 }];
+      growth(stage, w.sprite, s.canvas, 'ring', 'site' + site.plan);
+    }
+    wrecks.push(w);
+    wreckers.call(BUILDERS, [far(site, base.at) > FAR ? [site.x, site.y] : door], { boxes: w.boxes, time: seconds + 9, way: 'ring', stay: 0.4, plates: [] });
+    sfx.play('base-demolish', { x: site.x, y: site.y });
+    if (site.kind === 'ring' && site.rings) return load;
+    // Nothing is left of it: what waits there and what is on the way
+    for (const l of [site.load, ...convoys.filter(c => c.site === site && !c.home).map(c => c.load)]) for (const [id, n] of Object.entries(l)) load[id] = (load[id] ?? 0) + n;
+    sites = sites.filter(s => s !== site); convoys = convoys.filter(c => c.site !== site);
+    return load;
+  }
+  function ruin(dt) {
+    for (const w of wrecks) { w.t = Math.min(1, w.t + dt / w.seconds); if (!w.sprite) ends(w.site, w.i, 1 - w.t, w.boxes); if (w.t === 1) camera.shake(0.2); }
+    wrecks = wrecks.filter(w => w.t < 1);
+    if (wrecks.length) wreckers.done = wrecks.at(-1).sprite ? 1 - wrecks.at(-1).t : 1; else wreckers.stop();
+    wreckers.update(dt);
   }
 
   // --- Mining and the way to the base
@@ -171,6 +201,11 @@ export function createSites(stage, pilot, field, base, { crash = () => null, roo
     for (let i = 0; i < 60; i++) { const a = (i / 60) * TAU + time * 0.05; g.rect(ghost.x + Math.cos(a) * reach - 1, ghost.y + Math.sin(a) * reach - 1, 2, 2, color, { alpha: 0.5 }); }
     for (const r of ghost.rocks) g.line(ghost.x, ghost.y, r.x, r.y, color, { alpha: 0.35 });
   }
+  function drawDoomed(g) {
+    const { site, ok } = doomed, o = { alpha: 0.75 + 0.15 * Math.sin(stage.time * 5), flash: 0.5, flashColor: ok ? DOOMED : BLOCKED }, s = shapes[site.plan];
+    g.layer('sites', { z: -450 });
+    if (site.kind === 'ring') drawRing(g, site, Math.max(0, site.rings + waits(site) - 1), 1, o); else g.sprite(s.id, site.x + s.x, site.y + s.y, o);
+  }
   function drawConvoy(g, c) {
     const { x, y } = base.at, back = c.way > c.long, way = back ? c.long * 2 - c.way : c.way, dx = (x - c.site.x) / c.long, dy = (y + DOOR - c.site.y) / c.long, rot = Math.atan2(dy, dx) + (back ? Math.PI : 0);
     Object.keys(c.load).forEach((id, i) => {
@@ -188,6 +223,14 @@ export function createSites(stage, pilot, field, base, { crash = () => null, roo
     // For the build mode. show(): a hologram of what look() has returned, null = none. at = planets that can get a ring, `icon` = picture of an outpost
     look, begin,
     show(what) { ghost = what; },
+    // What would be demolished at a point, null = nothing stands there: { site, row, ordered: it is not finished }. demolish() returns the materials that were still there. The rules are in demolish.js
+    pick(x, y) {
+      const site = sites.find(s => far(s, { x, y }) < (s.kind === 'ring' ? radius(s, s.rings + waits(s) - 1) + 8 : shapes[s.plan].size / 2));
+      return site ? { site, row: rowFor(site.kind), ordered: waits(site) > 0 } : null;
+    },
+    doom(what, ok) { doomed = what && { site: what.site, ok }; },
+    demolish,
+    get count() { return sites.length; },
     get planets() { return field.planets.filter(free); },
     near: (x, y, r) => sites.some(s => far(s, { x, y }) < r + (s.r ? radius(s, s.rings + waits(s)) : ROOM)) || field.planets.some(p => far(p, { x, y }) < p.r + r),
     get icon() { return shapes[0].canvas; },
@@ -210,12 +253,13 @@ export function createSites(stage, pilot, field, base, { crash = () => null, roo
       }
       if (!job && queue.length) { const { site, door } = queue.shift(); work(site, 0, door); }
     },
-    reset() { sites = []; convoys = []; queue = []; job = ghost = null; plan = 0; crew.clear(); prepare(); },
+    reset() { sites = []; convoys = []; queue = []; wrecks = []; job = ghost = doomed = null; plan = 0; crew.clear(); wreckers.clear(); prepare(); },
     // After the base
     update(dt) {
       for (const s of sites) mine(s, dt);
       if (convoys.length) fly(dt);
       if (job) build(dt);
+      ruin(dt);
       crew.update(dt);
       for (const s of sites) {
         if (far(s, ship) > FAR) continue;
@@ -238,9 +282,13 @@ export function createSites(stage, pilot, field, base, { crash = () => null, roo
           for (let i = s.rings + (growing ? 1 : 0); i < s.rings + waits(s); i++) drawRing(g, s, i, 1, { alpha: 0.3, flash: 0.4, flashColor: GREEN });
         } else if (growing) { const p = shapes[s.plan]; g.sprite('site-grows', s.x + p.x, s.y + p.y, { frame: Math.floor(job.t * (FRAMES - 1)) }); } else if (waits(s)) { const p = shapes[s.plan]; g.sprite(p.id, s.x + p.x, s.y + p.y, { alpha: 0.3, flash: 0.4, flashColor: GREEN }); } else drawOutpost(g, s);
       }
+      g.layer('sites', { z: -450 });
+      for (const { site, i, t, sprite } of wrecks) if (sprite) g.sprite(sprite, site.x + shapes[site.plan].x, site.y + shapes[site.plan].y, { frame: Math.floor((1 - t) * (FRAMES - 1)) }); else drawRing(g, site, i, 1 - t);
+      if (doomed) drawDoomed(g);
       if (ghost) drawGhost(g);
       if (convoys.length) { g.layer('convoys', { z: -260 }); for (const c of convoys) drawConvoy(g, c); }
       crew.draw(g, alpha);
+      wreckers.draw(g, alpha);
     }
   };
 }

@@ -5,7 +5,7 @@ import { startOf } from '../ships/build.js';
 import { flightWith, lightness, statsOf } from '../ships/stats.js';
 
 const ZOOM = 3, SPIN = 0.35, IDLING = 0.45, LOW = 11;   // of the camera, turns of the ship in rad/s, how much its engines burn, how far under it the camera looks, so that its name fits below
-const kitOf = hull => Object.fromEntries(Object.entries(startOf(hull)).filter(([, id]) => spriteOf(id)?.part === 'engine'));
+export const kitOf = hull => Object.fromEntries(Object.entries(startOf(hull)).filter(([, id]) => spriteOf(id)?.part === 'engine'));
 
 export function createStart(stage, pilot) {
   const { data, camera } = stage;
