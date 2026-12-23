@@ -126,6 +126,7 @@ export const screens = () => [
       ['h-abilities', 'abilities', { show: 'powered', name: 'Abilities', ...at('rb', -18, -12, 133, 18) }],
       ['h-compass', 'compass', { show: 'powered', name: 'Compass', hide: true, ...at('cb', 0, -12, 80, 80) }],
       ['h-visit', 'button', { show: 'visit', name: 'Visit the planet', text: '{visit}', look: 'hint', align: 0.5, key: 'N', action: 'do:visit', ...at('cb', 0, -70, 110, 15), snd: { press: 'click' } }],
+      ['h-depth', 'button', { show: 'depth', name: 'Lower or higher over the planet', text: '{depth}', look: 'hint', align: 0.5, key: 'X', action: 'do:depth', ...at('cb', 0, -52, 110, 15), snd: { press: 'click' } }],
       ['h-radio', 'message', { show: 'powered', name: 'Radio of allies', ...at('cb', 0, -14, 300, 48) }],
       ['h-outage', 'outage', { name: 'Power outage', ...at('cc', 0, 67, 200, 50) }],
       ['h-boot', 'boot', { name: 'Systems of a waking ship', lock: true }],
