@@ -3,7 +3,7 @@
 import { ROBOT, drawRobot } from './robot.js';
 
 const LIGHT = '#7af0a4';
-const FAST = 220, NEAR = 5, NOSE = 6;   // px/s, from how far a robot begins to work, from its middle to its tool
+const FAST = 220, NEAR = 3, NOSE = 3;   // px/s, from how far a robot begins to work, from its middle to its tool
 const turnTo = (a, b) => Math.atan2(Math.sin(b - a), Math.cos(b - a)), clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
 // Ways they work, each new job gets another one: around the edge of what is done, in a row that sweeps over it, from the corners inwards, everyone turning in a quarter of its own, or carrying plates from the door.
@@ -27,7 +27,7 @@ export function createCrew(stage) {
     const { boxes, way, done } = work, b = boxes[r.i % boxes.length], many = Math.ceil(crew.length / boxes.length), n = Math.floor(r.i / boxes.length), w = b.w / 2, h = b.h / 2, by = (u, v, a) => { const tip = { x: b.x + u * w, y: b.y + v * h }; return { x: tip.x - Math.cos(a) * NOSE, y: tip.y - Math.sin(a) * NOSE, rot: a, tip }; };
     if (way === 'row') return by(done * 2 - 1, ((n + 0.5) / many * 2 - 1) * 0.9 + (r.hop - 0.5) * 0.3, Math.PI);
     if (way === 'corners') { const u = n % 2 ? 1 : -1, v = n % 4 < 2 ? -1 : 1, k = 1 - done, side = r.hop < 0.5; return by(u * k * (side ? 1 : r.hop), v * k * (side ? r.hop * 2 : 1), side ? u > 0 ? Math.PI : 0 : v > 0 ? -Math.PI / 2 : Math.PI / 2); }
-    if (way === 'quarters' && many > 2) { const u = n % 2 ? 0.5 : -0.5, v = n % 4 < 2 ? -0.5 : 0.5, a = r.spin * (n % 2 ? 1 : -1); return { x: b.x + u * w, y: b.y + v * h, rot: a, tip: { x: b.x + u * w + Math.cos(a) * done * w / 2, y: b.y + v * h + Math.sin(a) * done * h / 2 } }; }
+    if (way === 'quarters' && many > 2) { const u = n % 2 ? 0.5 : -0.5, v = n % 4 < 2 ? -0.5 : 0.5, a = r.spin * (n % 2 ? 1 : -1); return { x: b.x + u * w + Math.cos(a) * 3, y: b.y + v * h + Math.sin(a) * 3, rot: a, tip: { x: b.x + u * w + Math.cos(a) * done * w / 2, y: b.y + v * h + Math.sin(a) * done * h / 2 } }; }
     if (way === 'plates') {
       if (!r.load) return { x: r.door[0], y: r.door[1], rot: r.rot };
       const p = r.plate ??= work.plates?.filter(p => p.far >= done).sort((p, q) => p.far - q.far)[r.i] ?? { x: b.x + (r.hop * 2 - 1) * w, y: b.y + (Math.random() * 2 - 1) * h }, a = Math.atan2(b.y - p.y, b.x - p.x);
@@ -64,7 +64,7 @@ export function createCrew(stage) {
         if (!work || d > NEAR) continue;
         if (!to.tip) { r.load = true; hop(r); continue; }   // at the door for another plate
         r.beam = work.way === 'quarters' || work.way === 'row' ? to.tip : null;
-        if (!r.there) { r.there = true; if (work.way === 'plates') r.wait = 0.25; sfx.play('pit-gun', { x: r.x, y: r.y, vol: 0.5, rate: 0.9 + Math.random() * 0.25 }); }
+        if (!r.there) { r.there = true; if (work.way === 'plates') r.wait = 0.25; if (Math.random() < 0.6) sfx.play('pit-gun', { x: r.x, y: r.y, vol: 0.5, rate: 0.9 + Math.random() * 0.25 }); }
         if ((r.tick -= dt) <= 0) { r.tick = 0.07 + Math.random() * 0.06; particles.play('base-weld', to.tip.x, to.tip.y, { angle: r.rot + Math.PI }); }
         if ((r.wait -= dt) <= 0) { r.load = work.way !== 'plates'; hop(r); }
       }
@@ -76,8 +76,8 @@ export function createCrew(stage) {
       for (const r of crew) {
         const x = r.px + (r.x - r.px) * alpha, y = r.py + (r.y - r.py) * alpha, rot = r.prot + turnTo(r.prot, r.rot) * alpha, burn = Math.min(1, Math.hypot(r.vx, r.vy) / 90), c = Math.cos(rot), s = Math.sin(rot);
         if (!camera.sees(x, y, 12)) continue;
-        if (r.beam) g.line(x + c * 4, y + s * 4, r.beam.x, r.beam.y, LIGHT, { alpha: 0.8, add: 1 });
-        if (work?.way === 'plates' && r.load) { g.rect(x + c * 4 - 1.5, y + s * 4 - 1.5, 3, 3, '#4f7a62'); }
+        if (r.beam) g.line(x + c * 2, y + s * 2, r.beam.x, r.beam.y, LIGHT, { alpha: 0.8, add: 1 });
+        if (work?.way === 'plates' && r.load) { g.rect(x + c * 3 - 1.5, y + s * 3 - 1.5, 3, 3, '#4f7a62'); }
         if (r.size <= 0.4) continue;
         drawRobot(g, { x, y, rot, burn }, stage.time, r.i);
       }
