@@ -1,22 +1,25 @@
 // What can be done in the dock of the base (base.js): rooms are built to it, the armoury sells ammo and weapons, the garage repairs and refuels, the hangar sells wings, engines and equipment, the factory makes the chosen material all the time, also when the ship is away, until the storage is full, a storage makes room for more materials. Everything is paid with materials from the hold and the storage of the base.
 // The core alone unloads the cargo into the storage and tops the ship up a little, for nothing. All numbers are in the Database: Building blocks (rooms, storage), Materials (how fast they are made), Base services, Ship parts (their prices).
-// The screens Dock and Place (ui/screens.js) read data.dock: { title, at, rows: [{ sign, name, cost, can, full: 0 to 1, count, note, open }], gain, use(), hover(i), move(by), back(), leave(), place: { move(dx, dy), put() } } and data.store, data.stored, data.max_store.
-// gain = what the chosen row would add, shown around the ship like the numbers of an ally: { key, at, r, from: places in parts of the picture, list: [{ id: of a sign, now, next, most, unit }] or { id, name } for what a room makes possible }
-import { assemble, partsOf, rowOf, rowsOf, twin } from 'engine';
+// Everything is done by pointing: at a module of the base, which opens what it does, at a free place beside it, where a room is added, and in the detail of the ship (from the hangar or the armoury) at a part or an empty mount.
+// The screen Dock (ui/screens.js) reads data.dock: { marks: [{ key, kind: 'block' | 'free' | 'mount', name, sign, on: something is fitted, x, y, w, h: middle and size in parts of the picture }], lit: key of the chosen one, panel: is its list open,
+//   title, at, rows: [{ sign, name, cost, can, full: 0 to 1, count, note, fitted, open }], gain, look(key), pick(key), use(), hover(i), move(dx, dy), back(), leave() } and data.store, data.stored, data.max_store.
+// gain = what the chosen row would add, shown around the module or the ship like the numbers of an ally: { key, at, r, from: places in parts of the picture, list: [{ id: of a sign, now, next, most, unit }] or { id, name } for what a room makes possible }
+import { rowOf, rowsOf, spriteOf } from 'engine';
 import { KINDS } from '../art/parts.js';
-import { fit, hullOf } from '../ships/build.js';
+import { choices, fit, hullOf } from '../ships/build.js';
 import { placeOn } from '../ships/craft.js';
-import { abilityOf, socketAt } from '../ships/stats.js';
+import { abilityOf, mountsOf } from '../ships/stats.js';
 import { AMMO } from '../ships/supplies.js';
 import { canPay, costOf, pay } from './price.js';
 
 const SERVICES = { armory: ['bullets', 'rockets'], garage: ['repair', 'fuel'] }, SOLD = { armory: ['gun', 'rocket'], hangar: ['wing', 'engine', 'extra'] };
-const SIGNS = { armory: 'cannon', garage: 'wrench', hangar: 'wing', factory: 'build', wing: 'wing', storage: 'cargo', engine: 'nitro', extra: 'build', repair: 'hp', gun: 'cannon', rocket: 'rockets' };
-const ASIDE = 34;   // how far beside the ship the camera looks, because the list is on the left
+const SELLER = kind => Object.keys(SOLD).find(role => SOLD[role].includes(kind));
+const SIGNS = { '': 'base', armory: 'cannon', garage: 'wrench', hangar: 'wing', factory: 'build', wing: 'wing', storage: 'cargo', engine: 'nitro', extra: 'build', repair: 'hp', gun: 'cannon', rocket: 'rockets' };
+const ASIDE = 68, EDGE = 26;   // how far beside the middle of the picture a module is while its list is open on the left, free space around the whole base
 
 export function createDock(stage, pilot, base) {
   const { data, camera, particles, sfx } = stage, ship = pilot.body;
-  let on = false, page = '', at = 0, rows = [], wait = 0, gain = null, makes = '', made = 0, eye = { x: 0, y: 0 };   // page: '' = the base, else the role of an open room. makes: the material of the factory, made: how much of the next piece is done
+  let on = false, detail = false, open = '', lit = '', marks = [], at = 0, rows = [], wait = 0, gain = null, makes = '', made = 0, eye = { x: 0, y: 0 };   // detail: the ship is looked at instead of the base. open, lit: keys of marks, whose list is open and which is pointed at. makes: the material of the factory, made: how much of the next piece is done
 
   // --- Supplies of the ship: loaded and in reserve together
   const keysOf = id => id === 'repair' ? ['hp'] : AMMO.includes(id) ? [id, 'spare_' + id] : [id];
@@ -39,24 +42,24 @@ export function createDock(stage, pilot, base) {
     const one = costOf(row, data), units = Math.max(1, Math.min(Math.ceil(missing / row.per), ...one.map(c => Math.floor(c.have / c.need)))), cost = missing > 0 ? costOf(row, data, units) : [], can = missing > 0 && canPay(cost);
     return [{ sign: SIGNS[id] ?? id, name: row.name, cost, can, full: amount(id) / full, gain: () => ({ list: [{ id: SIGNS[id] ?? id, now: amount(id), next: Math.min(full, amount(id) + (missing > 0 ? units * row.per : 0)), most: full }] }), run() { if (!can) return false; pay(cost, data); add(id, units * row.per); if (row.sound) sfx.play(row.sound); sparks(); } }];
   }
-  // A part goes on a free mount, on both sides if there are two, else it takes the place of another one
-  function fitting(part) {
-    const { build } = pilot, row = rowsOf('parts').find(r => r.part === part.id), mounts = assemble(hullOf(build.hull), build.parts).sockets.filter(s => s.kinds.includes(part.part) && !/-l(\/|$)/.test(s.path));
-    const partAt = s => build.parts[s.path] ?? build.parts[twin(s.path)], to = mounts.find(s => !partAt(s)) ?? mounts.find(s => partAt(s) !== part.id), cost = costOf(row, data), can = !!to && canPay(cost);
-    if (!cost.length || !mounts.length) return [];
+  // A part for the mount that was pointed at, wings always on both sides
+  function fitting(mount, part) {
+    const { build } = pilot, name = id => rowsOf('parts').find(r => r.part === id)?.name ?? '', row = rowsOf('parts').find(r => r.part === part.id), price = costOf(row, data), sign = SIGNS[part.part];
+    if (mount.part === part.id) return [{ sign, name: name(part.id) || part.name, cost: [], can: true, fitted: true, run: () => false }];
+    if (!price.length) return [];
     // What comes off, with other wings also weapons that have no mount there
-    const next = to ? fit(build, to.path, part.id, true).parts : build.parts, off = [...new Set(Object.entries(build.parts).filter(([path, id]) => next[path] !== id).map(([, id]) => rowsOf('parts').find(r => r.part === id)?.name ?? ''))];
-    return [{ sign: SIGNS[part.part], name: row.name, cost: to ? cost : [], can, gain: () => to && gainOf(build, next, to.path), count: Object.values(build.parts).filter(id => id === part.id).length, note: off.join(', '), run() {
+    const next = fit(build, mount.path, part.id, part.part === 'wing').parts, off = [...new Set(Object.entries(build.parts).filter(([path, id]) => next[path] !== id).map(([, id]) => name(id)))], can = canPay(price);
+    return [{ sign, name: row.name, cost: price, can, gain: () => gainOf(build, next, mount), note: off.join(', '), run() {
       if (!can) return false;
-      pay(cost, data);
+      pay(price, data);
       pilot.ship(hullOf(build.hull), next, false);
       sfx.play('part-install'); sparks();
     } }];
   }
-  // Only the numbers that change. The lines lead from the mount, the one on the right in the picture
-  function gainOf(build, next, path) {
-    const was = abilityOf(build.hull, build.parts), will = abilityOf(build.hull, next), places = [path, twin(path)].filter(Boolean).map(p => placeOn(ship, socketAt(build.hull, next, p)));
-    return { from: places.sort((p, q) => q[0] - p[0])[0], list: Object.keys(was).filter(id => was[id] !== will[id]).map(id => ({ id, now: was[id], next: will[id], most: Math.max(was[id], will[id]) })) };
+  // Only the numbers that change. The lines lead from the mount
+  function gainOf(build, next, mount) {
+    const was = abilityOf(build.hull, build.parts), will = abilityOf(build.hull, next);
+    return { from: placeOn(ship, mount.at), list: Object.keys(was).filter(id => was[id] !== will[id]).map(id => ({ id, now: was[id], next: will[id], most: Math.max(was[id], will[id]) })) };
   }
   // --- The factory
   const madeOf = id => rowOf('materials', id)?.made ?? 0, products = () => rowsOf('materials').filter(m => m.made > 0);
@@ -80,50 +83,114 @@ export function createDock(stage, pilot, base) {
     if (row.storage) list.push({ id: 'cargo', now: data.max_store, next: data.max_store + row.storage, most: data.max_store + row.storage });
     return { list };
   }
-  function room(row) {
-    const { job } = base, count = base.blocks.filter(b => b.id === row.id).length, many = row.role === 'storage';
-    if (count && !many) return { sign: SIGNS[row.role], name: row.name, cost: [], can: true, open: true, run() { turn(row.role); } };
-    if (job?.row.id === row.id) return { sign: SIGNS[row.role], name: row.name, cost: [], can: false, full: job.t, run: () => false };
-    const cost = costOf(row, data), can = !job && canPay(cost);
-    return { sign: 'build', name: row.name, cost, can, count, gain: () => use(row), run() { if (!can || !base.rooms.start(row)) return false; stage.show('place'); } };
+  // A room for the free place that was pointed at
+  function room(row, spot) {
+    const place = base.rooms.at(row.part, spot), cost = costOf(row, data), can = canPay(cost);
+    return place ? [{ sign: SIGNS[row.role], name: row.name, cost, can, place, row, gain: () => use(row), run() { if (!base.rooms.put(row, place)) return false; close(); } }] : [];
+  }
+
+  // --- What can be pointed at, from the middle of the core
+  const has = role => base.blocks.some(b => b.role === role), offered = () => rowsOf('blocks').filter(r => r.role && spriteOf(r.part) && (r.role === 'storage' || !has(r.role)));
+  function pointed() {
+    if (detail) return mountsOf(pilot.build.hull, pilot.build.parts).filter(m => has('hangar') || m.kinds.some(k => has(SELLER(k)))).map(m => {
+      const [x, y] = placeOn(ship, m.box), side = Math.abs(Math.cos(ship.rot)) > 0.7, { w, h } = m.box;
+      return { key: m.path, kind: 'mount', mount: m, on: !!m.part, name: m.part ? spriteOf(m.part).name : m.name, x: x - base.at.x, y: y - base.at.y, w: side ? w : h, h: side ? h : w };
+    });
+    return [
+      ...base.modules.map(m => ({ ...m, key: 'block' + m.x + ',' + m.y, kind: 'block', name: m.row.name, sign: SIGNS[m.row.role ?? ''] })),
+      ...(base.job ? [] : base.rooms.spots(offered().map(r => r.part)).map(({ x, y }) => ({ key: 'free' + x + ',' + y, kind: 'free', name: 'Build', x, y, w: 18, h: 18 })))
+    ];
+  }
+  // What the material lies in, only to look at
+  const lying = () => rowsOf('materials').filter(m => data.store[m.id] >= 1).map(m => ({ sign: m.id, name: m.name, cost: [], can: true, full: data.store[m.id] / data.max_store, amount: Math.floor(data.store[m.id]), run: () => false }));
+  function rowsAt(mark) {
+    if (mark.kind === 'free') return offered().flatMap(r => room(r, mark));
+    if (mark.kind === 'mount') {
+      const { kinds } = mark.mount, away = [...new Set(kinds.map(SELLER))].filter(role => role && !has(role));
+      return [...choices(mark.mount).filter(p => has(SELLER(p.part))).flatMap(p => fitting(mark.mount, p)), ...away.map(role => ({ sign: SIGNS[role], name: 'Needs ' + (rowsOf('blocks').find(r => r.role === role)?.name ?? ''), cost: [], can: false, run: () => false }))];
+    }
+    const { role } = mark.row;
+    if (role === 'factory') return products().map(product);
+    if (role === 'storage') return lying();
+    if (!role) return [{ sign: 'nitro', name: 'Fly out', cost: [], can: true, run: base.leave }, ...lying()];
+    return [...(SERVICES[role] ?? []).flatMap(service), ...(role === 'armory' ? [{ sign: 'cannon', name: 'Weapons', cost: [], can: true, open: true, run: enter }] : [])];
   }
   function list() {
-    rows = page ? [...(SERVICES[page] ?? []).flatMap(service), ...(SOLD[page] ?? []).flatMap(partsOf).flatMap(fitting), ...(page === 'factory' ? products().map(product) : []), { sign: 'back', name: 'Back', cost: [], can: true, run: back }]
-      : [...rowsOf('blocks').filter(r => r.role).map(room), { sign: 'back', name: 'Leave', cost: [], can: true, run: base.leave }];
-    at = Math.min(at, rows.length - 1);
     measureStore();
-    Object.assign(data.dock, { title: page ? rowsOf('blocks').find(r => r.role === page)?.name ?? '' : 'Base', rows, at });
-    const g = rows[at].gain?.();
-    gain = g?.list.length ? { key: page + at + g.list.map(l => l.next).join(), ...g } : null;
+    marks = pointed();
+    const mark = marks.find(m => m.key === open);
+    if (!mark) open = '';
+    if (!marks.some(m => m.key === lit)) lit = marks[0]?.key ?? '';
+    rows = mark ? rowsAt(mark) : [];
+    at = Math.max(0, Math.min(at, rows.length - 1));
+    const row = rows[at], g = row?.gain?.();
+    base.rooms.show(row?.place ?? null, row?.row);
+    gain = g?.list.length ? { key: open + at + g.list.map(l => l.next).join(), about: row.place ?? mark, ...g } : null;
+    Object.assign(data.dock, { title: mark?.kind === 'free' ? 'Build' : mark?.name ?? '', panel: !!mark, lit, rows, at });
   }
-  function turn(to) { page = to; at = 0; base.peek(!!to); list(); }
-  function back() { if (page) turn(''); else base.leave(); }
+  function close() { open = ''; at = 0; }
+  // The detail of the ship and back
+  function enter() { close(); detail = true; lit = ''; base.peek(true); }
+  function pick(key) {
+    const mark = marks.find(m => m.key === key);
+    if (!mark) { back(); return; }
+    lit = key;
+    if (mark.row?.role === 'hangar') enter(); else { open = key; at = Math.max(0, rowsAt(mark).findIndex(r => r.fitted)); }
+    list();
+  }
+  function back() {
+    if (open) close(); else if (detail) { detail = false; lit = ''; base.peek(false); } else return base.leave();
+    list();
+  }
+  // Arrows: rows of the open list, else the nearest mark that way
+  function move(dx, dy) {
+    if (open) { if (dy && rows.length) at = (at + dy + rows.length) % rows.length; } else {
+      const now = marks.find(m => m.key === lit), way = m => (m.x - now.x) * dx + (m.y - now.y) * dy, off = m => Math.abs((m.x - now.x) * dy) + Math.abs((m.y - now.y) * dx);
+      lit = now && marks.filter(m => way(m) > 2 && way(m) * 2 > off(m)).sort((a, b) => way(a) + off(a) * 2 - way(b) - off(b) * 2)[0]?.key || lit;
+    }
+    list();
+  }
   data.dock = {
-    title: '', rows: [], at: 0,
-    use() { const ok = rows[at]?.run() !== false; if (on) list(); return ok; },
-    hover(i) { if (rows[i] && i !== at) { data.dock.at = at = i; wait = 0; } }, move(by) { data.dock.at = at = (at + by + rows.length) % rows.length; wait = 0; }, back, leave: base.leave,
-    place: { move: base.rooms.move, put() { const ok = base.rooms.put(); if (ok) stage.show('dock'); return ok; } }
+    marks: [], lit: '', panel: false, title: '', rows: [], at: 0,
+    use() { if (!open) { pick(lit); return true; } const ok = rows[at]?.run() !== false; if (on) list(); return ok; },
+    look(key) { if (!open && key !== lit) { lit = key; list(); } },
+    hover(i) { if (rows[i] && i !== at) { at = i; list(); } },
+    pick, move, back, leave: base.leave
   };
-  const spot = ([x, y]) => { const p = camera.toScreen(x, y); return [p.x / camera.w, p.y / camera.h]; };
+  const spot = (x, y) => { const p = camera.toScreen(x, y); return [p.x / camera.w, p.y / camera.h]; };
+  // What the camera shows: the whole base, a module beside its list, or the ship
+  function aim() {
+    const mark = marks.find(m => m.key === open), side = open ? ASIDE : 0;
+    let x = ship.x - base.at.x, y = ship.y - base.at.y, zoom = Math.min(6, camera.h * 0.27 / ship.r);
+    if (!detail && mark) ({ x, y } = mark), zoom = mark.kind === 'free' ? 1.4 : Math.min(2.5, camera.h * 0.5 / Math.max(mark.w, mark.h));
+    else if (!detail) {
+      const from = k => Math.min(...marks.map(m => m[k] - m[k === 'x' ? 'w' : 'h'] / 2)) - EDGE, to = k => Math.max(...marks.map(m => m[k] + m[k === 'x' ? 'w' : 'h'] / 2)) + EDGE, [l, t, r, b] = [from('x'), from('y'), to('x'), to('y')];
+      x = (l + r) / 2; y = (t + b) / 2; zoom = Math.min(rowOf('films', 'dock').zoom, camera.w / (r - l), camera.h / (b - t));
+    }
+    eye.x = base.at.x + x - side / zoom; eye.y = base.at.y + y;
+    camera.zoomTo(zoom);
+  }
+  function shut() { on = detail = false; gain = null; close(); lit = ''; base.peek(false); base.rooms.show(null); }
   return {
     // Before every picture, the camera moves
-    draw() { data.dock.gain = on && gain && { ...gain, at: spot([ship.x, ship.y]), r: ship.r * camera.zoom / camera.h, from: spot(gain.from ?? [ship.x, ship.y]) }; },
+    draw() {
+      if (!on) return;
+      const { x, y } = base.at, about = gain && (detail ? { x: ship.x - x, y: ship.y - y, w: ship.r * 1.7, h: 0 } : gain.about), size = camera.zoom / camera.h;
+      data.dock.marks = marks.map(m => { const [u, v] = spot(x + m.x, y + m.y); return { key: m.key, kind: m.kind, name: m.name, sign: m.sign, on: m.on, x: u, y: v, w: m.w * camera.zoom / camera.w, h: m.h * size }; });
+      data.dock.gain = gain && { ...gain, at: spot(x + about.x, y + about.y), r: Math.max(about.w, about.h) / 2 * size, from: gain.from ? spot(...gain.from) : spot(x + about.x, y + about.y) };
+    },
     // Plain data of the factory for the saved game
     get state() { return { makes, made }; },
     load(was) { makes = was?.makes ?? ''; made = was?.made ?? 0; },
-    reset() { on = false; makes = ''; made = 0; gain = null; page = ''; at = 0; base.peek(false); data.store = {}; data.stored = data.max_store = 0; },
+    reset() { shut(); makes = ''; made = 0; data.store = {}; data.stored = data.max_store = 0; },
     // The ship has come, or it is leaving
-    open() { on = true; page = ''; at = 0; serve(); list(); eye = { x: base.at.x - ASIDE, y: base.at.y }; camera.follow(eye, { smooth: 5, now: false }); },
-    close() { on = false; },
-    // placing = the screen Place is open. Whatever is built is watched from further away
-    update(dt, placing) {
+    open() { on = true; detail = false; close(); lit = ''; serve(); list(); aim(); camera.follow(eye, { smooth: 5, now: false }); },
+    close: shut,
+    update(dt) {
       produce(dt);
       if (!on) return;
-      if (!placing) base.rooms.stop();
-      const room = base.rooms.at;   // while a room is placed the camera looks between it and the ship
-      eye.x = base.at.x + (room ? room.x * 0.6 : -ASIDE); eye.y = base.at.y + (room ? room.y * 0.6 : 0);
-      camera.zoomTo(placing || base.job ? 1 : rowOf('films', 'dock').zoom);
       if ((wait -= dt) <= 0) { wait = 0.1; list(); }
+      aim();
     }
   };
 }

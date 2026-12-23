@@ -31,7 +31,7 @@ export const sample = d => Object.assign(d, {
   ally: { ours: false, at: [0.5, 0.45], r: 0.14, health: 0.8, speed: 0.7, engine: [0.5, 0.56], weapons: [{ id: 'bullets', name: 'Cannon', at: [0.45, 0.42] }, { id: 'rockets', name: 'Missile', at: [0.44, 0.47] }] },
   core: { at: 0, turn() {}, list: [{ id: 'arrow', name: 'Arrow', hp: 0.3, cargo: 0.2, fuel: 0.4, nitro: 1 }, { id: 'dart', name: 'Dart', hp: 0.4, cargo: 0.3, fuel: 0.5, nitro: 0.9 }] },
   goal: { cost: [{ id: 'iron', have: 18, need: 30 }, { id: 'crystal', have: 10, need: 10 }], ready: false, home: null, tow: { cargo: 45 } },
-  dock: { title: 'Armoury', at: 1, gain: { key: 'sample', at: [0.64, 0.5], r: 0.1, from: [0.66, 0.46], list: [{ id: 'nitro', now: 215, next: 208, most: 215 }, { id: 'bullets', now: 20, next: 120, most: 120 }, { id: 'cannon', now: 0, next: 59, most: 59 }] }, rows: [{ sign: 'bullets', name: 'Gun ammo', can: true, full: 0.4, cost: [{ id: 'iron', have: 30, need: 4 }] }, { sign: 'cannon', name: 'Twin cannon', can: true, note: 'Cannon', cost: [{ id: 'iron', have: 30, need: 20 }, { id: 'crystal', have: 9, need: 5 }] }, { sign: 'back', name: 'Back', can: true, cost: [] }] },
+  dock: { marks: [{ key: 'a', kind: 'block', name: 'Armoury', sign: 'cannon', x: 0.6, y: 0.5, w: 0.2, h: 0.36 }, { key: 'b', kind: 'free', name: 'Build', x: 0.8, y: 0.4, w: 0.04, h: 0.07 }], lit: 'a', panel: true, title: 'Armoury', at: 1, gain: { key: 'sample', at: [0.64, 0.5], r: 0.1, from: [0.66, 0.46], list: [{ id: 'nitro', now: 215, next: 208, most: 215 }, { id: 'bullets', now: 20, next: 120, most: 120 }, { id: 'cannon', now: 0, next: 59, most: 59 }] }, rows: [{ sign: 'bullets', name: 'Gun ammo', can: true, full: 0.4, cost: [{ id: 'iron', have: 30, need: 4 }] }, { sign: 'cannon', name: 'Twin cannon', can: true, note: 'Cannon', cost: [{ id: 'iron', have: 30, need: 20 }, { id: 'crystal', have: 9, need: 5 }] }] },
   store: { iron: 30, crystal: 9 }, stored: 39, max_store: 100,
   saved: true, title: true, studio: { t: 2.6 },
   powered: true, outage: { done: 0.6, held: true, touch: false, left: 8 },
@@ -43,7 +43,7 @@ export const sample = d => Object.assign(d, {
 });
 
 // When an element is visible
-export const conditions = { saved: ['There is a saved game', d => !!d.saved], title: ['The title of the opening', d => !!d.title], stranger: ['Talking to a pilot not recruited yet', d => !d.ally?.ours], ours: ['Talking to a recruited pilot', d => !!d.ally?.ours], powered: ['The ship has power', d => d.powered !== false] };
+export const conditions = { panel: ['The list in the dock is open', d => !!d.dock?.panel], saved: ['There is a saved game', d => !!d.saved], title: ['The title of the opening', d => !!d.title], stranger: ['Talking to a pilot not recruited yet', d => !d.ally?.ours], ours: ['Talking to a recruited pilot', d => !!d.ally?.ours], powered: ['The ship has power', d => d.powered !== false] };
 
 export const commands = {
   continue: { name: 'Continue the saved game' },   // game/save.js
@@ -52,7 +52,7 @@ export const commands = {
   recruit: { name: 'Recruit the pilot' },
   execute: { name: 'Execute the pilot' },   // game/execution.js
   build: { name: 'Build the base' },   // game/base.js
-  dock: { name: 'Do what is chosen in the dock', run: d => d.dock?.use?.() }, back: { name: 'Back in the dock', run: d => { d.dock?.back?.(); } }, leave: { name: 'Leave the dock', run: d => { d.dock?.leave?.(); } }, put: { name: 'Build the room here', run: d => d.dock?.place?.put() },   // game/dock.js
+  dock: { name: 'Do what is chosen in the dock', run: d => d.dock?.use?.() }, back: { name: 'Back in the dock', run: d => { d.dock?.back?.(); } }, leave: { name: 'Leave the dock', run: d => { d.dock?.leave?.(); } },   // game/dock.js
   prevCore: { name: 'Previous core ship', run: d => { d.core?.turn(-1); } }, nextCore: { name: 'Next core ship', run: d => { d.core?.turn(1); } },
   fps: { name: 'FPS on or off', run() { setSetting('fps', settings.fps ? 0 : 1); } },
   fullscreen: {
