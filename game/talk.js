@@ -1,17 +1,24 @@
-// Talking to an ally: the camera flies to the ship, the screen Talk shows what it is, and the pilot rambles on the radio until it is closed. The game goes on meanwhile, the player's ship brakes.
+// Talking to an ally: the camera flies to the ship, the screen Talk shows its hull, engine and weapons around it, and the pilot rambles on the radio until it is closed. The game goes on meanwhile, the player's ship brakes.
 // Opened by the key of the action `talk` when an ally is near and nobody fights, otherwise the same key shoots rockets
-const ZOOM = 3;
+import { placeOn } from '../ships/craft.js';
+import { isRocket, weaponAt } from '../ships/weapons.js';
+
+const ZOOM = 3, FASTEST = 400;   // FASTEST: the speed that fills the gauge
 const ROCKETS = ['Mouse2', 'Pad6', 'Pad2'];   // these always shoot rockets
 const IDLE = { fingers: [], move: { x: 0, y: 0 }, aim: null, way: 'mouse', down: action => action === 'down', hit: () => false };
 
 export function createTalk(stage, { allies, radio, player, watch }) {
   const { data, camera, input } = stage;
-  let partner = null, near = null;
+  let partner = null, near = null, felt = 0;   // felt = health of the player in the last step
   data.ally = null;
+  // What the screen Talk shows around the ship. Places are parts of the picture: [0 to 1, 0 to 1], so that they fit the UI whatever its size is
+  function about() {
+    const a = partner, spot = ([x, y]) => { const p = camera.toScreen(x, y); return [p.x / camera.w, p.y / camera.h]; }, place = m => spot(placeOn(a, m)), weapons = new Map();
+    for (const m of a.marks) if (m.name === 'muzzle') { const w = weaponAt(m), at = place(m), had = weapons.get(w.id); if (!had || at[0] < had.at[0]) weapons.set(w.id, { id: isRocket(m) ? 'rockets' : 'bullets', name: w.name, at }); }
+    const engine = a.marks.filter(m => m.name !== 'muzzle').map(place).sort((p, q) => q[0] - p[0])[0];
+    return { at: spot([a.x, a.y]), r: a.r * camera.zoom / camera.h, health: a.health / a.most, speed: Math.min(1, a.fly.push / Math.max(0.2, a.fly.drag) / FASTEST), engine, weapons: [...weapons.values()].slice(0, 5) };
+  }
   const api = {
-    get on() { return !!partner; },
-    // Who would answer now
-    get near() { return near; },
     // What the ship of the player is controlled by now
     get input() {
       if (partner) return IDLE;
@@ -21,7 +28,7 @@ export function createTalk(stage, { allies, radio, player, watch }) {
       partner = ally; near = null;
       radio.finish();
       radio.say(ally);
-      data.ally = allies.about(ally);
+      felt = data.hp;
       camera.follow(ally, { smooth: 4, now: false });
       camera.zoomTo(ZOOM);
       stage.show('talk');
@@ -36,11 +43,15 @@ export function createTalk(stage, { allies, radio, player, watch }) {
       camera.zoomTo(1);
       watch(false);
     },
-    reset() { partner = near = data.ally = null; camera.zoom = 1; camera.wantZoom = null; radio.reset(); },
+    reset() { partner = near = null; camera.zoom = 1; camera.wantZoom = null; radio.reset(); },
+    // Before every picture
+    draw() { data.ally = partner && about(); },
+    // Whom the player talks to
+    get partner() { return partner; },
     update(dt) {
       if (partner) {
-        if (partner.dead || player.dead || data.hp < data.ally.felt) stage.show('hud');   // no time for talking
-        else { data.ally.health = partner.health; data.ally.felt = data.hp; if (input.hit('Pad1')) stage.show('hud'); else if (input.hit('Pad8')) api.next(); }
+        if (partner.dead || player.dead || data.hp < felt) stage.show('hud');   // no time for talking
+        else { felt = data.hp; if (input.hit('Pad1')) stage.show('hud'); else if (input.hit('Pad8')) api.next(); }
       } else {
         near = player.dead ? null : allies.near(near);
         if (near && input.hit('talk')) api.open(near);

@@ -11,7 +11,7 @@ const LINE = 4, SIDE = 46, BACK = 62;   // how many fly in one line behind the p
 const NOTICE = 420, REACH = 230, AIM = 0.2;   // enemies this near to the player are attacked, how far they shoot, how exactly they aim before that
 const TALK = 150;   // from how far they can be talked to
 const NAMES = ['Rook', 'Magpie', 'Dusty', 'Halo', 'Biscuit', 'Vega', 'Old Tom', 'Sprocket', 'Juno', 'Mole', 'Pepper', 'Echo', 'Nine', 'Turnip', 'Wren', 'Baron', 'Socks', 'Ember', 'Fidget', 'Moss', 'Captain Ruth', 'Lucky', 'Tin', 'Oslo'];
-const HEALTH = '#3dff74', INK = '#d8ffe0';
+const HEALTH = '#3dff74';
 const turnTo = (from, to) => Math.atan2(Math.sin(to - from), Math.cos(to - from)), clamp = (v, most = 1) => Math.max(-most, Math.min(most, v)), between = (a, b) => a + Math.random() * (b - a);
 
 // leader = the player's ship
@@ -76,8 +76,6 @@ export function createAllies(stage, leader) {
       const all = pool.list.filter(a => !a.dead).map(a => [Math.hypot(a.x - leader.x, a.y - leader.y) - (a === last ? 12 : 0), a]).filter(([d]) => d < TALK).sort((a, b) => a[0] - b[0]);
       return all[0]?.[1] ?? null;
     },
-    // What the screen Talk shows
-    about: a => ({ name: a.name, ship: a.ship, health: a.health, most: a.most, weight: a.weight, speed: Math.round(a.fly.push / Math.max(0.2, a.fly.drag)), weapons: [...new Set(a.marks.filter(m => m.name === 'muzzle').map(m => weaponAt(m).name))] }),
     // Whom enemies can shoot at, see createTargets
     get crew() { return pool.list.map(a => a.foe); },
     known: () => rowsOf('ships').filter(s => hullOf(s.hull)),
@@ -86,7 +84,7 @@ export function createAllies(stage, leader) {
     // Joins the formation
     add(id) {
       const hull = hullOf(rowOf('ships', id).hull), { parts } = builds.get(hull), s = craftSprite('ally-' + id, hull, parts), stats = statsOf(hull.id, parts), [x, y] = slot(pool.list.filter(a => !a.dead).length);
-      const a = createCraft({ x, y, px: x, py: y, rot: leader.rot, prot: leader.rot, vx: leader.vx, vy: leader.vy, sprite: s.id, marks: s.marks, r: Math.max(s.w, s.h) * 0.4, reach: Math.hypot(s.w, s.h) / 2, fly: flightWith(hull.id, lightness(stats)), health: stats.health, most: stats.health, weight: stats.mass, away: 0, out: 0, name: name(), pitch: between(0.8, 1.3), ship: rowOf('ships', id).name });
+      const a = createCraft({ x, y, px: x, py: y, rot: leader.rot, prot: leader.rot, vx: leader.vx, vy: leader.vy, sprite: s.id, marks: s.marks, r: Math.max(s.w, s.h) * 0.4, reach: Math.hypot(s.w, s.h) / 2, fly: flightWith(hull.id, lightness(stats)), health: stats.health, most: stats.health, away: 0, out: 0, name: name(), pitch: between(0.8, 1.3) });
       a.foe = { body: a, get dead() { return a.dead; }, hurt: (...hit) => hurt(a, ...hit) };
       return pool.add(a);
     },
@@ -106,15 +104,14 @@ export function createAllies(stage, leader) {
       }
       for (const s of shots) { moveShot(s, dt, stage.fx.stream); if (s.life <= 0) shots.remove(s); }
     },
-    // near = who would answer now, it gets a hint. film = without anything but ships
-    draw(g, alpha, { near, film }) {
+    // star = the one in the film, others are only shadows and nothing else is seen
+    draw(g, alpha, star) {
       g.layer('allies', { z: -50 });   // over enemies, under the player
-      for (const a of pool) if (g.camera.sees(a.x, a.y, a.reach)) drawCraft(g, a, alpha, stage.time);
+      for (const a of pool) if (g.camera.sees(a.x, a.y, a.reach)) drawCraft(g, a, alpha, stage.time, star && a !== star ? { alpha: 0.2 } : undefined);
       g.layer('shots'); for (const s of shots) g.object(s, alpha);
-      if (film) return;
+      if (star) return;
       g.layer('target-marks', { z: 1000 });
-      for (const a of pool) drawHealth(g, a, HEALTH, INK);
-      if (near) g.text('[F]', near.x, near.y - near.r - 9, { font: 'small', color: INK, edge: 'none' });
+      for (const a of pool) drawHealth(g, a, HEALTH);
     }
   };
 }
