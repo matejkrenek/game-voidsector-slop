@@ -22,6 +22,7 @@ import { createExecution } from './execution.js';
 import { createField } from './field.js';
 import MERCHANTS, { KINDS } from '../data/merchants.js';
 import { createMerchants } from './merchants.js';
+import { createMood } from './mood.js';
 import { createPlayer } from './player.js';
 import { createOpening } from './opening.js';
 import { createRadio } from './radio.js';
@@ -48,6 +49,7 @@ export const SPACE = {
   ]
 };
 
+const USUAL = SCREENS.find(s => s.id === 'hud').music;   // the music of the flight when nothing happens
 const VEIL = 0.55;   // how dark the game is behind its menu
 const SPOKEN = 0.5;   // how loud the music is under a voice on the radio
 
@@ -55,7 +57,7 @@ export function createGameView(root) {
   let background = null, menu = null, pilot = null, field = null, targets = null, allies = null, talk = null, player = null, base = null, dock = null, sites = null, builder = null, start = null, execution = null, crash = null, waking = null, opening = null, rescue = null, supplies = null, decor = null, merchants = null, trade = null, playing = null;   // playing: is the game on, or the menu. null = neither yet
   let aside = false;   // the menu of the game is open, or what was opened from it
   let dark = 0, then = null, towed = false;   // black over the picture, then() runs once it is complete
-  let song = SCREENS.find(s => s.id === 'hud').music;   // the situation that plays in the game, chosen in the debug menu
+  let song = '', feel = null;   // the situation of the music chosen in the debug menu, '' = by what happens (mood.js)
   let mood = '', hush = false;   // what played in the last step, was the world silent because the player lies in the dark
   let radio = null, room = 1;   // the music is quieter while somebody speaks on the radio: 1 = as loud as set
   // What the debug menu changes on the ship. text(value) is written next to the slider
@@ -71,7 +73,7 @@ export function createGameView(root) {
     gauges, refill, unload, materials: () => named('materials', rowsOf('materials')), ore: m => picture(spriteOf(m.ore)),
     give(id, n) { const to = stage.ui.screen === 'dock' || builder.on && base.busy ? stage.data.store : stage.data; to[id] = (to[id] ?? 0) + n; },   // more than the hold can take is fine here
     grant: () => base.grant(), outage: () => crash.outage(),
-    situations: named('music', SITUATIONS), enemies: () => named('enemies', targets.known()), picture: id => targets.picture(id),
+    situations: [{ id: '', name: 'Podle dění' }, ...named('music', SITUATIONS)], enemies: () => named('enemies', targets.known()), picture: id => targets.picture(id),
     tune(id) { song = id; tune(); }, ship: anyShip, enemy: id => targets.add(id, pilot.body), clear: () => targets.clear(),
     allies: () => named('ships', allies.known()), allyPicture: id => allies.picture(id), ally: id => allies.add(id), dismiss: () => allies.clear(), merchants: named('merchants', KINDS), merchantPicture: kind => picture(spriteOf(MERCHANTS.find(m => m.kind === kind).sprite)), merchant: kind => merchants.call(kind), decorations: () => { for (const d of rowsOf('decorations')) decor.add(d.id); }, roaming: () => allies.roaming, roam: () => allies.order(),
     armed: () => targets.armed, arm: () => targets.arm(!targets.armed),
@@ -101,12 +103,12 @@ export function createGameView(root) {
       merchants.update(dt);
       crash.update(dt);
       waking.update(dt);
-      if (mourning > 0 && (mourning -= dt) <= 0 && music() === 'drift') stage.music.linger(RINGS);
+      feel.update(dt);
       if (player.update(dt)) targets.arm();
       if (stage.data.goal?.tow && !towed) stage.music.prepare([rescue.song]);   // the film may come soon
       towed = !!stage.data.goal?.tow;
       if (hush !== (player.phase === 'dark')) setVolume();
-      if (mood !== music() && stage.ui.screen === 'hud') tune();
+      if (mood !== music() && stage.ui.screen === 'hud') { stage.music.linger(crash.out ? 0 : feel.fade(mood, music())); if (music() === 'light') stage.music.from(feel.cue); tune(); }
       stage.data.abilities = pilot.abilities;
       stage.data.heading = pilot.body.rot + Math.PI / 2;
       if (stage.input.hit('build') && !stage.data.goal?.tow) plan();
@@ -165,11 +167,10 @@ export function createGameView(root) {
     frames = 0; since = now;
     debug.refresh();
   }
-  // A ship without power and a lost one have music of their own. After an execution its song rings out, then it is quiet for a while before the usual music grows back
-  const QUIET = 25, RINGS = 10;   // seconds
-  let mourning = 0;
-  const music = () => !crash?.out ? mourning > 0 && song === 'drift' ? 'mourning' : song : player.dead && player.phase !== 'dying' ? 'limbo' : 'blackout';
-  function tune() { stage.tune(mood = music()); debug.playing(song); }
+  // A ship without power and a lost one have music of their own, the rest is chosen by mood.js. After an execution its song rings out, then it is quiet for a while before the usual music grows back
+  const RINGS = 10, LEAVES = 4;   // seconds: the song of an execution, that of a dock, shop or menu under the music of the flight
+  const music = () => !crash?.out ? song || (feel?.now ?? USUAL) : player.dead && player.phase !== 'dying' ? 'limbo' : 'blackout';
+  function tune() { stage.tune(mood = music()); debug.playing(song, mood); }
   function anyShip() {
     const hulls = partsOf('hull'), hull = hulls[Math.floor(Math.random() * hulls.length)];
     pilot.ship(hull, randomBuild(hull).parts);
@@ -215,7 +216,7 @@ export function createGameView(root) {
   function turn(id, was) {
     aside = id === 'pause' || aside && ['settings', 'controls'].includes(id);
     const game = aside || ['core', 'hud', 'talk', 'trade', 'execution', 'rescue', 'dock', 'build', 'over'].includes(id);
-    if (id === 'hud') tune();
+    if (id === 'hud') { stage.music.linger(LEAVES); tune(); feel?.ready(); }
     if (!menu) return;
     if (aside) {
       stage.sfx.mute(false); stage.music.muffle(true);   // settings and controls are silent only over the main menu
@@ -235,7 +236,7 @@ export function createGameView(root) {
     playing = id === 'opening' ? null : game;
     player.reset();
     if (hush) setVolume();
-    mourning = 0;
+    feel.reset();
     talk.reset();
     waking.reset();
     crash.reset();
@@ -250,7 +251,7 @@ export function createGameView(root) {
     pilot.enter(was?.ship.x ?? 0, was?.ship.y ?? 0);
     field.enter(was?.field);
     crash.prepare();
-    stage.music.prepare(['blackout', 'limbo']);
+    stage.music.prepare(['blackout', 'limbo', 'light', 'arrival']);
     decor.load(was?.decor);
     merchants.reset();
     base.reset();
@@ -287,7 +288,7 @@ export function createGameView(root) {
       start = createStart(stage, pilot);
       radio = createRadio(stage);
       allies = createAllies(stage, pilot.body, field, radio);
-      execution = createExecution(stage, { allies, pilot, radio, tune: stage.tune, after() { pilot.watch(); targets.arm(); if (stage.ui.screen === 'hud') { mourning = QUIET; stage.music.linger(RINGS); tune(); } } });
+      execution = createExecution(stage, { allies, pilot, radio, tune: stage.tune, after() { pilot.watch(); targets.arm(); if (stage.ui.screen === 'hud') { feel.mourn(); stage.music.linger(RINGS); tune(); } } });
       rescue = createRescue(stage, { pilot, field, base, arrived: unload });
       opening = createOpening(stage, { radio, after: () => stage.show('core') });
       merchants = createMerchants(stage, pilot.body, field, radio, {
@@ -299,6 +300,10 @@ export function createGameView(root) {
       targets = createTargets(stage, field, () => [player, ...allies.foes], () => tally.add('kills'));
       crash = createCrash(stage, pilot, player, { targets, allies, safe: () => base.busy });
       waking = createWaking(stage, pilot, { allies });
+      feel = createMood(stage, {
+        usual: USUAL, body: pilot.body, light: pilot.light, threats: wide => targets.after([player, ...allies.crew.map(a => a.foe)], wide),
+        company: far => { const { body } = pilot, { one } = merchants; return base.busy || !!talk.partner || base.near(body.x, body.y, far) || !!one && Math.hypot(one.x - body.x, one.y - body.y) < far; }
+      });
       turn(stage.ui.screen);
     }
     menu.refresh();

@@ -28,7 +28,7 @@ const NAMES = {
   },
   // Situations of the music (sound/music.js), chosen in the debug menu
   music: {
-    menu: 'Menu', exile: 'Úvod', dock: 'Mapa', drift: 'Průzkum', mourning: 'Po popravě', fight: 'Boj', storm: 'Nabíjení pohonu', boss: 'Boss', shop: 'Obchod', docked: 'V doku', upgrade: 'Vylepšení', deep: 'Hluboký vesmír',
+    menu: 'Menu', exile: 'Úvod', dock: 'Mapa', drift: 'Průzkum', mourning: 'Po popravě', fight: 'Boj', storm: 'Nabíjení pohonu', light: 'Rychlost světla', arrival: 'Rychlost světla: přílet', mining: 'Těžba', boss: 'Boss', shop: 'Obchod', docked: 'V doku', upgrade: 'Vylepšení', deep: 'Hluboký vesmír',
     'boss-hive': 'Královna úlu', 'boss-leviathan': 'Leviatan', 'boss-foundry': 'Slévárna nula', 'boss-cathedral': 'Katedrála', 'boss-twin': 'Dvojče', 'boss-star': 'Poslední hvězda',
     betrayal: 'Poprava: řada', requiem: 'Poprava: kruh', mercy: 'Poprava: útěk', march: 'Poprava: ulička', descent: 'Poprava: nálet', blackout: 'Výpadek energie', rescue: 'Záchrana', limbo: 'Ztracená loď'
   }

@@ -37,6 +37,8 @@ export function createLight(ship, stage, { tell = () => {}, watch }) {
     get flying() { return flying(); },
     // So fast that nothing around can be seen
     get blind() { return phase === 'fly'; },
+    // Seconds of charging that are left before the start, 0 when nothing charges
+    get left() { return phase === 'charge' ? Math.max(0, lightRow().charge - t) : 0; },
     // Light over the whole picture, for g.fade
     get fade() { return flash > 0.01 ? [FLASH, flash] : null; },
     // For the HUD: the ring closes while it charges and opens again as its time runs out
