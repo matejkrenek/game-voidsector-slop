@@ -1,9 +1,9 @@
-// Small planets. Made by space/planet.js, every seed gives another surface
+// Small planets, generated sprites in the Sprites view. Made by space/planet.js, every seed gives another surface
 import { SURFACES, planetSprite } from '../space/planet.js';
 
 const planet = (id, name, size, surface, color, second, more) => ({ id, name, size, surface, color, second, cover: 0.5, craters: 0, ring: false, ringColor: '#6f6795', ...more });
 export default {
-  id: 'planets', name: 'Planets', one: 'Planet', looks: 4,
+  id: 'planets', name: 'Planets', one: 'Planet', folder: 'Planets', looks: 4,
   fields: [
     { k: 'size', label: 'Size', type: 'range', min: 20, max: 160, step: 2 }, { k: 'color', label: 'Colour', type: 'color' },
     { k: 'surface', label: 'Surface', type: 'select', options: Object.entries(SURFACES) },
