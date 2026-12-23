@@ -1,5 +1,5 @@
 // Abilities the player's ship owns: at the start of a game it has none, only its engines and the mining beam, every ability is found later. One is known by the id of its row: 'shockwave', 'light' and 'guard' of the table Abilities, 'dash' of Maneuvers.
-// The barrel roll and the half loop belong to flying, every ship has them. The pilot asks has() before each use (option `can` of ships/pilot.js), the HUD and the list of controls show only what is owned.
+// The barrel roll and the half loop belong to flying, every ship has them. The pilot asks can() before each use (option `can` of ships/pilot.js), the HUD and the list of controls show only what is owned.
 // To give the player one: owned.add('dash'). It is saved with the game.
 // Each has a level from 1 to 3, and so do TOOLS, which every ship has: the mining beam and the magazines. What a level does is in ships/levels.js, they are bought in the hangar (dock.js): owned.raise('dash')
 import { rowOf } from 'engine';
@@ -15,6 +15,8 @@ export function createOwned(onLevel = () => {}) {
   let own = fresh();
   return {
     has: id => own.has(id),
+    // May the pilot use it? What is not in ABILITIES belongs to every ship: the barrel roll and the half loop
+    can: id => !ABILITIES.includes(id) || own.has(id),
     // 0 = the ship does not have it
     level: id => own.get(id) ?? 0,
     add(id) { if (ABILITIES.includes(id) && !own.has(id)) { own.set(id, 1); onLevel(); } },
