@@ -54,8 +54,8 @@ export function createSites(stage, pilot, field, base, { crash = () => null, roo
       const planet = field.planets.filter(p => far(p, { x, y }) < p.r + BY).sort((a, b) => far(a, { x, y }) - far(b, { x, y }))[0];
       return planet ? { kind, planet, x: planet.x, y: planet.y, ok: free(planet), why: free(planet) ? '' : 'VÍC PRSTENCŮ SEM NEJDE', cost, mix: parts(planet.row.materials ?? {}), r: radius(planet, rings(planet)) } : { kind, x, y, ok: false, why: 'VYBER PLANETU', cost };
     }
-    const rocks = field.ores(x, y, rowFor('outpost').reach), close = field.crowded(x, y, ROOM), near = far({ x, y }, base.at) < HOME || base.near(x, y, ROOM) || sites.some(s => far(s, { x, y }) < APART + (s.r ?? 0)), ship = !base.busy && far(pilot.body, { x, y }) < ROOM + 26;
-    return { kind, rocks, x, y, ok: !close && !near && !ship && rocks.length > 0, why: close ? 'PŘEKÁŽÍ PLANETA' : near ? 'MOC BLÍZKO JINÉ STAVBY' : ship ? 'MOC BLÍZKO LODI' : rocks.length ? '' : 'POBLÍŽ NENÍ RUDA', cost, mix: mixOf(rocks), r: ROOM };
+    const rocks = field.ores(x, y, rowFor('outpost').reach), close = field.crowded(x, y, ROOM), foes = field.foes?.(x, y, ROOM), near = far({ x, y }, base.at) < HOME || base.near(x, y, ROOM) || sites.some(s => far(s, { x, y }) < APART + (s.r ?? 0)), ship = !base.busy && far(pilot.body, { x, y }) < ROOM + 26;
+    return { kind, rocks, x, y, ok: !close && !foes && !near && !ship && rocks.length > 0, why: foes ? 'MOC BLÍZKO NEPŘÁTEL' : close ? 'PŘEKÁŽÍ PLANETA' : near ? 'MOC BLÍZKO JINÉ STAVBY' : ship ? 'MOC BLÍZKO LODI' : rocks.length ? '' : 'POBLÍŽ NENÍ RUDA', cost, mix: mixOf(rocks), r: ROOM };
   }
   // Pays and starts building. door = where the robots come from
   function begin({ kind, planet, x, y, mix, cost, ok }, door) {
@@ -232,6 +232,7 @@ export function createSites(stage, pilot, field, base, { crash = () => null, roo
     demolish,
     get count() { return sites.length; },
     get planets() { return field.planets.filter(free); },
+    at: (x, y, r) => sites.some(s => far(s, { x, y }) < r + (s.r ? radius(s, s.rings + waits(s)) : ROOM)),   // only what was built, near() counts planets too
     near: (x, y, r) => sites.some(s => far(s, { x, y }) < r + (s.r ? radius(s, s.rings + waits(s)) : ROOM)) || field.planets.some(p => far(p, { x, y }) < p.r + r),
     get icon() { return shapes[0].canvas; },
     // For the dock: sites that stand or are being built, { name, kind, rings, mix, rate: in a minute, n: what waits there, building }
