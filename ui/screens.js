@@ -71,7 +71,7 @@ export const screens = () => [
       ['h-abilities', 'abilities', { show: 'powered', name: 'Abilities', ...at('rb', -18, -12, 87, 18) }],
       ['h-compass', 'compass', { show: 'powered', name: 'Compass', hide: true, ...at('cb', 0, -12, 80, 80) }],
       ['h-radio', 'message', { show: 'powered', name: 'Radio of allies', ...at('cb', 0, -14, 300, 48) }],
-      ['h-outage', 'outage', { name: 'Power outage', ...at('cc', 0, 62, 200, 40) }],
+      ['h-outage', 'outage', { name: 'Power outage', ...at('cc', 0, 67, 200, 50) }],
       ['h-menu', 'button', { name: 'Back to menu', text: 'MENU', look: 'none', key: 'Esc', action: 'go:menu', ...at('rb', 0, 0, 0, 0), snd: { press: 'back' } }],
       fps('h-fps'),
       crt('h-crt')

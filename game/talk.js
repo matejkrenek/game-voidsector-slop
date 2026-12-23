@@ -69,7 +69,7 @@ export function createTalk(stage, { allies, radio, player, watch, song, execute 
         near = player.dead || busy ? null : allies.near(near);
         if (near && input.hit('talk')) api.open(near);
       }
-      radio.update(dt, allies.pilots, partner, broken);
+      if (broken || !player.dead) radio.update(dt, allies.pilots, partner, broken);
     }
   };
   return api;

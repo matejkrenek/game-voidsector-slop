@@ -208,8 +208,8 @@ export function createBase(stage, pilot, field, { onDock, onTow, crash = () => n
       if (done) { draw(known); walls = wallsOf(known); }
       if (was && spriteOf(was.block.part)) work(was.block, rowAt(was.block.part), was.t); else if (!done) home = null;
     },
-    // The ship stands in the dock at once
-    recall() { pilot.enter(home.x, home.y + PAD); dock = {}; next('in'); hold(home.x, home.y + PAD, DOWN); roof = 0; opening = peek = false; onDock(true); },
+    // The ship stands in the dock at once. quiet = without onDock
+    recall(quiet) { pilot.enter(home.x, home.y + PAD); dock = {}; next('in'); hold(home.x, home.y + PAD, DOWN); roof = 0; opening = peek = false; if (!quiet) onDock(true); },
     // Placing a room from the dock: it jumps between the places where it can be, after the pointer or by arrows. put() = it is paid and being built
     rooms: {
       get at() { return room; },   // its middle from the middle of the core, null = none
