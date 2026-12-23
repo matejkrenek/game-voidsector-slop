@@ -35,6 +35,7 @@ export const sample = d => Object.assign(d, {
   tally: [['Time', '1:12:40'], ['Distance', '84.2 km'], ['Enemies destroyed', 17], ['Ore collected', 640], ['Allies', 2], ['Base modules', 4]],
   store: { iron: 30, crystal: 9 }, stored: 39, max_store: 100,
   saved: true, title: true, studio: { t: 2.6 },
+  boot: { lines: [{ name: 'REACTOR', value: 'ONLINE', t: 9 }, { name: 'HULL', value: '84 %', t: 9 }, { name: 'FUEL', value: '12 %', low: true, t: 9 }] },
   powered: true, outage: { done: 0.6, held: true, touch: false, left: 8 },
   heading: 0.7, fps: 60, abilities: { nitro: { on: true, wait: 0.7 }, light: { wait: 0 }, pulse: { wait: 0.35 }, cannon: { wait: 0 }, rockets: { wait: 0.8 } },
   contacts: [

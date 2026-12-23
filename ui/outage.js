@@ -15,3 +15,17 @@ export function drawOutage(g, b, el, c) {
   const w = 112, x = b.x + (b.w - w) / 2, one = w / SEGMENTS;
   for (let i = 0; i < SEGMENTS; i++) { g.fillStyle = i < Math.round(outage.done * SEGMENTS) ? outage.lost ? GAUGES.low : GREEN.warn : GAUGES.track; g.fillRect(x + i * one, b.y + 33, one - 2, 4); }
 }
+// Systems that come on in a waking ship (game/waking.js), one under another, each is written letter by letter
+const LETTERS = 45;   // per second
+export function drawBoot(g, b, el, c) {
+  const { boot } = c.data;
+  if (!boot?.lines.length) return;
+  g.fillStyle = GREEN.back + 'e0'; g.fillRect(b.x - 8, b.y - 5, b.w + 16, boot.lines.length * 14 + 10);
+  g.fillStyle = GREEN.line; g.fillRect(b.x - 8, b.y - 5, 2, boot.lines.length * 14 + 10);
+  boot.lines.forEach(({ name, value, low, t }, i) => {
+    const y = b.y + i * 14, n = Math.floor(t * LETTERS), write = (text, x, color) => drawText(g, text, x, y, b.w + 40, 14, { edge: 'none', font: 'tiny', color }), dots = Math.max(0, Math.floor((b.w - measure(name + value, 'tiny')) / measure('.', 'tiny')) - 2);
+    write(name.slice(0, n), b.x, GREEN.ink);
+    write('.'.repeat(Math.max(0, Math.min(dots, n - name.length))), b.x + measure(name + ' ', 'tiny'), GREEN.line);
+    if (n > name.length + dots) write(value, b.x + b.w - measure(value, 'tiny'), low ? GAUGES.low : GREEN.main);
+  });
+}
