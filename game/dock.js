@@ -3,9 +3,10 @@
 // Without robots (robots.js) parts, sizes of the ship and levels of rooms are not bought at once either: a chosen part is an outline on the ship and is filled from its hold as long as the ship stands there, also over more visits. Robots are bought in the core, they finish what was begun.
 // Only what the player has the blueprint for is offered (blueprints.js), one tile stands for all the rest of its kind. The scanner is made in the core. In the factory goods are ordered (workshop.js), with the tree of what they need. In the research centre blueprints are put in the queue, and it shows what is studied, what waits, what is still in pieces and what is known.
 // Higher levels (ships/levels.js) are sold in the hangar and the armoury, each once the player has its blueprint: of a part at its mount, one after another, of abilities, the mining beam and magazines in a list of the hangar.
+// A part is taken off at its mount, a part of its price comes back (column `back` of Ship parts), so that its room can be demolished too (demolish.js).
 // Everything is done by pointing: at a module of the base, which opens what it does, and in the detail of the ship (from the hangar or the armoury) at a part or an empty mount.
 // The screen Dock (ui/screens.js) reads data.dock: { marks: [{ key, kind: 'block' | 'mount', name, sign, on: something is fitted, x, y, w, h: middle and size in parts of the picture }], lit: key of the chosen one, panel: is its list open,
-//   title, icon, at, rows: [{ as: its shape and group: the name over it (ui/panel.js), icon: a sprite or a canvas, sign: when there is none, colors: of lamps, name, cost, can, full, after: 0 to 1, now and with this bought, text, count, note: what it replaces, why: why it cannot be, fitted: true or a word, ship, base: amounts of a material, shift(way): moves it, from, to: { icon, now, most } of the ship and the base }],
+//   title, icon, at, rows: [{ as: its shape and group: the name over it (ui/panel.js), icon: a sprite or a canvas, sign: when there is none, colors: of lamps, name, cost, can, full, after: 0 to 1, now and with this bought, text, count, note: what it replaces, why: why it cannot be, back: what comes back, like a cost, fitted: true or a word, ship, base: amounts of a material, shift(way): moves it, from, to: { icon, now, most } of the ship and the base }],
 //   gain, look(key), pick(key), use(), hover(i), move(dx, dy): between marks, back(), leave() } and data.store, data.stored, data.max_store.
 // gain = what the chosen row would add, shown around the module or the ship like the numbers of an ally: { key, at, r, from: places in parts of the picture, list: [{ id: of a sign, now, next, most, unit }] or { id, name } for what a room makes possible }
 import { compose, makeSprite, rowOf, rowsOf, spriteOf, twin, wholeSprite } from 'engine';
@@ -21,9 +22,10 @@ import { KIND_NAMES, mountName, nameOf, partName, rarityName, siteName, upgradeN
 import { lookOf } from './decor.js';
 import { SIGNS as LINE_SIGNS, blueprintName, signOf, thingOf } from './blueprints.js';
 import { atLevel, highest, raised } from './levels.js';
-import { canPay, costFrom, costOf, pay } from './price.js';
+import { BACK, canPay, costFrom, costOf, pay } from './price.js';
 import { ABILITIES, TOOLS } from './owned.js';
 import { ROBOT } from './robot.js';
+import { kitOf } from './start.js';
 import { filled, hands, levelRow, loadOf, missing, take } from './robots.js';
 import { strength, wholeBlock } from './turrets.js';
 import { clock } from './workshop.js';
@@ -125,6 +127,26 @@ export function createDock(stage, pilot, base, sites, decor, sensor, robots, blu
       if (able()) return begin(mount.path, part.id, price);
       pay(price, data);
       mountPart(mount.path, part.id);
+    } }];
+  }
+  // Taking a part off, wings on both sides with the weapons on them. An engine gives way to the one the ship has started with. A part of what they cost comes back, also of their levels
+  function takingOff(mount) {
+    const { build } = pilot, { path, part: id } = mount, kind = spriteOf(id)?.part, wing = kind === 'wing', first = kitOf(hullOf(build.hull))[path] ?? null;
+    if (!id || kind === SCANNER || id === first) return [];
+    const next = fit(build, path, first, wing).parts, off = Object.entries(build.parts).filter(([p, was]) => next[p] !== was), full = statsOf(build.hull, next, owned.level).cargo < heldOf(data);
+    const sum = {};
+    for (const [p, was] of off) {
+      if (spriteOf(was)?.part === 'wing' && p !== path) continue;   // the price of wings is for both
+      const row = rowsOf('parts').find(r => r.part === partOf(was)), steps = [row, ...Array.from({ length: levelOf(was) - 1 }, (_, i) => priceOf(upgradeOf(lineOf(was), i + 2), row))];
+      for (const step of steps) for (const { id, need } of costOf(step, data)) sum[id] = (sum[id] ?? 0) + need * (row.back ?? BACK) / 100;
+    }
+    const back = Object.entries(sum).map(([id, n]) => ({ id, n: Math.floor(n) })).filter(b => b.n > 0), armed = off.some(([, was]) => spriteOf(was)?.part !== kind);
+    return [{ sign: 'back', name: first ? 'Vrátit původní motor' : armed ? 'Sundat i se zbraněmi' : 'Sundat', cost: [], can: !full, why: full ? 'Náklad by se nevešel' : '', about: back.length ? 'Vrátí část ceny' : '', back: back.map(({ id, n }) => ({ id, need: n, have: n })), next, gain: () => gainOf(build, next, mount, id), run() {
+      if (full) return false;
+      pilot.ship(hullOf(build.hull), next, false);
+      giveBack(back);
+      base.fitted([boxOf(mount)].map(b => ({ ...b, x: b.x + base.at.x, y: b.y + base.at.y })));
+      ship.lit = 0.8;
     } }];
   }
   // Only the numbers that change, that of the dash once the ship has it. The lines lead from the mount
@@ -327,7 +349,7 @@ export function createDock(stage, pilot, base, sites, decor, sensor, robots, blu
       const sold = choices(mark.mount).filter(p => sells(p.part)), row = p => rowsOf('parts').find(r => r.part === p.id), known = p => mark.mount.part && p.id === partOf(mark.mount.part) || blueprints.knows('part', row(p)?.id), groups = [...new Set(sold.map(p => p.part))];
       return [
         ...raising(mark.mount),
-        ...groups.flatMap(kind => { const all = sold.filter(p => p.part === kind); return [...all.filter(known).flatMap(p => fitting(mark.mount, p)), ...hidden(all.filter(p => !known(p) && costOf(row(p), data).length).length, KIND_NAMES[kind])]; }), ...giveUp(workAt(mark.key)),
+        ...groups.flatMap(kind => { const all = sold.filter(p => p.part === kind); return [...all.filter(known).flatMap(p => fitting(mark.mount, p)), ...hidden(all.filter(p => !known(p) && costOf(row(p), data).length).length, KIND_NAMES[kind])]; }), ...giveUp(workAt(mark.key)), ...takingOff(mark.mount),
         ...away.map(role => { const room = roomOf(role), found = room && blueprints.knows('room', room.id); return { icon: found ? room.part : undefined, sign: found ? SIGNS[role] : 'unknown', name: found ? 'Chybí ' + nameOf('blocks', room).toLowerCase() : 'Chybí neznámá místnost', cost: [], can: false, run: () => false }; })
       ];
     }

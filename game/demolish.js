@@ -8,10 +8,10 @@ import { waresOf } from '../data/wares.js';
 import { heldOf } from '../ships/supplies.js';
 import { SOLD } from './dock.js';
 import { paidFor } from './levels.js';
+import { BACK } from './price.js';
 import { kitOf } from './start.js';
 import { hullOf } from '../ships/build.js';
 
-const BACK = 50;   // % for rows saved without it
 const MANY = { gun: 'KANÓNY', rocket: 'RAKETY', wing: 'KŘÍDLA', engine: 'NOVÉ MOTORY', extra: 'VYBAVENÍ' };
 
 export function createDemolition(stage, pilot, { base, sites, dock }) {

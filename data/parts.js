@@ -3,7 +3,7 @@
 // How much slower weight makes a ship is in ships/stats.js, higher levels of parts are in upgrades.js, how a weapon shoots in weapons.js. Ids are stored in edits, they must not change
 import { price, prices } from './prices.js';
 
-const part = (id, name, mass, health, more) => ({ id, name, part: id, mass, health, cargo: 0, fuel: 0, bullets: 0, rockets: 0, boost: 0, ...more });
+const part = (id, name, mass, health, more) => ({ id, name, part: id, mass, health, back: 50, cargo: 0, fuel: 0, bullets: 0, rockets: 0, boost: 0, ...more });
 // Weapons are sold in the armoury, the scanner in the core, other parts in the hangar. A price is for both sides, a part without one is not sold
 const gun = (id, name, mass, bullets, price) => part(id, name, mass, 0, { bullets, ...price }), rocket = (id, name, mass, rockets, price) => part(id, name, mass, 0, { rockets, ...price });
 export const STATS = [
@@ -13,7 +13,7 @@ export const STATS = [
 ];
 export default {
   id: 'parts', name: 'Ship parts', one: 'Part', note: 'Everything fitted on a ship is added to the numbers of its hull, those are in Ships.',
-  fields: [{ k: 'part', label: 'Part', type: 'sprite' }, ...STATS, { k: 'thrust', label: 'Pull of an engine (%), the average of all engine mounts counts, against the engines the hull starts with', type: 'range', max: 400, step: 5 }, ...prices()],
+  fields: [{ k: 'part', label: 'Part', type: 'sprite' }, ...STATS, { k: 'thrust', label: 'Pull of an engine (%), the average of all engine mounts counts, against the engines the hull starts with', type: 'range', max: 400, step: 5 }, { k: 'back', label: 'Gives back when taken off (% of the price)', type: 'range', min: 0, max: 100, step: 5 }, ...prices()],
   rows: [
     gun('cannon', 'Cannon', 1, 30, price({ plate: 10, lens: 2 })), gun('twin', 'Twin cannon', 1.6, 50, price({ plate: 12, circuit: 3 })), gun('gatling', 'Gatling', 2.5, 120, price({ plate: 14, circuit: 5 })), gun('rail', 'Railgun', 4, 24, price({ frame: 6, optics: 4, processor: 3 })),
     rocket('missile', 'Missile', 1.2, 3, price({ plate: 8, circuit: 3 })), rocket('pod', 'Rocket pod', 2, 10, price({ frame: 4, circuit: 3 })), rocket('torpedo', 'Torpedo', 3.5, 4, price({ frame: 4, optics: 4 })),
