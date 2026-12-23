@@ -14,8 +14,12 @@ const ORDER = PLACES.map(([k]) => k);
 // close() = the talk ends
 export function createTrade(stage, { player, field, base, decor, finds, market, radio, close }) {
   const { data, sfx } = stage;
-  let who = null, shop = '', at = 0, rows = [], node = null, asks = [], asked = new Set();   // shop: '' = the first list, node: whose questions are offered
-  const say = (id, fill) => { radio.finish(); radio.say(who, lineOf(id, fill), 0); };
+  let who = null, shop = '', at = 0, rows = [], node = null, asks = [], asked = new Set(), greets = null, greeting = '';   // shop: '' = the first list, node: whose questions are offered, greets: whom the first line is ready for
+  // Lines are chosen ahead, so that the voice has time to make them: id => text
+  const drawn = new Map();
+  function draw(m, id, fill) { if (!drawn.has(id)) { const text = lineOf(id, fill); drawn.set(id, text); radio.prepare(m, text); } return drawn.get(id); }
+  function take(id, fill) { const text = drawn.get(id) ?? lineOf(id, fill); drawn.delete(id); return text; }
+  const say = (id, fill) => { radio.finish(); radio.say(who, take(id, fill), 0); };
   // What the game knows for a question, null = it cannot be asked now
   function facts(id) {
     if (id === who.id + '-home') return base.built ? wayTo(player, base.at) : null;
@@ -48,7 +52,7 @@ export function createTrade(stage, { player, field, base, decor, finds, market, 
       pay(cost, data); decor.add(r.id); who.stock.splice(who.stock.indexOf(r.id), 1); sfx.play('merchant-sale'); say(who.id + '-thanks');
     } };
   });
-  const currency = () => nameOf('materials', rowOf('materials', who.wants)).toLowerCase();
+  const currency = (m = who) => nameOf('materials', rowOf('materials', m.wants)).toLowerCase();
   function trails() {
     const o = finds.offer(player);
     if (!o) return [];
@@ -63,6 +67,7 @@ export function createTrade(stage, { player, field, base, decor, finds, market, 
     const pictures = { ship: player.sprite, base: 'block-home' };
     if (shop && !stock(shop).length) { at = SHOPS.findIndex(s => s[0] === shop); shop = ''; }   // all is sold
     const main = 'Platí se hlavně: ' + currency(), empty = id => !stock(id).length;
+    for (const a of asks) if (!drawn.has(a.id)) { const known = facts(a.id); if (known) draw(who, a.id, known); }
     rows = shop ? goods(shop) : [
       ...SHOPS.map(([id, name]) => ({ as: 'tile', group: main, icon: pictures[id], name, cost: [], tag: empty(id) ? 'VYPRODÁNO' : '', can: !empty(id), run() { if (empty(id)) return false; shop = id; at = 0; } })), ...trails().map(r => ({ ...r, group: main })),
       ...asks.map(a => ({ as: 'ask', group: 'Zeptat se', name: a.ask, cost: [], can: true, run: () => ask(a) })),
@@ -98,8 +103,10 @@ export function createTrade(stage, { player, field, base, decor, finds, market, 
         g.glow(u, v, 7, color, { alpha: 0.6 * on }); g.rect(u - 1, v - 1, 2, 2, color, { alpha: on });
       }
     },
-    hello: m => [lineOf(m.id + '-talk'), lineOf(m.id + '-wants', { what: currency() })].filter(Boolean).join(' '),
-    bye(m) { radio.finish(); radio.say(m, lineOf(m.id + '-bye'), 0); },
+    // m is near and may be talked to. The first line does not wait for the second one, so they are made as one text
+    expect(m) { if (greets !== m) { drawn.clear(); greets = m; greeting = [lineOf(m.id + '-talk'), lineOf(m.id + '-wants', { what: currency(m) })].filter(Boolean).join(' '); radio.prepare(m, greeting); draw(m, m.id + '-bye'); draw(m, m.id + '-thanks'); } },
+    hello(m) { this.expect(m); greets = null; return greeting; },
+    bye(m) { radio.finish(); radio.say(m, take(m.id + '-bye'), 0); },
     close() { who = null; shop = ''; },
     update() { list(); }   // prices and what the player has change meanwhile
   };

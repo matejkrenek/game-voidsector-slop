@@ -29,7 +29,7 @@ const far = (a, b) => Math.hypot(a.x - b.x, a.y - b.y), between = ([a, b], k) =>
 
 export function createArena(stage, pilot, visiting, field, { player, crash, blasts, radio, lairs, onKill = () => {} }) {
   const { data, fx, sfx, particles, camera } = stage, ship = pilot.body;
-  let row = null, boss = null, mind = null, rocks = [], things = [], won = null, t = 0, speaker = null;   // won: { t: seconds since the end, x, y: of the shard, said, taken }
+  let row = null, boss = null, mind = null, rocks = [], things = [], won = null, t = 0, speaker = null, lines = {};   // won: { t: seconds since the end, x, y: of the shard, said, taken }
   // Small enemies here know only rocks, there is nothing to mine
   const solid = () => [...rocks, ...things.filter(o => o.solid)];
   const around = (x, y, r) => solid().filter(o => Math.hypot(o.x - x, o.y - y) < r + o.r);
@@ -43,7 +43,7 @@ export function createArena(stage, pilot, visiting, field, { player, crash, blas
     for (const [k, n] of got) data['spare_' + k] = Math.min(data['max_spare_' + k], data['spare_' + k] + n);
     if (got.length) particles.say('+ STŘELIVO', e.x, e.y - 10, { color: '#ffe27a', font: 'tiny', rise: 16, life: 1.2 });
   }
-  const say = part => { const text = lineOf(`enemy-${row.id}-${part}`); if (text) radio.say(speaker, text, 0); };
+  const say = part => radio.say(speaker, lines[part], 0);
   const spriteOf = (o, worn) => { const s = spireSprite(rowOf('planets', row.planet), o.look, o.size, worn); makeSprite(s); return s.id; };
   function place() {
     const rnd = random('arena', field.state.seed, row.id), { r } = visiting.ring;
@@ -170,7 +170,9 @@ export function createArena(stage, pilot, visiting, field, { player, crash, blas
     begin(next) {
       close();
       row = next; t = 0;
-      speaker = { name: nameOf('enemies', rowOf('enemies', row.id)), voice: VOICE };
+      speaker = { name: nameOf('enemies', rowOf('enemies', row.id)), voice: VOICE, cast: row.id };
+      lines = Object.fromEntries(['arrives', 'fight', 'dies'].map(part => [part, lineOf(`enemy-${row.id}-${part}`)]));   // chosen now, so that the voice has time
+      for (const text of Object.values(lines)) radio.prepare(speaker, text);
       sfx.prepare(['contact-boss', 'hit-shield', 'rock-hit', 'rock-break', 'jump-arrive', 'alarm-missile', 'weapon-ready']);
       boss = targets.add(row.id, ship, { x: 0, y: 0, rot: visiting.way + Math.PI, ...MINDS[row.id]?.ship?.(pilot) });
       boss.guarded = true;

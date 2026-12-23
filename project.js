@@ -7,6 +7,7 @@ import { CELL, KINDS as BLOCKS, LINK } from './art/blocks.js';
 import { COLORS, RED } from './art/colors.js';
 import { tables } from './data/tables.js';
 import { dialogues } from './data/dialogues/index.js';
+import { characters } from './data/characters.js';
 import { GREEN, fonts, skins } from './ui/look.js';
 import { elements } from './ui/elements.js';
 import { screens } from './ui/screens.js';
@@ -28,7 +29,7 @@ extend({
   ],
   edits, parts: { kinds: KINDS, marks: MARKS },
   building: { cell: CELL, kinds: BLOCKS, link: LINK.id, looks: { [RED.P]: Object.fromEntries(Object.entries(COLORS).map(([k, c]) => [c, RED[k]])) } },
-  tables, dialogues, talkActions: { shop: 'Open the shop' }, sprites, effects, soundFolders, songs: SONGS, situations: SITUATIONS,
+  tables, dialogues, characters, speech: { pack: './sound/voice/speech', made: './sound/voice/spoken.js', lang: 'cs', volume: data.voicesVolume }, talkActions: { shop: 'Open the shop' }, sprites, effects, soundFolders, songs: SONGS, situations: SITUATIONS,
   fonts, skins, skin: 'phosphor', elements, screens, sounds: uiSounds,
   values: data.values, numbers: data.numbers, commands: data.commands, conditions: data.conditions, sample: data.sample
 });

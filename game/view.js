@@ -1,12 +1,12 @@
 // The Game view: the name of the studio (studio.js), the menu and settings with a fight behind them, and the game. A new game begins with a film (opening.js), then the player flies a random bare ship (start.js), whose abilities are found one by one (owned.js, blueprints.js, scanner.js), Continue in the menu goes on with the saved one (save.js). So far the game is flying through endless space, mining what is there (field.js) and building a base to dock in (base.js), where the ship is supplied (dock.js). Everything is built in the build mode (builder.js). A destroyed ship begins again in the base, without one the game is over. The debug menu adds enemies and allies, small enemies live a life of their own (targets.js, hunt.js).
 // Esc in the game opens its menu: the game goes on behind it, dark and without controls. It has statistics (tally.js), and settings and controls open from there too.
 // Level and experience in the HUD are samples, the rest is real. Enemies from the debug menu hurt the ship (player.js)
-import { SCREENS, SITUATIONS, createStage2d, dev, lineOf as said, openDialogues, openTables, partsOf, picture, rowOf, rowsOf, spriteOf } from 'engine';
+import { SCREENS, SITUATIONS, createStage2d, dev, lineOf as said, openDialogues, openSpeech, openTables, partsOf, picture, rowOf, rowsOf, spriteOf } from 'engine';
 import { biomeName, named, rarityName } from '../data/names.js';
 import { soundFolders } from '../sound/sounds.js';
 import { pictureOf, waresOf, wareName } from '../data/wares.js';
 import { GREEN } from '../ui/look.js';
-import { effectsVolume, musicVolume, onSetting, settings, uiVolume } from '../ui/data.js';
+import { effectsVolume, musicVolume, onSetting, settings, uiVolume, voicesVolume } from '../ui/data.js';
 import { hullOf, randomBuild } from '../ships/build.js';
 import { blastRows, blastSounds, createBlasts } from '../ships/blast.js';
 import { guardRow } from '../ships/guard.js';
@@ -41,7 +41,7 @@ import { TOP as HIGHEST, atPart, levelOf, lineOf } from '../ships/levels.js';
 import { createPlayer } from './player.js';
 import { createDrive } from './drive.js';
 import { createEnding } from './ending.js';
-import { NAMES, PITCH, createOpening } from './opening.js';
+import { createOpening, speakerOf } from './opening.js';
 import { createRadio } from './radio.js';
 import { createRescue } from './rescue.js';
 import { TOP, createRobots } from './robots.js';
@@ -89,6 +89,7 @@ const AT_HOME = 420;   // how near the base a zone of space does nothing to the 
 const BESIDE = 380;   // how much nearer to a wreck than to the player's buildings the enemy builds (px)
 const YOUNG = 15;   // seconds of a new game before it takes the place of the saved one, so that one click in the menu does not lose it
 const STARTS = 2.2;   // seconds between the last stage of the drive and the last film
+const LATER = 4;   // seconds before the voices begin to be downloaded
 const SPOKEN = 0.5;   // how loud the music is under a voice on the radio
 
 export function createGameView(root) {
@@ -101,6 +102,7 @@ export function createGameView(root) {
   let finished = false, homeward = 0;   // has the player been home already, seconds since the drive is whole and the ship at the base
   let young = 0;   // what is left of YOUNG
   const owned = createOwned(() => pilot?.retune()), robots = createRobots();
+  const speech = openSpeech();
   let radio = null, room = 1;   // the music is quieter while somebody speaks on the radio: 1 = as loud as set
   // What the debug menu changes on the ship. text(value) is written next to the slider
   const filled = (id, name) => ({ name, max: () => stage.data['max_' + id], get: () => stage.data[id], set: v => { stage.data[id] = v; }, text: v => `${Math.ceil(v)} / ${stage.data['max_' + id]}` });
@@ -403,6 +405,7 @@ export function createGameView(root) {
   function turn(id) {
     if (id === 'archive') { listed = aside; archive?.open(); }
     aside = id === 'pause' || id === 'archive' || aside && ['settings', 'controls'].includes(id);
+    speech?.hold(aside);
     const game = aside || ['hud', 'talk', 'trade', 'execution', 'rescue', 'visit', 'dock', 'build', 'over'].includes(id);
     if (id === 'hud') { stage.music.linger(LEAVES); tune(); feel?.ready(); }
     if (!menu) return;
@@ -541,7 +544,7 @@ export function createGameView(root) {
       shards = createShards(stage, pilot, strongholds, { lair: id => lairs.of(id), onGet(zone, n) {
         const all = rowsOf('drive').length;
         blueprints.say('shard', `STŘEP ${n}/${all}`, 'VLOŽ HO DO SKOKOVÉHO JÁDRA');
-        if (!stage.data.radio) radio.say({ name: NAMES[0], voice: PITCH[0] }, said('story-shard-' + n), 0);
+        if (!stage.data.radio) radio.say(speakerOf('log'), said('story-shard-' + n), 0);
       } });
       drive = createDrive(stage, { base, shards });
       steps = createSteps(stage, { base, blueprints, owned, pilot, robots, factory: () => factory, home: { drive, shards, over: () => finished } });
@@ -574,10 +577,13 @@ export function createGameView(root) {
   openDialogues();
   setVolume();
   onSetting.add(setVolume);
+  // The voices are a large download, so it begins after the game itself is here, and not for those who have them turned off, save data or have a small device
+  const speak = () => { if (voicesVolume() > 0 && !navigator.connection?.saveData && !(navigator.deviceMemory < 4)) speech?.load(); };
+  onSetting.add(speak);
   const studio = createStudio(root, stage, uiVolume, () => stage.show('menu'));
   addEventListener('pagehide', save.now);
   return {
-    show() { const first = !stage.ui.screen; stage.start(stage.ui.screen ?? 'studio').then(() => { if (first) studio.begin(); }); if (first) stage.music.prepare(['menu', 'exile']); stage.ready.then(open); },
+    show() { const first = !stage.ui.screen; stage.start(stage.ui.screen ?? 'studio').then(() => { if (first) studio.begin(); }); if (first) stage.music.prepare(['menu', 'exile']); stage.ready.then(open).then(() => { if (first) setTimeout(speak, LATER * 1000); }); },
     hide() { save.now(); stage.stop(); }
   };
 }

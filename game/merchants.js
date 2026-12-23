@@ -39,7 +39,7 @@ export function createMerchants(stage, player, field, radio, market, { danger, a
     }
     const s = craftSprite('merchant-now', spriteOf(m.sprite), {}), rot = Math.random() * Math.PI * 2;
     stage.gfx.prepare([s.id]);
-    one = createCraft({ ...m, ...market.visit(m), trader: true, lights, x, y, px: x, py: y, rot, prot: rot, sprite: s.id, marks: s.marks, r: Math.max(s.w, s.h) * 0.4, half: s.w / 2, lit: 1, course: rot,
+    one = createCraft({ ...m, ...market.visit(m), trader: true, cast: m.id, lights, x, y, px: x, py: y, rot, prot: rot, sprite: s.id, marks: s.marks, r: Math.max(s.w, s.h) * 0.4, half: s.w / 2, lit: 1, course: rot,
       idle: () => lineOf(m.id + '-idle'), eye: { get x() { return one ? one.x - camera.w * 0.19 / camera.zoom : x; }, get y() { return one ? one.y + camera.h * 0.07 / camera.zoom : y; } } });
     last = m.id; left = between(STAYS);
     look = anyLook();
