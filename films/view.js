@@ -36,7 +36,7 @@ export function createFilmsView(root, onHash) {
   root.classList.add('films');
   const $ = id => root.querySelector('#cs-' + id);
   let set = null, film = null, now = 0, starts = [0], length = 1, playing = false, quiet = false, stale = true, active = false, want = null, wanted = '', drag = null, turn = 0;   // stale: the film has to begin again; want: the moment asked for by dragging
-  const options = { hull: '', who: 'ally', crew: 4 }, store = openTables();
+  const options = { hull: '', who: 'ally', crew: 4, take: 1 }, store = openTables();
 
   // Before the stage, whose keys belong to the game
   addEventListener('keydown', e => {
@@ -137,7 +137,8 @@ export function createFilmsView(root, onHash) {
     $('title').textContent = film.name;
     drawProps(); drawTime();
   }
-  const rowsUsed = () => [...new Map([...film.parts.filter(p => p.k).map(p => [p.table + p.row, [p.table, p.row]]), ...(rowOf('films', film.id) ? [['films' + film.id, ['films', film.id]]] : [])]).values()];
+  const rowId = () => film.row ?? film.id;
+  const rowsUsed = () => [...new Map([...film.parts.filter(p => p.k).map(p => [p.table + p.row, [p.table, p.row]]), ...(rowOf('films', rowId()) ? [['films' + rowId(), ['films', rowId()]]] : [])]).values()];
   const signature = () => film && JSON.stringify([film.id, options, rowsUsed().map(r => rowOf(...r))]);
   const write = (t, id, k, v) => store.save(t, { ...rowOf(t, id), [k]: v });
   function slider(name, f, value, set) {
@@ -154,7 +155,7 @@ export function createFilmsView(root, onHash) {
   }
   const opt = k => v => { options[k] = v; refresh(); };
   // What can be changed: lengths of parts, then the rest of the row
-  const knobs = () => { const parts = film.parts.filter(p => p.k), own = !film.fixed && rowOf('films', film.id); return [...parts.map(p => ({ ...p, row: p.row, f: fieldOf(p) })), ...(own ? table.fields.filter(f => f.when(own) && !parts.some(p => p.k === f.k)).map(f => ({ name: label(f), table: 'films', row: film.id, k: f.k, f })) : [])]; };
+  const knobs = () => { const parts = film.parts.filter(p => p.k), own = rowOf('films', rowId()); return [...parts.map(p => ({ ...p, row: p.row, f: fieldOf(p) })), ...(own ? table.fields.filter(f => f.when(own) && !parts.some(p => p.k === f.k)).map(f => ({ name: label(f), table: 'films', row: rowId(), k: f.k, f })) : [])]; };
   function drawProps() {
     const all = knobs(), hulls = set.hulls();
     $('props').replaceChildren(
@@ -162,7 +163,8 @@ export function createFilmsView(root, onHash) {
       el('h2', { textContent: 'Who plays in it' }),
       choose('Your ship', options.hull || hulls[0].id, hulls.map(h => [h.id, h.name]), opt('hull')),
       ...(film.options.includes('who') ? [choose('Pilot', options.who, [['ally', 'Recruited ally'], ['stranger', 'Stranger']], opt('who'))] : []),
-      ...(film.options.includes('crew') ? [slider('Other allies', { min: 0, max: 10, step: 1 }, options.crew, opt('crew'))] : []));
+      ...(film.options.includes('crew') ? [slider('Other allies', { min: 0, max: 10, step: 1 }, options.crew, opt('crew'))] : []),
+      ...(film.options.includes('take') ? [slider('Variation', { min: 1, max: 20, step: 1 }, options.take, opt('take'))] : []));
     $('reset').disabled = all.every(p => rowOf(p.table, p.row)[p.k] === original(p.table, p.row)?.[p.k]);
   }
   $('reset').addEventListener('click', () => {
