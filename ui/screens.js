@@ -66,6 +66,7 @@ export const screens = () => [
   // The ship stands in the base (game/dock.js), the game goes on behind it. Esc and W work without a hint
   {
     id: 'dock', name: 'Dock', music: 'docked', els: make([
+      ['d-gain', 'gain', { name: 'What it adds', lock: true }],
       ['d-list', 'dock', { name: 'List', action: 'do:dock', ...at('lt', 18, 88, 232, 230) }],
       ['d-store', 'hold', { name: 'Storage of the base', of: 'base', ...at('rt', -18, 13, 200, 11) }],
       ['d-hold', 'hold', { name: 'Materials and cargo', ...at('rt', -18, 27, 200, 11) }],

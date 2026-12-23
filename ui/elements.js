@@ -6,7 +6,7 @@ import { drawCompass } from './compass.js';
 import { drawRadar } from './radar.js';
 import { drawAlly, drawBars, drawRadio } from './radio.js';
 import { drawCores, drawGoal, drawTow } from './goal.js';
-import { drawDock, rowAt } from './dock.js';
+import { drawDock, drawGain, rowAt } from './dock.js';
 import { SOLID, sign } from './signs.js';
 import { SETTINGS, setSetting, settings, uiVolume } from './data.js';
 
@@ -222,6 +222,7 @@ export const elements = {
     step(el, host, dx, dy) { if (!dy) return true; host.data.dock?.move?.(dy); return true; },
     draw: drawDock
   },
+  gain: { name: 'What it adds', size: [60, 40], full: true, make: {}, props: [], draw: drawGain },
   spot: {
     name: 'Placing a room', size: [60, 40], full: true, make: { action: 'do:put' }, props: [ACTION],
     at: () => ({ key: 'spot' }), press(el, b, host) { if (host.data.dock?.place?.put() === false) host.sound?.play('deny'); },
