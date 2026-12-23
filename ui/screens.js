@@ -19,6 +19,7 @@ export const screens = () => [
       ['m-settings', 'button', { name: 'Settings', text: 'NASTAVENÍ', font: 'text', action: 'go:settings', ...at('lc', 44, 66, 146, 20), enter: 'fade' }],
       ['m-controls', 'button', { name: 'Controls', text: 'OVLÁDÁNÍ', font: 'text', action: 'go:controls', ...at('lc', 44, 90, 146, 20), enter: 'fade' }],
       ['m-credits', 'button', { name: 'Credits', text: 'TVŮRCI', font: 'text', action: 'go:credits', ...at('lc', 44, 114, 146, 20), enter: 'fade' }],
+      ['m-full', 'toggle', { name: 'Fullscreen', value: 'fullscreen', show: 'windowable', ...at('lc', 44, 142, 146, 16), enter: 'fade' }],
       fps('m-fps'),
       crt('m-crt')
     ])

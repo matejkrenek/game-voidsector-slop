@@ -1,5 +1,5 @@
 // Kinds of UI elements in the look of a phosphor monitor. button, bar and panel replace those of the engine, the rest is new
-import { PROPS, drawText, fill, measure, ratio, rowsOf, skinOf } from 'engine';
+import { PROPS, drawText, fill, fullscreen, measure, ratio, rowsOf, skinOf } from 'engine';
 import { GAUGES, GREEN } from './look.js';
 import { drawLogo } from './logo.js';
 import { drawStudio } from './studio.js';
@@ -35,7 +35,7 @@ const blink = c => !c.live || Math.floor(c.time * 4) % 2 > 0;
 const ABILITIES = ['nitro', 'light', 'guard', 'pulse', 'scan', 'cannon', 'rockets'], AMMO = [['bullets', 'cannon'], ['rockets', 'rockets']];   // ammo and the ability that uses it
 // Switches of the settings: is it on, null = it cannot be used here
 const SWITCHES = {
-  fullscreen: ['Celá obrazovka', () => document.fullscreenEnabled ? !!document.fullscreenElement : null],
+  fullscreen: ['Celá obrazovka', () => fullscreen.able ? fullscreen.on : null],
   fps: ['Ukazovat FPS', () => settings.fps > 0],
   mouse: ['Řízení myší', () => settings.mouse > 0]
 };

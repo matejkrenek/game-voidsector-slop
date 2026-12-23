@@ -1,4 +1,5 @@
 // Values the UI shows and commands of its buttons
+import { fullscreen } from 'engine';
 
 export const values = { hp: { name: 'Hull', max: 100, value: 72 }, xp: { name: 'Experience', max: 100, value: 35 }, fuel: { name: 'Fuel', max: 170, value: 96 }, bullets: { name: 'Gun ammo loaded', max: 80, value: 52 }, rockets: { name: 'Rockets loaded', max: 6, value: 4 }, cargo: { name: 'Cargo', max: 260, value: 189 } };
 export const numbers = { iron: ['Iron', 128, 999], crystal: ['Crystal', 46, 999], plasma: ['Plasma', 12, 999], dark: ['Dark matter', 3, 999], titanium: ['Titanium', 0, 999], uranium: ['Uranium', 0, 999], gold: ['Gold', 0, 999], amber: ['Blood amber', 0, 999], heart: ['Heart of a star', 0, 999], spare_bullets: ['Gun ammo in reserve', 320, 999], spare_rockets: ['Rockets in reserve', 24, 99] };
@@ -56,7 +57,7 @@ export const sample = d => Object.assign(d, {
 });
 
 // When an element is visible
-export const conditions = { armed: ['The ship has a weapon or the shockwave', d => ['pulse', 'cannon', 'rockets'].some(id => d.abilities?.[id])], panel: ['The list in the dock is open', d => !!d.dock?.panel], stored: ['There is something in the storage of the base', d => d.stored > 0], saved: ['There is a saved game', d => !!d.saved], finished: ['The saved game was finished', d => !!d.saved && !!d.finished], title: ['The title of the opening', d => !!d.title], stranger: ['Talking to a pilot not recruited yet', d => !d.ally?.ours], ours: ['Talking to a recruited pilot', d => !!d.ally?.ours], powered: ['The ship has power', d => d.powered !== false], based: ['The base stands', d => !!d.max_store], free: ['The ship has power and fuel and is in space', d => d.powered !== false && d.goal?.tow?.way !== 'tow' && !d.surface], visit: ['A planet can be visited or left', d => !!d.visit], pinnable: ['A recipe that can be pinned is chosen', d => !!d.pin], depth: ['Over a planet, it can fly lower or higher', d => !!d.depth] };
+export const conditions = { windowable: ['The browser can show the whole screen', () => fullscreen.able], armed: ['The ship has a weapon or the shockwave', d => ['pulse', 'cannon', 'rockets'].some(id => d.abilities?.[id])], panel: ['The list in the dock is open', d => !!d.dock?.panel], stored: ['There is something in the storage of the base', d => d.stored > 0], saved: ['There is a saved game', d => !!d.saved], finished: ['The saved game was finished', d => !!d.saved && !!d.finished], title: ['The title of the opening', d => !!d.title], stranger: ['Talking to a pilot not recruited yet', d => !d.ally?.ours], ours: ['Talking to a recruited pilot', d => !!d.ally?.ours], powered: ['The ship has power', d => d.powered !== false], based: ['The base stands', d => !!d.max_store], free: ['The ship has power and fuel and is in space', d => d.powered !== false && d.goal?.tow?.way !== 'tow' && !d.surface], visit: ['A planet can be visited or left', d => !!d.visit], pinnable: ['A recipe that can be pinned is chosen', d => !!d.pin], depth: ['Over a planet, it can fly lower or higher', d => !!d.depth] };
 
 export const commands = {
   continue: { name: 'Continue the saved game' },   // game/save.js
@@ -72,12 +73,5 @@ export const commands = {
   archive: { name: 'Do what is chosen in the archive', run: d => d.archive?.use?.() }, archiveBack: { name: 'Back in the archive' },   // game/archive.js
   pin: { name: 'Pin the chosen recipe, or take it off' },   // game/pins.js
   fps: { name: 'FPS on or off', run() { setSetting('fps', settings.fps ? 0 : 1); } },
-  mouse: { name: 'Steering with the mouse on or off', run() { setSetting('mouse', settings.mouse ? 0 : 1); } },
-  fullscreen: {
-    name: 'Fullscreen on or off',
-    run() {
-      if (!document.fullscreenEnabled) return false;
-      (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen()).catch(e => console.error(e));
-    }
-  }
+  mouse: { name: 'Steering with the mouse on or off', run() { setSetting('mouse', settings.mouse ? 0 : 1); } }
 };
