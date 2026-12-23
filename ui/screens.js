@@ -29,13 +29,14 @@ export const screens = () => [
       crt('s-crt')
     ])
   },
+  // Level and compass are hidden for now, the eye in the UI view shows them again
   {
     id: 'hud', name: 'HUD', music: 'drift', els: make([
-      ['h-level', 'text', { name: 'Level', text: 'LEVEL {level}', font: 'text', edge: 'none', ...at('lt', 18, 13, 90, 17) }],
-      ['h-xp', 'bar', { name: 'Experience', value: 'xp', label: '', parts: 0, ...at('lt', 18, 33, 90, 3) }],
+      ['h-level', 'text', { name: 'Level', hide: true, text: 'LEVEL {level}', font: 'text', edge: 'none', ...at('lt', 18, 13, 90, 17) }],
+      ['h-xp', 'bar', { name: 'Experience', hide: true, value: 'xp', label: '', parts: 0, ...at('lt', 18, 33, 90, 3) }],
       ...['iron', 'crystal', 'plasma', 'dark'].map((value, i) => ['h-' + value, 'material', { name: value === 'dark' ? 'Dark matter' : value[0].toUpperCase() + value.slice(1), value, ...at('rt', -18, 13 + i * 15, 112, 15) }]),
       ['h-hull', 'bar', { name: 'Hull', value: 'hp', label: 'HULL', parts: 20, ...at('lb', 18, -18, 180, 34) }],
-      ['h-compass', 'compass', { name: 'Compass', ...at('cb', 0, -12, 80, 80) }],
+      ['h-compass', 'compass', { name: 'Compass', hide: true, ...at('cb', 0, -12, 80, 80) }],
       ['h-menu', 'button', { name: 'Back to menu', text: 'MENU', look: 'hint', key: 'Esc', action: 'go:menu', ...at('rb', -18, -16, 62, 18), snd: { press: 'back' } }],
       fps('h-fps'),
       crt('h-crt')
