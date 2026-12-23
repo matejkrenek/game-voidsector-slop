@@ -4,9 +4,9 @@
 import { compose, createDownload, createEffects, drawSheet, effectOf, enlarged, fileName, frameCount, onSprite, openArt, openStore, picture, pngOf, project, row, spriteIcon, spriteOf, twin, wholeSprite, zip } from 'engine';
 import { KINDS } from '../art/parts.js';
 import { effectsVolume, onSetting, setEffectsVolume } from '../ui/data.js';
-import { choices, fit, hullOf, hulls, isBuild, randomBuild, startOf, starter } from './build.js';
+import { choices, fit, hullGroups, hullOf, hulls, isBuild, randomBuild, startOf, starter } from './build.js';
 import { createFlight } from './flight.js';
-import { allShips, shipPicture } from './pictures.js';
+import { allShips, shipPicture, showcase } from './pictures.js';
 import { effectsOf, isRocket } from './weapons.js';
 
 const el = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
@@ -20,7 +20,7 @@ export function createShipsView(root, onHash) {
   root.classList.add('ships');
   const list = el('div', { className: 'stories' }), tree = el('div', { className: 'stories sockets' }), foot = el('div', { className: 'foot' }), state = el('span');
   const canvas = el('canvas'), space = el('div', { className: 'space', hidden: true }), modes = el('div', { className: 'modes' }), loud = el('input', { type: 'range', min: 0, max: 1, step: 0.05 }), volume = el('label', { className: 'volume' }, 'Sound', loud), keys = el('div', { className: 'keys', hidden: true }), stage = el('main', {}, canvas, space, modes, volume, keys), title = el('div', { className: 'head' }), props = el('div', { className: 'parts' }), ctx = canvas.getContext('2d');
-  const lib = el('nav', { className: 'lib' }, el('h1', { textContent: 'Hulls' }), list, el('h1', { textContent: 'Sockets' }), tree, foot);
+  const lib = el('nav', { className: 'lib' }, list, el('h1', { textContent: 'Sockets' }), tree, foot);
   root.append(lib, stage, el('aside', { className: 'side' }, title, props));
   canvas.setAttribute('aria-label', 'Ship, click a socket to change its part');
 
@@ -73,7 +73,7 @@ export function createShipsView(root, onHash) {
   const pick = path => { if (path && path !== picked) sounds.play('click'); picked = path; drawList(); drawParts(); };
 
   function drawList() {
-    list.replaceChildren(...hulls().map(h => row(h.name, h.id === hull.id, () => { if (h.id !== hull.id) sounds.play('click'); picked = null; open(h.id); })));
+    list.replaceChildren(...hullGroups().flatMap(([folder, all]) => [el('h1', { textContent: folder }), ...all.map(h => row(h.name, h.id === hull.id, () => { if (h.id !== hull.id) sounds.play('click'); picked = null; open(h.id); }))]));
     tree.replaceChildren(...inOrder(ship.sockets).map(s => {
       const side = /-l(\/|$)/.test(s.path) ? ' left' : /-r(\/|$)/.test(s.path) ? ' right' : '', r = row(s.name + side, s.path === picked, () => pick(s.path));
       if (s.path.includes('/')) r.classList.add('deep');
@@ -86,7 +86,7 @@ export function createShipsView(root, onHash) {
   }
   const downloads = createDownload(lib, () => [
     'This ship', downloads.entry(`${nameOf(hull.id)}, PNG`, async () => [fileName(nameOf(hull.id)) + '.png', await pngOf(enlarged(shipPicture(build)))]),
-    'All ships', downloads.entry('One large picture', async () => [fileName(project(), 'ships') + '.png', await pngOf(await drawSheet(project(), [{ name: 'Ships', big: true, items: await allShips() }]))]),
+    'All ships', downloads.entry('One large picture', async () => [fileName(project(), 'ships') + '.png', await pngOf(await drawSheet(project(), (await showcase()).map(g => ({ ...g, big: true }))))]),
     downloads.entry('PNG in a ZIP', async () => [fileName(project(), 'ships') + '.zip', await zip(await Promise.all((await allShips()).map(async s => [s.name + '.png', await pngOf(enlarged(s.canvas))])))])
   ]);
   function iconOf(id) {

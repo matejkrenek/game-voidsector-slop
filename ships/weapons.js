@@ -13,11 +13,11 @@ const WEAPONS = {
   'fire-pod': { shot: 'mini-rocket', every: 0.35, speed: 400, from: 140, push: 600, trail: 'trail-rocket', spread: 0.14 },
   'fire-torpedo': { shot: 'heavy-rocket', every: 1.6, speed: 240, from: 20, push: 160, trail: 'trail-torpedo', kick: 0.18 }
 };
-const KIND = { rocket: 'fire-missile', extra: 'fire-turret' }, TRAILS = { flame: 'trail', 'flame-big': 'trail-big', 'flame-ion': 'trail-ion' };
+const KIND = { rocket: 'fire-missile', extra: 'fire-turret', 'enemy-rocket': 'fire-pod' }, TRAILS = { flame: 'trail', 'flame-big': 'trail-big', 'flame-ion': 'trail-ion' };
 const known = id => id && effectOf(id) ? id : null;
 // The effect of a mark: the one chosen in the Sprites view, or by the part
 export const effectAt = m => known(m.effect) ?? (m.name === 'muzzle' ? known('fire-' + m.part) ?? KIND[spriteOf(m.part)?.part] ?? 'fire-cannon' : known(TRAILS[m.name]));
 export const weaponAt = m => WEAPONS[effectAt(m)] ?? WEAPONS['fire-' + m.part] ?? WEAPONS[KIND[spriteOf(m.part)?.part]] ?? WEAPONS['fire-cannon'];
-export const isRocket = m => spriteOf(m.part)?.part === 'rocket';
+export const isRocket = m => !!spriteOf(m.part)?.part?.endsWith('rocket');
 // All effects of a ship, each once: engines, weapons, the ability
 export const effectsOf = marks => [...new Set([...marks.filter(m => m.name !== 'muzzle'), ...marks.filter(m => m.name === 'muzzle')].map(effectAt).filter(Boolean)), 'shockwave'];

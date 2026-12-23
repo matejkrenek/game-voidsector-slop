@@ -1,9 +1,8 @@
 // Core ships. A hull is a sprite with sockets that everything else hangs on, `start` = what it flies with at the beginning. Ids are stored in builds
-import { drawing, mirrored } from './colors.js';
+import { drawing, mirrored, socketList } from './colors.js';
 
 const ARMS = ['gun', 'rocket'];
-// Sockets: [id, name, kinds, pixel, how: 'both' sides, 'under' the hull]
-const hull = (id, name, half, sockets, start) => ({ id, name, folder: 'Hulls', part: 'hull', start, ...drawing(mirrored(half)), sockets: sockets.map(([id, name, kinds, at, how]) => ({ id, name, kinds: [].concat(kinds), at, both: how.includes('both'), under: how.includes('under') })) });
+const hull = (id, name, half, sockets, start) => ({ id, name, folder: 'Hulls', part: 'hull', start, ...drawing(mirrored(half)), sockets: socketList(sockets) });
 export default [
   hull('arrow', 'Arrow', `
     ......#

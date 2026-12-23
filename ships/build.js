@@ -1,12 +1,15 @@
 // Builds: { id, hull, parts: { path: id of a sprite } }, plain data that can be stored. What sockets and parts are is in engine/2d/modular.js
 import { assemble, fits, partsOf, spriteOf, twin } from 'engine';
-import HULLS from '../art/hulls.js';
+import SPRITES from '../art/sprites.js';
 
-export const hulls = () => partsOf('hull');
-export const hullOf = id => { const s = spriteOf(id); return s?.part === 'hull' ? s : null; };
+export const HULLS = ['hull', 'enemy-hull'];   // kinds of parts a ship is built on
+export const hulls = () => HULLS.flatMap(partsOf);
+export const hullOf = id => { const s = spriteOf(id); return HULLS.includes(s?.part) ? s : null; };
+// [[folder, hulls]], ships of the player, enemies and bosses apart
+export const hullGroups = () => { const by = new Map(); for (const h of hulls()) { const f = h.folder ?? 'Hulls'; by.set(f, [...(by.get(f) ?? []), h]); } return [...by]; };
 export const isBuild = b => typeof b?.hull === 'string' && !!b.parts && typeof b.parts === 'object';
 // An edited hull does not carry its start, the default one does
-export const startOf = hull => hull.start ?? HULLS.find(h => h.id === hull.id)?.start ?? {};
+export const startOf = hull => hull.start ?? SPRITES.find(h => h.id === hull.id)?.start ?? {};
 export const starter = hull => ({ id: hull.id, hull: hull.id, parts: { ...startOf(hull) } });
 const socketsOf = build => assemble(hullOf(build.hull), build.parts).sockets;
 // Drops parts whose socket is gone
@@ -25,7 +28,7 @@ export function randomBuild(hull) {
     seen.add(s.path);
     if (twin(s.path)) seen.add(twin(s.path));
     const list = choices(s);
-    if (list.length && (s.kinds.includes('engine') || Math.random() < 0.8)) build = fit(build, s.path, list[Math.random() * list.length | 0].id, true);
+    if (list.length && (s.kinds.some(k => k.endsWith('engine')) || Math.random() < 0.8)) build = fit(build, s.path, list[Math.random() * list.length | 0].id, true);
   }
   return build;
 }

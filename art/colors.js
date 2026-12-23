@@ -9,3 +9,5 @@ export const drawing = (rows, colors = COLORS) => {
   const at = (x, y) => rows[y]?.[x] ?? '.';
   return { main: colors.P, colors, w: rows[0].length, h: rows.length, rows: rows.map((r, y) => [...r].map((c, x) => c !== '#' ? c : at(x, y + 1) === '.' && at(x, y - 1) !== '.' ? 'F' : 'E').join('')) };
 };
+// Sockets of a hull: [id, name, kinds, pixel, how: 'both' sides, 'under' the hull]
+export const socketList = list => list.map(([id, name, kinds, at, how]) => ({ id, name, kinds: [].concat(kinds), at, both: how.includes('both'), under: how.includes('under') }));

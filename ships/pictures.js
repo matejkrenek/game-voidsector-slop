@@ -1,6 +1,6 @@
 // Whole ships as pictures for downloads: the build of every hull as it is saved, with burning engines
 import { compose, openStore, picture, spriteOf } from 'engine';
-import { hullOf, hulls, isBuild, starter } from './build.js';
+import { hullGroups, hullOf, hulls, isBuild, starter } from './build.js';
 
 export function shipPicture({ hull, parts }) {
   const ship = compose(hullOf(hull), parts), ROOM = 24, c = Object.assign(document.createElement('canvas'), { width: ship.canvas.width + ROOM * 2, height: ship.canvas.height + ROOM * 2 }), g = c.getContext('2d', { willReadFrequently: true });
@@ -22,6 +22,9 @@ let store, saved = new Map();
 export async function allShips() {
   store ??= openStore(all => { saved = new Map(all.map(b => [b.id, b])); }, () => {}, 'ships', isBuild);
   await store.ready;
-  return hulls().map(h => ({ name: h.name ?? h.id, canvas: shipPicture(saved.get(h.id) ?? starter(h)) }));
+  return hulls().map(h => ({ id: h.id, name: h.name ?? h.id, canvas: shipPicture(saved.get(h.id) ?? starter(h)) }));
 }
-export const showcase = async () => [{ name: 'Ships', items: await allShips() }];
+export async function showcase() {
+  const all = new Map((await allShips()).map(s => [s.id, s]));
+  return hullGroups().map(([folder, list]) => ({ name: folder === 'Hulls' ? 'Ships' : folder, items: list.map(h => all.get(h.id)) }));
+}

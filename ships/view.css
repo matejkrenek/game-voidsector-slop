@@ -14,8 +14,8 @@
 .ships .keys b{padding:1px 6px;border:1px solid #2f5c42;border-radius:3px;color:#b4ffc4;font-weight:500}
 .ships .parts .row i{flex:none;align-self:center;padding-right:10px;color:var(--dim);font-style:normal;font-size:13px}
 .ships .parts .edit+h2{margin-top:18px}
-.ships .lib .stories{flex:none;padding:6px}
-.ships .lib .sockets{flex:1;overflow-y:auto;min-height:0}
+.ships .lib .stories{flex:0 1 auto;max-height:55%;overflow-y:auto;padding:6px}
+.ships .lib .sockets{flex:1;max-height:none;overflow-y:auto;min-height:0}
 .ships .sockets .row{align-items:center}
 .ships .sockets .row button{min-width:0}
 .ships .sockets i{flex:none;padding-right:10px;color:var(--dim);font-style:normal;font-size:13px}
