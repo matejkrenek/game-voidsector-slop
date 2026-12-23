@@ -1,6 +1,6 @@
 // The panel of the dock and of a merchant: what can be done with the thing that was pointed at. Every kind of choice has a shape of its own, so that they are told apart before they are read, and what belongs together stands together under its name.
 // Rows are from game/dock.js and game/trade.js, `as` is the shape and `group` the name over them:
-//   tile = a picture with a name and a price or a word (`tag`), `about` = a line on it at the bottom, in the colour `tone`, `limit` = the same in red before anything else, good = a small one with a price only, its name is at the bottom of the panel, gauge = supplies of the ship and what filling them costs,
+//   tile = a picture with a name and a price or a word (`tag`), `about` = a line on it at the bottom, in the colour `tone`, `limit` = the same in red before anything else, good = a small one with a price only, its name is at the bottom of the panel, gauge = supplies of the ship and what filling them costs, or something that goes on with a word (`fitted`),
 //   store and move = materials between the ship on the left and the base on the right, ask = a question, line (the usual one) = a sign and a name.
 // icon: id of a sprite or a canvas, without it `colors` of lamps or a sign. The panel scrolls by itself to the chosen row
 import { canvasOf, drawText, measure, picture, rowOf, spriteOf, wrap } from 'engine';
@@ -157,7 +157,7 @@ const shapes = {
     // Lighter: how full it would be
     if (lit && r.after > full) { g.save(); g.globalAlpha *= 0.4; g.fillStyle = color; g.fillRect(from, y + 17, wide * Math.min(1, r.after), 4); g.restore(); }
     g.fillStyle = color; g.fillRect(from, y + 17, wide * full, 4);
-    if (r.cost.length) prices(g, r.cost, x + w - 31, y, h, 56); else centred(g, 'PLNO', x + w - 31, y, h, { font: 'micro', color: GREEN.dim });
+    if (r.cost.length) prices(g, r.cost, x + w - 31, y, h, 56); else centred(g, r.fitted ?? 'PLNO', x + w - 31, y, h, { font: 'micro', color: GREEN.dim });
   },
   // The ship and the base with what they hold, between them the button that unloads everything
   store(g, r, { x, y, w, h }, lit) {

@@ -468,6 +468,8 @@ export function createField(stage, pilot, { crash = () => null, onOre } = {}) {
     },
     // Is there a planet within r? Asteroids make room, see keepOut
     crowded: (x, y, r) => planets.some(o => Math.hypot(o.x - x, o.y - y) < r + o.r),
+    // The same anywhere in space, also where nobody has been: is there no planet?
+    open: (x, y, r) => !inside(x, y, CELL).some(o => o.spots && Math.hypot(o.x - x, o.y - y) < r + o.r),
     // Asteroids do not get closer than r, those that are there already glide away
     keepOut(x, y, r) {
       for (const o of rocks) {

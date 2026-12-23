@@ -46,9 +46,9 @@ export const screens = () => [
       ['k-flight-title', 'text', { name: 'Flight', text: 'LET', font: 'tiny', tone: 'dim', edge: 'none', ...at('cc', -125, -78, 220, 14) }],
       ['k-flight', 'controls', { name: 'Controls of flight', of: 'flight', ...at('cc', -125, 14, 220, 152) }],
       ['k-world-title', 'text', { name: 'Base and allies', text: 'ZÁKLADNA A SPOJENCI', font: 'tiny', tone: 'dim', edge: 'none', ...at('cc', 125, -78, 220, 14) }],
-      ['k-world', 'controls', { name: 'Controls of the base and allies', of: 'world', ...at('cc', 125, -2, 220, 120) }],
-      ['k-weapons-title', 'text', { name: 'Weapons', text: 'ZBRANĚ', show: 'armed', font: 'tiny', tone: 'dim', edge: 'none', ...at('cc', 125, 74, 220, 14) }],
-      ['k-weapons', 'controls', { name: 'Controls of weapons', of: 'weapons', ...at('cc', 125, 124, 220, 68) }],
+      ['k-world', 'controls', { name: 'Controls of the base and allies', of: 'world', ...at('cc', 125, 6, 220, 136) }],
+      ['k-weapons-title', 'text', { name: 'Weapons', text: 'ZBRANĚ', show: 'armed', font: 'tiny', tone: 'dim', edge: 'none', ...at('cc', 125, 86, 220, 14) }],
+      ['k-weapons', 'controls', { name: 'Controls of weapons', of: 'weapons', ...at('cc', 125, 134, 220, 68) }],
       ['k-back', 'button', { name: 'Back', text: 'ZPĚT', font: 'small', look: 'solid', align: 0.5, key: 'Esc', action: 'go:menu', ...at('cc', -200, 110, 70, 20), snd: { press: 'back' } }],
       fps('k-fps'),
       crt('k-crt')
@@ -118,6 +118,8 @@ export const screens = () => [
       ['h-outage', 'outage', { name: 'Power outage', ...at('cc', 0, 67, 200, 50) }],
       ['h-boot', 'boot', { name: 'Systems of a waking ship', lock: true }],
       ['h-menu', 'button', { name: 'Menu', text: 'MENU', look: 'none', key: 'Esc', action: 'go:pause', ...at('rb', 0, 0, 0, 0), snd: { press: 'back' } }],
+      ['h-scan', 'scan', { show: 'powered', name: 'Scanning a fragment', lock: true }],
+      ['h-notice', 'notice', { name: 'Notice of a blueprint', ...at('ct', 0, 34, 240, 30) }],
       fps('h-fps'),
       crt('h-crt')
     ])
@@ -137,6 +139,7 @@ export const screens = () => [
       ['d-back', 'button', { name: 'Back', text: 'ZPĚT', look: 'hint', key: 'Esc', action: 'do:back', ...at('lt', 18, 13, 62, 15), snd: { press: 'back' } }],
       ['d-build', 'button', { name: 'Build', text: 'STAVĚT', look: 'hint', key: 'B', action: 'do:build', ...at('lt', 104, 13, 62, 15), snd: { press: 'click' } }],
       ['d-leave', 'button', { name: 'Leave', text: 'ODLETĚT', look: 'none', key: 'W', action: 'do:leave', ...at('lt', 0, 0, 0, 0), snd: { press: 'back' } }],
+      ['d-notice', 'notice', { name: 'Notice of a blueprint', ...at('ct', 0, 34, 240, 30) }],
       fps('d-fps'),
       crt('d-crt')
     ])
@@ -149,6 +152,7 @@ export const screens = () => [
       ['b-store', 'hold', { name: 'Storage of the base', of: 'base', show: 'based', ...at('rt', -18, 13, 200, 11) }],
       ['b-hold', 'hold', { name: 'Materials and cargo', ...at('rt', -18, 27, 200, 11) }],
       ['b-back', 'button', { name: 'Back', text: 'ZPĚT', look: 'hint', key: 'Esc', action: 'do:unbuild', ...at('lt', 18, 13, 62, 15), snd: { press: 'back' } }],
+      ['b-notice', 'notice', { name: 'Notice of a blueprint', ...at('ct', 0, 34, 240, 30) }],
       fps('b-fps'),
       crt('b-crt')
     ])

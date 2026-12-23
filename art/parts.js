@@ -4,9 +4,9 @@ import { drawing, mirrored } from './colors.js';
 import { BOSS_KINDS } from './boss-parts.js';
 import { ENEMY_KINDS } from './enemy.js';
 
-export const KINDS = { hull: 'Hull', gun: 'Gun', rocket: 'Rocket', wing: 'Wing', engine: 'Engine', extra: 'Equipment', ...ENEMY_KINDS, ...BOSS_KINDS };
+export const KINDS = { hull: 'Hull', gun: 'Gun', rocket: 'Rocket', wing: 'Wing', engine: 'Engine', extra: 'Equipment', scanner: 'Scanner', ...ENEMY_KINDS, ...BOSS_KINDS };
 export const MARKS = { muzzle: 'Muzzle', flame: 'Flame', 'flame-big': 'Big flame', 'flame-ion': 'Blue flame' };   // flames are sprites with these ids
-const FOLDERS = { gun: 'Guns', rocket: 'Rockets', engine: 'Engines', extra: 'Equipment' };
+const FOLDERS = { gun: 'Guns', rocket: 'Rockets', engine: 'Engines', extra: 'Equipment', scanner: 'Equipment' };
 
 // joint = row where it is attached, marks: [[name, x, y]], half = the left half and the middle column
 const part = (kind, id, name, joint, marks, half) => { const d = drawing(mirrored(half)); return { id, name, folder: FOLDERS[kind], part: kind, ...d, joint: [d.w >> 1, joint], marks: marks.map(([name, x, y]) => ({ name, at: [x, y] })) }; };
@@ -29,6 +29,7 @@ export default [
   part('extra', 'shield', 'Shield core', 3, [], '..## .#JM #JMP #MPP #JMP .#JM ..##'),
   part('extra', 'radar', 'Radar', 3, [], '#...P #J..E ##JJE .##JM ...#J ..###'),
   part('extra', 'cargo', 'Cargo box', 3, [], '#### #JMJ #JMJ #MMM #JMJ #JMJ ####'),
+  part('scanner', 'scanner', 'Scanner', 2, [], '#.P ##E #JP ##M .##'),
   wing('swept', 'Swept wing', [1, 5], [['mid', 'Under wing', [5, 5]], ['tip', 'Wing tip', [9, 7]]], `
     #..........
     ##.........

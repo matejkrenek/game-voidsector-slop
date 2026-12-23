@@ -1,6 +1,6 @@
 // The player's ship under the controls of a stage: flying, maneuvers (moves.js), shooting from its own guns and the shockwave. Used by Fly in the Ships view (flight.js) and by the game (game/view.js).
 // All its numbers are in the Database (data/)
-import { createPool, effectOf, makeSprite, onTable, place as jump, rowOf, wholeSprite } from 'engine';
+import { createPool, effectOf, makeSprite, onTable, place as jump, rowOf, spriteOf, wholeSprite } from 'engine';
 import { drawCraft, moveShot, shootFrom } from './craft.js';
 import { settings } from '../ui/data.js';
 import { createEngineSound, engineSounds } from './engine-sound.js';
@@ -12,7 +12,7 @@ import { flightWith, lightness, statsOf } from './stats.js';
 import { effectAt, effectsOf, isRocket, weaponAt } from './weapons.js';
 
 // For createStage2d
-export const ACTIONS = { fire: ['Space', 'Mouse0', 'Pad7', 'Pad0'], rocket: ['KeyF', 'Mouse2', 'Pad6', 'Pad2'], wave: ['KeyQ', 'Pad3'], mine: ['KeyR', 'Pad4'], reload: ['KeyC', 'Pad11'], light: ['KeyV'], build: ['KeyB', 'Pad9'], move: ['ShiftLeft', 'ShiftRight', 'KeyE', 'Pad5', 'Pad1'] };
+export const ACTIONS = { fire: ['Space', 'Mouse0', 'Pad7', 'Pad0'], rocket: ['KeyF', 'Mouse2', 'Pad6', 'Pad2'], wave: ['KeyQ', 'Pad3'], mine: ['KeyR', 'Pad4'], reload: ['KeyC', 'Pad11'], light: ['KeyV'], build: ['KeyB', 'Pad9'], scan: ['KeyT', 'Pad8'], move: ['ShiftLeft', 'ShiftRight', 'KeyE', 'Pad5', 'Pad1'] };
 
 // Steering with the mouse: how eagerly the nose goes after the pointer, how much faster than with keys, the push of side thrusters (A and D) against the engines, and how far the pointer has to move (px of the view) before the ship turns to it again after a half loop
 const EAGER = 4.5, QUICK = 1.5, SIDE = 0.55, MOVED = 12;
@@ -77,7 +77,7 @@ export function createPilot(stage, id = 'flown-ship', { onWave, onLight, ahead, 
     get move() { return light.flying ? 'light' : moves.now; },
     // A blow: it ends the maneuver and turns the ship, spin in rad/s. adrift (no power) is set by the game, dim = how dark the ship is
     knock(spin) { light.cancel(); guard?.end(); moves.stop(); ship.spin = spin; },
-    // For the HUD, the dash, light speed, the crash guard, the shockwave, guns and rockets: { on: in use now, wait: 1 to 0 until it can be used again, off: it cannot be used }, null = the ship does not have it
+    // For the HUD, the dash, light speed, the crash guard, the shockwave, guns, rockets and the scanner: { on: in use now, wait: 1 to 0 until it can be used again, off: it cannot be used }, null = the ship does not have it
     get abilities() {
       const time = stage.time;
       function weapon(rockets) {
@@ -92,7 +92,8 @@ export function createPilot(stage, id = 'flown-ship', { onWave, onLight, ahead, 
         light: own('light', { ...light.state, off: !!supplies && !supplies.hasFuel }),
         guard: own('guard', guard && { ...guard.state, off: !!supplies && !supplies.hasFuel }),
         pulse: own('shockwave', { on: ship.lit > 0, wait: Math.max(0, Math.min(1, (wave - time) / shock.every)), off: false }),
-        cannon: weapon(false), rockets: weapon(true)
+        cannon: weapon(false), rockets: weapon(true),
+        scanner: Object.values(parts).some(id => spriteOf(id)?.part === 'scanner') ? { on: false, wait: 0 } : null
       };
     },
     // Its weight in tons, which can be set until the ship changes, and the speed it reaches by itself

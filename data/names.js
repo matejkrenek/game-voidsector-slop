@@ -11,10 +11,10 @@ const NAMES = {
   parts: {
     cannon: 'Kanón', twin: 'Dvojkanón', gatling: 'Gatling', rail: 'Railgun', missile: 'Střela', pod: 'Raketomet', torpedo: 'Torpédo',
     swept: 'Šípové křídlo', delta: 'Delta křídlo', forward: 'Dopředné křídlo', heavy: 'Bojové křídlo',
-    cone: 'Kuželový motor', double: 'Dvojitý motor', booster: 'Posilovač', ion: 'Iontový motor', turret: 'Věžička', shield: 'Jádro štítu', radar: 'Radar', cargo: 'Nákladový box'
+    cone: 'Kuželový motor', double: 'Dvojitý motor', booster: 'Posilovač', ion: 'Iontový motor', turret: 'Věžička', shield: 'Jádro štítu', radar: 'Radar', cargo: 'Nákladový box', scanner: 'Skener'
   },
   weapons: { cannon: 'Kanón', twin: 'Dvojkanón', gatling: 'Gatling', rail: 'Railgun', turret: 'Věžička', missile: 'Střela', pod: 'Raketomet', torpedo: 'Torpédo' },
-  blocks: { home: 'Sídlo', armory: 'Zbrojnice', garage: 'Malá garáž', tube: 'Chodba', hall: 'Dlouhá chodba', plaza: 'Křižovatka', multi: 'Víceúčelový modul', store: 'Sklad', hangar: 'Hangár', sensor: 'Senzor', 'tower-gatling': 'Kulomet', 'tower-cannon': 'Dělo', 'tower-missile': 'Raketomet', 'tower-rail': 'Railgun' },
+  blocks: { home: 'Sídlo', armory: 'Zbrojnice', garage: 'Malá garáž', tube: 'Chodba', hall: 'Dlouhá chodba', plaza: 'Křižovatka', multi: 'Víceúčelový modul', store: 'Sklad', hangar: 'Hangár', sensor: 'Senzor', lab: 'Výzkumné centrum', factory: 'Továrna', 'tower-gatling': 'Kulomet', 'tower-cannon': 'Dělo', 'tower-missile': 'Raketomet', 'tower-rail': 'Railgun' },
   robots: { 1: 'Robůtci', 2: 'Robůtci II', 3: 'Robůtci III' },
   sites: { ring: 'Těžební prstenec', outpost: 'Těžební stanice' },
   services: { repair: 'Oprava', fuel: 'Palivo', bullets: 'Střelivo', rockets: 'Rakety' },
@@ -43,11 +43,11 @@ const NAMES = {
   }
 };
 // Kinds of parts, as the name over a group of them
-export const KIND_NAMES = { gun: 'Kanóny', rocket: 'Rakety', wing: 'Křídla', engine: 'Motory', extra: 'Vybavení' };
+export const KIND_NAMES = { gun: 'Kanóny', rocket: 'Rakety', wing: 'Křídla', engine: 'Motory', extra: 'Vybavení', scanner: 'Skener' };
 // Places of decorations, as the name over the goods that belong there
 export const PLACE_NAMES = { nose: 'Nos', top: 'Hřbet', wing: 'Konce křídel', chain: 'Řetěz', around: 'Kolem lodi', module: 'Na modul', gate: 'U brány', walls: 'Podél zdí', roof: 'Střechy' };
 // Mounts of ships by their English name
-const MOUNTS = { 'Added deck': 'Přídavná paluba', 'Added mount': 'Přídavný úchyt', 'Back deck': 'Zadní paluba', Back: 'Záď', 'Claw gun': 'Zbraň v drápu', Engine: 'Motor', 'Side engine': 'Boční motor', 'Front deck': 'Přední paluba', 'Side gun': 'Boční zbraň', 'Main engine': 'Hlavní motor', 'Inner mount': 'Vnitřní úchyt', 'Middle mount': 'Střední úchyt', 'Outer mount': 'Vnější úchyt', 'Under wing': 'Pod křídlem', 'Middle deck': 'Střední paluba', 'Nose gun': 'Zbraň v nose', 'Side mount': 'Boční úchyt', 'Wing tip': 'Konec křídla', Top: 'Hřbet', Wing: 'Křídlo' };
+const MOUNTS = { 'Added deck': 'Přídavná paluba', 'Added mount': 'Přídavný úchyt', 'Back deck': 'Zadní paluba', Back: 'Záď', 'Claw gun': 'Zbraň v drápu', Engine: 'Motor', 'Side engine': 'Boční motor', 'Front deck': 'Přední paluba', 'Side gun': 'Boční zbraň', 'Main engine': 'Hlavní motor', 'Inner mount': 'Vnitřní úchyt', 'Middle mount': 'Střední úchyt', 'Outer mount': 'Vnější úchyt', 'Under wing': 'Pod křídlem', 'Middle deck': 'Střední paluba', 'Nose gun': 'Zbraň v nose', Scanner: 'Skener', 'Side mount': 'Boční úchyt', 'Wing tip': 'Konec křídla', Top: 'Hřbet', Wing: 'Křídlo' };
 
 // The name of a row { id, name } of a table or a list above
 export function nameOf(table, row) {

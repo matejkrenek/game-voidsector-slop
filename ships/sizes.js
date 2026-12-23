@@ -21,9 +21,9 @@ const detailFor = glow => (x, y, depth, w, h, c) => {
 };
 const rgb = c => /^#[0-9a-f]{6}/i.test(c ?? '') ? [1, 3, 5].map(i => Math.round(parseInt(c.slice(i, i + 2), 16) * 0.75)) : [47, 165, 90];
 
-// More mounts for a larger hull: on its axis for equipment, on its sides for weapons, each where the others are the furthest
+// More mounts for a larger hull: on its axis for equipment, on its sides for weapons, each where the others are the furthest. The scanner has a place of its own, so it does not count
 function added(s, rank) {
-  const mid = (s.w - 1) >> 1, all = [...s.sockets], more = [];
+  const mid = (s.w - 1) >> 1, all = s.sockets.filter(o => !o.kinds.includes('scanner')), more = [];
   const put = (id, name, kinds, both, spots, least) => {
     const near = ([x, y]) => Math.min(...all.filter(o => (o.at[0] !== mid) === both).map(o => Math.hypot(o.at[0] - x, o.at[1] - y)), 99), best = spots.map(at => [at, near(at)]).sort((a, b) => b[1] - a[1])[0];
     if (!best || best[1] < least) return;

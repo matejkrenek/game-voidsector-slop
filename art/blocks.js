@@ -181,6 +181,17 @@ export default [
     fill('P', disc(0, 0, 2), box(10, -11, 11, -10), box(10, 10, 11, 11));
     dot('P', [20, 0], [0, -19], [0, 19]);
   }),
+  // Studies blueprints (game/blueprints.js): a projector in the middle, a bench with a screen on each side
+  block('room', 'lab', 'Research centre', 3, 3, ({ piece, fill, dot }) => {
+    piece(box(0, -21, 21, 21, 6), '#KKMJ', (u, v, d) => d > 3 && every(7, 3)(v) ? 'M' : null);
+    piece(disc(0, -2, 12), '#KMK');
+    piece(ring(0, -2, 7, 8), 'L');
+    piece(any(beam(0, -2, 0, -9, 0.6), beam(0, -2, 6, 2, 0.6)), 'M');
+    fill('P', disc(0, -2, 2.4));
+    for (const v of [-15, 9]) { piece(box(13, v, 18, v + 7, 1), '#JL'); fill('P', box(15, v + 2, 16, v + 5)); }
+    piece(box(0, 13, 8, 18, 1), '#KJ', (u, v, d) => d && every(3)(u) ? 'L' : null);
+    dot('P', [20, -1], [20, 0]);
+  }),
   // Mines asteroids around an outpost, the laser points up
   block('room', 'drill', 'Mining laser', 1, 1, ({ piece, fill }) => { piece(octagon(6, 1.6), '#KM'); piece(box(0, -12, 1, -2), 'EL'); piece(box(3, -10, 4, 0), '#K'); fill('P', box(0, -12, 0, -11), box(0, 1, 1, 2)); }, { over: [0, 6] }),
   block('room', 'habitat', 'Quarters', 3, 2, ({ piece, dot, fill }) => {
