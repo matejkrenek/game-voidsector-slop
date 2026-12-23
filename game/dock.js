@@ -14,7 +14,8 @@ import { AMMO, heldOf } from '../ships/supplies.js';
 import { lookOf } from './decor.js';
 import { canPay, costOf, pay } from './price.js';
 
-const SERVICES = { armory: ['bullets', 'rockets'], hangar: ['repair', 'fuel'] }, SOLD = { armory: ['gun', 'rocket'], hangar: ['wing', 'engine', 'extra'] };
+const SERVICES = { armory: ['bullets', 'rockets'], hangar: ['repair', 'fuel'] };
+export const SOLD = { armory: ['gun', 'rocket'], hangar: ['wing', 'engine', 'extra'] };
 const SELLER = kind => Object.keys(SOLD).find(role => SOLD[role].includes(kind));
 const SIGNS = { '': 'base', armory: 'cannon', hangar: 'wrench', corridor: 'corridor', wing: 'wing', storage: 'cargo', engine: 'nitro', extra: 'build', repair: 'hp', gun: 'cannon', rocket: 'rockets' };
 const GROUPS = { gun: 'Guns', rocket: 'Rockets', wing: 'Wings, both sides', engine: 'Engines' };

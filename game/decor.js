@@ -97,6 +97,8 @@ export function createDecor({ sfx }) {
     // Do they belong to the ship or to the base?
     sideOf: r => SHIP.some(([k]) => k === r.place) ? 'ship' : 'base',
     add(id, n = 1) { owned[id] = (owned[id] ?? 0) + n; },
+    // What hung on a module that is gone can be hung again, without a key on the whole base
+    free(key) { for (const k of key ? [key] : Object.keys(worn.base)) { const id = worn.base[k]; if (id) owned[id] = (owned[id] ?? 0) + 1; delete worn.base[k]; } },
     // --- For the dock
     // Where they can be put. from = middles in pixels from the middle of the core: ship { x, y, rot, sprite }, modules of the base
     places(side, { ship, modules }) {

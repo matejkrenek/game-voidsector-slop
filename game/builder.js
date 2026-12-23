@@ -1,8 +1,9 @@
 // The build mode (the button Build or B, in flight and in the dock): the player picks a thing from a row of icons and puts it anywhere with the pointer. The screen is Build (ui/screens.js, ui/builder.js).
-// The core comes first. A room put away from the others gets a corridor to them by itself, a corridor alone is led from one place to another (plan.js, base.js), rings and outposts are from sites.js.
+// The core comes first. A room put away from the others gets a corridor to them by itself, a corridor alone is led from one place to another (plan.js, base.js), rings and outposts are from sites.js. The last icon demolishes what stands (demolish.js).
 // Meanwhile the ship and everybody else wait, only robots build and mines work. The camera is moved by the keys of flight, by dragging and by the wheel, the right button and Esc go a step back.
 // The UI reads data.build: { items: [{ id, name, icon, cost, can, off: why it is not offered }], at: the picked one, over: the one pointed at, adds: signs of what it brings, say: { text, bad } or null, cost: with corridors, choose(i), hover(i), press(u, v), drag(u, v), back() }, u, v = place in the picture 0 to 1
 import { canvasOf, picture, rowOf, rowsOf, spriteOf } from 'engine';
+import { createDemolition } from './demolish.js';
 import { canPay, costOf } from './price.js';
 
 const GREEN = '#3fdc78', LIGHT = '#7af0a4', BLOCKED = '#ff4d40';
@@ -15,7 +16,7 @@ export function createBuilder(stage, pilot, { base, sites, dock }) {
   const { data, camera, input, sfx } = stage, ship = pilot.body, icons = new Map();
   let on = false, docked = false, list = [], picked = '', first = null, tap = null, done = null, want = null, spot = null, key = '', wait = 0, zoom = 1, drag = null;
   // picked: id of an item. first: the square where a corridor begins. tap: where a finger has pointed, a mouse is read all the time. done: where something was just put down. want: what would be built at spot, as base.js and sites.js return it
-  const eye = { x: 0, y: 0 };
+  const eye = { x: 0, y: 0 }, demolition = createDemolition(stage, pilot, { base, sites, dock });
 
   // --- What is offered
   function iconOf(id, from) {
@@ -33,13 +34,20 @@ export function createBuilder(stage, pilot, { base, sites, dock }) {
     put(tube, 8, 22); put(tube, 8, 14); put(tube, 14, 8, 1); put(tube, 22, 8, 1); put(picture(spriteOf('block-bend')), 8, 8);
     return c;
   }
+  // Two crossed bars
+  function cross() {
+    const c = canvasOf(ICON, ICON), g = c.getContext('2d');
+    for (let i = 0; i < 20; i++) for (const x of [i + 4, 23 - i]) for (const [color, w, dy] of [['#5c1712', 4, 1], [BLOCKED, 3, 0]]) { g.globalCompositeOperation = color === BLOCKED ? 'source-over' : 'destination-over'; g.fillStyle = color; g.fillRect(x, i + 5 + dy, w, 1); }
+    return c;
+  }
   function offer() {
     const rows = rowsOf('blocks'), core = rows.find(r => r.part === 'block-home'), rooms = rows.filter(r => r.role && spriteOf(r.part) && costOf(r, data).length).sort((a, b) => (ORDER.indexOf(a.role) + 99) % 99 - (ORDER.indexOf(b.role) + 99) % 99);
     const item = (id, kind, row, icon, off = '') => { const cost = costOf(row, data); return { id, kind, row, name: row.name, icon, cost, can: !off && canPay(cost), off }; }, locked = base.at ? '' : 'BASE FIRST', { roles } = base;
     list = [
       ...(base.at ? [] : [item('core', 'core', core, iconOf('core', picture(spriteOf(core.part))))]),
       ...rooms.map(r => item(r.id, r.role === 'corridor' ? 'corridor' : 'room', r, r.role === 'corridor' ? icons.get('tube') ?? icons.set('tube', tubes()).get('tube') : iconOf(r.id, picture(spriteOf(r.part))), locked || (!REPEATED.includes(r.role) && roles.includes(r.role) ? 'BUILT' : ''))),
-      item('ring', 'ring', rowOf('sites', 'ring'), iconOf('ring', picture(spriteOf('ring-icon'))), locked), item('outpost', 'outpost', rowOf('sites', 'outpost'), iconOf('outpost', sites.icon), locked)
+      item('ring', 'ring', rowOf('sites', 'ring'), iconOf('ring', picture(spriteOf('ring-icon'))), locked), item('outpost', 'outpost', rowOf('sites', 'outpost'), iconOf('outpost', sites.icon), locked),
+      ...(base.at ? [{ id: 'demolish', kind: 'demolish', name: 'Demolish', icon: icons.get('cross') ?? icons.set('cross', cross()).get('cross'), cost: [], can: true, off: '' }] : [])
     ];
     data.build.items = list;
   }
@@ -50,6 +58,7 @@ export function createBuilder(stage, pilot, { base, sites, dock }) {
     if (item.kind === 'room') return dock.adds(item.row);
     if (item.kind === 'core') return [{ id: 'cargo', name: '+' + (item.row.storage ?? 0) }, { id: 'base', name: 'Docking' }];
     if (item.kind === 'corridor') return [];
+    if (item.kind === 'demolish') return item.id === picked && want?.ok ? want.back.map(({ id, n }) => ({ id, name: '+' + n })) : [];
     const mix = item.id === picked && want?.mix;
     return mix && Object.keys(mix).length ? Object.entries(mix).map(([id, part]) => ({ id, name: Math.round(item.row.rate * part * 10) / 10 + '/min' })) : [{ id: item.id, name: item.row.rate + '/min' }];
   }
@@ -62,7 +71,7 @@ export function createBuilder(stage, pilot, { base, sites, dock }) {
     pick(item.id);
     sfx.play('upgrade-offer', { vol: 0.4 });
     // The camera goes where the thing can be
-    if (['room', 'corridor'].includes(item.kind)) {
+    if (['room', 'corridor'].includes(item.kind) || item.kind === 'demolish' && far(eye, base.at) < HOME) {
       const { frame } = base, seen = Math.min(1, camera.w / (frame.w + EDGE * 2), camera.h / (frame.h + EDGE * 2.5));
       if (zoom > seen) zoom = Math.max(ZOOM[0], seen);
       if (Math.abs(frame.x - eye.x) + frame.w / 2 + CELL * 2 > camera.w / zoom / 2 || frame.y - frame.h / 2 - CELL * 2 < eye.y - camera.h / zoom / 2 || frame.y + frame.h / 2 > eye.y + camera.h / zoom / 4) { eye.x = frame.x; eye.y = frame.y + EDGE / 4; }
@@ -72,9 +81,10 @@ export function createBuilder(stage, pilot, { base, sites, dock }) {
     }
   }
   function pick(id) { picked = id; first = tap = want = done = null; key = ''; show(); }
-  function show() { const kind = now()?.kind; base.show(want && ['core', 'room', 'corridor'].includes(kind) ? want : null); sites.show(want && ['ring', 'outpost'].includes(kind) ? want : null); }
+  function show() { const kind = now()?.kind; base.show(want && ['core', 'room', 'corridor'].includes(kind) ? want : null); sites.show(want && ['ring', 'outpost'].includes(kind) ? want : null); demolition.show(kind === 'demolish' ? want : null); }
   // What would be built where the pointer is. A room next to a planet or a mine has no place there, only the base knows about the rest
   function propose(item, { x, y }) {
+    if (item.kind === 'demolish') return demolition.look(x, y);
     if (item.kind === 'core') return base.core(x, y);
     if (item.kind === 'ring' || item.kind === 'outpost') return sites.look(item.kind, x, y);
     if (item.kind === 'corridor') return first ? base.corridor(first, base.under(x, y).square) : null;
@@ -103,7 +113,7 @@ export function createBuilder(stage, pilot, { base, sites, dock }) {
       return;
     }
     const door = docked || far(ship, spot) > 700 ? [base.at?.x, base.at?.y] : [ship.x, ship.y];
-    if (!want || !(['ring', 'outpost'].includes(item.kind) ? sites.begin(want, door) : base.order(want))) { sfx.play('error'); return; }
+    if (!want || !(item.kind === 'demolish' ? demolition.run(want) : ['ring', 'outpost'].includes(item.kind) ? sites.begin(want, door) : base.order(want))) { sfx.play('error'); return; }
     done = item.kind === 'corridor' ? null : spot;
     first = tap = want = null; key = '';
     offer();
@@ -117,6 +127,7 @@ export function createBuilder(stage, pilot, { base, sites, dock }) {
     const item = now();
     if (!item) return null;
     if (want && !want.ok) return { text: want.why, bad: true };
+    if (item.kind === 'demolish') return { text: want?.text ?? 'PICK WHAT TO DEMOLISH' };
     if (want && !canPay(want.cost)) return { text: 'NOT ENOUGH MATERIALS', bad: true };
     if (item.kind === 'corridor') return { text: first ? 'POINT B' : 'POINT A' };
     return { text: item.kind === 'ring' ? 'PICK A PLANET' : item.kind === 'outpost' ? 'NEAR ASTEROIDS WITH ORE' : 'PICK A PLACE' };
