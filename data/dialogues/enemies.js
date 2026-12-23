@@ -1,6 +1,11 @@
-// What enemies say. Only places to write in: enemies do not speak in the game yet
-const boss = (id, name) => ({ id: `enemy-${id}`, name, kids: [{ id: `enemy-${id}-arrives`, name: 'Arrives' }, { id: `enemy-${id}-fight`, name: 'In the fight' }, { id: `enemy-${id}-dies`, name: 'Destroyed' }] });
+// What enemies say. Guardians speak in their arenas (game/arena.js), the rest are only places to write in.
+// Guardians are doubles of the friends from the opening (data/opening.js), the Hive Queen of the first one
+const boss = (id, name, [arrives, fight, dies] = []) => ({ id: `enemy-${id}`, name, kids: [['arrives', 'Arrives', arrives], ['fight', 'In the fight', fight], ['dies', 'Destroyed', dies]].map(([k, name, line]) => ({ id: `enemy-${id}-${k}`, name, lines: line ? [line] : [] })) });
 export default { id: 'enemy', name: 'Enemies', kids: [
   { id: 'enemy-small', name: 'Small ships', kids: [{ id: 'enemy-small-sees', name: 'Sees the player' }, { id: 'enemy-small-fight', name: 'In the fight' }, { id: 'enemy-small-dies', name: 'Destroyed' }] },
-  { id: 'enemy-bosses', name: 'Bosses', kids: [boss('hive', 'Hive Queen'), boss('leviathan', 'Leviathan'), boss('foundry', 'Foundry Zero'), boss('cathedral', 'The Cathedral'), boss('star', 'Last Star')] }
+  { id: 'enemy-bosses', name: 'Bosses', kids: [boss('hive', 'Hive Queen', [
+    'Řekla jsem, že se uvidíme na druhé straně. Čekala jsem tu na tebe.',
+    'Držte se, děti! Ať se stane cokoli, nepouštějte se.',
+    'Vezmi si střep. A tu svoji mě... pozdravuj doma.'
+  ]), boss('leviathan', 'Leviathan'), boss('foundry', 'Foundry Zero'), boss('cathedral', 'The Cathedral'), boss('star', 'Last Star')] }
 ] };

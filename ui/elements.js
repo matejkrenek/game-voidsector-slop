@@ -11,6 +11,7 @@ import { GROUPS, ROW, drawControls, drawTally } from './controls.js';
 import { drawBurning, drawHeat, drawSunName, drawSunWay } from './sun.js';
 import { drawGate, drawZone, drawZoneName } from './zone.js';
 import { drawBoot, drawOutage } from './outage.js';
+import { drawBoss } from './boss.js';
 import { drawNotice, drawScan } from './scan.js';
 import { drawEntry } from './archive.js';
 import { drawPins, drawResearch } from './pins.js';
@@ -237,6 +238,7 @@ export const elements = {
   burning: { name: 'The hull burns', size: [160, 16], make: {}, props: [], draw: drawBurning },
   zone: { name: 'Zone of space', size: [104, 9], make: {}, props: [], draw: drawZone },
   zonename: { name: 'Name of a zone', size: [300, 30], make: {}, props: [], draw: drawZoneName },
+  boss: { name: 'Health of a guardian', size: [200, 32], make: {}, props: [], draw: drawBoss },
   gate: { name: 'What a zone needs', size: [300, 14], make: {}, props: [], draw: drawGate },
   needs: { name: 'What outlines need', size: [60, 40], full: true, make: {}, props: [], draw: drawNeeds },
   scan: { name: 'Scanning', size: [60, 40], full: true, make: {}, props: [], draw: drawScan },

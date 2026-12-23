@@ -45,7 +45,7 @@ export function createSites(stage, pilot, field, base, { crash = () => null, roo
   const rowFor = kind => rowOf('sites', kind), on = planet => sites.find(s => s.kind === 'ring' && s.cell === planet.cell);
   const parts = mix => { const list = Object.entries(mix).filter(([id, n]) => n > 0 && rowOf('materials', id)), sum = list.reduce((n, [, v]) => n + v, 0); return Object.fromEntries(list.map(([id, n]) => [id, n / sum])); };
   const waits = site => queue.filter(q => q.site === site).length + (job?.site === site ? 1 : 0), rings = planet => { const site = on(planet); return site ? site.rings + waits(site) : 0; };
-  const free = planet => rings(planet) < rowFor('ring').most && Object.keys(parts(planet.row.materials ?? {})).length > 0;
+  const free = planet => !planet.lair && rings(planet) < rowFor('ring').most && Object.keys(parts(planet.row.materials ?? {})).length > 0;
   const mixOf = rocks => { const mix = {}; for (const o of rocks) for (const [id, n] of Object.entries(o.row.materials)) mix[id] = (mix[id] ?? 0) + n * o.r; return parts(mix); };
   // What would be built at a point: { kind, x, y, ok, why, cost, mix, r, planet or rocks }
   function look(kind, x, y) {
