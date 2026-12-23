@@ -7,7 +7,7 @@ import { nameOf } from '../data/names.js';
 import { waresOf } from '../data/wares.js';
 import { heldOf } from '../ships/supplies.js';
 import { SOLD } from './dock.js';
-import { paidFor } from './levels.js';
+import { again, paidFor } from './levels.js';
 import { BACK } from './price.js';
 import { kitOf } from './start.js';
 import { hullOf } from '../ships/build.js';
@@ -22,13 +22,13 @@ export function createDemolition(stage, pilot, { base, sites, dock }) {
     return (SOLD[role] ?? []).filter(kind => Object.entries(parts).some(([path, id]) => spriteOf(id)?.part === kind && kit[path] !== id));
   }
   // Why a block of the base has to stay, '' = it can go. left = how much more the storage takes without it
-  function holds({ plan, outlined, row, core, others, ordered, cut }, left) {
+  function holds({ plan, entries, outlined, row, core, others, ordered, cut }, left) {
     if (plan) return cut.length ? 'ODŘÍZLO BY SE: ' + nameOf('blocks', cut.find(r => r.role !== 'corridor') ?? cut[0]).toUpperCase() : '';
     if (outlined) return 'NEJDŘÍV ZRUŠ OBRYS';
     if (ordered) return 'JEŠTĚ SE STAVÍ';
     if (core) return others ? 'SÍDLO POTŘEBUJÍ OSTATNÍ MODULY' : sites.count ? 'SÍDLO POTŘEBUJÍ TĚŽEBNÍ STAVBY' : base.busy ? 'UVNITŘ JE LOĎ' : left < 0 ? 'MATERIÁL ZE SKLADU SE NEVEJDE DO LODI' : '';
     const kinds = base.roles.filter(role => role === row?.role).length > 1 ? [] : worn(row?.role), lost = cut.find(r => r.role !== 'corridor') ?? cut[0];
-    if (row?.role === 'factory' && dock.making) return 'TOVÁRNA JEŠTĚ VYRÁBÍ';
+    if (row?.role === 'factory' && dock.making(entries.at(-1).block)) return 'TOVÁRNA JEŠTĚ VYRÁBÍ';
     return kinds.length ? 'LOĎ MÁ ' + kinds.map(k => MANY[k]).join(' A ') : left < 0 ? 'MATERIÁL ZE SKLADU BY SE NEVEŠEL' : lost ? 'ODŘÍZLO BY SE: ' + nameOf('blocks', lost).toUpperCase() : '';
   }
   // What comes back: [{ id, n }] in whole pieces, at most `left` together, and whether that is all of it
@@ -46,7 +46,7 @@ export function createDemolition(stage, pilot, { base, sites, dock }) {
         const why = holds(block);
         return { block, site, ok: !why, why, back: Object.entries(block.plan.got).map(([id, n]) => ({ id, n })), text: 'ZRUŠIT OBRYS: ' + nameOf('blocks', block.row).toUpperCase() };
       }
-      const room = dock.room, left = block?.core ? space() - Math.ceil(data.stored) : room - (block?.row?.storage ?? 0), why = block ? holds(block, left) : site.ordered ? 'JEŠTĚ SE STAVÍ' : '', { back, whole } = refund(what.row && paidFor(what.row), block?.squares ?? 1, left), name = (what.row ? nameOf(block ? 'blocks' : 'sites', what.row) : 'Modul').toUpperCase();
+      const room = dock.room, left = block?.core ? space() - Math.ceil(data.stored) : room - (block?.row?.storage ?? 0), why = block ? holds(block, left) : site.ordered ? 'JEŠTĚ SE STAVÍ' : '', { back, whole } = refund(what.row && paidFor(block && base.roles.filter(role => role === what.row.role).length > 1 ? again(what.row) : what.row), block?.squares ?? 1, left), name = (what.row ? nameOf(block ? 'blocks' : 'sites', what.row) : 'Modul').toUpperCase();
       return { block, site, ok: !why, why, back, text: whole ? name : name + ', NĚCO SE NEVEJDE DO ' + (block?.core ? 'LODI' : 'SKLADU') };
     },
     show(want) { base.doom(want?.block ?? null, want?.ok); sites.doom(want?.site ?? null, want?.ok); },

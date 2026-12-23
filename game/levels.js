@@ -17,6 +17,13 @@ export function raised(row, level) {
   if (own.length) return { ...plain, ...Object.fromEntries([...PRICES(plain).map(k => [k, 0]), ...own.map(k => [k.replace('rise_', 'cost_'), Math.ceil(plain[k] * (level - 1))])]) };
   return { ...plain, ...Object.fromEntries(PRICES(plain).map(k => [k, Math.ceil(plain[k] * (plain.dearer ?? 100) / 100 * (level - 1))])) };
 }
+// The row with the price of one more room when the base has one already, columns `again_`
+export function again(row) {
+  const plain = row.plain ?? row, own = Object.keys(plain).filter(k => k.startsWith('again_') && plain[k] > 0);
+  if (!own.length) return row;
+  const next = { ...plain, ...Object.fromEntries([...PRICES(plain).map(k => [k, 0]), ...own.map(k => [k.replace('again_', 'cost_'), plain[k]])]) };
+  return row.plain ? { ...atLevel(next, row.level) } : next;
+}
 // The row with everything paid for it, building and all its levels
 export function paidFor(row) {
   const all = { ...(row.plain ?? row) };
