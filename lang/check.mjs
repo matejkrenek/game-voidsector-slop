@@ -2,12 +2,14 @@
 // It reads the code as text: every tr('…'), every text with Czech letters, texts of screens, and all that is in the lists of data/. What it cannot see is a text without Czech letters that waits in a list at the top of a file, so such a list has to be written down in LISTS
 import { readFileSync, readdirSync } from 'node:fs';
 import { dialogues } from '../data/dialogues/index.js';
+import changelog from '../data/changelog.js';
 import credits from '../data/credits.js';
 import { lessons } from '../data/lessons.js';
 import merchants from '../data/merchants.js';
 import opening from '../data/opening.js';
 import en from './en.js';
 import talks from './en-talks.js';
+import changes from './en-changes.js';
 
 const root = new URL('../', import.meta.url), read = path => readFileSync(new URL(path, root), 'utf8');
 const CZECH = /[ěščřžýáíéúůťďňóĚŠČŘŽÝÁÍÉÚŮŤĎŇÓ]/;
@@ -57,16 +59,17 @@ const walk = (kid, path) => { const at = path + '/' + kid.id; for (const line of
 for (const tree of dialogues) walk(tree, 'data/dialogues');
 for (const { name } of merchants) add(name, 'data/merchants.js');
 for (const [, , text] of opening) add(text, 'data/opening.js');
+for (const v of changelog) for (const text of v.changes) add(text, 'data/changelog.js, ' + v.version);
 for (const text of credits.flat()) add(text, 'data/credits.js');
 for (const l of lessons) for (const text of [l.text, l.more, l.touch?.text, ...[...l.keys ?? [], ...l.steer ?? []].flat()]) if (text) add(text, 'data/lessons.js, ' + l.id);
 
 // --- Is it all there
 const KEYS = /^([A-Z]|ESC|SHIFT|RT|LT|LB|RB|START|BACK|W A S D|[A-Z]  [A-Z]|SHIFT \+ .*|SHARE TECH MONO.*|R\d|Zib|Osso)$/;   // the same in every language
-const texts = { ...talks, ...en.texts }, known = new Map(Object.entries(texts).map(([k, v]) => [k.toLowerCase(), v]));
+const texts = { ...changes, ...talks, ...en.texts }, known = new Map(Object.entries(texts).map(([k, v]) => [k.toLowerCase(), v]));
 const holes = t => [...t.matchAll(/\{\w+\}|\[[A-Z]\]/g)].map(m => m[0]).sort().join(), missing = [], broken = [];
 for (const [text, where] of found) { const other = known.get(text.toLowerCase()); if (other === undefined) { if (!KEYS.test(text)) missing.push(`${where}  '${text}'`); } else if (holes(other) !== holes(text)) broken.push(`'${text}' → '${other}'`); }
 const report = (title, list) => { if (list.length) console.log(`\n${title}\n  ${list.join('\n  ')}`); };
-report('Without English, write it in lang/en.js or lang/en-talks.js:', missing);
+report('Without English, write it in lang/en.js, lang/en-talks.js or lang/en-changes.js:', missing);
 report('Shown in Czech in every language, put it in tr():', bare);
 report('{…} or [KEY] is not the same in both languages:', broken);
 report('Rows without a Czech name, write it in data/names.js:', nameless);

@@ -21,7 +21,7 @@ export function createMenuScene(stage, background) {
     refresh: battle.refresh,
     update(dt) { camera.x += DRIFT * dt; battle.update(dt, stage.time, DRIFT); },
     draw(g, alpha) {
-      dark += ((['settings', 'controls', 'credits'].includes(stage.ui.screen) ? 0.62 : 0) - dark) * 0.12;   // so that small texts can be read
+      dark += ((['settings', 'controls', 'credits', 'changelog'].includes(stage.ui.screen) ? 0.62 : 0) - dark) * 0.12;   // so that small texts can be read
       g.fade = [background.color, dark];
       background.draw(g, stage.time, { rocky: true });
       battle.draw(g, alpha, stage.time);
