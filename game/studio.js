@@ -1,4 +1,4 @@
-// The logo "RATOS uvádí VOIDSECTOR", shown once before the game starts. A browser plays no sound before the first click or key, so it waits for one if there was none yet. An app does not wait.
+// The logo "RATOS PRESENTS", shown once before the game starts. A browser plays no sound before the first click or key, so it waits for one if there was none yet. An app does not wait.
 // The slams are the sound 'studio' (sound/progress.js). Before them the hall wakes up (the sound 'studio-hall'), at the end the camera flies away ('studio-dive').
 // The screen Studio reads data.studio = { t: seconds of the logo, null = it waits }, drawn by ui/studio.js
 import { desktop } from 'engine';
