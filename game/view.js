@@ -38,7 +38,7 @@ import { createMerchants } from './merchants.js';
 import { createMood } from './mood.js';
 import { createOwnScene } from './own-scene.js';
 import { ABILITIES, TOOLS, abilityName, createOwned } from './owned.js';
-import { TOP as HIGHEST, atPart, levelOf, lineOf } from '../ships/levels.js';
+import { TOP as HIGHEST, atPart, levelOf, lineOf, trained } from '../ships/levels.js';
 import { createPlayer } from './player.js';
 import { createDrive } from './drive.js';
 import { createEnding } from './ending.js';
@@ -208,7 +208,7 @@ export function createGameView(root) {
       if (ending.on) { g.fade = ending.fade; if (ending.space) background.draw(g, stage.time, { light: 0.8 }); return ending.draw(g, alpha); }
       if (!playing && !own.on) return menu.draw(g, alpha);
       g.fade = !playing ? own.fade ?? ['#000000', 0] : aside ? ['#000000', Math.max(stage.ui.screen === 'archive' ? ARCHIVE : VEIL, player.dark, dark)] : player.dark ? ['#000000', player.dark] : dark ? ['#000000', dark] : rescue.on ? rescue.fade : own.fade ?? waking.fade ?? crash.fade ?? pilot.light.fade ?? execution.fade;
-      stage.data.needs = [];
+      stage.data.needs = []; stage.data.ship = null;
       if (builder.on) alpha = 1;   // nobody moves
       visiting.aim(alpha);
       if (visiting.on) { alpha = visiting.ground ? alpha : 1; if (!visiting.space) return below(g, alpha); }
@@ -234,6 +234,7 @@ export function createGameView(root) {
       if (visiting.on) return visiting.draw(g, alpha);
       if (!player.gone) crash.draw(g);
       pilot.draw(g, alpha, stage, player.gone || dock.trying);
+      if (free() && !execution.on) place(alpha);
       if (!execution.on) suns.drawHeat(g, alpha, player.gone || dock.trying);
     },
     onUse(el, kind, id) {
@@ -296,6 +297,12 @@ export function createGameView(root) {
     if (arena.on) blasts.draw(g, alpha); else if (visiting.low) scanner.draw(g);
     if (!player.gone) crash.draw(g);
     pilot.draw(g, alpha, stage, player.gone);
+    if (!player.dead && !arena.on) place(alpha);
+  }
+  // Where the ship is in the picture, for the signs around it (ui/ways.js)
+  function place(alpha) {
+    const { camera, data } = stage, { x, y, px, py, r } = pilot.body, at = camera.toScreen(px + (x - px) * alpha, py + (y - py) * alpha);
+    data.ship = { x: at.x / camera.w, y: at.y / camera.h, r: r * camera.zoom / camera.h, scale: camera.zoom / camera.h };
   }
   // Away from a planet, whatever was going on there
   function lift() {
@@ -496,7 +503,7 @@ export function createGameView(root) {
       menu = createMenuScene(stage, background);
       supplies = createSupplies(stage, owned.level);
       zoom = createZoom(stage, { free: () => stage.ui.screen === 'hud' && free(), idle: () => stage.ui.screen === 'hud' && !waking.on && !pilot.light.phase });
-      pilot = createPilot(stage, 'flown-ship-game', { supplies, zoom: () => zoom.value, reserve: () => !!base?.gliding, can: owned.can, level: owned.level, ahead: (...way) => !!ahead && !visiting.on && !waking.on && !crash.out && !base.busy && ahead(...way), onLight(what, look) { if (what === 'soon') allies.leap(look); else { allies.land(look); field.keepOut(pilot.body.x, pilot.body.y, pilot.body.r + 12); } }, onWave(x, y, row) { if (visiting.on) { if (arena.on) arena.wave(x, y, row); return; } targets.wave(x, y, row); strongholds.wave(x, y, row); field.wave(x, y, row); } });
+      pilot = createPilot(stage, 'flown-ship-game', { supplies, zoom: () => zoom.value, reserve: () => !!base?.gliding, can: id => owned.can(id) && trained(id, pilot?.build.parts), level: owned.level, ahead: (...way) => !!ahead && !visiting.on && !waking.on && !crash.out && !base.busy && ahead(...way), onLight(what, look) { if (what === 'soon') allies.leap(look); else { allies.land(look); field.keepOut(pilot.body.x, pilot.body.y, pilot.body.r + 12); } }, onWave(x, y, row) { if (visiting.on) { if (arena.on) arena.wave(x, y, row); return; } targets.wave(x, y, row); strongholds.wave(x, y, row); field.wave(x, y, row); } });
       decor = createDecor(stage);
       pilot.body.decor = decor.ship;
       blasts = createBlasts(stage);

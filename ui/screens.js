@@ -127,6 +127,7 @@ export const screens = () => [
       ['h-level', 'text', { show: 'powered', name: 'Level', hide: true, text: 'ÚROVEŇ {level}', font: 'text', edge: 'none', ...at('lt', 18, 13, 90, 17) }],
       ['h-xp', 'bar', { show: 'powered', name: 'Experience', hide: true, value: 'xp', parts: 0, ...at('lt', 18, 33, 90, 3) }],
       ['h-needs', 'needs', { show: 'powered', name: 'What outlines need', lock: true }],
+      ['h-ways', 'ways', { show: 'powered', name: 'Ways around the ship', lock: true }],
       ['h-build', 'button', { show: 'free', name: 'Build', text: 'STAVĚT', look: 'hint', key: 'B', action: 'do:build', ...at('lt', 18, 13, 62, 15), snd: { press: 'click' } }],
       ['h-goal', 'goal', { show: 'powered', name: 'Goal: the base', ...at('lt', 18, 35, 140, 12) }],
       ['h-step', 'step', { show: 'powered', name: 'What to do next', ...at('lt', 104, 14, 220, 12) }],

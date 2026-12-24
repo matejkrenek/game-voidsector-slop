@@ -81,7 +81,7 @@ export function createMoves(ship, { shakes = true, rowFor = id => rowOf('moves',
       if (asked && can(asked)) wish = { id: asked, side: side || (Math.random() < 0.5 ? -1 : 1), t: time };
       else if (key) wish = { id: null, t: time };
       if (wish && !wish.id && (side || back || time - wish.t >= WAIT)) {
-        const id = back ? 'loop' : side ? 'roll' : 'dash';
+        const id = back ? 'loop' : side && can('roll') ? 'roll' : 'dash';   // a ship that cannot roll dashes also while it turns
         if (can(id)) { wish.id = id; wish.side = side || 1; } else if (time - wish.t > KEEP) wish = null;   // without the dash the key alone waits for a direction
       }
     },
