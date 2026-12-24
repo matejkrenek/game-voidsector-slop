@@ -9,10 +9,10 @@ export function drawRoll(g, b, el, c) {
   if (roll === null || roll === undefined) return;
   const all = CREDITS.length * ROW, from = b.y + b.h - roll * (b.h + all), put = (text, y, h, font, color) => drawText(g, text, b.x + (b.w - measure(text, font)) / 2, y, b.w, h, { font, edge: 'none', color });
   CREDITS.forEach(([what, who], i) => {
-    const y = from + i * ROW, near = Math.min(y - b.y, b.y + b.h - y - 30) / 26;   // they fade at both ends
+    const y = from + i * ROW, near = Math.min(y - b.y, b.y + b.h - y - 33) / 26;   // they fade at both ends
     if (near <= 0) return;
     g.save(); g.globalAlpha *= Math.min(1, near);
-    put(what, y, 12, 'tiny', GREEN.dim); put(who, y + 13, 17, 'text', GREEN.ink);
+    put(what, y, 12, 'tiny', GREEN.dim); put(who, y + 16, 17, 'text', GREEN.ink);
     g.restore();
   });
 }
