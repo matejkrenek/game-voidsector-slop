@@ -253,7 +253,7 @@ export function createDock(stage, pilot, base, sites, decor, sensor, robots, blu
     if (detail) return mountsOf(pilot.build.hull, pilot.build.parts).filter(m => has('hangar') || m.kinds.some(sells)).map(m => {
       return { key: m.path, kind: 'mount', mount: m, on: !!m.part, name: m.part ? partName(m.part) : mountName(m.name), ...boxOf(m) };
     });
-    return base.modules.filter(m => !['corridor', 'multi'].includes(m.row.role)).map(m => ({ ...m, key: 'block' + m.x + ',' + m.y, kind: 'block', name: nameOf('blocks', m.row) + (m.row.role === 'drive' ? m.row.level > 1 ? ', ' + stageName(m.row.level - 1).toLowerCase() : '' : m.row.level > 1 ? ', úroveň ' + m.row.level : ''), sign: ['turret', 'sensor'].includes(m.row.role) ? '' : SIGNS[m.row.role ?? ''] }));   // those two show by their heads what they are
+    return base.modules.filter(m => !['corridor', 'multi'].includes(m.row.role)).map(m => ({ ...m, key: 'block' + m.x + ',' + m.y, kind: 'block', name: nameOf('blocks', m.row) + (m.row.role === 'drive' ? m.row.level > 1 ? ', ' + stageName(m.row.level - 1).toLowerCase() : '' : m.row.level > 1 ? ', úroveň ' + m.row.level : ''), sign: ['turret', 'sensor'].includes(m.row.role) || m.row.role === 'factory' && shop()?.making(m.block) ? '' : SIGNS[m.row.role ?? ''] }));   // those two show by their heads what they are, a factory by a picture of what it makes
   }
   // --- Materials between the ship and the storage
   const step = () => Math.max(10, Math.round(data.max_cargo / 100) * 10), heldNow = () => Math.floor(heldOf(data));
@@ -486,6 +486,8 @@ export function createDock(stage, pilot, base, sites, decor, sensor, robots, blu
     // Things made by hand that are not finished, for the saved game, and what they need, as in base.js
     get works() { return works; }, set works(all) { works = (all ?? []).filter(w => w.key && w.id && w.need && w.got).map(w => ({ ...w })); },
     get needs() { return works.map(w => { const m = marks.find(m => m.key === w.key); return { x: m ? m.x + base.at.x : ship.x, y: m ? m.y + base.at.y - m.h / 2 : ship.y - ship.r, cost: missing(w).map(c => ({ ...c, held: (data[c.id] ?? 0) >= 1 })) }; }); },
+    // Are rooms of the base what is pointed at?
+    get yard() { return on && !detail && !dress; },
     // Is the ship looked at, not the base?
     get detail() { return on && detail; },
     // What a room would make possible, for the build mode: [{ id: of a sign, name } or { id, now, next, unit }]
