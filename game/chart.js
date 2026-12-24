@@ -1,6 +1,6 @@
-// The map of the planet the ship flies over: the whole of its ground as a small picture with the ship in the middle, deposits (lodes.js) and fragments (finds.js) on it, and the place that has been found there (landmarks.js). The ground goes round, so the map does too and nothing on it is ever farther than its edge.
+// The map of the planet the ship flies over: the whole of its ground as a small picture with the ship in the middle, deposits (lodes.js) and fragments (finds.js) on it, and the place that has been found there (landmarks.js). To one that has not been found yet only an arrow points. The ground goes round, so the map does too and nothing on it is ever farther than its edge.
 // The picture is painted as a chore while the ship is coming down (sketch in space/ground.js). An arena of a guardian has no map.
-// The HUD reads data.chart, drawn by ui/chart.js: null | { x, y: where the ship is, marks: [{ x, y from the ship, r, id: of a material 'fragment' or 'landmark', left: 0 to 1 }], all in parts of the map, picture: a canvas, null until it is painted }
+// The HUD reads data.chart, drawn by ui/chart.js: null | { x, y: where the ship is, marks: [{ x, y from the ship, r, id: of a material 'fragment' or 'landmark', left: 0 to 1 }], all in parts of the map, hint: angle from the ship to a place not found yet or null, picture: a canvas, null until it is painted }
 import { canvasOf } from 'engine';
 import { LOW } from '../space/ground.js';
 
@@ -27,8 +27,9 @@ export function createChart({ data, chores }, pilot, visiting, lodes, finds, lan
     update() {
       const whole = visiting.size * LOW, size = visiting.low ? whole : visiting.size, x = ship.x / size, y = ship.y / size;
       const mark = (o, id, r = 0, left = 1) => ({ x: nearest(o.x / whole - x), y: nearest(o.y / whole - y), r: r / whole, id, left });
+      const hidden = landmarks().hidden, to = hidden && mark(hidden);
       data.chart = {
-        x: part(x), y: part(y), picture,
+        x: part(x), y: part(y), picture, hint: to ? Math.atan2(to.y, to.x) : null,
         marks: [...lodes.list.map(o => mark(o, o.material, o.r, o.left)), ...finds.pieces().map(o => mark(o, 'fragment')), ...landmarks().mark ? [mark(landmarks().mark, 'landmark')] : []]
       };
     }

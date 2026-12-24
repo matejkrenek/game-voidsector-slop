@@ -1,5 +1,5 @@
 // Places on planets worth finding (the table Landmarks): each is only once in the whole world. A part of all planets can have one. When the ship comes near such a planet for the first time, one of the places that nobody has found yet is given to it, rather of a kind the player has seen less, and it stays there for good.
-// Nothing in space shows it. The scanner says that something is on the ground (readings.js), then it has to be found from above. When it is, the pilot says something about it, it gets into the archive and on the map of the planet.
+// Nothing in space shows it. The scanner says that something is on the ground (readings.js), then it has to be found from above, the map of the planet points the way (chart.js). When it is, the pilot says something about it, it gets into the archive and on the map of the planet.
 // Pictures are made as chores while the ship is coming down. Bases of the enemy have ships (garrison.js), how many of them are destroyed is saved with the game.
 import { linesOf, makeSprite, onTable, random, rowOf, rowsOf } from 'engine';
 import { LANDMARKS } from '../art/landmarks/index.js';
@@ -87,6 +87,8 @@ export function createLandmarks(stage, pilot, field, visiting, { lodes, blasts, 
     get rows() { return rows(); },
     // The place under the ship if the player knows it: { x, y on the low map, r } or null
     get mark() { return here && found[here.id] ? here : null; },
+    // The one under the ship that has not been found yet, as mark
+    get hidden() { return here && !found[here.id] ? here : null; },
     // While the ship is in space
     look() { for (const o of field.planets) if (o.sprite && !taken.has(keyOf(o)) && Math.hypot(o.x - ship.x, o.y - ship.y) < o.r + SEEN) claim(o); },
     // The ship is on its way to a planet
