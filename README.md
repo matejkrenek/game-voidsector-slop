@@ -18,7 +18,7 @@ The version in the main menu opens the list of all changes (`data/changelog.js`,
 ## Publish
 `npm run files` prints the files of the page as `[{ as, path }]`. The game has more files than an artifact can hold, so the engine is joined there into one script (`engine/tools/pack.mjs`). The page uses the artifact capabilities `db` and `downloads`.
 
-Players get the same page with the developer mode off: only the game, without the bar and editors (`start({ play: 'game' })`, see Developer mode in `engine/README.md`). Ctrl + Alt + D or `?dev` brings the editors back. The debug menu can be opened only with the developer mode on.
+Players get only the game: the editors, the developer mode and the debug menu are not in their page at all and nothing opens them (see Developer mode in `engine/README.md`). `game/debug.players.js` is there in place of `game/debug.js`. The editors and the debug menu are in the artifact and after `npm start`.
 
 `.github/workflows/pages.yml` puts it on GitHub Pages after every change of `main`, once Pages are turned on in the settings of the repository (Source: GitHub Actions). The engine is a repository of its own: while it is private, the secret `ENGINE_TOKEN` holds a token that can read it. Libraries from the CDN are laid next to the game there, and `index.html` loads the page again, twice at most, when a file does not come. There is no database there, saved games stay in the browser and edits from the editors come from `data/edits.js`, a copy of the database of the artifact, which has to be copied again after editing.
 
