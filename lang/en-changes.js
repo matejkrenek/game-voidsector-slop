@@ -2,6 +2,7 @@
 export default {
   // 0.14.0
   'Hlavní menu ukazuje verzi hry a po kliknutí seznam všech změn': 'The main menu shows the version of the game, click it for a list of all changes',
+  'Hra se zeptá, jestli smí posílat, kam ses dostal, a v nastavení se to dá změnit': 'The game asks if it may send how far you got, and the settings can change it',
   // 0.13.0
   'Hra umí anglicky i česky, jazyk se přepíná v nastavení': 'The game speaks English and Czech, switch the language in the settings',
   'Mapa planety ukazuje směr k místu, které jsi ještě nenašel': 'The map of a planet points to a place you have not found yet',
