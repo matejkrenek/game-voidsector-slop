@@ -10,7 +10,7 @@ import { NUMERALS } from '../ships/levels.js';
 import { asteroidSprite } from '../space/asteroid.js';
 import { stationOf, wreckOf } from '../space/ruin.js';
 import { design } from './architect.js';
-import { blueprintName, thingOf } from './blueprints.js';
+import { blueprintName, teachesOf, thingOf } from './blueprints.js';
 import { compose, full } from './biomes.js';
 import { costOf } from './price.js';
 import { beginsAt } from './zones.js';
@@ -72,7 +72,7 @@ export function createArchive(stage, { blueprints, pins, biome, looks, stocked }
       const { studied, queued, waiting, partly, known } = blueprints.lists, state = new Map([[studied, 'Zkoumá se'], [queued, 'Ve frontě'], [waiting, 'Čeká na výzkum'], [partly, 'Chybí úlomky'], [known, 'Vyzkoumáno']].flatMap(([list, text]) => list.map(b => [b.id, [b, text]])));
       return Object.keys(GROUPS).flatMap(kind => rowsOf('blueprints').filter(b => b.opens === kind).map(b => {
         const [now, text] = state.get(b.id) ?? [];
-        return { key: 'blueprints/' + b.id, name: blueprintName(b), group: GROUPS[kind], known: !!now, recipe: priced(b), pin: b.opens === 'room' && thingOf(b).row ? nameOf('blocks', thingOf(b).row) : undefined, how: 'Najdi a naskenuj úlomek', look: () => looks.blueprint(b), sub: text, about: ['room', 'site'].includes(b.opens) ? roomHelp(thingOf(b).row) : undefined, lines: () => [...text === 'Chybí úlomky' ? [line('scan', 'Úlomky', `${now.got}/${b.pieces}`)] : [], ...text !== 'Vyzkoumáno' ? [line('clock', 'Výzkum', clock(now.left))] : [], ...kind === 'part' ? partLines(b.part) : [], ...priced(b).map(c => line(c.id, wareName(c.id), c.need))] };
+        return { key: 'blueprints/' + b.id, name: blueprintName(b), group: GROUPS[kind], known: !!now, recipe: priced(b), pin: b.opens === 'room' && thingOf(b).row ? nameOf('blocks', thingOf(b).row) : undefined, how: 'Najdi a naskenuj úlomek', look: () => looks.blueprint(b), sub: text, about: ['room', 'site'].includes(b.opens) ? roomHelp(thingOf(b).row) : teachesOf(b), lines: () => [...text === 'Chybí úlomky' ? [line('scan', 'Úlomky', `${now.got}/${b.pieces}`)] : [], ...text !== 'Vyzkoumáno' ? [line('clock', 'Výzkum', clock(now.left))] : [], ...kind === 'part' ? partLines(b.part) : [], ...priced(b).map(c => line(c.id, wareName(c.id), c.need))] };
       }));
     }],
     biomes: ['Biomy', 'biome', () => [...rowsOf('biomes').filter(b => !b.modular).map(full), ...[...found].filter(key => key.startsWith('biomes/') && key.split('/').length > 2).map(madeOf)].filter(Boolean).map(b => {

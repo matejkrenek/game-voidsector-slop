@@ -68,6 +68,10 @@ export function createTalk(stage, { allies, merchants = { speakers: [], near: ()
     reset() { partner = near = null; camera.zoom = 1; camera.wantZoom = null; radio.reset(); },
     // Before every picture
     draw() { const ally = partner && !partner.trader; data.ally = ally ? about() : null; if (ally) data.order = partner.wants ? 'FORMACE' : 'ROZCHOD'; },
+    // Who can be talked to now, or null
+    get near() { return near; },
+    // The same as the key
+    ask() { if (!partner && near) api.open(near); },
     // Whom the player talks to
     get partner() { return partner; },
     // busy = the ship is docking, it cannot begin now. broken = the ship has no power, the radio only crackles

@@ -4,9 +4,10 @@ import { GAUGES, GREEN } from './look.js';
 import { drawLogo } from './logo.js';
 import { drawStudio } from './studio.js';
 import { drawCompass } from './compass.js';
+import { drawChart } from './chart.js';
 import { drawRadar } from './radar.js';
 import { drawAlly, drawBars, drawRadio } from './radio.js';
-import { drawGoal, drawNeeds, drawSensor, drawStep, drawTow, drawTrader, drawTrail } from './goal.js';
+import { drawGoal, drawNeeds, drawSensor, drawStep, drawTow, drawTrader, drawSpill, drawTrail } from './goal.js';
 import { GROUPS, ROW, drawControls, drawTally } from './controls.js';
 import { drawBurning, drawHeat, drawSunName, drawSunWay } from './sun.js';
 import { drawRoll } from './roll.js';
@@ -14,14 +15,18 @@ import { drawDrive } from './drive.js';
 import { drawGate, drawZone, drawZoneName } from './zone.js';
 import { drawBoot, drawOutage } from './outage.js';
 import { drawBoss } from './boss.js';
+import { drawWays } from './ways.js';
 import { drawNotice, drawScan } from './scan.js';
+import { actionAt, drawActions } from './actions.js';
+import { drawLesson } from './lesson.js';
 import { drawEntry } from './archive.js';
-import { drawPins, drawResearch } from './pins.js';
+import { drawPins, drawResearch, pinAt, pressPin } from './pins.js';
 import { drawBuilder, tileAt } from './builder.js';
 import { drawDock, drawGain, drawYard, listOf, markAt } from './dock.js';
 import { barAt, inPanel, roll, rollTo, rowAt, sideAt, walk } from './panel.js';
 import { drawTree } from './tree.js';
 import { SOLID, sign } from './signs.js';
+import { drawTip, ware } from './tip.js';
 import { SETTINGS, setSetting, settings, uiVolume } from './data.js';
 
 const { TEXT, KEY, ACTION, FONT, ALIGN } = PROPS;
@@ -37,7 +42,8 @@ const ABILITIES = ['nitro', 'light', 'guard', 'pulse', 'scan', 'cannon', 'rocket
 const SWITCHES = {
   fullscreen: ['Celá obrazovka', () => fullscreen.able ? fullscreen.on : null],
   fps: ['Ukazovat FPS', () => settings.fps > 0],
-  mouse: ['Řízení myší', () => settings.mouse > 0]
+  mouse: ['Řízení myší', () => settings.mouse > 0],
+  hints: ['Nápověda pro začátek', () => settings.hints > 0]
 };
 
 function ammoLine(g, k, end, y, c) {
@@ -141,13 +147,15 @@ export const elements = {
       right(g, on === null ? 'NEDOSTUPNÉ' : on ? '[ZAP]' : '[VYP]', b.x, b.y, b.w, b.h, { font: 'tiny', color });
     }
   },
-  // Seen only when it is on in the settings, always in the editor
+  // Seen only when it is on in the settings, always in the editor. Faint, so that it does not draw the eye
   fps: {
     name: 'Frames per second', size: [60, 12], make: {}, props: [],
     draw(g, b, el, c) {
       if (c.live && !settings.fps) return;
       const text = (c.data.fps ?? 0) + ' FPS';
-      write(g, text, b.x + (b.w - measure(text, 'tiny')) / 2, b.y, b.w, b.h, { font: 'tiny', color: skinOf(c.skin).dim });
+      g.save(); g.globalAlpha *= 0.4;
+      right(g, text, b.x, b.y, b.w, b.h, { font: 'micro', color: GAUGES.dim });
+      g.restore();
     }
   },
   bar: {
@@ -178,7 +186,7 @@ export const elements = {
       let x = b.x + b.w, y = b.y + (b.h - 7) / 2, under = 0;
       const put = (id, text, color, ink) => {
         x -= measure(text, 'micro'); write(g, text, x, b.y + under, b.w, b.h, { font: 'micro', color: ink });
-        x -= 9; sign(g, id, x, y, 7, color);
+        x -= 9; ware(g, id, x, y, text, { color });
         x -= 7;
       };
       put(base ? 'base' : 'cargo', n + '/' + most, n >= most ? GREEN.warn : GAUGES.dim, n >= most ? GREEN.warn : GAUGES.dim);
@@ -227,14 +235,21 @@ export const elements = {
     draw: drawRadar
   },
   compass: { name: 'Compass', size: [80, 80], make: {}, props: [], draw: drawCompass },
+  chart: { name: 'Map of a planet', size: [84, 84], make: {}, props: [], draw: drawChart },
   research: { name: 'Running research', size: [200, 16], make: {}, props: [], draw: drawResearch },
-  pins: { name: 'Pinned recipes', size: [200, 75], make: {}, props: [], draw: drawPins },
-  goal: { name: 'Goal: the base', size: [140, 12], make: {}, props: [], draw: drawGoal },
+  pins: {
+    name: 'Pinned recipes', size: [200, 95], make: {}, props: [],
+    at: (el, b, host, p) => pinAt(host.data, b, p),
+    press(el, b, host, { pin }) { pressPin(pin); },
+    draw: drawPins
+  },
+  goal: { name: 'Way to the base', size: [60, 12], make: {}, props: [], draw: drawGoal },
   drive: { name: 'Stages of the jump drive', size: [140, 11], make: {}, props: [], draw: drawDrive },
   roll: { name: 'Rolling credits', size: [420, 330], make: {}, props: [], draw: drawRoll },
-  step: { name: 'What to do next', size: [220, 12], make: {}, props: [], draw: drawStep },
+  step: { name: 'Current goal', size: [240, 24], make: {}, props: [], draw: drawStep },
   trader: { name: 'Merchant nearby', size: [120, 12], make: {}, props: [], draw: drawTrader },
   sensor: { name: 'What the sensor has found', size: [120, 12], make: {}, props: [], draw: drawSensor },
+  spill: { name: 'Way to lost cargo', size: [90, 12], make: {}, props: [], draw: drawSpill },
   trail: { name: 'Way to a fragment', size: [160, 12], make: {}, props: [], draw: drawTrail },
   sun: { name: 'The nearest sun', size: [120, 12], make: {}, props: [], draw: drawSunWay },
   sunname: { name: 'Name of a sun', size: [300, 30], make: {}, props: [], draw: drawSunName },
@@ -245,11 +260,19 @@ export const elements = {
   boss: { name: 'Health of a guardian', size: [200, 32], make: {}, props: [], draw: drawBoss },
   gate: { name: 'What a zone needs', size: [300, 14], make: {}, props: [], draw: drawGate },
   needs: { name: 'What outlines need', size: [60, 40], full: true, make: {}, props: [], draw: drawNeeds },
+  ways: { name: 'Ways around the ship', size: [60, 40], full: true, make: {}, props: [], draw: drawWays },
   scan: { name: 'Scanning', size: [60, 40], full: true, make: {}, props: [], draw: drawScan },
   notice: { name: 'Notice of a blueprint', size: [240, 30], make: {}, props: [], draw: drawNotice },
+  lesson: { name: 'Lesson for a new player', size: [360, 33], make: {}, props: [], draw: drawLesson },
+  actions: {
+    name: 'What can be done here', size: [440, 15], make: {}, props: [],
+    at: (el, b, host, p) => actionAt(host.data.actions, b, p),
+    press(el, b, host, { a }) { a.run(); },
+    draw: drawActions
+  },
   tow: { name: 'Out of fuel', size: [200, 28], make: { action: 'do:home' }, props: [ACTION], draw: drawTow },
   boot: { name: 'Waking ship', size: [60, 40], full: true, make: {}, props: [], draw: drawBoot },
-  outage: { name: 'Power outage', size: [200, 50], make: {}, props: [], draw: drawOutage },
+  outage: { name: 'Power outage', size: [60, 40], full: true, make: {}, props: [], draw: drawOutage },
   // The build mode: the row of things and the world over it. Pressed anywhere else it puts the thing there, or drags the picture
   builder: {
     name: 'What can be built', size: [60, 40], full: true, make: {}, props: [],
@@ -286,8 +309,8 @@ export const elements = {
       list.held = null;
       const { i, side } = held.to, row = list.rows[i];
       if (!row || !p || held.moved || rowAt(list, b, p) !== i) return;
-      // A finger first chooses what is paid, so that its name can be read, and buys it with another touch
-      if (i !== list.at) { list.hover?.(i); if (row.cost.length) return; }
+      // A finger first chooses what is paid or has its name only at the bottom, so that it can be read, and does it with another touch
+      if (i !== list.at) { list.hover?.(i); if (row.cost.length || row.as === 'good') return; }
       if ((row.shift ? list.shift?.(side) : list.use?.()) === false) host.sound?.play('deny');
     },
     step(el, host, dx, dy) { const list = listOf(el, host.data); if (list) walk(list, dx, dy); return true; },
@@ -305,7 +328,7 @@ export const elements = {
   logo: { name: 'Logo', size: [230, 104], make: {}, props: [], draw(g, b, el, c) { drawLogo(g, b, skinOf(c.skin).accent, c.live ? c.time : 3); } },
   crt: {
     name: 'CRT screen', size: [60, 40], full: true, make: {}, props: [],
-    draw(g, b) { glow(g, settings.glow); for (const again of late.splice(0)) { g.save(); again(g); g.restore(); } lines(g, b, settings.scanlines); }
+    draw(g, b, el, c) { drawTip(g, b, c); glow(g, settings.glow); for (const again of late.splice(0)) { g.save(); again(g); g.restore(); } lines(g, b, settings.scanlines); }
   }
 };
 

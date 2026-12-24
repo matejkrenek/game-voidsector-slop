@@ -1,6 +1,6 @@
-// Pinned recipes: what a part, a room, a good or an upgrade costs, kept in the HUD until it is made (ui/pins.js). Pinned by a key from the list the player looks at: in the dock, in the build mode or in the archive.
+// Pinned recipes: what a part, a room, a good or an upgrade costs, kept in the HUD until it is made (ui/pins.js). Pinned by a key from the list the player looks at: in the dock, in the build mode or in the archive. A click on its name in the HUD takes it off
 // A recipe is recognised by its name, `pin` of a row where the name says too little. row.recipe = [{ id, need }] where the row has no price of its own, false = it cannot be pinned
-// The HUD reads data.pins: [{ name, sign, cost: [{ id, need, have }], ready }] and data.pin, the text of the button on a screen with a list, '' = nothing to pin is chosen
+// The HUD reads data.pins: [{ name, sign, cost: [{ id, need, have }], ready, off() }] and data.pin, the text of the button on a screen with a list, '' = nothing to pin is chosen
 import { wareOf } from '../data/wares.js';
 import { costFrom } from './price.js';
 
@@ -16,7 +16,7 @@ export function createPins({ data, sfx }, { say }) {
     if (screen === 'archive') return data.archive?.rows[data.archive.at];
     return screen === 'build' ? data.build?.items[data.build.over >= 0 ? data.build.over : data.build.at] : null;
   }
-  const tell = () => { data.pins = pins.map(p => { const cost = costFrom(p.cost, data); return { ...p, cost, ready: cost.every(c => c.have >= c.need) }; }); };
+  const tell = () => { data.pins = pins.map(p => { const cost = costFrom(p.cost, data); return { ...p, cost, ready: cost.every(c => c.have >= c.need), off() { api.drop(p.name); sfx.play('tick'); } }; }); };
   const has = name => pins.some(p => p.name === name);
   const api = {
     // Pins the chosen recipe, or takes it off

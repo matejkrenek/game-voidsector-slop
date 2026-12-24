@@ -31,11 +31,16 @@ export function drawYard(g, b, el, c) {
   }
   const a = !dock.panel && dock.marks.find(a => a.key === dock.lit);
   if (!a) return;
-  const text = a.name.toUpperCase(), wide = measure(text, 'tiny'), ship = a.kind === 'mount' && !a.apart, xs = dock.marks.map(m => m.x);
+  const text = a.name.toUpperCase(), wide = measure(text, 'tiny'), duty = a.duty ? a.duty.toUpperCase() : '', ship = a.kind === 'mount' && !a.apart, xs = dock.marks.map(m => m.x);
   // The name of a mount is over the whole ship, so that it covers nothing
   const x = b.x + (ship ? (Math.min(...xs) + Math.max(...xs)) / 2 : a.x) * b.w - wide / 2, y = Math.max(b.y + 2, b.y + (ship ? Math.min(...dock.marks.map(m => m.y - m.h / 2)) : a.y - a.h / 2) * b.h - 17);
   if (!ship) { g.fillStyle = GREEN.back + 'd8'; g.fillRect(x - 5, y, wide + 10, 13); }
   write(g, text, x, y, wide, 13, { font: 'tiny', color: GREEN.main });
+  if (!duty) return;
+  // What waits there, under the module
+  const long = measure(duty, 'tiny'), u = Math.max(b.x + 5, Math.min(b.x + b.w - long - 5, b.x + a.x * b.w - long / 2)), v = Math.min(b.y + b.h - 15, b.y + (a.y + a.h / 2) * b.h + 4);
+  g.fillStyle = GREEN.back + 'd8'; g.fillRect(u - 5, v, long + 10, 13);
+  write(g, duty, u, v, long, 13, { font: 'tiny', color: GREEN.warn });
 }
 // Which list an element shows: of the dock, of a merchant (game/trade.js) or of the archive (game/archive.js)
 export const listOf = (el, data) => el.of ? data[el.of] : data.dock;

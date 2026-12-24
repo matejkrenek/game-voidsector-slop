@@ -1,6 +1,6 @@
 // The panel of the dock and of a merchant: what can be done with the thing that was pointed at. Every kind of choice has a shape of its own, so that they are told apart before they are read, and what belongs together stands together under its name.
 // Rows are from game/dock.js and game/trade.js, `as` is the shape and `group` the name over them:
-//   tile = a picture with a name and a price or a word (`tag`), `about` = a line on it at the bottom, in the colour `tone`, `limit` = the same in red before anything else, good = a small one with a price only, its name is at the bottom of the panel, gauge = supplies of the ship and what filling them costs, or something that goes on with a word (`fitted`),
+//   tile = a picture with a name and a price or a word (`tag`), `about` = a line on it at the bottom, in the colour `tone`, `limit` = the same in red before anything else, `plus` = one more line, always seen, what it brings, good = a small one, six in a row, with a price or a word (`tag`) and an amount in its corner (`count`), its name is at the bottom of the panel, gauge = supplies of the ship and what filling them costs, or something that goes on with a word (`fitted`),
 //   store and move = materials between the ship on the left and the base on the right, ask = a question, line (the usual one) = a sign and a name.
 // icon: id of a sprite or a canvas, without it `colors` of lamps or a sign. The panel scrolls by itself to the row chosen by arrows, by the wheel and by dragging it or its bar. list.scroll = where it is, list.to = where it goes
 // list.help = a line or two under the title, what the thing is for
@@ -8,8 +8,9 @@ import { canvasOf, drawText, measure, picture, spriteOf, wrap } from 'engine';
 import { wareName, wareOf } from '../data/wares.js';
 import { GAUGES, GREEN } from './look.js';
 import { sign } from './signs.js';
+import { cutSpots, spotsNow, ware } from './tip.js';
 
-export const HEAD = 24, PAD = 10, FOOT = 32;   // the title, free space at the sides, the strip with the name and price of what is chosen
+export const HEAD = 24, PAD = 10, FOOT = 32, LINE = 11;   // the title, free space at the sides, the strip with the name and price of what is chosen, one more line in it
 const GAP = 2, SPACE = 7, CAPTION = 12, SIDE = 78;   // between tiles, between groups, name of a group, half of the panel that belongs to the ship and to the base
 const LIT = '#17552b';   // behind what is chosen, dark enough for the picture on it
 const TALL = { tile: 48, priced: 60, good: 42, gauge: 26, store: 34, move: 19, line: 18 };
@@ -28,7 +29,7 @@ export function prices(g, cost, mid, y, h, room = Infinity) {
   const all = wideOf(cost), k = Math.min(1, room / all);
   g.save(); g.translate(mid - all * k / 2, y + h / 2); g.scale(k, k);
   let x = 0;
-  for (const c of cost) { sign(g, c.id, x, -3.5, 7, wareOf(c.id)?.color ?? GAUGES.ink); write(g, c.need, x + 9, -h / 2, 60, h, { font: 'micro', color: c.have >= c.need ? GAUGES.ink : GAUGES.low }); x += 14 + measure(String(c.need), 'micro'); }
+  for (const c of cost) { ware(g, c.id, x, -3.5, c.need); write(g, c.need, x + 9, -h / 2, 60, h, { font: 'micro', color: c.have >= c.need ? GAUGES.ink : GAUGES.low }); x += 14 + measure(String(c.need), 'micro'); }
   g.restore();
 }
 // A sprite or a canvas in a square: small ones in whole multiples, large ones reduced smoothly. What turns in the game looks up, dark parts of ships are made lighter, so that they are seen in the panel
@@ -77,7 +78,7 @@ export function drawIcon(g, r, mid, cy, size, color) {
 
 // Where everything is, from the top of what scrolls: { boxes: [{ x, y, w, h }] of rows, captions: [{ text, x, y }], h, foot }
 function layout(rows, w) {
-  const room = w - PAD * 2, boxes = [], captions = [], small = (room - GAP * 4 - SPACE) / 6, foot = rows.some(r => r.as === 'good' || r.as === 'tile' && (r.cost.length || r.about));
+  const room = w - PAD * 2, boxes = [], captions = [], small = (room - GAP * 4 - SPACE) / 6, foot = rows.some(r => r.as === 'good' || r.as === 'tile' && (r.cost.length || r.about || r.plus));
   let y = SPACE, i = 0, beside = 0, low = 0;   // beside: where the next group of small pictures can go on the same line, low: the bottom of that line
   while (i < rows.length) {
     const { as = 'line', group = '' } = rows[i];
@@ -98,7 +99,7 @@ function layout(rows, w) {
     beside = as === 'good' && n < 6 ? beside + wide + SPACE : 0;
     i += n;
   }
-  return { boxes, captions, h: low + SPACE, foot: foot ? FOOT : 0 };
+  return { boxes, captions, h: low + SPACE, foot: foot ? FOOT + (rows.some(r => r.plus) ? LINE : 0) : 0 };
 }
 const HELP = 10;   // a line of help
 const helpOf = (list, w) => list.help ? wrap(list.help, 'micro', w - PAD * 2) : [], headOf = (list, w) => { const n = helpOf(list, w).length; return HEAD + (n ? n * HELP + 5 : 0); };
@@ -151,10 +152,11 @@ const shapes = {
     g.save(); if (!r.can) g.globalAlpha *= 0.4;
     drawIcon(g, r, mid, y + (long ? 12 : 16), long ? 20 : 26, inkOf(r, lit));
     g.restore();
-    if (r.fitted) centred(g, 'VISÍ', mid, y + 31, 10, { font: 'micro', color: GREEN.main });
+    if (r.fitted) centred(g, r.fitted === true ? 'VISÍ' : r.fitted, mid, y + 31, 10, { font: 'micro', color: GREEN.main });
     else if (long) { prices(g, r.cost.slice(0, 2), mid, y + 22, 10, w - 4); prices(g, r.cost.slice(2), mid, y + 31, 10, w - 4); }
+    else if (r.tag) centred(g, r.tag, mid, y + 31, 10, { font: 'micro', color: r.ready ? GREEN.main : lit ? GREEN.ink : GAUGES.dim });
     else if (r.cost.length) prices(g, r.cost, mid, y + 31, 10, w - 4);
-    if (r.count) { const text = 'x' + r.count, wide = measure(text, 'micro'); if (r.cost.length) write(g, text, x + w - wide - 2, y, 30, 10, { font: 'micro', color: GREEN.main }); else if (!r.fitted) centred(g, text, mid, y + 31, 10, { font: 'micro', color: inkOf(r, lit) }); }
+    if (r.count) { const text = 'x' + r.count, wide = measure(text, 'micro'); if (r.cost.length || r.tag) write(g, text, x + w - wide - 2, y, 30, 10, { font: 'micro', color: GREEN.main }); else if (!r.fitted) centred(g, text, mid, y + 31, 10, { font: 'micro', color: inkOf(r, lit) }); }
   },
   gauge(g, r, { x, y, w, h }, lit) {
     const color = r.color ?? GAUGES[r.sign] ?? GREEN.main, from = x + 26, end = x + w - 66, wide = end - from, full = Math.min(1, r.full);
@@ -223,6 +225,7 @@ export function drawPanel(g, b, list, c) {
   if (list.icon) drawIcon(g, list, b.x + PAD + 9, b.y + HEAD / 2, 18, GREEN.ink);
   write(g, list.title.toUpperCase(), b.x + PAD + (list.icon ? 25 : 0), b.y, b.w, HEAD, { font: 'small', color: GREEN.main });
   helpOf(list, b.w).forEach((t, i) => write(g, t, b.x + PAD, b.y + HEAD + 3 + i * HELP, b.w, HELP, { font: 'micro', color: GAUGES.ink }));
+  const spots = spotsNow();
   g.save();
   g.beginPath(); g.rect(b.x, b.y + head, b.w, seen); g.clip();
   for (const { text, x, y } of captions) write(g, text, b.x + x, top + y - 1, 120, CAPTION - 2, { font: 'micro', color: GREEN.dim });
@@ -230,10 +233,11 @@ export function drawPanel(g, b, list, c) {
     const box = { ...boxes[i], x: b.x + boxes[i].x, y: top + boxes[i].y }, lit = i === list.at, as = r.as ?? 'line';
     if (box.y > b.y + head + seen || box.y + box.h < b.y + head) return;
     if (as !== 'store' && (lit || !FLAT.has(as))) { g.fillStyle = lit ? LIT : GREEN.fill + 'b0'; g.fillRect(box.x, box.y, box.w, box.h); }
-    if (as === 'tile' && c.data.pins?.some(p => p.name === (r.pin ?? r.name))) sign(g, 'pin', box.x + box.w - 10, box.y + 3, 7, GREEN.main);
+    if ((as === 'tile' || as === 'good') && c.data.pins?.some(p => p.name === (r.pin ?? r.name))) sign(g, 'pin', box.x + box.w - 10, box.y + 3, 7, GREEN.main);
     shapes[as](g, r, box, lit, lit && c.pointer && rowAt(list, b, c.pointer) === i ? sideAt(b, c.pointer[0]) : 0);
   });
   g.restore();
+  cutSpots(g, spots, b.y + head, b.y + head + seen);
   // More above or below
   g.fillStyle = GREEN.main;
   if (most > 1) { const k = seen / all.h; g.fillRect(b.x + b.w - 4, b.y + head + Math.min(list.scroll, most) * k, 3, seen * k); }
@@ -243,8 +247,9 @@ export function drawPanel(g, b, list, c) {
 function drawFoot(g, r, x, y, w, h) {
   const short = r.cost.find(c => c.have < c.need), all = r.back ?? r.cost, wide = all.length ? wideOf(all) : 0;
   const note = r.limit ? [r.limit, GAUGES.low] : short ? ['Chybí ' + wareName(short.id).toLowerCase(), GAUGES.low] : r.why ? [r.why, GAUGES.low] : r.about ? [r.about, r.tone ?? GREEN.dim] : r.note ? ['Nahradí: ' + r.note, GREEN.warn] : r.count ? ['Máš ' + r.count, GREEN.dim] : r.fitted ? [r.hang ? 'Sundat' : 'Nasazeno', GREEN.dim] : null;
+  const lines = [note, r.plus && [r.plus, GREEN.main]].filter(Boolean), high = lines.length > 1 ? FOOT : h, top = lines.length === 1 ? (h - FOOT) / 2 : 0;
   g.fillStyle = GREEN.fill; g.fillRect(x, y, w, h);
-  write(g, r.name.toUpperCase(), x + PAD, y + (note ? 4 : 0), w, note ? 13 : h, { font: 'small', color: '#ffffff' });
-  if (note) write(g, note[0], x + PAD, y + 17, w - PAD * 2 - wide, 11, { font: 'micro', color: note[1] });
-  if (wide) prices(g, all, x + w - PAD - wide * 0.6, y, h, wide * 1.2);
+  write(g, r.name.toUpperCase(), x + PAD, y + (lines.length ? top + 4 : 0), w, lines.length ? 13 : h, { font: 'small', color: '#ffffff' });
+  lines.forEach(([text, color], i) => write(g, text, x + PAD, y + top + 17 + i * LINE, w - PAD * 2, 11, { font: 'micro', color }));
+  if (wide) prices(g, all, x + w - PAD - wide * 0.6, y, high, wide * 1.2);
 }

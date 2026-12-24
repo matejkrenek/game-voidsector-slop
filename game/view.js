@@ -14,6 +14,7 @@ import { lookRows } from '../ships/light-looks.js';
 import { ACTIONS, createPilot } from '../ships/pilot.js';
 import { AMMO, createSupplies } from '../ships/supplies.js';
 import { READY, createBackground } from '../space/background.js';
+import { createActions } from './actions.js';
 import { createAhead } from './ahead.js';
 import { createAllies } from './allies.js';
 import { IDLE, createBase } from './base.js';
@@ -37,9 +38,10 @@ import { createMerchants } from './merchants.js';
 import { createMood } from './mood.js';
 import { createOwnScene } from './own-scene.js';
 import { ABILITIES, TOOLS, abilityName, createOwned } from './owned.js';
-import { TOP as HIGHEST, atPart, levelOf, lineOf } from '../ships/levels.js';
+import { TOP as HIGHEST, atPart, levelOf, lineOf, trained } from '../ships/levels.js';
 import { createPlayer } from './player.js';
 import { createDrive } from './drive.js';
+import { createDuties } from './duties.js';
 import { createEnding } from './ending.js';
 import { NAMES, PITCH, createOpening } from './opening.js';
 import { createRadio } from './radio.js';
@@ -50,12 +52,15 @@ import { createArchive } from './archive.js';
 import { createArena } from './arena.js';
 import { createLairs } from './lairs.js';
 import { createLodes } from './lodes.js';
+import { createChart } from './chart.js';
 import { createPins } from './pins.js';
 import { createSteps } from './steps.js';
+import { createLessons } from './lessons.js';
 import { createReadings } from './readings.js';
 import { createScanner } from './scanner.js';
 import { createSensor } from './sensor.js';
 import { createShards } from './shards.js';
+import { createSpill } from './spill.js';
 import { startShip } from './start.js';
 import { createStudio } from './studio.js';
 import { createStrongholds } from './strongholds.js';
@@ -67,6 +72,7 @@ import { createTrade } from './trade.js';
 import { createTurrets } from './turrets.js';
 import { createVisit } from './visit.js';
 import { createWaking } from './waking.js';
+import { createZoom } from './zoom.js';
 
 // What is around the start. Its look is in the Sprites view: Space (Behind the menu), Planets and Asteroids
 export const SPACE = {
@@ -91,7 +97,7 @@ const STARTS = 2.2;   // seconds between the last stage of the drive and the las
 const SPOKEN = 0.5;   // how loud the music is under a voice on the radio
 
 export function createGameView(root) {
-  let background = null, menu = null, own = null, blasts = null, pilot = null, field = null, targets = null, strongholds = null, allies = null, talk = null, player = null, base = null, dock = null, sites = null, turrets = null, sensor = null, blueprints = null, factory = null, workshop = null, steps = null, finds = null, scanner = null, archive = null, pins = null, suns = null, gates = null, builder = null, execution = null, crash = null, waking = null, opening = null, rescue = null, supplies = null, ahead = null, decor = null, merchants = null, trade = null, ending = null, shards = null, drive = null, visiting = null, lairs = null, arena = null, lodes = null, playing = null;   // playing: is the game on, or the menu. null = neither yet
+  let background = null, menu = null, own = null, blasts = null, pilot = null, field = null, targets = null, strongholds = null, allies = null, talk = null, player = null, base = null, dock = null, sites = null, turrets = null, sensor = null, blueprints = null, factory = null, workshop = null, duties = null, steps = null, lessons = null, actions = null, finds = null, scanner = null, archive = null, pins = null, suns = null, gates = null, builder = null, execution = null, crash = null, waking = null, opening = null, rescue = null, supplies = null, ahead = null, decor = null, merchants = null, trade = null, ending = null, shards = null, spill = null, drive = null, visiting = null, lairs = null, arena = null, lodes = null, chart = null, zoom = null, playing = null;   // playing: is the game on, or the menu. null = neither yet
   let aside = false, listed = false;   // the menu of the game is open, or what was opened from it. listed: the archive was opened from there
   let dark = 0, then = null, towed = false;   // black over the picture, then() runs once it is complete
   let song = '', feel = null;   // the situation of the music chosen in the debug menu, '' = by what happens (mood.js)
@@ -144,14 +150,14 @@ export function createGameView(root) {
     left() { song = ''; if (!pilot) return; pilot.light.look = ''; if (!targets.armed) targets.arm(true); }   // the music follows in the next step of the game
   });
   const stage = createStage2d(root, {
-    height: 270, background: GREEN.back, bloom: 0.5, live: ['hud', 'build', 'talk', 'execution', 'rescue', 'visit', 'opening', 'ending'], behind: ['studio', 'menu', 'settings', 'controls', 'credits'], over: ['dock', 'trade', 'over', 'pause', 'archive'], muffled: ['talk', 'dock', 'over', 'pause', 'archive'], actions: { ...ACTIONS, talk: ['KeyF', 'Pad8'], order: ['KeyG', 'Pad10'], destruct: ['KeyK', 'Pad11'] }, hearing: { reach: 900 },
+    height: 270, background: GREEN.back, bloom: 0.5, live: ['hud', 'build', 'talk', 'execution', 'rescue', 'visit', 'opening', 'ending'], behind: ['studio', 'menu', 'settings', 'controls', 'credits'], over: ['dock', 'trade', 'over', 'pause', 'archive'], muffled: ['talk', 'dock', 'over', 'pause', 'archive'], actions: { ...ACTIONS, talk: ['KeyF', 'Pad8'], order: ['KeyG', 'Pad10'], destruct: ['KeyK', 'Pad11'], closer: ['NumpadAdd', 'Equal'], farther: ['NumpadSubtract', 'Minus'] }, hearing: { reach: 900 },
     update(dt, stage) {
       if (!menu) return;
       makeRoom(dt);
       if (aside) { stage.input.clear(); count(); }   // a gamepad must not fly the ship from the menu
       if (opening.on) return opening.update(dt);
       if (ending.on) return ending.update(dt);
-      if (playing) { archive.update(dt, stage.ui.screen === 'archive'); pins.update(stage.ui.screen); steps.update(dt); drive.update(); }
+      if (playing) { archive.update(dt, stage.ui.screen === 'archive'); pins.update(stage.ui.screen); steps.update(dt); drive.update(); lessons.update(dt, stage.ui.screen); actions.update(dt, stage.ui.screen); }
       if (!playing) { if (own.on) { if (own.stale) renew(); return own.update(dt); } return menu.update(dt); }
       young = Math.max(0, young - dt);
       if (execution.on || rescue.on) {   // the rest of the world waits
@@ -174,13 +180,14 @@ export function createGameView(root) {
       blueprints.update(dt); factory.update(dt);
       if (alive) { suns.update(dt); gates.update(dt); }
       strongholds.update(dt, pilot.shots, allies.shots, turrets.shots); lairs.update();
-      shards.update(dt, alive && free());
+      shards.update(dt, alive && free()); spill.update(dt, alive && free());
       finds.update(dt, pilot.shots, allies.shots, turrets.shots); scanner.update(dt, alive && free());
       targets.update(dt, pilot.shots, allies.shots, turrets.shots);
       blasts.update(dt);
       merchants.update(dt);
       crash.update(dt);
       waking.update(dt);
+      zoom.update();
       feel.update(dt);
       if (player.update(dt)) targets.arm();
       visiting.look(free() && !stage.data.goal?.tow);
@@ -201,7 +208,7 @@ export function createGameView(root) {
       if (ending.on) { g.fade = ending.fade; if (ending.space) background.draw(g, stage.time, { light: 0.8 }); return ending.draw(g, alpha); }
       if (!playing && !own.on) return menu.draw(g, alpha);
       g.fade = !playing ? own.fade ?? ['#000000', 0] : aside ? ['#000000', Math.max(stage.ui.screen === 'archive' ? ARCHIVE : VEIL, player.dark, dark)] : player.dark ? ['#000000', player.dark] : dark ? ['#000000', dark] : rescue.on ? rescue.fade : own.fade ?? waking.fade ?? crash.fade ?? pilot.light.fade ?? execution.fade;
-      stage.data.needs = [];
+      stage.data.needs = []; stage.data.ship = null;
       if (builder.on) alpha = 1;   // nobody moves
       visiting.aim(alpha);
       if (visiting.on) { alpha = visiting.ground ? alpha : 1; if (!visiting.space) return below(g, alpha); }
@@ -211,21 +218,24 @@ export function createGameView(root) {
       const film = execution.on || rescue.on, still = film ? 1 : alpha;
       own.draw(g);
       field.draw(g, rescue.home ? alpha : still);
-      lairs.draw(g); finds.draw(g); scanner.draw(g); strongholds.draw(g, still); shards.draw(g); sites.draw(g, still); base.draw(g, rescue.home ? alpha : still);
+      lairs.draw(g); finds.draw(g); scanner.draw(g); strongholds.draw(g, still); shards.draw(g); spill.draw(g); sites.draw(g, still); base.draw(g, rescue.home ? alpha : still);
       targets.draw(g, still, film);
       merchants.draw(g, still, !film && talk.partner && talk.partner !== merchants.one ? 0.2 : 1);
       if (rescue.on) { allies.draw(g, still, () => 1); rescue.draw(g, alpha); return pilot.draw(g, alpha, stage); }
       if (!film) { sensor.draw(g); turrets.draw(g, alpha); blasts.draw(g, alpha); trade.draw(g); }
       talk.draw();
       waking.draw();
+      if (dock.yard || builder.on) workshop.draw(g);
+      if (!film && !waking.on && (dock.yard || stage.ui.screen !== 'dock')) duties.draw(g);
       dock.draw(g);
       builder.draw(g);
       if (!own.on && !waking.on) stage.data.needs = [...stage.ui.screen === 'dock' && stage.data.dock.panel ? [] : dock.detail ? dock.needs : base.needs].map(n => { const p = stage.camera.toScreen(n.x, n.y); return { ...n, x: p.x / stage.camera.w, y: p.y / stage.camera.h }; });
       if (execution.on) execution.draw(g, alpha);
       allies.draw(g, alpha, execution.on ? execution.seen : talk.partner && (a => a === talk.partner ? 1 : 0.2), own.on || waking.on);
       if (visiting.on) return visiting.draw(g, alpha);
-      if (!player.gone) crash.draw(g);
+      if (!player.gone) crash.draw(g, alpha);
       pilot.draw(g, alpha, stage, player.gone || dock.trying);
+      if (free() && !execution.on) place(alpha);
       if (!execution.on) suns.drawHeat(g, alpha, player.gone || dock.trying);
     },
     onUse(el, kind, id) {
@@ -234,7 +244,7 @@ export function createGameView(root) {
       if (id === 'archiveBack') { if (!archive.back()) stage.show(listed ? 'pause' : 'hud'); return false; }
       if (id === 'continue') { resume(); return false; }
       if (id === 'again') { playing = null; stage.show('hud'); return false; }   // no film for the second time
-      if (id === 'visit') { if (!player.dead && !crash.out) visiting.ask(); return false; }
+      if (id === 'visit') { goDown(); return false; }
       if (id === 'depth') { visiting.depth(); return false; }
       if (id === 'skip') { if (visiting.on) visiting.skip(); else if (rescue.on) { dark = 1; recall(); } return false; }
       if (['next', 'recruit', 'execute'].includes(id)) { talk[id](); return false; } if (id === 'order') { allies.order(talk.partner); return false; } if (id === 'home') { base.ask(); return false; } if (id === 'build') { plan(); return false; }
@@ -244,6 +254,8 @@ export function createGameView(root) {
   });
   // The build mode, when the player has the ship in hand or stands in the dock. Everybody waits then, only the base and mines go on
   const free = () => !player.dead && !then && !base.busy && !talk.partner && !crash.out && !waking.on && pilot.move !== 'light';
+  const goDown = () => { if (!player.dead && !crash.out) visiting.ask(); };   // to the planet nearby, or back up
+  const threatened = () => targets.pool.list.some(e => !e.dead && Math.hypot(e.x - pilot.body.x, e.y - pilot.body.y) < 440 + e.r);
   const towable = () => stage.data.goal?.tow?.way === 'tow';   // robots come when they are asked to
   // The last stage of the drive stands and the ship is at home: the way home begins, once by itself, then whenever the player asks for it in the drive
   function leaves(dt) {
@@ -261,7 +273,7 @@ export function createGameView(root) {
   // Over a planet or on the way there: the rest of the world waits
   function away(dt) {
     visiting.update(dt); blueprints.update(dt); factory.update(dt); stage.data.scan = null;
-    if (visiting.ground) if (arena.on) fight(dt); else { lodes.update(dt); scanner.update(dt, visiting.low); }
+    if (visiting.ground) if (arena.on) fight(dt); else { lodes.update(dt); chart.update(); scanner.update(dt, visiting.low); }
     if (!visiting.on) return;   // the ship is lost
     const { abilities } = pilot;
     stage.data.abilities = { ...abilities, light: abilities.light && { on: false, wait: 0, off: true }, scan: abilities.scan && { on: scanner.on, wait: 0, off: arena.on || !visiting.low } };
@@ -284,13 +296,19 @@ export function createGameView(root) {
     if (!visiting.ground) return;
     field.drawGround(g, alpha);
     if (arena.on) blasts.draw(g, alpha); else if (visiting.low) scanner.draw(g);
-    if (!player.gone) crash.draw(g);
+    if (!player.gone) crash.draw(g, alpha);
     pilot.draw(g, alpha, stage, player.gone);
+    if (!player.dead && !arena.on) place(alpha);
+  }
+  // Where the ship is in the picture, for the signs around it (ui/ways.js)
+  function place(alpha) {
+    const { camera, data } = stage, { x, y, px, py, r } = pilot.body, at = camera.toScreen(px + (x - px) * alpha, py + (y - py) * alpha);
+    data.ship = { x: at.x / camera.w, y: at.y / camera.h, r: r * camera.zoom / camera.h, scale: camera.zoom / camera.h };
   }
   // Away from a planet, whatever was going on there
   function lift() {
     const { from } = visiting;
-    lodes.end(); arena.close(); field.land(false); visiting.reset(); grounded = false;
+    lodes.end(); chart.end(); arena.close(); field.land(false); visiting.reset(); grounded = false;
     if (from) { pilot.enter(from.x, from.y); stage.camera.zoom = 1; stage.camera.zoomTo(1); pilot.watch(); }
   }
   function work(dt) {
@@ -359,14 +377,14 @@ export function createGameView(root) {
     if (one) for (let i = 0; i < one.pieces; i++) blueprints.find(one.id, i);
     shards.give(row.zone);
   }
-  function awake() { stage.data.hp = stage.data.max_hp; onDock(true); }
+  function awake() { stage.data.hp = stage.data.max_hp; onDock(true); if (spill.news) blueprints.say('cargo', 'NÁKLAD ZŮSTAL VE VESMÍRU', 'DOVEDE TĚ K NĚMU ŠIPKA S BEDNOU'); }
   // --- The saved game
   const tally = createTally(), count = () => { stage.data.tally = tally.lines([['Spojenci', allies.crew.length], ['Moduly základny', base.modules.length]]); };
   const flying = () => playing && !player.dead && !then && !rescue.on && stage.ui.screen !== 'over';
   function state() {
     if (!menu || !flying() || young && save.time) return null;
     const { build } = pilot, at = visiting.from ?? pilot.body;
-    return { abilities: owned.state, ship: { ...build, x: at.x, y: at.y, rot: at.rot }, supplies: supplies.state, field: field.state, base: base.state, sites: sites.state, strongholds: strongholds.state, store: stage.data.store, robots: robots.level, shards: shards.state, finished, blueprints: blueprints.state, factory: factory.state, finds: finds.state, lairs: lairs.state, lodes: lodes.state, archive: archive.state, pins: pins.state, works: dock.works, allies: allies.state, decor: decor.state, merchants: merchants.state, grown: dock.grown, tally: tally.state };
+    return { abilities: owned.state, ship: { ...build, x: at.x, y: at.y, rot: at.rot }, supplies: supplies.state, field: field.state, base: base.state, sites: sites.state, strongholds: strongholds.state, store: stage.data.store, robots: robots.level, shards: shards.state, spill: spill.state, finished, blueprints: blueprints.state, factory: factory.state, finds: finds.state, lairs: lairs.state, lodes: lodes.state, archive: archive.state, pins: pins.state, lessons: lessons.state, works: dock.works, allies: allies.state, decor: decor.state, merchants: merchants.state, grown: dock.grown, tally: tally.state };
   }
   const save = createSave(state, yes => { const first = yes && !stage.data.saved; stage.data.saved = yes; if (first && stage.ui.screen === 'menu') stage.ui.show('menu'); if (menu && playing === false && save.time !== shown) behind(); });
   // The saved game that can be continued, null = there is none
@@ -473,8 +491,8 @@ export function createGameView(root) {
       allies.load(was.allies, places);
       if (was.base?.docked && base.built) base.recall(true);
     }
-    lairs.reset(was?.lairs); lodes.reset(was?.lodes);
-    finds.reset(was?.finds); shards.reset(was?.shards); finished = stage.data.finished = !!was?.finished; homeward = 0; archive.load(was ? was.archive : []); pins.load(was?.pins); steps.reset(); drive.update();
+    lairs.reset(was?.lairs); lodes.reset(was?.lodes); chart.end();
+    finds.reset(was?.finds); shards.reset(was?.shards); spill.reset(was?.spill); finished = stage.data.finished = !!was?.finished; homeward = 0; archive.load(was ? was.archive : []); pins.load(was?.pins); steps.reset(); lessons.reset(was ? was.lessons : []); drive.update();
     stage.data.abilities = pilot.abilities;
   }
   // Once the edits of the user are loaded
@@ -484,24 +502,26 @@ export function createGameView(root) {
       stage.gfx.background = background.color;
       menu = createMenuScene(stage, background);
       supplies = createSupplies(stage, owned.level);
-      pilot = createPilot(stage, 'flown-ship-game', { supplies, reserve: () => !!base?.gliding, can: owned.can, level: owned.level, ahead: (...way) => !!ahead && !visiting.on && !waking.on && !crash.out && !base.busy && ahead(...way), onLight(what, look) { if (what === 'soon') allies.leap(look); else { allies.land(look); field.keepOut(pilot.body.x, pilot.body.y, pilot.body.r + 12); } }, onWave(x, y, row) { if (visiting.on) { if (arena.on) arena.wave(x, y, row); return; } targets.wave(x, y, row); strongholds.wave(x, y, row); field.wave(x, y, row); } });
+      zoom = createZoom(stage, { free: () => stage.ui.screen === 'hud' && free(), idle: () => stage.ui.screen === 'hud' && !waking.on && !pilot.light.phase });
+      pilot = createPilot(stage, 'flown-ship-game', { supplies, zoom: () => zoom.value, reserve: () => !!base?.gliding, can: id => owned.can(id) && trained(id, pilot?.build.parts), level: owned.level, ahead: (...way) => !!ahead && !visiting.on && !waking.on && !crash.out && !base.busy && ahead(...way), onLight(what, look) { if (what === 'soon') allies.leap(look); else { allies.land(look); field.keepOut(pilot.body.x, pilot.body.y, pilot.body.r + 12); } }, onWave(x, y, row) { if (visiting.on) { if (arena.on) arena.wave(x, y, row); return; } targets.wave(x, y, row); strongholds.wave(x, y, row); field.wave(x, y, row); } });
       decor = createDecor(stage);
       pilot.body.decor = decor.ship;
       blasts = createBlasts(stage);
       stage.track(...blasts.pools);
       stage.sfx.prepare(blastSounds());
-      field = createField(stage, pilot, { crash: () => crash, onOre: n => tally.add('ore', n), level: () => owned.level('beam'), onOpen: (...at) => finds.free(...at) });
+      field = createField(stage, pilot, { crash: () => crash, onOre(n) { tally.add('ore', n); lessons.mined(); }, level: () => owned.level('beam'), onOpen: (...at) => finds.free(...at), buried: planet => lodes?.buried(planet) ?? {} });
       visiting = createVisit(stage, pilot, field, {
         mined: planet => sites.on(planet),
         gate(planet) { const row = lairs.on(planet), missing = row ? lairs.lacks(row) : []; return row && { text: missing.length ? 'CHYBÍ ' + missing[0] : 'DO ARÉNY', shut: missing.length > 0 && !(settings.debug && dev.on) }; },
         arena(planet) { const row = lairs.on(planet); return row && { r: row.arena }; },
+        lodes: planet => lodes.on(planet),
         steer: () => arena.on ? crash.input : null, wild: () => arena.wild,
-        begun() { const row = lairs.on(visiting.planet); if (row) { arena.begin(row); stage.music.prepare(arena.songs); } else lodes.begin(visiting.planet); if (stage.data.radio) radio.stop(); Object.assign(stage.data, { scan: null, trader: null, sensor: null, trail: null, goal: null, needs: [], contacts: [] }); suns.leave(); gates.leave(); grounded = true; stage.show('visit'); stage.music.linger(3); tune(); },
+        begun() { const row = lairs.on(visiting.planet); if (row) { arena.begin(row); stage.music.prepare(arena.songs); } else { lodes.begin(visiting.planet); chart.begin(); } if (stage.data.radio) radio.stop(); Object.assign(stage.data, { scan: null, trader: null, sensor: null, trail: null, spill: null, goal: null, needs: [], contacts: [] }); suns.leave(); gates.leave(); grounded = true; stage.show('visit'); stage.music.linger(3); tune(); },
         landed() { field.land(true); stage.show('hud'); if (arena.on) arena.enter(); },
         leaves() { field.land(false); if (stage.data.radio) radio.stop(); if (arena.on) arena.leave(); Object.assign(stage.data, { sensor: null, trail: null }); grounded = false; stage.show('visit'); stage.music.linger(4); tune(); },
-        back() { lodes.end(); arena.close(); stage.show('hud'); }
+        back() { lodes.end(); chart.end(); arena.close(); stage.show('hud'); }
       });
-      player = createPlayer(stage, pilot, blasts, { safe: () => base.busy, lose: () => crash.lose(), back: comeBack, awake });
+      player = createPlayer(stage, pilot, blasts, { safe: () => base.busy, lose: () => crash.lose(), burst: () => spill.leave(visiting.from ?? pilot.body), back: comeBack, awake });
       base = createBase(stage, pilot, field, { onDock, onTow() { then ??= fetch; }, onBlow: () => player.blow(), robots, crash: () => crash, decor, tops: (...a) => turrets.drawTops(...a) });
       turrets = createTurrets(stage, base, { enemies: () => targets.pool });
       suns = createSuns(stage, pilot, field, player, { safe: () => base.busy || builder.on || !!talk.partner });
@@ -510,10 +530,11 @@ export function createGameView(root) {
       blueprints = createBlueprints(stage, { owned, lab: () => base.blocks.find(b => b.role === 'research') ?? null });
       finds = createFinds(stage, pilot, field, blueprints, { taken: (x, y, r) => base.near(x, y, r) || sites.at(x, y, r) || strongholds.near(x, y, r) || lairs.near(x, y, r), crash: () => crash });
       lodes = createLodes(stage, pilot, field, finds, visiting);
+      chart = createChart(stage, pilot, visiting, lodes, finds);
       lairs = createLairs(stage, pilot, field, { taken: (x, y, r) => base.near(x, y, r) || sites.at(x, y, r) || strongholds.near(x, y, r), onWin: prize });
       sensor = createSensor(stage, base, field, finds, pilot.body, { get next() { return shards.next; } });
       pins = createPins(stage, blueprints);
-      dock = createDock(stage, pilot, base, sites, decor, sensor, robots, blueprints, owned, () => workshop, pins, { get drive() { return drive; }, get shards() { return shards; }, jump });
+      dock = createDock(stage, pilot, base, sites, decor, sensor, robots, blueprints, owned, () => workshop, pins, { get drive() { return drive; }, get shards() { return shards; }, jump }, () => duties);
       factory = createFactory(stage, { dock, rooms: () => base.modules.filter(m => m.row.role === 'factory').map(m => ({ key: lineKey(m.block), row: m.row })), onDone: id => { blueprints.say(id, 'TOVÁRNA: HOTOVO', 'ČEKÁ VE SKLADU'); stage.sfx.play('unlock', { vol: 0.6 }); } });
       workshop = createWorkshop(stage, { factory, blueprints, owned, robots, pilot, base, sites, grown: () => dock.grown });
       builder = createBuilder(stage, pilot, { base, sites, dock, robots, blueprints, finds, pins });
@@ -530,7 +551,7 @@ export function createGameView(root) {
       });
       const market = createMarket(stage.data, pilot.body, decor, () => owned.level('beam'));
       merchants = createMerchants(stage, pilot.body, field, radio, market, {
-        danger: () => strongholds.near(pilot.body.x, pilot.body.y, 300) || targets.pool.list.some(e => !e.dead && Math.hypot(e.x - pilot.body.x, e.y - pilot.body.y) < 440 + e.r),
+        danger: () => strongholds.near(pilot.body.x, pilot.body.y, 300) || threatened(),
         away: () => base.busy || player.dead || waking.on || crash.out || pilot.light.flying
       });
       trade = createTrade(stage, { player: pilot.body, field, base, decor, finds, market, radio, close() { const { one } = merchants; stage.show('hud'); if (one) trade.bye(one); } });
@@ -542,15 +563,20 @@ export function createGameView(root) {
         blueprints.say('shard', `STŘEP ${n}/${all}`, 'VLOŽ HO DO SKOKOVÉHO JÁDRA');
         if (!stage.data.radio) radio.say({ name: NAMES[0], voice: PITCH[0] }, said('story-shard-' + n), 0);
       } });
+      spill = createSpill(stage, pilot, field);
       drive = createDrive(stage, { base, shards });
+      duties = createDuties(stage, { base, dock, blueprints, factory, drive, shards, robots });
+      duties.prepare();
       steps = createSteps(stage, { base, blueprints, owned, pilot, robots, factory: () => factory, home: { drive, shards, over: () => finished } });
       field.foes = strongholds.near;
       archive = createArchive(stage, { blueprints, pins, biome: () => visiting.on ? null : field.cosmos?.at(pilot.body.x, pilot.body.y), stocked: () => base.built, looks: { enemy: id => targets.picture(id), pilot: id => allies.picture(id), blueprint: dock.pictureOf } });
-      const all = createReadings(stage, { field, targets, allies, merchants, strongholds, sites, base, finds, blueprints, ship: pilot.body, level: () => owned.level('beam') }), readings = { things: () => visiting.on ? [] : all.things() };   // over the ground there are only fragments
+      const all = createReadings(stage, { field, targets, allies, merchants, strongholds, sites, base, finds, blueprints, lodes, ship: pilot.body, level: () => owned.level('beam') }), readings = { things: () => visiting.on ? [] : all.things() };   // over the ground there are only fragments
       scanner = createScanner(stage, pilot, field, blueprints, finds, readings, archive);
       arena = createArena(stage, pilot, visiting, field, { player, crash: () => crash, blasts, radio, lairs, onKill: () => tally.add('kills') });
       crash = createCrash(stage, pilot, player, { targets: { get pool() { return visiting.on ? arena.targets.pool : targets.pool; }, hurt: (...a) => (visiting.on ? arena.targets : targets).hurt(...a) }, allies: { get foes() { return visiting.on ? [] : allies.foes; } }, safe: () => base.busy });
       ahead = createAhead(pilot.body, { field, targets, buildings: () => [...base.barriers, ...sites.barriers, ...strongholds.barriers, ...finds.barriers], harm: crash.harm, least: () => guardRow().least });
+      lessons = createLessons(stage, pilot, { free: () => free() && !own.on, base, field, targets, blueprints, level: () => owned.level('beam') });
+      actions = createActions(stage, { free: () => free() && !own.on, danger: threatened, field, talk, visiting, visit: goDown, depth: () => visiting.depth() });
       waking = createWaking(stage, pilot, { allies });
       own = createOwnScene(stage, { pilot, base, field, finds, allies, sites, turrets });
       feel = createMood(stage, {

@@ -24,17 +24,18 @@ const SLOW = 0.4;   // weapons that wait at least this long between shots show i
 export const shade = dim => '#' + [1, 0.97, 1.1].map(k => Math.round(Math.min(255, 255 * (1 - dim) * k)).toString(16).padStart(2, '0')).join('');
 
 // id = of its sprite, every pilot has one of its own. onWave(x, y, row of the ability) = the shockwave went off. onLight(what) = light speed, see light.js
-// can(id) = does the ship have the ability: 'dash', 'light', 'guard', 'shockwave' (game/owned.js). Without it the ship has all of them
+// can(id) = does the ship have the ability: 'dash', 'light', 'guard', 'shockwave' (game/owned.js), and can it do the maneuver: 'roll', 'loop' (trained() in levels.js). Without it the ship has all of them
 // level(id) = levels of abilities and tools, 1 to 3 (levels.js)
 // ahead = what is in the way of the ship (guard.js), without it there is no crash guard
 // reserve() = may it fly slowly without fuel?
+// zoom() = the usual zoom of the camera, 1 without it
 // supplies = from supplies.js, the ship then burns fuel and uses up ammo. Without them it has no end of both
 // A stage calls update and draw, the ship has to be chosen first
-export function createPilot(stage, id = 'flown-ship', { onWave, onLight, ahead, supplies, reserve = () => false, can = () => true, level = () => 1 } = {}) {
+export function createPilot(stage, id = 'flown-ship', { onWave, onLight, ahead, supplies, reserve = () => false, can = () => true, level = () => 1, zoom } = {}) {
   const ship = { x: 0, y: 0, px: 0, py: 0, vx: 0, vy: 0, rot: -Math.PI / 2, prot: -Math.PI / 2, sprite: id, thrust: 0, lit: 0, hurt: 0, spin: 0, adrift: false, dim: 0, size: 1, heavy: 1, agile: 1, voice: 1, marks: [] }, shots = createPool();
   let marks = [], nose = 0, hull = null, fly = null, shock = null, ready = new Map(), wave = 0, left = null, shot = { bullets: -1, rockets: -1 }, asked = new Set(), parts = {}, stats = null, extra = 0, whole = false;   // left: where the pointer was when a half loop began. whole: a dash asked by a button lasts as long as it can, extra: weight added in the debug menu
   const now = id => tuned(id, level(id));   // the row of an ability at the level of the ship
-  const moves = createMoves(ship, { rowFor: id => id === 'dash' ? now('dash') : rowOf('moves', id) }), engine = createEngineSound(ship), light = createLight(ship, stage, { tell: onLight, watch: () => api.watch(false), rowNow: () => now('light') }), place = ({ x, y }) => moves.at(x, y);
+  const moves = createMoves(ship, { rowFor: id => id === 'dash' ? now('dash') : rowOf('moves', id) }), engine = createEngineSound(ship), light = createLight(ship, stage, { tell: onLight, watch: () => api.watch(false), rowNow: () => now('light'), zoom }), place = ({ x, y }) => moves.at(x, y);
   const guard = ahead ? createGuard(ship, stage, { ahead, noseAt: () => api.noseAt(), rowNow: () => now('guard') }) : null;
   stage.track(shots);
   stage.sfx.prepare(engineSounds);   // long ones, ready before the first flight
@@ -82,7 +83,7 @@ export function createPilot(stage, id = 'flown-ship', { onWave, onLight, ahead, 
     get move() { return light.flying ? 'light' : moves.now; },
     // A blow: it ends the maneuver and turns the ship, spin in rad/s. adrift (no power) is set by the game, dim = how dark the ship is
     knock(spin) { light.cancel(); guard?.end(); moves.stop(); ship.spin = spin; },
-    // For the HUD, the dash, light speed, the crash guard, the shockwave, guns, rockets and the scanner: { on: in use now, wait: 1 to 0 until it can be used again, off: it cannot be used }, null = the ship does not have it
+    // For the HUD and the list of controls, the maneuvers, the dash, light speed, the crash guard, the shockwave, guns, rockets and the scanner: { on: in use now, wait: 1 to 0 until it can be used again, off: it cannot be used }, null = the ship does not have it
     get abilities() {
       const time = stage.time;
       function weapon(rockets) {
@@ -94,6 +95,7 @@ export function createPilot(stage, id = 'flown-ship', { onWave, onLight, ahead, 
       }
       return {
         nitro: own('dash', { on: moves.now === 'dash', wait: moves.wait('dash', time), off: !!supplies && !supplies.hasFuel, uses: moves.uses('dash', time) }),
+        roll: own('roll', { on: moves.now === 'roll', wait: moves.wait('roll', time) }), loop: own('loop', { on: moves.now === 'loop', wait: moves.wait('loop', time) }),
         light: own('light', { ...light.state, off: !!supplies && !supplies.hasFuel }),
         guard: own('guard', guard && { ...guard.state, off: !!supplies && !supplies.hasFuel }),
         pulse: own('shockwave', { on: ship.lit > 0, wait: Math.max(0, Math.min(1, (wave - time) / shock.every)), off: false }),

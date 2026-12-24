@@ -9,12 +9,14 @@ import { SIGNS } from './blueprints.js';
 import { stageName } from './drive.js';
 import { columnsOf, lineKey, oresOf } from './factory.js';
 import { highest, raised } from './levels.js';
+import { plusOf } from './plus.js';
 import { costOf } from './price.js';
 import { ABILITIES, TOOLS } from './owned.js';
 import { ROBOT } from './robot.js';
 import { wholeBlock } from './turrets.js';
 
 const ONCE = r => !['storage', 'factory', 'multi', 'turret'].includes(r.role);   // rooms that are built only once
+const BACK = '#03110a';   // behind the picture of what a factory makes
 export const clock = s => Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
 
 // grown() = the largest size of the ship that was paid
@@ -33,27 +35,27 @@ export function createWorkshop({ data, sfx }, { factory, blueprints, owned, robo
       ...(!now && loop ? [{ as: 'gauge', group, sign: loop, color: wareOf(loop)?.color, name: wareName(loop) + ' pořád', cost: [], can: true, full: 0, after: 0, text: '', fitted: 'ČEKÁ', why: lacks.length ? short(lacks) + ' ve skladu' : '', run: () => false }] : []),
       ...(now && !now.loop ? [{ sign: 'cargo', name: 'Zrušit, vrátit materiál', cost: [], can: true, run: () => line.cancel(now.order) }] : []),
       ...(loop ? [{ sign: 'cargo', name: now && !now.loop ? 'Pak už ne: ' + wareName(loop).toLowerCase() + ' pořád' : 'Zastavit', cost: [], can: true, run() { line.loop = ''; } }] : []),
-      ...later.map(o => ({ as: 'tile', group: 'Ve frontě', icon: pictureOf(wareOf(o.id)), sign: o.id, name: wareName(o.id) + ' ' + o.all + '×', tag: clock(o.left), about: 'Zrušit, vrátit materiál', cost: [], can: true, run: () => line.cancel(o.order) }))
+      ...later.map(o => ({ as: 'good', group: 'Ve frontě', icon: pictureOf(wareOf(o.id)), sign: o.id, name: wareName(o.id) + ' ' + o.all + '×', count: o.all, tag: clock(o.left), about: 'Zrušit, vrátit materiál', cost: [], can: true, run: () => line.cancel(o.order) }))
     ];
   }
   // --- Goods. Those with ore too tough for the beam are not shown yet. more(good) = the rest of its tile
   function goods(more) {
     const all = rowsOf('goods'), known = g => factory.held(g.id) > 0 || oresOf(factory, g.id).every(m => (m.beam ?? 1) <= owned.level('beam')), rest = all.filter(g => !known(g)).length;
     return [
-      ...[1, 2].flatMap(layer => all.filter(g => Number(g.layer) === layer && known(g)).map(g => ({ as: 'tile', group: layer === 1 ? 'Fabrikáty' : 'Polotovary', icon: pictureOf(g), sign: g.id, name: wareName(g.id), tag: 'MÁŠ ' + factory.held(g.id), cost: [], recipe: partsOfGood(g).map(([id, need]) => ({ id, need })), can: true, tree: () => tree(wareName(g.id), { [g.id]: 1 }, true), ...more(g) }))),
-      ...(rest ? [{ as: 'tile', group: 'Polotovary', sign: 'unknown', name: 'Další', tag: rest + '×', about: 'Chtějí rudu pro lepší těžičku', cost: [], can: false, run: () => false }] : [])
+      ...[1, 2].flatMap(layer => all.filter(g => Number(g.layer) === layer && known(g)).map(g => ({ as: 'good', group: layer === 1 ? 'Fabrikáty' : 'Polotovary', icon: pictureOf(g), sign: g.id, name: wareName(g.id), tag: 'x' + factory.held(g.id), ready: factory.held(g.id) > 0, cost: [], recipe: partsOfGood(g).map(([id, need]) => ({ id, need })), can: true, tree: () => tree(wareName(g.id), { [g.id]: 1 }, true), ...more(g) }))),
+      ...(rest ? [{ as: 'good', group: 'Polotovary', sign: 'unknown', name: 'Další', tag: rest + '×', about: 'Chtějí rudu pro lepší těžičku', cost: [], can: false, run: () => false }] : [])
     ];
   }
   // One piece by one click
   const single = line => g => { const p = factory.plan({ [g.id]: 1 }, factory.held, true), can = !p.lacks.length; return { can, why: can ? '' : short(p.lacks), about: 'Vyrobit 1, ' + clock(line.seconds(p.steps)), run() { if (!line.order(g.id)) return false; sfx.play('part-install', { vol: 0.6 }); } }; };
   // All the time, until it is stopped. done() = one was chosen
-  const endless = (line, done) => g => ({ fitted: line.loop === g.id, about: line.loop === g.id ? 'Zastavit' : 'Vyrábět, dokud je z čeho. Bere jen ze skladu', run() { line.loop = line.loop === g.id ? '' : g.id; sfx.play('part-install', { vol: 0.6 }); done(); } });
+  const endless = (line, done) => g => ({ fitted: line.loop === g.id && 'POŘÁD', about: line.loop === g.id ? 'Zastavit' : 'Vyrábět, dokud je z čeho. Bere jen ze skladu', run() { line.loop = line.loop === g.id ? '' : g.id; sfx.play('part-install', { vol: 0.6 }); done(); } });
   // --- Things to be built
   function target(line, group, name, row, look) {
     const cost = costOf(row, data), goals = Object.fromEntries(cost.map(c => [c.id, c.need]));
     if (!cost.some(c => isGood(c.id))) return [];
     const have = id => factory.held(id) + factory.coming(id), all = cost.reduce((n, c) => n + c.need, 0), there = cost.reduce((n, c) => n + Math.min(c.need, c.have), 0), missing = cost.filter(c => isGood(c.id) && have(c.id) < c.need), p = factory.plan(goals, id => factory.held(id) + (goals[id] ? factory.coming(id) : 0));
-    return [{ as: 'tile', group, ...look, name, cost: [], recipe: cost, can: true, tag: there < all ? there + '/' + all : 'HOTOVO', why: missing.length && p.lacks.length ? short(p.lacks) : '', about: there >= all ? 'Všechno máš' : missing.length ? 'Vyrobit chybějící, ' + clock(line.seconds(p.steps)) : 'Vyrábí se', tree: () => tree(name, goals), run() {
+    return [{ as: 'good', group, ...look, name, cost: [], recipe: cost, can: true, tag: there < all ? there + '/' + all : 'MÁŠ', ready: there >= all, why: missing.length && p.lacks.length ? short(p.lacks) : '', about: there >= all ? 'Všechno máš' : missing.length ? 'Vyrobit chybějící, ' + clock(line.seconds(p.steps)) : 'Vyrábí se', tree: () => tree(name, goals), run() {
       // Simple goods first. What the thing itself needs is not used up for the others
       const made = missing.reduce((n, c) => n + line.order(c.id, c.need - have(c.id), goals), 0);
       if (!made) return false;
@@ -70,15 +72,30 @@ export function createWorkshop({ data, sfx }, { factory, blueprints, owned, robo
       ...[...TOOLS, ...ABILITIES].filter(of => owned.has(of) && owned.level(of) < TOP && knows('upgrade', of + '-' + (owned.level(of) + 1))).flatMap(of => target(line, up, upgradeName(of, owned.level(of) + 1), priceOf(upgradeOf(of, owned.level(of) + 1)), { sign: SIGNS[of] })),
       ...sizeRows().filter(r => rankOf(r.id) > Math.max(grown(), rankOf(sizeOf(build.hull))) && knows('size', r.id)).flatMap(r => target(line, 'Velikost lodi', nameOf('sizes', r), r, { icon: pilot.body.sprite })),
       ...rowsOf('blocks').filter(r => r.role && r.role !== 'corridor' && spriteOf(r.part) && knows('room', r.id) && !(ONCE(r) && stand.has(r.role))).flatMap(r => target(line, 'Základna', nameOf('blocks', r), base.next(r), { icon: wholeBlock(r) })),
-      ...base.modules.filter(m => m.row.role && m.row.level < highest(m.row)).filter((m, i, all) => all.findIndex(o => o.row.id === m.row.id && o.row.level === m.row.level) === i).flatMap(m => target(line, 'Základna', m.row.role === 'drive' ? stageName(m.row.level) : nameOf('blocks', m.row) + ' ' + (m.row.level + 1), raised(m.row, m.row.level + 1), { icon: wholeBlock(m.row) })),
+      ...base.modules.filter(m => m.row.role && m.row.level < highest(m.row)).filter((m, i, all) => all.findIndex(o => o.row.id === m.row.id && o.row.level === m.row.level) === i).flatMap(m => target(line, 'Základna', m.row.role === 'drive' ? stageName(m.row.level) : nameOf('blocks', m.row) + ' ' + (m.row.level + 1), raised(m.row, m.row.level + 1), { icon: wholeBlock(m.row), plus: plusOf(m.row, data.max_store) })),
       ...(robots.next && (robots.level || knows('robots', '1')) ? target(line, 'Základna', nameOf('robots', robots.next), robots.next, { icon: ROBOT }) : []),
       ...rowsOf('sites').filter(r => knows('site', r.id)).flatMap(r => target(line, 'Základna', nameOf('sites', r), r, { icon: r.id === 'ring' ? 'ring-icon' : sites.icon }))
     ];
   }
+  // What a factory works on: the good that was ordered, not a step on the way to it. on = it is just made, not waiting for ore or for room in the storage
+  function making(block) { const line = factory.at(lineKey(block)), id = line.queue[0]?.id ?? line.loop, good = id && wareOf(id); return good ? { good, on: line.queue.length > 0 && !line.full } : null; }
   return {
+    making,
+    // Over every factory that has something to make: a picture of it, dimmed while it waits
+    draw(g) {
+      if (!base.at) return;
+      for (const m of base.modules) {
+        const now = m.row.role === 'factory' && making(m.block);
+        if (!now) continue;
+        const x = base.at.x + m.x, y = base.at.y + m.y;
+        g.layer('factory-signs', { z: 535 });
+        g.rect(x - 12, y - 12, 24, 24, BACK, { alpha: 0.85 });
+        g.sprite(pictureOf(now.good), x, y, { scale: 2, alpha: now.on ? 1 : 0.4 });
+      }
+    },
     busy: block => factory.at(lineKey(block)).busy,
     // key = of the factory. open(sub) = opens another list of it, '' = back to this one
-    rows(key, open) { const line = factory.at(key); return [...orders(line), { as: 'tile', sign: 'build', name: 'Vyrobit na…', cost: [], can: true, run: () => open('targets') }, { as: 'tile', sign: 'factory', name: 'Vyrábět pořád…', cost: [], can: true, run: () => open('endless') }, ...goods(single(line))]; },
+    rows(key, open) { const line = factory.at(key); return [...orders(line), { as: 'tile', sign: 'build', name: 'Vyrobit na stavbu', about: 'Vše, co chybí na díl nebo místnost', cost: [], can: true, run: () => open('targets') }, { as: 'tile', sign: 'factory', name: 'Vyrábět pořád', about: 'Jeden výrobek stále dokola', cost: [], can: true, run: () => open('endless') }, ...goods(single(line))]; },
     endless: (key, open) => goods(endless(factory.at(key), () => open(''))),
     targets(key) { const all = targets(factory.at(key)); return all.length ? all : [{ sign: 'scan', name: 'Nejdřív vyzkoumej blueprint', cost: [], can: true, run: () => false }]; }
   };
