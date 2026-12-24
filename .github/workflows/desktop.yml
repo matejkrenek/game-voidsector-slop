@@ -1,5 +1,5 @@
 # Makes the app for Windows and Linux (engine/desktop/), tries both and offers them for download. Started by hand: Actions, Desktop, Run workflow
-# With a branch of Steam filled in it also sends them there. That needs ids in desktop/desktop.json and two secrets: STEAM_USER, the name of an account that may only upload builds, and STEAM_CONFIG, the file config/config.vdf of a steamcmd where that account has signed in, in base64
+# With a branch of Steam filled in it also sends them there. That needs ids in export/export.json and two secrets: STEAM_USER, the name of an account that may only upload builds, and STEAM_CONFIG, the file config/config.vdf of a steamcmd where that account has signed in, in base64
 name: Desktop
 
 on:
