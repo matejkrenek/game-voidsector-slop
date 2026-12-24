@@ -234,7 +234,7 @@ export function createGameView(root) {
       if (execution.on) execution.draw(g, alpha);
       allies.draw(g, alpha, execution.on ? execution.seen : talk.partner && (a => a === talk.partner ? 1 : 0.2), own.on || waking.on);
       if (visiting.on) return visiting.draw(g, alpha);
-      if (!player.gone) crash.draw(g);
+      if (!player.gone) crash.draw(g, alpha);
       pilot.draw(g, alpha, stage, player.gone || dock.trying);
       if (free() && !execution.on) place(alpha);
       if (!execution.on) suns.drawHeat(g, alpha, player.gone || dock.trying);
@@ -297,7 +297,7 @@ export function createGameView(root) {
     if (!visiting.ground) return;
     field.drawGround(g, alpha);
     if (arena.on) blasts.draw(g, alpha); else if (visiting.low) scanner.draw(g);
-    if (!player.gone) crash.draw(g);
+    if (!player.gone) crash.draw(g, alpha);
     pilot.draw(g, alpha, stage, player.gone);
     if (!player.dead && !arena.on) place(alpha);
   }

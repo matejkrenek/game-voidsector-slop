@@ -158,7 +158,7 @@ export const screens = () => [
       ['h-visit', 'button', { show: 'visit', name: 'Visit the planet', text: '{visit}', look: 'none', key: 'N', action: 'do:visit', ...at('cb', 0, -70, 0, 0), snd: { press: 'click' } }],
       ['h-depth', 'button', { show: 'depth', name: 'Lower or higher over the planet', text: '{depth}', look: 'none', key: 'X', action: 'do:depth', ...at('cb', 0, -52, 0, 0), snd: { press: 'click' } }],
       ['h-radio', 'message', { show: 'powered', name: 'Radio of allies', ...at('cb', 0, -14, 300, 48) }],
-      ['h-outage', 'outage', { name: 'Power outage', ...at('cc', 0, 67, 200, 50) }],
+      ['h-outage', 'outage', { name: 'Power outage', lock: true }],
       ['h-boot', 'boot', { name: 'Systems of a waking ship', lock: true }],
       ['h-menu', 'button', { name: 'Menu', text: 'MENU', look: 'none', key: 'Esc', action: 'go:pause', ...at('rb', 0, 0, 0, 0), snd: { press: 'back' } }],
       ['h-archive', 'button', { name: 'Archive', text: 'DATABÁZE', look: 'none', key: 'I', action: 'go:archive', ...at('rb', 0, 0, 0, 0), snd: { press: 'click' } }],

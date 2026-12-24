@@ -1,6 +1,6 @@
 // Crashes of the player's ship: into asteroids (field.js), walls of the base (base.js) and other ships (here). How much each one hurts is in the Database, table Crashes: by the speed, by the size of the thing and by what it is.
 // A hard one puts the power out: no lights, engines, weapons or HUD, the ship drifts and spins and an alarm beeps until the player holds the key and starts the engines again. Whoever does not make it in time loses the ship.
-// The UI reads data.powered (false = the HUD is dark, it flickers on the way) and data.outage: null | { done: 0 to 1, held, touch, left: seconds until it is too late, lost: 'dying' or 'dark' when the ship is lost }
+// The UI reads data.powered (false = the HUD is dark, it flickers on the way) and data.outage: null | { done: 0 to 1, held, touch, left: seconds until it is too late, lost: 'dying' or 'dark' when the ship is lost, at, r: where the ship is in parts of the picture }
 // A ship without health loses its power for good: the engines turn but never start (player.js says what comes then)
 import { collide, rowOf } from 'engine';
 import { touches } from './hits.js';
@@ -135,7 +135,8 @@ export function createCrash(stage, pilot, player, { targets, allies, safe }) {
       if (out.done >= 1) { data.outage = null; wake(); } else if (!out.lost && out.t >= row.limit) data.hp = 0;
     },
     // Under the ship: the only light left is that of the alarm
-    draw(g) {
+    draw(g, alpha) {
+      if (data.outage) { const at = camera.toScreen(ship.px + (ship.x - ship.px) * alpha, ship.py + (ship.y - ship.py) * alpha); data.outage.at = [at.x / camera.w, at.y / camera.h]; data.outage.r = ship.r * camera.zoom / camera.h; }
       if (!out || out.t < FADES || player.dead && player.phase !== 'dying') return;
       g.layer('alarm', { z: -20 });
       g.glow(ship.x, ship.y, ship.r * 3.4, RED, { alpha: 0.15 + 0.7 * out.shine });
