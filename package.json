@@ -8,6 +8,7 @@
     "setup": "git submodule update --init",
     "start": "npx --yes http-server -c-1 -p 8080 .",
     "files": "node engine/tools/pack.mjs .",
+    "itch": "node engine/tools/itch.mjs . voidsector-itch.zip",
     "desktop:setup": "npm ci --prefix engine/desktop",
     "desktop": "node engine/desktop/build.mjs . --run",
     "desktop:build": "node engine/desktop/build.mjs .",
