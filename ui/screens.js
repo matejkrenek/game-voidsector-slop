@@ -36,7 +36,7 @@ export const screens = () => [
       // In the app: Quit is one of the buttons, so the switch is under it
       ['m-quit', 'button', { name: 'Quit', text: 'UKONČIT', font: 'text', show: 'app', action: 'do:quit', ...at('lc', 44, 138, 146, 20), snd: { press: 'back' }, enter: 'fade' }],
       ['m-full-app', 'toggle', { name: 'Fullscreen in the app', value: 'fullscreen', show: 'app', ...at('lc', 44, 164, 146, 16), enter: 'fade' }],
-      ['m-version', 'button', { name: 'Version', text: 'VERZE {version}', font: 'tiny', align: 1, action: 'go:changelog', ...at('rb', -12, -12, 98, 14), enter: 'fade' }],
+      ['m-version', 'button', { name: 'Version', text: 'VERZE {version}', font: 'tiny', look: 'plain', align: 1, action: 'go:changelog', ...at('rb', -12, -12, 98, 14), enter: 'fade' }],
       fps('m-fps'),
       crt('m-crt')
     ])

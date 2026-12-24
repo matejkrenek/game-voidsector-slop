@@ -1,5 +1,7 @@
 // English of the list of changes (data/changelog.js): 'the Czech line as it is there': 'English'. The newest version is on top here too
 export default {
+  // 0.14.1
+  'Verze v hlavním menu je bez zeleného okraje': 'The version in the main menu has no green edge',
   // 0.14.0
   'Hlavní menu ukazuje verzi hry a po kliknutí seznam všech změn': 'The main menu shows the version of the game, click it for a list of all changes',
   'Hra se zeptá, jestli smí posílat, kam ses dostal, a v nastavení se to dá změnit': 'The game asks if it may send how far you got, and the settings can change it',
