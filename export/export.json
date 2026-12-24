@@ -1,6 +1,8 @@
 {
   "name": "Voidsector Slop",
   "program": "Voidsector",
+  "description": "A 2D pixel art space game: mine, build a base and find the way home",
+  "url": "https://matejkrenek.github.io/game-voidsector-slop/",
   "company": "RATOS",
   "copyright": "Copyright (c) 2026 Matěj Křenek",
   "background": "#060d09",
