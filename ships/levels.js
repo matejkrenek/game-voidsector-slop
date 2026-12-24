@@ -19,6 +19,14 @@ export const upgradeOf = (line, level) => level > 1 && line ? rowOf('upgrades', 
 // by('damage') = how many times more there is at the level, 1 at the first one
 export function gains(line, level) { const row = upgradeOf(line, level); return k => 1 + (row?.[k] ?? 0) / 100; }
 
+// Maneuvers that need a better part (`part`, `level` of data/moves.js): can a ship with these parts do it? One such part is enough
+export function trained(id, parts) {
+  const { part, level } = rowOf('moves', id) ?? {};
+  return !part || Object.values(parts ?? {}).some(p => p && lineOf(p) === part && levelOf(p) >= Number(level ?? 1));
+}
+// Rows of the maneuvers that a line of parts brings at exactly this level
+export const movesOf = (line, level) => rowsOf('moves').filter(r => r.part && r.part === line && Number(r.level ?? 1) === level);
+
 const tenth = v => Math.round(v * 10) / 10, SUMS = ['health', 'cargo', 'fuel', 'bullets', 'rockets', 'boost'];
 // The row of a part (parts.js) at a level
 export function partAt(row, line, level) {

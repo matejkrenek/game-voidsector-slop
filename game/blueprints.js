@@ -4,7 +4,7 @@
 // To unlock something from the code: learn('cannon'), with the id of its blueprint. It is saved with the game
 // The HUD reads data.notice: null | { id: of a sign, title, text, t: seconds since it came, long }, drawn by ui/scan.js on every screen of the game
 import { rowOf, rowsOf } from 'engine';
-import { nameOf } from '../data/names.js';
+import { nameOf, teaches } from '../data/names.js';
 
 const LONG = 5;   // seconds of a notice
 const TABLES = { room: 'blocks', part: 'parts', size: 'sizes', site: 'sites', robots: 'robots', upgrade: 'upgrades' };
@@ -14,6 +14,8 @@ export const SIGNS = { dash: 'nitro', light: 'light', guard: 'guard', shockwave:
 export function thingOf({ opens: kind, [kind]: id }) { return { kind, id, row: rowOf(TABLES[kind] ?? (id === 'dash' ? 'moves' : 'abilities'), id) }; }
 // A blueprint is called like the thing, a turret so that it is not taken for a weapon of the ship
 export function blueprintName(row) { const { kind, id, row: thing } = thingOf(row), name = thing && nameOf(TABLES[kind] ?? (id === 'dash' ? 'moves' : 'abilities'), thing); return !thing ? row.name : thing.role === 'turret' ? 'Tureta ' + name.toLowerCase() : name; }
+// The maneuver that comes with a higher level of a part
+export function teachesOf(row) { const up = row.opens === 'upgrade' && thingOf(row).row; return up ? teaches(up.of, Number(up.level)) : undefined; }
 export const signOf = row => SIGNS[row.opens === 'upgrade' ? thingOf(row).row?.of : row.ability] ?? 'research';
 
 // lab() = the row of the research centre with the numbers of its level, or null
@@ -66,7 +68,7 @@ export function createBlueprints(stage, { owned, lab }) {
       data.research = r ? { name: blueprintName(r), left: Math.ceil((r.time - t) / (room.power ?? 1)), part: Math.min(1, t / Math.max(1, r.time)), more: queue.length - 1 } : null;   // for the HUD
       if (!r || (t += dt * (room.power ?? 1)) < r.time) return;
       learn(r.id);
-      say(signOf(r), 'VYZKOUMÁNO: ' + blueprintName(r).toUpperCase(), r.opens === 'ability' ? 'NOVÁ SCHOPNOST LODI' : r.opens === 'upgrade' ? 'VYLEPŠÍŠ V HANGÁRU' : '');
+      say(signOf(r), 'VYZKOUMÁNO: ' + blueprintName(r).toUpperCase(), r.opens === 'ability' ? 'NOVÁ SCHOPNOST LODI' : r.opens === 'upgrade' ? ['VYLEPŠÍŠ V HANGÁRU', teachesOf(r)?.toUpperCase()].filter(Boolean).join(', ') : '');
       sfx.play('unlock');
     },
     // Plain data for the saved game. Games saved before there were blueprints know everything

@@ -37,7 +37,7 @@ import { createMerchants } from './merchants.js';
 import { createMood } from './mood.js';
 import { createOwnScene } from './own-scene.js';
 import { ABILITIES, TOOLS, abilityName, createOwned } from './owned.js';
-import { TOP as HIGHEST, atPart, levelOf, lineOf } from '../ships/levels.js';
+import { TOP as HIGHEST, atPart, levelOf, lineOf, trained } from '../ships/levels.js';
 import { createPlayer } from './player.js';
 import { createDrive } from './drive.js';
 import { createEnding } from './ending.js';
@@ -500,7 +500,7 @@ export function createGameView(root) {
       menu = createMenuScene(stage, background);
       supplies = createSupplies(stage, owned.level);
       zoom = createZoom(stage, { free: () => stage.ui.screen === 'hud' && free(), idle: () => stage.ui.screen === 'hud' && !waking.on && !pilot.light.phase });
-      pilot = createPilot(stage, 'flown-ship-game', { supplies, zoom: () => zoom.value, reserve: () => !!base?.gliding, can: owned.can, level: owned.level, ahead: (...way) => !!ahead && !visiting.on && !waking.on && !crash.out && !base.busy && ahead(...way), onLight(what, look) { if (what === 'soon') allies.leap(look); else { allies.land(look); field.keepOut(pilot.body.x, pilot.body.y, pilot.body.r + 12); } }, onWave(x, y, row) { if (visiting.on) { if (arena.on) arena.wave(x, y, row); return; } targets.wave(x, y, row); strongholds.wave(x, y, row); field.wave(x, y, row); } });
+      pilot = createPilot(stage, 'flown-ship-game', { supplies, zoom: () => zoom.value, reserve: () => !!base?.gliding, can: id => owned.can(id) && trained(id, pilot?.build.parts), level: owned.level, ahead: (...way) => !!ahead && !visiting.on && !waking.on && !crash.out && !base.busy && ahead(...way), onLight(what, look) { if (what === 'soon') allies.leap(look); else { allies.land(look); field.keepOut(pilot.body.x, pilot.body.y, pilot.body.r + 12); } }, onWave(x, y, row) { if (visiting.on) { if (arena.on) arena.wave(x, y, row); return; } targets.wave(x, y, row); strongholds.wave(x, y, row); field.wave(x, y, row); } });
       decor = createDecor(stage);
       pilot.body.decor = decor.ship;
       blasts = createBlasts(stage);

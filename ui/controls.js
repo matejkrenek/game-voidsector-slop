@@ -5,7 +5,7 @@ import { settings } from './data.js';
 // Keys as they are set in ships/pilot.js, game/view.js and the screens. A third item: abilities of the HUD (data.abilities), one of which the ship has to have, otherwise the line is left out
 const STEER = { mouse: [['Zatáčení', 'MYŠ'], ['Vpřed, brzda', 'W  S'], ['Úkrok do strany', 'A  D']], keys: [['Vpřed', 'W'], ['Zatáčení', 'A  D'], ['Brzda', 'S']] };   // by the switch in the settings
 const CONTROLS = {
-  flight: [['Výpad, držet = turbo', 'SHIFT', ['nitro']], ['Výkrut', 'SHIFT + A / D'], ['Půlpřemet', 'SHIFT + S'], ['Rychlost světla', 'V', ['light']], ['Brzda před nárazem', 'SAMA', ['guard']], ['Přiblížit, oddálit', 'KOLEČKO / + -'], ['Databáze objevů', 'I'], ['Menu', 'ESC']],
+  flight: [['Výpad, držet = turbo', 'SHIFT', ['nitro']], ['Výkrut', 'SHIFT + A / D', ['roll']], ['Půlpřemet', 'SHIFT + S', ['loop']], ['Rychlost světla', 'V', ['light']], ['Brzda před nárazem', 'SAMA', ['guard']], ['Přiblížit, oddálit', 'KOLEČKO / + -'], ['Databáze objevů', 'I'], ['Menu', 'ESC']],
   weapons: [['Kanóny', 'MEZERNÍK / LEVÉ TL.', ['cannon']], ['Rakety', 'F / PRAVÉ TL.', ['rockets']], ['Rázová vlna', 'Q', ['pulse']], ['Přebít', 'C', ['cannon', 'rockets']]],
   world: [['Těžit', 'R'], ['Skenovat cokoli, držet', 'T', ['scan']], ['Stavět', 'B'], ['Navštívit planetu, odletět', 'N'], ['Nad planetou níž, výš', 'X / KOLEČKO'], ['Odletět z doku', 'W'], ['Promluvit s pilotem, obchodníkem', 'F'], ['Rozchod nebo návrat spojenců', 'G']]
 };
