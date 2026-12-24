@@ -69,6 +69,16 @@ export function drawTrail(g, b, el, c) {
   write(g, away, b.x + 29, b.y, 60, b.h, { font: 'micro', color: GAUGES.dim });
   write(g, t.name.toUpperCase(), b.x + 35 + measure(away, 'micro'), b.y, 120, b.h, { font: 'micro', color: GAUGES.ink });
 }
+// The way to the cargo that a destroyed ship has left (game/spill.js), and how much of it is there
+export function drawSpill(g, b, el, c) {
+  const s = c.data.spill, mid = b.y + b.h / 2;
+  if (!s) return;
+  const away = String(Math.round(s.far / 10));
+  sign(g, 'cargo', b.x, mid - 4, 8, GAUGES.fuel);
+  arrow(g, b.x + 19, mid, s.angle, GAUGES.fuel);
+  write(g, away, b.x + 29, b.y, 60, b.h, { font: 'micro', color: GAUGES.dim });
+  write(g, s.n, b.x + 35 + measure(away, 'micro'), b.y, 60, b.h, { font: 'micro', color: GAUGES.ink });
+}
 // Over every outline that is built by hand, and over parts of the ship in the dock: how much of what is missing. What the ship has in the hold is lit. data.needs: [{ x, y: parts of the picture, cost: [{ id, need, held }] }]
 export function drawNeeds(g, b, el, c) {
   for (const { x, y, cost } of c.data.needs ?? []) {
@@ -78,7 +88,7 @@ export function drawNeeds(g, b, el, c) {
     cost.forEach(({ id, need, held }, i) => { ware(g, id, at, top + 2.5, need); write(g, need, at + 9, top, 60, 12, { font: 'micro', color: held ? GREEN.main : GAUGES.ink }); at += wide[i]; });
   }
 }
-// Out of fuel: the key that calls the robots, or the one that blows the ship up when they do not come, and the cargo it costs. The second line says why, or what comes after it
+// Out of fuel: the key that calls the robots, or the one that blows the ship up when they do not come, and the cargo that is lost: after a self-destruct it waits there (game/spill.js). The second line says why, or what comes after it
 export function drawTow(g, b, el, c) {
   const tow = c.data.goal?.tow;
   if (!tow) return;
@@ -87,7 +97,7 @@ export function drawTow(g, b, el, c) {
     sign(g, 'fuel', x, b.y + 2.5, 9, GREEN.warn);
     return write(g, text, x + 14, b.y, w, 14, { font: 'tiny', color: GREEN.warn });
   }
-  const blow = tow.way === 'blow', count = Math.ceil(tow.left ?? 0), text = blow ? count ? 'SEBEZNIČENÍ ZA ' + count : 'SEBEZNIČENÍ' : '', lost = tow.cargo ? '-' + tow.cargo : '', wide = blow ? measure(text, 'tiny') : 9, w = 36 + wide + (lost && 9 + 10 + measure(lost, 'micro')), h = 14, mid = b.y + h / 2, lit = !c.live || Math.floor(c.time * (count ? 6 : 3)) % 2 > 0;
+  const blow = tow.way === 'blow', count = Math.ceil(tow.left ?? 0), text = blow ? count ? 'SEBEZNIČENÍ ZA ' + count : 'SEBEZNIČENÍ' : '', lost = tow.cargo && (!blow || tow.over) ? '-' + tow.cargo : '', wide = blow ? measure(text, 'tiny') : 9, w = 36 + wide + (lost && 9 + 10 + measure(lost, 'micro')), h = 14, mid = b.y + h / 2, lit = !c.live || Math.floor(c.time * (count ? 6 : 3)) % 2 > 0;
   let x = b.x + (b.w - w) / 2;
   sign(g, 'fuel', x, mid - 4.5, 9, lit ? GAUGES.low : GAUGES.track);
   write(g, blow ? '[K]' : '[B]', x + 15, b.y, 60, h, { font: 'tiny', color: blow ? GREEN.warn : GREEN.main });
