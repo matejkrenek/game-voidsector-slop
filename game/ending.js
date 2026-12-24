@@ -9,8 +9,7 @@ import { baseOf } from '../ships/sizes.js';
 import { effectAt } from '../ships/weapons.js';
 import { shardSprite } from '../art/shards.js';
 import { clamp, mix, part, turnTo } from './films.js';
-import { redden, speakerOf } from './opening.js';
-import { roomFor } from '../data/characters.js';
+import { NAMES, PITCH, redden } from './opening.js';
 import { partsNow, realTime } from './timeline.js';
 import { bolt, drawTunnel } from './tunnel.js';
 
@@ -119,7 +118,6 @@ export function createEnding(stage, pilot, { radio, from, world, after }) {
     // wait = a promise, the picture stays black until then, but not for long
     begin({ wait } = {}) {
       film = prepare(); t = time = 0; data.title = false; data.roll = null; held = wait ? WAIT : 0;
-      film.lines = LINES.map(([, who, id], i) => { const text = lineOf(id); radio.prepare(speakerOf(who), text, roomFor(LINES, i)); return text; });
       wait?.then(() => { held = 0; });
       camera.follow(null, { now: false }); camera.wantZoom = null;
       stage.particles.clear();
@@ -139,7 +137,7 @@ export function createEnding(stage, pilot, { radio, from, world, after }) {
       const cut = now(T.jump) || now(T.home), [me] = film.crew;
       if (cut) stage.particles.clear();
       place(dt, cut);
-      film.lines.forEach((text, i) => { if (now(LINES[i][0])) radio.say(speakerOf(LINES[i][1]), text, 0, roomFor(LINES, i)); });
+      for (const [at, who, id] of LINES) if (now(at)) { const i = +who || 0, other = who === 'double'; radio.say({ name: other ? 'Ty?' : NAMES[i], voice: PITCH[i] * (other ? 0.72 : 1) }, lineOf(id), 0); }
       if (data.radio) radio.update(dt, [], null);
       film.shards.forEach((s, i) => { if (now(wakes(i))) { const { x, y } = film.start.drive; stage.particles.play('power-up', x, y, { scale: 0.8 }); sfx.play('power-up', { vol: 0.5, rate: 0.8 + i * 0.1 }); } });
       if (now(T.jump - 2.4)) sfx.play('jump-charge', { vol: 0.7 });
