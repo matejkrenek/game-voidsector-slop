@@ -1,9 +1,10 @@
 // Pictures of what was left in space long ago: wrecks of ships and abandoned stations, put together from the same parts as living ones (ships/build.js, game/architect.js), then broken, burnt and faded. All of it is given by the seed.
-import { cellsOf, compose, composeBuilding, noise, random, spriteOf } from 'engine';
+import { cellsOf, compose, composeBuilding, noise, picture, random, spriteOf } from 'engine';
 import { design } from '../game/architect.js';
 import { hullOf, hulls, randomBuild } from '../ships/build.js';
 import { inSize } from '../ships/sizes.js';
 import { atOnce } from './pixels.js';
+import { labels, sectionsOf } from './sections.js';
 
 const ROOM = 12, CELL = 16, LEAST = 1500;   // free space around a wreck for what has come off it, a square of a building, how large a ship of the enemy has to be for a wreck (px of its picture)
 const FADE = 0.72, WARM = [1.1, 1, 0.88], LIGHT = 1.3, SPARK = 70, DEAD = 0.34;   // how grey it gets, the tint of dust, how bright. What is more colourful than SPARK was a light, this much of it is left
@@ -28,7 +29,7 @@ function* age(canvas, seed, holes) {
   g.putImageData(out, 0, 0);
   return canvas;
 }
-// The wreck of a ship of the player's kind, or of a large one of the enemy farther away: it broke in two and the halves drift apart. Returns { canvas, r, spot: [x, y] between the halves, from the middle of the picture }
+// The wreck of a ship of the player's kind, or of a large one of the enemy farther away: it broke in two and the halves drift apart. Returns { canvas, r, spot: [x, y] between the halves, from the middle of the picture, sections and rest: what it is cut into (sections.js) }
 export const wreckOf = (...of) => atOnce(wrecking(...of));
 export function* wrecking(seed, zone = 1) {
   const rnd = random(seed, 'wreck'), kinds = hulls().filter(h => h.part === 'hull' || h.w * h.h > LEAST), mine = kinds.filter(h => h.part === 'hull'), one = rnd.pick(zone < 2 || rnd() < 0.7 ? mine : kinds);
@@ -36,22 +37,30 @@ export function* wrecking(seed, zone = 1) {
   yield;
   const { parts } = randomBuild(hull, rnd);
   yield;
-  const ship = compose(hull, parts).canvas;
+  const whole = compose(hull, parts), ship = whole.canvas, named = labels(whole, part => picture({ ...part, turns: 0 }));
   yield;
-  const w = ship.width, h = ship.height, cut = h * (0.4 + rnd() * 0.2), slope = (rnd() - 0.5) * 0.9, gap = 5 + rnd() * 6, side = Math.ceil(Math.hypot(w, h)) + ROOM * 2 + 10, all = canvasOf(side, side), g = all.getContext('2d', { willReadFrequently: true }), rough = Array.from({ length: Math.ceil(w / 3) + 1 }, () => (rnd() - 0.5) * 6);
+  const w = ship.width, h = ship.height, cut = h * (0.4 + rnd() * 0.2), slope = (rnd() - 0.5) * 0.9, gap = 5 + rnd() * 6, side = Math.ceil(Math.hypot(w, h)) + ROOM * 2 + 10, all = canvasOf(side, side), g = all.getContext('2d', { willReadFrequently: true }), marks = canvasOf(side, side), z = marks.getContext('2d', { willReadFrequently: true }), rough = Array.from({ length: Math.ceil(w / 3) + 1 }, () => (rnd() - 0.5) * 6);
   g.imageSmoothingEnabled = false;
   g.translate(side / 2, side / 2); g.rotate(rnd() * Math.PI * 2);
+  z.imageSmoothingEnabled = false;
   for (const s of [-1, 1]) {
-    const half = canvasOf(w, h), q = half.getContext('2d');
-    q.drawImage(ship, 0, 0);
-    for (let x = 0; x < w; x++) { const y = Math.round(cut + (x - w / 2) * slope + rough[Math.floor(x / 3)]); if (s < 0) q.clearRect(x, y, 1, h); else q.clearRect(x, 0, 1, y); }
+    const broken = from => {
+      const half = canvasOf(w, h), q = half.getContext('2d');
+      q.drawImage(from, 0, 0);
+      for (let x = 0; x < w; x++) { const y = Math.round(cut + (x - w / 2) * slope + rough[Math.floor(x / 3)]); if (s < 0) q.clearRect(x, y, 1, h); else q.clearRect(x, 0, 1, y); }
+      return half;
+    }, half = broken(ship), flat = broken(named.canvas);
+    if (s > 0) { const q = flat.getContext('2d'); q.globalCompositeOperation = 'lighter'; q.globalAlpha = 1; const blue = canvasOf(w, h), b = blue.getContext('2d'); b.drawImage(flat, 0, 0); b.globalCompositeOperation = 'source-in'; b.fillStyle = '#0000c8'; b.fillRect(0, 0, w, h); q.drawImage(blue, 0, 0); }
     g.save(); g.translate(s * (rnd() - 0.3) * 6, s * gap); g.rotate(s * (0.08 + rnd() * 0.3));
+    z.setTransform(g.getTransform()); z.drawImage(flat, -Math.round(w / 2), -Math.round(h / 2));
     g.drawImage(half, -Math.round(w / 2), -Math.round(h / 2)); g.restore();
   }
   // Scraps around it
   for (let i = 0; i < 9; i++) { const a = rnd() * 6.3, d = side * (0.12 + rnd() * 0.3), n = 1 + Math.floor(rnd() * 3); g.fillStyle = rnd.pick(['#355a48', '#243f32', '#2b4a3b']); g.fillRect(Math.round(Math.cos(a) * d), Math.round(Math.sin(a) * d), n, 1 + Math.floor(rnd() * 2)); }
   const at = (cut - h / 2) * 0.6, m = g.getTransform();
-  return { canvas: yield* age(all, seed, rnd() * 0.2), r: side / 2 - ROOM, spot: [-m.c * -at, m.d * at] };
+  const old = yield* age(all, seed, rnd() * 0.2);
+  yield;
+  return { canvas: old, ...sectionsOf(old, marks, named.list), r: side / 2 - ROOM, spot: [-m.c * -at, m.d * at] };
 }
 // An abandoned station: an outpost that has lost some of its blocks. Returns { canvas, r, spot: where one of them was, x, y: the middle of the picture from that of the core, walls: as in game/walls.js }
 export const stationOf = seed => atOnce(stationing(seed));

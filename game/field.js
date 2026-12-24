@@ -30,12 +30,13 @@ const RANGE = 750, SHOT = 0.004;   // range of the compass, how many seconds of 
 const PLAIN = { hard: 0.7, color: '#6a7a74', hit: 'rock-hit', breaks: 'rock-break', hitEffect: 'rock-hit', breakEffect: 'rock-dust' };   // stone without ore
 const TOUGH = 90, SPEAKS = 3.5, WIDER = [1, 1, 1.35, 1.8];   // what the beam cannot cut is mined the last, seconds between two messages about it, how wide the beam of a level is
 const TAU = Math.PI * 2, between = (a, b) => a + Math.random() * (b - a), known = id => id && effectOf(id) ? id : null;
+const WRECK = { hard: 1, color: '#ff9a3c', hit: 'base-weld' };   // a section of a wreck, see salvage.js
 const materialOf = id => (id && rowOf('materials', id)) || PLAIN;
 const toughness = (r, id) => (0.35 + r * 0.07) * materialOf(id).hard;   // seconds of the beam
 
 // level() = that of the mining beam, a material may need a higher one (`beam` in Materials). Without it the beam cuts everything
-// crash = from crash.js, what a blow does to the ship. Without it asteroids only stop it. onOpen(find, x, y) = an asteroid with something inside has fallen apart (plant). buried(planet) = { material: how much of it is left on its ground }
-export function createField(stage, pilot, { crash = () => null, onOre, onOpen = () => {}, buried = () => ({}), level = () => TOP } = {}) {
+// crash = from crash.js, what a blow does to the ship. Without it asteroids only stop it. onOpen(find, x, y) = an asteroid with something inside has fallen apart (plant). salvage() = from salvage.js, wrecks that can be cut. buried(planet) = { material: how much of it is left on its ground }
+export function createField(stage, pilot, { crash = () => null, onOre, onOpen = () => {}, buried = () => ({}), level = () => TOP, salvage = null } = {}) {
   const { fx, sfx, camera, particles, data } = stage, ship = pilot.body, floating = createPool(), landed = createPool(), shapes = new Map(), pieces = new Map(), made = new Set(), whole = new Map(), globes = new Map(), grid = createGrid(96);
   let ores = floating, soil = null;   // pieces of ore that are there now: those in space wait while the ship is over the ground of a planet, see ground(). soil: what can be mined there, shaped like a planet
   let seed = 1, cells = new Map(), left = new Map(), changed = new Set(), rocks = [], planets = [], old = 0, kept = 0, beam = null, target = null, tick = 0, spoke = 0, told = false, biomes = null, scatter = null, alone = null, eye = null;   // eye: { x, y } the middle of what is known instead of the ship, alone: a biome shown on its own in the Biomes view
@@ -218,7 +219,7 @@ export function createField(stage, pilot, { crash = () => null, onOre, onOpen = 
   const has = (o, i) => !o.keep || o.keep.includes(i);
   // Where a stone of an asteroid or of the ground is in the world
   const placeOf = (o, s) => { if (o.spots) return [o.x + s.x, o.y + s.y]; const c = Math.cos(o.rot), n = Math.sin(o.rot); return [o.x + s.x * c - s.y * n, o.y + s.x * n + s.y * c]; };
-  const partsOf = o => o.planet ? [] : o.spots ? o.spots.filter(s => s.health > 0) : o.stones?.filter(s => has(o, s.i)) ?? [];
+  const partsOf = o => o.hulk ? salvage().free(o) : o.planet ? [] : o.spots ? o.spots.filter(s => s.health > 0) : o.stones?.filter(s => has(o, s.i)) ?? [];
   // Is there ore on it? What has not been seen yet is judged by its row
   const rich = o => o.stones || o.planet ? partsOf(o).some(s => s.material) : Object.values(o.row.materials ?? {}).some(n => n > 0);
   // Is a material on it, or on the ground of a planet? Every material of a kind has a stone, unless there are fewer stones than materials
@@ -229,8 +230,8 @@ export function createField(stage, pilot, { crash = () => null, onOre, onOpen = 
     if (!o.keep && Math.round(o.row.stones) >= Object.values(o.row.materials).filter(n => n > 0).length) return true;
     return kindOf(o).stones.some((s, i) => has(o, i) && s.material === id);
   }
-  const tool = () => tuned('beam', level()), tough = s => !!s.material && (materialOf(s.material).beam ?? 1) > level();   // too tough for the ship of the player
-  const isGone = ({ o, s }) => s.health <= 0 || (o.spots ? o !== soil : !rocks.includes(o) || !has(o, s.i));
+  const tool = () => tuned('beam', level()), tough = s => (s.beam ?? (s.material ? materialOf(s.material).beam ?? 1 : 0)) > level();   // too tough for the ship of the player
+  const isGone = ({ o, s }) => s.health <= 0 || !o.hulk && (o.spots ? o !== soil : !rocks.includes(o) || !has(o, s.i));
   // The nearest thing to mine, rather in front of the ship and rather with ore. The one being mined is held until it is out of reach
   function aim(reach) {
     const [nx, ny] = pilot.noseAt(), away = (o, s) => { const [x, y] = placeOf(o, s); return Math.hypot(x - nx, y - ny) - s.r; };
@@ -239,11 +240,11 @@ export function createField(stage, pilot, { crash = () => null, onOre, onOpen = 
       if (away(target.o, target.s) < reach * 1.15) return target;
     }
     let best = null, least = Infinity;
-    for (const o of soil ? [soil] : ores === landed ? [] : rocks) {
+    for (const o of soil ? [soil] : ores === landed ? [] : [...rocks, ...salvage?.().around ?? []]) {
       if (!o.sprite || Math.hypot(o.x - nx, o.y - ny) > reach + o.r) continue;
       for (const s of partsOf(o)) {
         const d = away(o, s), [x, y] = placeOf(o, s), turn = Math.abs(Math.atan2(Math.sin(Math.atan2(y - ship.y, x - ship.x) - ship.rot), Math.cos(Math.atan2(y - ship.y, x - ship.x) - ship.rot)));
-        const cost = Math.max(0, d) + turn * 28 + (tough(s) ? TOUGH : s.material ? 0 : 60);
+        const cost = Math.max(0, d) + turn * 28 + (tough(s) ? TOUGH : s.material || o.hulk ? 0 : 60);
         if (d < reach && cost < least) { least = cost; best = { o, s }; }
       }
     }
@@ -261,6 +262,7 @@ export function createField(stage, pilot, { crash = () => null, onOre, onOpen = 
   function mine(o, s, power, by = null) {
     if (!by && tough(s)) return;   // neither shots nor crashes of the player get it out
     const before = s.health, m = materialOf(s.material);
+    if (o.hulk) { if ((s.health -= power) <= 0) salvage().cut(o, s); return; }
     if (o !== soil) changed.add(o.cell);
     s.health -= power;
     if (s.health > 0) { if (before > s.full / 2 && s.health <= s.full / 2) { const [x, y] = placeOf(o, s); sfx.play('rock-crack', { x, y, vol: 0.6 }); } return; }
@@ -298,18 +300,19 @@ export function createField(stage, pilot, { crash = () => null, onOre, onOpen = 
     const all = tough(s) ? [s] : partsOf(o).filter(tough);
     if (!all.length || stage.time < spoke) return;
     spoke = stage.time + SPEAKS;
-    const m = materialOf(all[0].material), [x, y] = placeOf(o, all[0]);
-    particles.say(`${nameOf('materials', m).toUpperCase()}: CHCE TĚŽIČKU ${NUMERALS[m.beam]}`, x, y - all[0].r - 6, { color: '#ffb52e', font: 'tiny', rise: 12, life: 2.2 });
+    const m = o.hulk ? { beam: all[0].beam } : materialOf(all[0].material), [x, y] = placeOf(o, all[0]);
+    particles.say(`${o.hulk ? 'VRAK' : nameOf('materials', m).toUpperCase()}: CHCE TĚŽIČKU ${NUMERALS[m.beam]}`, x, y - all[0].r - 6, { color: '#ffb52e', font: 'tiny', rise: 12, life: 2.2 });
     sfx.play('weapon-empty', { x, y, vol: 0.6 });
   }
   // One step of the beam from the nose of a ship: { t, x, y, color, sound: how loud it is heard in this step }. power = against that of the tool
   function burn(beam, [nx, ny], o, s, dt, power = 1, by) {
-    const row = by ? rowOf('tools', 'beam') : tool(), m = materialOf(s.material), [x, y] = placeOf(o, s), a = Math.atan2(y - ny, x - nx), before = beam.t;
+    const row = by ? rowOf('tools', 'beam') : tool(), m = o.hulk ? { ...WRECK, color: s.color } : materialOf(s.material), [x, y] = placeOf(o, s), a = Math.atan2(y - ny, x - nx), before = beam.t;
     beam.t += dt; beam.color = m.color;
     if (by && Math.floor(before / 0.4) !== Math.floor(beam.t / 0.4)) beam.sound = 0.15;
     // It burns the near side of the stone and wanders over it
     const side = Math.sin(beam.t * 5.3) * s.r * 0.35, deep = Math.min(o.spots ? 0 : s.r * 0.55, Math.hypot(x - nx, y - ny));
     beam.x = x - Math.cos(a) * deep - Math.sin(a) * side; beam.y = y - Math.sin(a) * deep + Math.cos(a) * side;
+    if (o.hulk) [beam.x, beam.y] = salvage().seamAt(o, s, 1 - s.health / s.full);   // along the seam
     if (known(row.effect)) fx.stream(row.effect, beam.x, beam.y, dt, { angle: a, scale: by ? 1 : WIDER[level()], tint: m.color, vx: o.vx ?? 0, vy: o.vy ?? 0, quiet: !!by });
     if (beam.sound && m.hit) sfx.play(m.hit, { x: beam.x, y: beam.y, vol: beam.sound });
     beam.sound = 0;
@@ -395,9 +398,9 @@ export function createField(stage, pilot, { crash = () => null, onOre, onOpen = 
         room -= n; p.n -= n;
         if (!p.n) ores.remove(p);
         data[p.material] = (data[p.material] ?? 0) + n;
-        onOre?.(n);
+        if (m) onOre?.(n);
         if (m?.pickup) sfx.play(m.pickup, { x: p.x, y: p.y });
-        particles.say('+' + n, p.x, p.y - 8, { color: m?.color, font: 'tiny', rise: 18 });
+        particles.say('+' + n, p.x, p.y - 8, { color: wareOf(p.material)?.color, font: 'tiny', rise: 18 });
       } else if (d > CELL * REACH) ores.remove(p);
     }
   }
@@ -442,7 +445,7 @@ export function createField(stage, pilot, { crash = () => null, onOre, onOpen = 
     let busy = false;
     for (const o of [...planets, ...rocks]) if (!o.sprite && camera.sees(o.x, o.y, o.r + NEAR) && (!busy || camera.sees(o.x, o.y, o.r))) { show(o); busy = true; }
   }
-  function drawOres(g, alpha) { for (const p of ores) if (p.sprite) { g.glow(p.px + (p.x - p.px) * alpha, p.py + (p.y - p.py) * alpha, 7, materialOf(p.material).color, { alpha: 0.35 }); g.object(p, alpha); } }
+  function drawOres(g, alpha) { for (const p of ores) if (p.sprite) { g.glow(p.px + (p.x - p.px) * alpha, p.py + (p.y - p.py) * alpha, 7, wareOf(p.material)?.color ?? PLAIN.color, { alpha: 0.35 }); g.object(p, alpha); } }
   const api = {
     // Everything needed to have the same space again: { seed, changes }
     get state() { return { seed, old, kept, changes: changes() }; },
@@ -535,7 +538,9 @@ export function createField(stage, pilot, { crash = () => null, onOre, onOpen = 
     // The asteroid around the ship with a planted thing, or null
     holder: find => rocks.find(o => o.find === find) ?? null,
     // Is there ore that the ship could mine right now and does not?
-    get offers() { return !!target && !beam && !!target.s.material && !tough(target.s) && data.max_cargo > heldOf(data); },
+    get offers() { return !!target && !beam && (!!target.s.material || !!target.o.hulk) && !tough(target.s) && data.max_cargo > heldOf(data); },
+    // Is it a wreck?
+    get salvages() { return !!target?.o.hulk; },
     // Planets around the ship
     get planets() { return planets; },
     // Asteroids and pieces of ore around it, for the scanner (readings.js)
@@ -571,6 +576,10 @@ export function createField(stage, pilot, { crash = () => null, onOre, onOpen = 
     toss(id, n, from, to) {
       const a = Math.atan2(to.y - from.y, to.x - from.x) + between(-0.2, 0.2), v = Math.hypot(to.x - from.x, to.y - from.y) * 1.3 + between(40, 80);
       ores.add({ x: from.x + Math.cos(a) * from.r * 0.6, y: from.y + Math.sin(a) * from.r * 0.6, vx: from.vx + Math.cos(a) * v, vy: from.vy + Math.sin(a) * v, rot: 0, r: 4, sprite: piece(id, ''), material: id, n, by: null, wait: 0.2, t: Math.random() * 9 });
+    },
+    // Goods that fly out of something
+    spray(id, n, x, y) {
+      for (let i = 0; i < n; i++) { const a = Math.random() * TAU, v = between(20, 60); ores.add({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, rot: 0, r: 4, sprite: piece(id, ''), material: id, n: 1, by: null, wait: 0.6, t: Math.random() * 9 }); }
     },
     // The beam from the nose of a ship
     drawBeam(g, [nx, ny], { x, y, color }, wide = 1) {

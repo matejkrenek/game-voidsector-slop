@@ -10,7 +10,7 @@ export function createActions(stage, { free, danger, field, talk, visiting, visi
   function now() {
     const { near } = talk, { scan } = data, pad = input.way === 'pad', touch = input.way === 'touch', hands = free() && (!visiting.on || visiting.ground), list = [];
     // On a touch screen the ship mines and scans fragments by itself
-    if (hands && !touch && field.offers && !danger()) list.push({ id: 'mine', key: pad ? 'LB' : 'R', text: 'TĚŽIT' });
+    if (hands && !touch && field.offers && !danger()) list.push({ id: 'mine', key: pad ? 'LB' : 'R', text: field.salvages ? 'ROZEBRAT' : 'TĚŽIT' });
     if (hands && !touch && scan && !scan.idle && scan.able && !scan.inside && !scan.lost && !scan.part) list.push({ id: 'scan', key: pad ? 'BACK' : 'T', text: 'SKENOVAT' });
     // Recruited pilots fly beside the ship all the time, so they are not offered
     if (hands && !visiting.on && near && !near.ours) list.push({ id: 'talk', key: pad ? 'BACK' : 'F', text: near.trader ? 'OBCHODOVAT' : 'PROMLUVIT', run: () => talk.ask() });

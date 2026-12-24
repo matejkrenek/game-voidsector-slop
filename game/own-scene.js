@@ -12,7 +12,7 @@ const FLASH = 0.07, OPENS = 0.9, DARK = 0.62, LIGHT = [0.8, 0.6];   // the part 
 const TEXTS = ['settings', 'controls', 'credits'];
 const clamp = v => Math.max(0, Math.min(1, v)), ease = v => v * v * v * (v * (v * 6 - 15) + 10), mix = (a, b, k) => a + (b - a) * k;
 
-export function createOwnScene(stage, { pilot, base, field, finds, allies, sites, turrets }) {
+export function createOwnScene(stage, { pilot, base, field, finds, salvage, allies, sites, turrets }) {
   const { camera, data } = stage, ship = pilot.body, eye = { x: 0, y: 0, px: 0, py: 0 }, look = createLook({ sprite: ship.sprite, r: 0, size: 1 }, stage);
   let on = false, trip = null, black = 0, dark = 0, light = LIGHT[0], stale = false;   // trip: { from, to(), t, long, far, home: to the ship, done }, stale: sprites or tables have changed since the world was loaded
   look.fix('lines');
@@ -89,7 +89,7 @@ export function createOwnScene(stage, { pilot, base, field, finds, allies, sites
       black = Math.max(0, black - dt / OPENS);
       dark += ((TEXTS.includes(stage.ui.screen) ? DARK : 0) - dark) * (1 - Math.exp(-dt * 5));
       Object.assign(ship, { px: ship.x, py: ship.y, prot: ship.rot });
-      field.wait(dt); finds.wait(); base.wait(dt); sites.wait(dt); turrets.update(dt); allies.wait(dt);
+      field.wait(dt); finds.wait(); salvage.wait(); base.wait(dt); sites.wait(dt); turrets.update(dt); allies.wait(dt);
       if (trip) fly(dt); else put(menu());
     },
     // Stars that fly by at light speed

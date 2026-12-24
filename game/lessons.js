@@ -12,7 +12,7 @@ const FLOWN = 260, BRAKED = 0.4, HURT = 0.5, LOW = 0.45, HOT = 0.35;   // px and
 const far = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 
 // free() = the ship is in the hands of the player, level() = of the mining beam
-export function createLessons(stage, pilot, { free, base, field, targets, blueprints, level }) {
+export function createLessons(stage, pilot, { free, base, field, targets, blueprints, salvage, level }) {
   const { data, input, sfx } = stage, ship = pilot.body;
   let known = new Set(), now = null, t = 0, praise = 0, leaves = 0, wait = 0, look = 0, ore = null, did = {};   // now: the lesson that is shown, t: for how long, praise and leaves: what is left of its end. ore: the nearest stone to mine, { angle, far, near }. did: what the player has done so far, what can be told only over some time
   const can = id => !!data.abilities?.[id], based = () => base.built, knows = id => known.has(id);
@@ -59,6 +59,7 @@ export function createLessons(stage, pilot, { free, base, field, targets, bluepr
     pulse: { when: () => can('pulse'), done: () => can('pulse') && data.abilities.pulse.on, long: 20 },
     light: { when: () => can('light'), done: () => pilot.move === 'light', long: 20 },
     guard: { when: () => can('guard'), time: 7 },
+    wreck: { when: () => field.offers && field.salvages, done: () => salvage.cuts > 0, long: 25 },
     trader: { when: () => !!data.trader?.near, done: () => did.traded, long: 20 },
     planet: { when: () => data.visit === 'NAVŠTÍVIT', done: () => data.surface, long: 15 },
     low: { when: () => data.depth === 'NÍŽ', done: () => data.depth === 'VÝŠ', long: 20 },
