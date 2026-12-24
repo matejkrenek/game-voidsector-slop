@@ -11,7 +11,7 @@ export default {
     { k: 'surface', label: 'Surface', type: 'select', options: Object.entries(SURFACES) },
     { k: 'second', label: 'Second colour', type: 'color', when: r => r.surface !== 'bare' }, { k: 'cover', label: 'How much of it', type: 'range', when: r => r.surface !== 'bare' },
     { k: 'craters', label: 'Craters', type: 'range', min: 0, max: 14, step: 1 }, { k: 'ring', label: 'Ring', type: 'check' }, { k: 'ringColor', label: 'Ring colour', type: 'color', when: r => r.ring },
-    { k: 'materials', label: 'Materials to mine', type: 'mix', table: 'materials' }, { k: 'deposits', label: 'Places to mine', type: 'range', max: 14, step: 1 }, { k: 'common', label: 'How often in the game, among the same rarity', type: 'range', max: 10, step: 0.1 },
+    { k: 'materials', label: 'Materials on its ground', type: 'mix', table: 'materials' }, { k: 'deposits', label: 'Large deposits on its ground', type: 'range', max: 14, step: 1 }, { k: 'common', label: 'How often in the game, among the same rarity', type: 'range', max: 10, step: 0.1 },
     { k: 'climate', label: 'Where around a sun', type: 'select', options: [['', 'Anywhere'], ['hot', 'Near it'], ['mild', 'In the middle'], ['cold', 'Far from it']] }
   ],
   rows: [
@@ -27,11 +27,11 @@ export default {
     planet('coral', 'Coral', 58, 'bands', '#c25878', '#f0a08a', { ring: true, ringColor: '#f0c0b0', materials: { plasma: 1 }, common: 0, rarity: 'rare' }), planet('lagoon', 'Lagoon', 48, 'land', '#2a7fa8', '#58d0a8', { materials: { crystal: 2, iron: 1 }, common: 0, rarity: 'rare' }),
     planet('amethyst', 'Amethyst', 72, 'swirl', '#6a3fa8', '#b878e8', { cover: 0.4, materials: { crystal: 1, dark: 1 }, deposits: 7, common: 0, rarity: 'rare' }), planet('honey', 'Honey', 38, 'swirl', '#c88a30', '#f0cc68', { materials: { gold: 1, iron: 2 }, deposits: 4, common: 0, rarity: 'rare' }), planet('mint', 'Mint', 34, 'caps', '#4aa890', '#c8f0dc', { materials: { crystal: 1 }, deposits: 4, common: 0, rarity: 'rare' }),
     // Of guardians (guardians.js), there is only one of each
-    planet('hive-world', 'Hive world', 72, 'cracks', '#4a3626', '#e08f24', { cover: 0.35, craters: 6, materials: { crystal: 1, plasma: 1 }, deposits: 0, common: 0, rarity: 'legendary' }),
-    planet('foundry-world', 'Foundry world', 78, 'plates', '#3d3a3c', '#d8642a', { cover: 0.6, craters: 2, materials: { titanium: 1, iron: 1 }, deposits: 0, common: 0, rarity: 'legendary' }),
-    planet('leviathan-world', 'Leviathan world', 88, 'swirl', '#1c3630', '#4f7f34', { cover: 0.3, materials: { uranium: 1, crystal: 1 }, deposits: 0, common: 0, rarity: 'legendary' }),
-    planet('cathedral-world', 'Cathedral world', 82, 'bands', '#2e2742', '#5a4688', { cover: 0.4, craters: 5, materials: { dark: 1, gold: 1 }, deposits: 0, common: 0, rarity: 'legendary' }),
-    planet('twin-world', 'Twin world', 74, 'caps', '#1f4148', '#3f8f86', { cover: 0.45, materials: { heart: 1, amber: 1 }, deposits: 0, common: 0, rarity: 'legendary' })
+    planet('hive-world', 'Hive world', 72, 'cracks', '#4a3626', '#e08f24', { cover: 0.35, craters: 6, materials: { crystal: 1, plasma: 1 }, deposits: 6, common: 0, rarity: 'legendary' }),
+    planet('foundry-world', 'Foundry world', 78, 'plates', '#3d3a3c', '#d8642a', { cover: 0.6, craters: 2, materials: { titanium: 1, iron: 1 }, deposits: 6, common: 0, rarity: 'legendary' }),
+    planet('leviathan-world', 'Leviathan world', 88, 'swirl', '#1c3630', '#4f7f34', { cover: 0.3, materials: { uranium: 1, crystal: 1 }, deposits: 6, common: 0, rarity: 'legendary' }),
+    planet('cathedral-world', 'Cathedral world', 82, 'bands', '#2e2742', '#5a4688', { cover: 0.4, craters: 5, materials: { dark: 1, gold: 1 }, deposits: 6, common: 0, rarity: 'legendary' }),
+    planet('twin-world', 'Twin world', 74, 'caps', '#1f4148', '#3f8f86', { cover: 0.45, materials: { heart: 1, amber: 1 }, deposits: 6, common: 0, rarity: 'legendary' })
   ],
   look: planetSprite
 };

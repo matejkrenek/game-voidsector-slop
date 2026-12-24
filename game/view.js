@@ -494,11 +494,12 @@ export function createGameView(root) {
       blasts = createBlasts(stage);
       stage.track(...blasts.pools);
       stage.sfx.prepare(blastSounds());
-      field = createField(stage, pilot, { crash: () => crash, onOre(n) { tally.add('ore', n); lessons.mined(); }, level: () => owned.level('beam'), onOpen: (...at) => finds.free(...at) });
+      field = createField(stage, pilot, { crash: () => crash, onOre(n) { tally.add('ore', n); lessons.mined(); }, level: () => owned.level('beam'), onOpen: (...at) => finds.free(...at), buried: planet => lodes?.buried(planet) ?? {} });
       visiting = createVisit(stage, pilot, field, {
         mined: planet => sites.on(planet),
         gate(planet) { const row = lairs.on(planet), missing = row ? lairs.lacks(row) : []; return row && { text: missing.length ? 'CHYBÍ ' + missing[0] : 'DO ARÉNY', shut: missing.length > 0 && !(settings.debug && dev.on) }; },
         arena(planet) { const row = lairs.on(planet); return row && { r: row.arena }; },
+        lodes: planet => lodes.on(planet),
         steer: () => arena.on ? crash.input : null, wild: () => arena.wild,
         begun() { const row = lairs.on(visiting.planet); if (row) { arena.begin(row); stage.music.prepare(arena.songs); } else lodes.begin(visiting.planet); if (stage.data.radio) radio.stop(); Object.assign(stage.data, { scan: null, trader: null, sensor: null, trail: null, goal: null, needs: [], contacts: [] }); suns.leave(); gates.leave(); grounded = true; stage.show('visit'); stage.music.linger(3); tune(); },
         landed() { field.land(true); stage.show('hud'); if (arena.on) arena.enter(); },
@@ -550,7 +551,7 @@ export function createGameView(root) {
       steps = createSteps(stage, { base, blueprints, owned, pilot, robots, factory: () => factory, home: { drive, shards, over: () => finished } });
       field.foes = strongholds.near;
       archive = createArchive(stage, { blueprints, pins, biome: () => visiting.on ? null : field.cosmos?.at(pilot.body.x, pilot.body.y), stocked: () => base.built, looks: { enemy: id => targets.picture(id), pilot: id => allies.picture(id), blueprint: dock.pictureOf } });
-      const all = createReadings(stage, { field, targets, allies, merchants, strongholds, sites, base, finds, blueprints, ship: pilot.body, level: () => owned.level('beam') }), readings = { things: () => visiting.on ? [] : all.things() };   // over the ground there are only fragments
+      const all = createReadings(stage, { field, targets, allies, merchants, strongholds, sites, base, finds, blueprints, lodes, ship: pilot.body, level: () => owned.level('beam') }), readings = { things: () => visiting.on ? [] : all.things() };   // over the ground there are only fragments
       scanner = createScanner(stage, pilot, field, blueprints, finds, readings, archive);
       arena = createArena(stage, pilot, visiting, field, { player, crash: () => crash, blasts, radio, lairs, onKill: () => tally.add('kills') });
       crash = createCrash(stage, pilot, player, { targets: { get pool() { return visiting.on ? arena.targets.pool : targets.pool; }, hurt: (...a) => (visiting.on ? arena.targets : targets).hurt(...a) }, allies: { get foes() { return visiting.on ? [] : allies.foes; } }, safe: () => base.busy });

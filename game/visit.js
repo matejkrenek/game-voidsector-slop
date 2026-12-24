@@ -18,6 +18,7 @@ const ROUND = 0.5, FLAT = 0.45, SKY = '#05060c';   // the planet as a ball: its 
 const SINK = 1.5, FALL = 110;   // between the two heights: seconds, how fast the ship flies meanwhile (px/s of the picture)
 const DRILLS = 128, SLIDE = 9, LIFT = [0.1, 0.62], RING = [2, 4], BEAM = '#7af0a4';   // of a mining ring: px of the high map between its lasers, how fast it turns (px/s), how much nearer than the ground and how large it looks from high and from low
 const ENTRY = 0.72;   // how far from the middle of an arena the ship comes out, in parts of its radius
+const BEFORE = 45;   // how far in front of a deposit the ship comes out (px of the high map)
 const BESIDE = 34;   // how far from its trench a ring hangs, so that the lasers and the trench are seen (px of the high map)
 const PUFFS = 4, FLYING = (() => { const rnd = random('visit'); return Array.from({ length: 52 }, (_, i) => ({ i, a: rnd() * Math.PI * 2, at: (i + rnd()) / 52 })); })(), HOT = ['#fff0c0', '#ffb35c', '#ff7a3c', '#c4502a'];
 
@@ -34,8 +35,8 @@ function cloud(i) {
 }
 
 // begun() = the film begins, landed() = the player has the ship over the ground, leaves() = the way back begins, back() = the ship is in space again, mined(planet) = { rings, mix } of its mining rings or null
-// gate(planet) = null | { text: what the key says, shut: the ship is not let in }, arena(planet) = null | { r } of a guardian, steer() = controls of the ship instead of the usual ones or null, wild() = is there a fight, so that leaving is running away
-export function createVisit(stage, pilot, field, { begun = () => {}, landed = () => {}, leaves = () => {}, back = () => {}, mined = () => null, gate = () => null, arena = () => null, steer = () => null, wild = () => false } = {}) {
+// gate(planet) = null | { text: what the key says, shut: the ship is not let in }, arena(planet) = null | { r } of a guardian, lodes(planet) = its deposits (lodes.js), steer() = controls of the ship instead of the usual ones or null, wild() = is there a fight, so that leaving is running away
+export function createVisit(stage, pilot, field, { begun = () => {}, landed = () => {}, leaves = () => {}, back = () => {}, mined = () => null, gate = () => null, arena = () => null, lodes = () => [], steer = () => null, wild = () => false } = {}) {
   const { camera, data, fx, sfx, input } = stage, ship = pilot.body, ground = createGround({ keep: 64 }), close = createGround({ keep: 40 });   // close: the low map
   let phase = '', t = 0, last = 0, held = 0, clock = 0, planet = null, map = null, from = null, film = null, near = null, told = new Set(), low = false, going = false, dig = null, ring = null;   // phase: '', 'down', 'ground', 'up', and 'sink', 'rise' between the heights. low = the ship measures by the low map, going = it leaves the planet once it is high, dig = what mines it, ring = the arena there. t = seconds of the film, last = its last step, from = where the ship was in space
   data.visit = data.depth = ''; data.surface = false;
@@ -152,11 +153,12 @@ export function createVisit(stage, pilot, field, { begun = () => {}, landed = ()
       film = { way: d > o.r * 0.35 ? Math.atan2(o.y - ship.y, o.x - ship.x) : ship.rot };
       dig = mined(o);
       ring = arena(o);
-      map = groundOf(o.row, [o.look, Math.round(o.x), Math.round(o.y)], dig, ring);
+      const ores = ring ? [] : lodes(o), first = ores.find(l => l.left > 0);
+      map = groundOf(o.row, [o.look, Math.round(o.x), Math.round(o.y)], dig, ring, ores);
       ground.enter(map.high); close.enter(map.low);
       if (dig) sfx.prepare(['beam-loop']);
       const { air, land } = row('visit');
-      film.at = ring ? polar([0, 0], film.way, -SPEED * (air + land) - ring.r * ENTRY) : map.pits.length ? polar([0, map.pits[0] + 52], film.way, -SPEED * (air + land)) : [0, 0];   // it comes out of the clouds by the first trench, or stops at the edge of an arena
+      film.at = ring ? polar([0, 0], film.way, -SPEED * (air + land) - ring.r * ENTRY) : map.pits.length ? polar([0, map.pits[0] + 52], film.way, -SPEED * (air + land)) : first ? polar([first.x / LOW, first.y / LOW], film.way, -SPEED * (air + land) - BEFORE) : [0, 0];   // it comes out of the clouds by the first trench or deposit, or stops at the edge of an arena
       go('down');
       begun();
     },
