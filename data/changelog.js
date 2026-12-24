@@ -1,6 +1,9 @@
 // Versions of the game and what is new in each, for the player, the newest first. The first one is the version of the game: the main menu shows it and the screen Changes lists them all (ui/changes.js).
 // Every change that a player can notice belongs here, the rule is in AGENTS.md. Texts are Czech, their English is in lang/en-changes.js. After a change run `npm run changelog`
 export default [
+  { version: '0.15.1', date: '2026-12-24', changes: [
+    'Na webu se hra stahuje v méně souborech a při načítání ukazuje, že se načítá'
+  ] },
   { version: '0.15.0', date: '2026-12-24', changes: [
     'V hlavním menu vedle verze je zpětná vazba: ohodnoť hru, napiš názor nebo nahlas chybu',
     'Po splněném cíli se hra občas zeptá na tři krátké otázky, jdou odmítnout'
