@@ -4,7 +4,8 @@
 // To unlock something from the code: learn('cannon'), with the id of its blueprint. It is saved with the game
 // The HUD reads data.notice: null | { id: of a sign, title, text, t: seconds since it came, long }, drawn by ui/scan.js on every screen of the game
 import { rowOf, rowsOf } from 'engine';
-import { nameOf, teaches } from '../data/names.js';
+import { nameOf, teaches, turretName } from '../data/names.js';
+import { tr } from '../lang/index.js';
 
 const LONG = 5;   // seconds of a notice
 const TABLES = { room: 'blocks', part: 'parts', size: 'sizes', site: 'sites', robots: 'robots', upgrade: 'upgrades' };
@@ -13,7 +14,7 @@ export const SIGNS = { dash: 'nitro', light: 'light', guard: 'guard', shockwave:
 // What a blueprint opens: { kind, id, row: of its table }
 export function thingOf({ opens: kind, [kind]: id }) { return { kind, id, row: rowOf(TABLES[kind] ?? (id === 'dash' ? 'moves' : 'abilities'), id) }; }
 // A blueprint is called like the thing, a turret so that it is not taken for a weapon of the ship
-export function blueprintName(row) { const { kind, id, row: thing } = thingOf(row), name = thing && nameOf(TABLES[kind] ?? (id === 'dash' ? 'moves' : 'abilities'), thing); return !thing ? row.name : thing.role === 'turret' ? 'Tureta ' + name.toLowerCase() : name; }
+export function blueprintName(row) { const { kind, id, row: thing } = thingOf(row), name = thing && nameOf(TABLES[kind] ?? (id === 'dash' ? 'moves' : 'abilities'), thing); return !thing ? row.name : thing.role === 'turret' ? turretName(name) : name; }
 // The maneuver that comes with a higher level of a part
 export function teachesOf(row) { const up = row.opens === 'upgrade' && thingOf(row).row; return up ? teaches(up.of, Number(up.level)) : undefined; }
 export const signOf = row => SIGNS[row.opens === 'upgrade' ? thingOf(row).row?.of : row.ability] ?? 'research';
@@ -47,7 +48,7 @@ export function createBlueprints(stage, { owned, lab }) {
       const r = row(id);
       if (!api.wants(id, i)) return;
       found.set(id, new Set([...found.get(id) ?? [], i]));
-      say(signOf(r), blueprintName(r).toUpperCase(), whole(r) ? 'BLUEPRINT JE CELÝ, VYZKOUMEJ HO V SÍDLE' : `ÚLOMEK ${got(id)}/${r.pieces}`);
+      say(signOf(r), blueprintName(r).toUpperCase(), whole(r) ? tr('BLUEPRINT JE CELÝ, VYZKOUMEJ HO V SÍDLE') : tr('ÚLOMEK {0}/{1}', got(id), r.pieces));
     },
     // --- Research. Lists for the overview: rows of the table with { got, left: seconds that are left at the level of the room }
     get lists() {
@@ -68,7 +69,7 @@ export function createBlueprints(stage, { owned, lab }) {
       data.research = r ? { name: blueprintName(r), left: Math.ceil((r.time - t) / (room.power ?? 1)), part: Math.min(1, t / Math.max(1, r.time)), more: queue.length - 1 } : null;   // for the HUD
       if (!r || (t += dt * (room.power ?? 1)) < r.time) return;
       learn(r.id);
-      say(signOf(r), 'VYZKOUMÁNO: ' + blueprintName(r).toUpperCase(), r.opens === 'ability' ? 'NOVÁ SCHOPNOST LODI' : r.opens === 'upgrade' ? ['VYLEPŠÍŠ V HANGÁRU', teachesOf(r)?.toUpperCase()].filter(Boolean).join(', ') : '');
+      say(signOf(r), tr('VYZKOUMÁNO: ') + blueprintName(r).toUpperCase(), r.opens === 'ability' ? tr('NOVÁ SCHOPNOST LODI') : r.opens === 'upgrade' ? [tr('VYLEPŠÍŠ V HANGÁRU'), teachesOf(r)?.toUpperCase()].filter(Boolean).join(', ') : '');
       sfx.play('unlock');
     },
     // Plain data for the saved game. Games saved before there were blueprints know everything

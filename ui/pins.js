@@ -4,6 +4,7 @@ import { GAUGES, GREEN } from './look.js';
 import { write } from './panel.js';
 import { sign } from './signs.js';
 import { ware } from './tip.js';
+import { tr } from '../lang/index.js';
 
 const ROW = 25, BAR = 90, DOWN = 20;   // DOWN: they make room for the research over them
 const OFF = 'ODEPNOUT', AGAIN = 400;   // AGAIN: ms before another one can be taken off, the next recipe moves under the pointer and a double click would take both
@@ -22,7 +23,7 @@ export function drawResearch(g, b, el, c) {
 const topOf = (data, b, i) => b.y + i * ROW + (data.research ? DOWN : 0);
 // For the runtime of the UI: the recipe whose name or pin is under the pointer, a click takes it off. Only that line, so that shots aimed past the prices are not lost. Once OFF is there, it can be clicked too
 export function pinAt(data, b, [x, y]) {
-  const i = (data.pins ?? []).findIndex(({ name }, i) => { const top = topOf(data, b, i); return y >= top - 1 && y < top + 12 && x >= b.x - 3 && x < b.x + 16 + measure(name.toUpperCase(), 'micro') + (name === shown ? 6 + measure(OFF, 'micro') : 0); });
+  const i = (data.pins ?? []).findIndex(({ name }, i) => { const top = topOf(data, b, i); return y >= top - 1 && y < top + 12 && x >= b.x - 3 && x < b.x + 16 + measure(name.toUpperCase(), 'micro') + (name === shown ? 6 + measure(tr(OFF), 'micro') : 0); });
   return i < 0 ? null : { key: 'pin' + data.pins[i].name, pin: data.pins[i] };
 }
 export function pressPin(pin) {
@@ -36,7 +37,7 @@ export function drawPins(g, b, el, c) {
   shown = over?.name ?? '';
   (c.data.pins ?? []).forEach((pin, i) => {
     const { name, cost, ready } = pin, y = topOf(c.data, b, i), title = name.toUpperCase(), lit = pin === over;
-    if (lit) { const w = measure(title, 'micro'); g.fillStyle = GREEN.back + 'c0'; g.fillRect(b.x - 3, y - 1, w + 25 + measure(OFF, 'micro'), 13); write(g, OFF, b.x + 19 + w, y, 80, 12, { font: 'micro', color: GREEN.main }); }
+    if (lit) { const w = measure(title, 'micro'); g.fillStyle = GREEN.back + 'c0'; g.fillRect(b.x - 3, y - 1, w + 25 + measure(tr(OFF), 'micro'), 13); write(g, tr(OFF), b.x + 19 + w, y, 80, 12, { font: 'micro', color: GREEN.main }); }
     sign(g, lit ? 'cross' : 'pin', b.x, y + 2, 8, lit || ready ? GREEN.main : GAUGES.dim);
     write(g, title, b.x + 13, y, 180, 12, { font: 'micro', color: ready ? GREEN.main : GAUGES.ink });
     let x = b.x + 13;

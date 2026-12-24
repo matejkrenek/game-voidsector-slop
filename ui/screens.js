@@ -33,6 +33,7 @@ export const screens = () => [
       ['s-title', 'text', { name: 'Title', text: 'NASTAVENÍ', font: 'text', edge: 'none', ...at('cc', -115, -112, 200, 24) }],
       ['s-sound', 'text', { name: 'Sound', text: 'ZVUK', font: 'tiny', tone: 'dim', edge: 'none', ...at('cc', -115, -78, 200, 14) }],
       ...['master', 'music', 'effects', 'interface'].map((value, i) => ['s-' + value, 'slider', { name: value[0].toUpperCase() + value.slice(1), value, ...at('cc', -115, -52 + i * 34, 200, 24) }]),
+      ['s-language', 'toggle', { name: 'Language', value: 'language', action: 'do:language', ...at('cc', -115, 78, 200, 16) }],
       ['s-display', 'text', { name: 'Display', text: 'OBRAZ', font: 'tiny', tone: 'dim', edge: 'none', ...at('cc', 115, -78, 200, 14) }],
       ...['glow', 'scanlines'].map((value, i) => ['s-' + value, 'slider', { name: value[0].toUpperCase() + value.slice(1), value, ...at('cc', 115, -52 + i * 34, 200, 24) }]),
       ['s-full', 'toggle', { name: 'Fullscreen', value: 'fullscreen', ...at('cc', 115, 12, 200, 16) }],
@@ -40,7 +41,7 @@ export const screens = () => [
       ['s-controls', 'text', { name: 'Controls', text: 'OVLÁDÁNÍ', font: 'tiny', tone: 'dim', edge: 'none', ...at('cc', 115, 64, 200, 14) }],
       ['s-mouse', 'toggle', { name: 'Steer with the mouse', value: 'mouse', action: 'do:mouse', ...at('cc', 115, 84, 200, 16) }],
       ['s-hints', 'toggle', { name: 'Lessons for a new player', value: 'hints', action: 'do:hints', ...at('cc', 115, 106, 200, 16) }],
-      ['s-back', 'button', { name: 'Back', text: 'ZPĚT', font: 'small', look: 'solid', align: 0.5, key: 'Esc', action: 'go:menu', ...at('cc', -180, 100, 70, 20), snd: { press: 'back' } }],
+      ['s-back', 'button', { name: 'Back', text: 'ZPĚT', font: 'small', look: 'solid', align: 0.5, key: 'Esc', action: 'go:menu', ...at('cc', -180, 112, 70, 20), snd: { press: 'back' } }],
       fps('s-fps'),
       crt('s-crt')
     ])

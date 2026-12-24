@@ -1,5 +1,5 @@
 // Kinds of UI elements in the look of a phosphor monitor. button, bar and panel replace those of the engine, the rest is new
-import { PROPS, drawText, fill, fullscreen, measure, ratio, rowsOf, skinOf } from 'engine';
+import { ELEMENTS as PLAIN, PROPS, drawText, fill, fullscreen, measure, ratio, rowsOf, skinOf } from 'engine';
 import { GAUGES, GREEN } from './look.js';
 import { drawLogo } from './logo.js';
 import { drawStudio } from './studio.js';
@@ -28,6 +28,7 @@ import { drawTree } from './tree.js';
 import { SOLID, sign } from './signs.js';
 import { drawTip, ware } from './tip.js';
 import { SETTINGS, setSetting, settings, uiVolume } from './data.js';
+import { language, tr } from '../lang/index.js';
 
 const { TEXT, KEY, ACTION, FONT, ALIGN } = PROPS;
 const ease = (m, on, dt) => m.lit = Math.max(0, Math.min(1, (m.lit ?? 0) + (on ? dt * 12 : -dt * 7)));
@@ -38,12 +39,13 @@ function frame(g, x, y, w, h, color, wide = 1) { g.strokeStyle = color; g.lineWi
 const blink = c => !c.live || Math.floor(c.time * 4) % 2 > 0;
 
 const ABILITIES = ['nitro', 'light', 'guard', 'pulse', 'scan', 'cannon', 'rockets'], AMMO = [['bullets', 'cannon'], ['rockets', 'rockets']];   // ammo and the ability that uses it
-// Switches of the settings: is it on, null = it cannot be used here
+// Switches of the settings: is it on, null = it cannot be used here, a text = what is chosen
 const SWITCHES = {
   fullscreen: ['Celá obrazovka', () => fullscreen.able ? fullscreen.on : null],
   fps: ['Ukazovat FPS', () => settings.fps > 0],
   mouse: ['Řízení myší', () => settings.mouse > 0],
-  hints: ['Nápověda pro začátek', () => settings.hints > 0]
+  hints: ['Nápověda pro začátek', () => settings.hints > 0],
+  language: ['Jazyk', () => language.name]
 };
 
 function ammoLine(g, k, end, y, c) {
@@ -82,7 +84,10 @@ function slide(el, b, host, [x]) {
   return true;
 }
 
+const drawPlain = PLAIN.text.draw;   // the engine puts the kinds below over its own
 export const elements = {
+  // Texts of screens are Czech and shown in the language of the player
+  text: { ...PLAIN.text, draw: (g, b, el, c) => drawPlain(g, b, { ...el, text: tr(el.text) }, c) },
   panel: {
     name: 'Panel', size: [160, 100], make: { title: '' }, props: [{ k: 'title', label: 'Title', type: 'text' }],
     draw(g, b, el, c) {
@@ -98,7 +103,7 @@ export const elements = {
     // The selected button turns inside out, the light fills it from the left
     draw(g, b, el, c) {
       if (el.look === 'none') return;
-      const s = skinOf(c.skin), k = ease(c.memory, !!c.state, c.dt), down = c.state === 'down', text = fill(el.text, c.data, c.nameOf);
+      const s = skinOf(c.skin), k = ease(c.memory, !!c.state, c.dt), down = c.state === 'down', text = fill(tr(el.text), c.data, c.nameOf);
       if (el.look === 'hint') {
         const w = el.key ? measure(el.key.toUpperCase(), 'small') + 8 : 0, y = b.y + (b.h - 15) / 2, color = k > 0.5 ? s.accent : s.dim;
         if (w) { if (k > 0.5) { g.fillStyle = s.accent; g.fillRect(b.x, y, w, 15); } else frame(g, b.x, y, w, 15, s.dim); write(g, el.key.toUpperCase(), b.x + 4, y, w, 15, { font: 'small', color: k > 0.5 ? s.on : s.ink }); }
@@ -134,7 +139,7 @@ export const elements = {
     },
     draw(g, b, el, c) {
       const s = skinOf(c.skin), t = track(b), v = settings[el.value], lit = ease(c.memory, !!c.state, c.dt) > 0.4, n = 20, one = t.w / n;
-      write(g, SETTINGS[el.value][0].toUpperCase(), b.x, b.y, b.w, 14, { font: 'tiny', color: lit ? s.accent : s.ink });
+      write(g, tr(SETTINGS[el.value][0]).toUpperCase(), b.x, b.y, b.w, 14, { font: 'tiny', color: lit ? s.accent : s.ink });
       right(g, Math.round(v * 100) + '%', b.x, b.y, b.w, 14, { font: 'tiny', color: lit ? s.accent : s.ink });
       for (let i = 0; i < n; i++) { g.fillStyle = i < Math.round(v * n) ? lit ? s.accent : s.dim : s.trim[0]; g.fillRect(t.x + i * one, t.y, one - 2, t.h); }
     }
@@ -143,8 +148,8 @@ export const elements = {
     name: 'Switch', size: [200, 16], make: { value: 'fullscreen', action: 'do:fullscreen' }, props: [{ k: 'value', label: 'Shows', type: 'select', options: Object.entries(SWITCHES).map(([k, [name]]) => [k, name]) }, ACTION], step: () => false,
     draw(g, b, el, c) {
       const s = skinOf(c.skin), [name, state] = SWITCHES[el.value ?? 'fullscreen'], on = state(), lit = ease(c.memory, !!c.state, c.dt) > 0.4, color = on === null ? s.dim : lit ? s.accent : s.ink;
-      write(g, name.toUpperCase(), b.x, b.y, b.w, b.h, { font: 'tiny', color });
-      right(g, on === null ? 'NEDOSTUPNÉ' : on ? '[ZAP]' : '[VYP]', b.x, b.y, b.w, b.h, { font: 'tiny', color });
+      write(g, tr(name).toUpperCase(), b.x, b.y, b.w, b.h, { font: 'tiny', color });
+      right(g, typeof on === 'string' ? `[${on.toUpperCase()}]` : on === null ? tr('NEDOSTUPNÉ') : on ? tr('[ZAP]') : tr('[VYP]'), b.x, b.y, b.w, b.h, { font: 'tiny', color });
     }
   },
   // Seen only when it is on in the settings, always in the editor. Faint, so that it does not draw the eye

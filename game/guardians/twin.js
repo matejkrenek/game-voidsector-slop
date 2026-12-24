@@ -9,6 +9,7 @@ import { abilityOf, flightWith, statsOf } from '../../ships/stats.js';
 import { isRocket, weaponAt } from '../../ships/weapons.js';
 import { createHelm } from '../helm.js';
 import { TAU, angleTo, clamp, distance, turnTo } from './common.js';
+import { tr } from '../../lang/index.js';
 
 const HALF = 0.5, RATED = 100, TOUGH = [0.4, 6];   // when it gets angry; damage per second of a ship for which the health in the table Enemies is meant, limits of how many times more it gets
 const KILLS = 11, WEAPON = 6;   // seconds in which all its shots would destroy the player if none missed, the most damage of a weapon against that of the player
@@ -104,7 +105,7 @@ export function createTwin(stage, boss, arena) {
     anger() { boss.vx *= 0.9; boss.vy *= 0.9; if (t > ANGER) { divide(); go('fight'); } return Math.sin(t * 40); }
   };
   return {
-    get word() { return wish ? `OPAKUJE: ${NAMES[wish.what]}` : WORDS[phase]; },
+    get word() { return wish ? tr('OPAKUJE: {0}', tr(NAMES[wish.what])) : tr(WORDS[phase]); },
     get open() { return phase === 'spent'; },
     get left() { return phase === 'spent' ? clamp(1 - t / SPENT[+angry]) : 0; },
     get warns() { return !!wish || phase === 'anger'; },

@@ -15,6 +15,7 @@ import { massOf } from './crash.js';
 import { wareOf, waresOf } from '../data/wares.js';
 import { nameOf } from '../data/names.js';
 import { NUMERALS, TOP, tuned } from '../ships/levels.js';
+import { tr } from '../lang/index.js';
 
 export const CELL = 480;   // size of a cell (px)
 const REGION = 3, REACH = 3;   // how many cells wide a region is, how many cells around the ship are known
@@ -301,7 +302,7 @@ export function createField(stage, pilot, { crash = () => null, onOre, onOpen = 
     if (!all.length || stage.time < spoke) return;
     spoke = stage.time + SPEAKS;
     const m = o.hulk ? { beam: all[0].beam } : materialOf(all[0].material), [x, y] = placeOf(o, all[0]);
-    particles.say(`${o.hulk ? 'VRAK' : nameOf('materials', m).toUpperCase()}: CHCE TĚŽIČKU ${NUMERALS[m.beam]}`, x, y - all[0].r - 6, { color: '#ffb52e', font: 'tiny', rise: 12, life: 2.2 });
+    particles.say(tr('{0}: CHCE TĚŽIČKU {1}', o.hulk ? tr('VRAK') : nameOf('materials', m).toUpperCase(), NUMERALS[m.beam]), x, y - all[0].r - 6, { color: '#ffb52e', font: 'tiny', rise: 12, life: 2.2 });
     sfx.play('weapon-empty', { x, y, vol: 0.6 });
   }
   // One step of the beam from the nose of a ship: { t, x, y, color, sound: how loud it is heard in this step }. power = against that of the tool
@@ -390,7 +391,7 @@ export function createField(stage, pilot, { crash = () => null, onOre, onOpen = 
         if (id) sfx.play(id, { x: p.x, y: p.y, vol: 0.35 });
         continue;
       }
-      if (p.wait <= 0 && room <= 0 && !told && d < ship.r + 30) { told = true; sfx.play('cargo-full'); particles.say('NÁKLAD JE PLNÝ', ship.x, ship.y - ship.r - 8, { color: '#ffb52e', font: 'tiny', rise: 14, life: 1.4 }); }
+      if (p.wait <= 0 && room <= 0 && !told && d < ship.r + 30) { told = true; sfx.play('cargo-full'); particles.say(tr('NÁKLAD JE PLNÝ'), ship.x, ship.y - ship.r - 8, { color: '#ffb52e', font: 'tiny', rise: 14, life: 1.4 }); }
       if (p.wait <= 0 && room > 0 && d < reach + ship.r) { const v = 90 + (1 - d / (reach + ship.r)) * 260, k = 1 - Math.exp(-dt * 7); p.vx += (dx / d * v + ship.vx - p.vx) * k; p.vy += (dy / d * v + ship.vy - p.vy) * k; }
       p.x += p.vx * dt; p.y += p.vy * dt;
       if (p.wait <= 0 && room > 0 && d < ship.r * 0.7 + 4) {

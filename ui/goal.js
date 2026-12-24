@@ -4,6 +4,7 @@ import { wareOf } from '../data/wares.js';
 import { GAUGES, GREEN, SCAN, SHARD } from './look.js';
 import { sign } from './signs.js';
 import { ware } from './tip.js';
+import { tr } from '../lang/index.js';
 
 const GOAL = 'POSTAV SÍDLO';
 const write = (g, text, x, y, w, h, o) => drawText(g, String(text), x, y, w + 40, h, { edge: 'none', ...o });
@@ -28,7 +29,7 @@ function drawCost(g, cost, x, b) {
 const costWide = cost => cost.reduce((n, { have, need }) => n + measure(Math.min(have, need) + '/' + need, 'micro') + 17, -8);
 // The current goal in the middle: to build the base first, then what to do next (game/steps.js). What it costs is on a line of its own, all lit once there is enough. A guardian has its health there, so the goal waits
 export function drawStep(g, b, el, c) {
-  const { goal, boss } = c.data, step = c.data.step ?? (goal?.cost.length ? { sign: 'base', text: GOAL, cost: goal.cost } : null);
+  const { goal, boss } = c.data, step = c.data.step ?? (goal?.cost.length ? { sign: 'base', text: tr(GOAL), cost: goal.cost } : null);
   if (!step || c.live && boss) return;
   const ready = step.cost.length > 0 && step.cost.every(o => o.have >= o.need), line = 12, mid = b.x + b.w / 2, x = mid - (13 + measure(step.text, 'micro')) / 2;
   sign(g, step.sign, x, b.y + line / 2 - 4, 8, GREEN.main);
@@ -55,7 +56,7 @@ export function drawSensor(g, b, el, c) {
   if (!s) return;
   const shard = s.material === 'shard', signal = shard || s.material === 'signal', color = shard ? SHARD : signal ? SCAN : wareOf(s.material)?.color ?? GAUGES.ink;
   if (signal) sign(g, shard ? 'shard' : 'scan', b.x, mid - 4, 8, color); else ware(g, s.material, b.x, mid - 4, '', { size: 8 });
-  if (!s.found || s.near) return write(g, s.near ? shard ? 'STŘEP JE BLÍZKO' : 'SIGNÁL JE BLÍZKO' : shard ? 'ŽÁDNÝ DALŠÍ STŘEP' : signal ? 'ŽÁDNÝ SIGNÁL' : 'V DOSAHU NENÍ', b.x + 15, b.y, 90, b.h, { font: 'micro', color: s.near ? color : GAUGES.dim });
+  if (!s.found || s.near) return write(g, s.near ? shard ? tr('STŘEP JE BLÍZKO') : tr('SIGNÁL JE BLÍZKO') : shard ? tr('ŽÁDNÝ DALŠÍ STŘEP') : signal ? tr('ŽÁDNÝ SIGNÁL') : tr('V DOSAHU NENÍ'), b.x + 15, b.y, 90, b.h, { font: 'micro', color: s.near ? color : GAUGES.dim });
   arrow(g, b.x + 19, mid, s.angle, color);
   write(g, (signal ? '~' : '') + Math.round(s.far / 10), b.x + 29, b.y, 60, b.h, { font: 'micro', color: GAUGES.dim });
 }
@@ -93,17 +94,17 @@ export function drawTow(g, b, el, c) {
   const tow = c.data.goal?.tow;
   if (!tow) return;
   if (tow.way === 'glide') {
-    const text = 'JEDEŠ NA REZERVU, DOLEŤ DO ZÁKLADNY', w = 14 + measure(text, 'tiny'), x = b.x + (b.w - w) / 2;
+    const text = tr('JEDEŠ NA REZERVU, DOLEŤ DO ZÁKLADNY'), w = 14 + measure(text, 'tiny'), x = b.x + (b.w - w) / 2;
     sign(g, 'fuel', x, b.y + 2.5, 9, GREEN.warn);
     return write(g, text, x + 14, b.y, w, 14, { font: 'tiny', color: GREEN.warn });
   }
-  const blow = tow.way === 'blow', count = Math.ceil(tow.left ?? 0), text = blow ? count ? 'SEBEZNIČENÍ ZA ' + count : 'SEBEZNIČENÍ' : '', lost = tow.cargo && (!blow || tow.over) ? '-' + tow.cargo : '', wide = blow ? measure(text, 'tiny') : 9, w = 36 + wide + (lost && 9 + 10 + measure(lost, 'micro')), h = 14, mid = b.y + h / 2, lit = !c.live || Math.floor(c.time * (count ? 6 : 3)) % 2 > 0;
+  const blow = tow.way === 'blow', count = Math.ceil(tow.left ?? 0), text = blow ? count ? tr('SEBEZNIČENÍ ZA ') + count : tr('SEBEZNIČENÍ') : '', lost = tow.cargo && (!blow || tow.over) ? '-' + tow.cargo : '', wide = blow ? measure(text, 'tiny') : 9, w = 36 + wide + (lost && 9 + 10 + measure(lost, 'micro')), h = 14, mid = b.y + h / 2, lit = !c.live || Math.floor(c.time * (count ? 6 : 3)) % 2 > 0;
   let x = b.x + (b.w - w) / 2;
   sign(g, 'fuel', x, mid - 4.5, 9, lit ? GAUGES.low : GAUGES.track);
   write(g, blow ? '[K]' : '[B]', x + 15, b.y, 60, h, { font: 'tiny', color: blow ? GREEN.warn : GREEN.main });
   if (blow) write(g, text, x + 36, b.y, 120, h, { font: 'tiny', color: count ? GAUGES.low : GREEN.warn }); else sign(g, 'base', x + 36, mid - 4.5, 9, GREEN.main);
   if (lost) { sign(g, 'cargo', x + 45 + wide, mid - 3.5, 7, GAUGES.low); write(g, lost, x + 55 + wide, b.y, 60, h, { font: 'micro', color: GAUGES.low }); }
   if (!blow) return;
-  const more = count ? '[K] ZRUŠIT' : tow.over ? 'BEZ SÍDLA KONČÍ HRA' : tow.far ? 'ROBŮTCI SEM NEDOLETÍ, PROBUDÍŠ SE V SÍDLE' : 'PROBUDÍŠ SE V SÍDLE';
+  const more = count ? tr('[K] ZRUŠIT') : tow.over ? tr('BEZ SÍDLA KONČÍ HRA') : tow.far ? tr('ROBŮTCI SEM NEDOLETÍ, PROBUDÍŠ SE V SÍDLE') : tr('PROBUDÍŠ SE V SÍDLE');
   write(g, more, b.x + (b.w - measure(more, 'micro')) / 2, b.y + 14, 200, 12, { font: 'micro', color: GAUGES.dim });
 }

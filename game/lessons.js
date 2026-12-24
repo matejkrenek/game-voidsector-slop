@@ -5,6 +5,7 @@
 import { rowOf } from 'engine';
 import { lessons } from '../data/lessons.js';
 import { settings } from '../ui/data.js';
+import { tr } from '../lang/index.js';
 
 const PAUSE = 1.6, AGAIN = 0.3, PRAISE = 1.1, IN = 0.25, OUT = 0.4;   // seconds between two lessons, after one that only stopped to fit, for which a finished one is lit, in which one comes and goes
 const LOOK = 0.3, SEEN = 1400, DANGER = 440;   // seconds between looks for ore, how far it is looked for and how near an enemy is a fight (px)
@@ -50,7 +51,7 @@ export function createLessons(stage, pilot, { free, base, field, targets, bluepr
     land: { when: based, done: () => did.docked },
     pick: { when: () => !data.dock?.panel, done: () => did.shut && !!data.dock?.panel },
     next: { when: () => !!data.step && !data.dock?.panel, time: 7 },
-    pin: { when: () => data.pin === 'PŘIPNOUT', done: () => data.pins?.length > 0, long: 9 },
+    pin: { when: () => data.pin === tr('PŘIPNOUT'), done: () => data.pins?.length > 0, long: 9 },
     leave: { when: () => !data.dock?.panel && knows('next'), done: () => did.left },
     scan: { when: () => can('scan'), done: () => did.scanned, long: 30 },
     fragments: { when: () => knows('scan'), done: () => did.fragment, time: 9 },
@@ -61,8 +62,8 @@ export function createLessons(stage, pilot, { free, base, field, targets, bluepr
     guard: { when: () => can('guard'), time: 7 },
     wreck: { when: () => field.offers && field.salvages, done: () => salvage.cuts > 0, long: 25 },
     trader: { when: () => !!data.trader?.near, done: () => did.traded, long: 20 },
-    planet: { when: () => data.visit === 'NAVŠTÍVIT', done: () => data.surface, long: 15 },
-    low: { when: () => data.depth === 'NÍŽ', done: () => data.depth === 'VÝŠ', long: 20 },
+    planet: { when: () => data.visit === tr('NAVŠTÍVIT'), done: () => data.surface, long: 15 },
+    low: { when: () => data.depth === tr('NÍŽ'), done: () => data.depth === tr('VÝŠ'), long: 20 },
     chart: { when: () => !!data.chart && !data.boss, time: 7 },
     zones: { when: () => Number(data.zone?.id) >= 2 && !data.zone.said, time: 8 }
   };
@@ -100,9 +101,9 @@ export function createLessons(stage, pilot, { free, base, field, targets, bluepr
   // How it looks for the way the player holds the game. null = there is nothing to say there
   function words(l) {
     const { way } = input;
-    if (way === 'touch') return l.touch && { keys: [], text: l.touch.text ?? l.text, more: l.touch.text ? '' : l.more };
-    const keys = (!settings.mouse && l.steer || l.keys || []).map(([key, text, pad]) => [way === 'pad' && pad || key, text]);
-    return { keys, text: l.text, more: way === 'pad' && ['fire', 'rockets'].includes(l.id) ? '' : l.more };
+    if (way === 'touch') return l.touch && { keys: [], text: tr(l.touch.text ?? l.text), more: l.touch.text ? '' : tr(l.more ?? '') };
+    const keys = (!settings.mouse && l.steer || l.keys || []).map(([key, text, pad]) => [tr(way === 'pad' && pad || key), tr(text)]);
+    return { keys, text: tr(l.text ?? ''), more: way === 'pad' && ['fire', 'rockets'].includes(l.id) ? '' : tr(l.more ?? '') };
   }
   const fits = (l, screen) => (l.on ?? 'hud') === screen && (screen !== 'hud' || free() && !data.goal?.tow && (!did.danger || RULES[l.id].fight)) && !!RULES[l.id].when() && !!words(l);
   const next = screen => lessons.find(l => !known.has(l.id) && fits(l, screen)) ?? null;

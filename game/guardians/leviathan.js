@@ -1,6 +1,7 @@
 // The Leviathan. Its head cannot be hurt, only the glands on its flanks can: they open one after another from the head to the tail, glow, spit plasma to their side and close. The body is solid and stops shots, so the fight is about getting to the right side of it. It breaks rocks that it swims through.
 // Its health is that of all glands. With the first ones gone it grows others on the opposite flanks, swims faster around the ship and shoots a beam out of its maw along an announced line, which only rocks stop.
 import { angleTo, clamp, distance, offLine, shot, turnBy, turnTo, volley } from './common.js';
+import { tr } from '../../lang/index.js';
 
 const HEAD = 34, NECK = 56, LINKS = 11, LINK = 40, WIDTH = 19;   // sizes (px): of the head against rocks, from its middle to the body, links of the body, how long and wide (radius) they are
 const GLANDS = [1, 2, 4, 5, 7, 8], GLAND = 11, FLANK = 22;   // links with a gland, its size, how far from the axis it sits (px)
@@ -94,7 +95,7 @@ export function createLeviathan(stage, boss, arena) {
   const offNose = () => Math.abs(turnTo(boss.rot, angleTo(boss, ship)));
   const ready = () => glands.filter(o => !o.shut);
   return {
-    get word() { return phase !== 'swim' ? WORDS[phase] : ready().length ? 'ŽLÁZA OTEVŘENÁ' : WORDS.swim; },
+    get word() { return phase !== 'swim' ? tr(WORDS[phase]) : ready().length ? tr('ŽLÁZA OTEVŘENÁ') : tr(WORDS.swim); },
     get open() { return ready().length > 0; },
     get left() { return Math.max(0, ...ready().map(o => o.left)); },
     get warns() { return phase === 'aim' || phase === 'burn' || phase === 'anger'; },

@@ -24,6 +24,7 @@ jobs:
           submodules: true
           token: ${{ secrets.ENGINE_TOKEN || github.token }}
           persist-credentials: false
+      - run: node lang/check.mjs   # a text for the player that is not in every language stops it
       - run: node engine/tools/site.mjs . _site
       - uses: actions/upload-pages-artifact@v4
         with:

@@ -6,7 +6,7 @@
 // The boss is an enemy of targets.js: its speed fades by itself, `guarded` = nothing hurts it. What the mechanic can use of the arena is below as `tools`.
 // Running away is always possible, the guardian then rests until the ship comes back. A lost ship wakes up at home like everywhere else. A beaten guardian says its last words and leaves its shard with a blueprint, which fly to the ship
 // The HUD reads data.boss, drawn by ui/boss.js: null | { name, part: 0 to 1 of its health, open, left, word, warns, t: seconds since it appeared }
-import { lineOf, makeSprite, random, rowOf } from 'engine';
+import { makeSprite, random, rowOf } from 'engine';
 import { nameOf } from '../data/names.js';
 import { spireSprite } from '../space/spire.js';
 import { createCathedral } from './guardians/cathedral.js';
@@ -17,6 +17,7 @@ import { createTwin } from './guardians/twin.js';
 import { drawHealth } from './hits.js';
 import { createRefill } from './refill.js';
 import { createTargets } from './targets.js';
+import { sayingOf } from '../lang/index.js';
 
 const MINDS = { hive: createHive, foundry: createFoundry, leviathan: createLeviathan, cathedral: createCathedral, twin: createTwin };
 const APART = 150, SIDE = 0.3, ROCK = [26, 40];   // rocks: between two of them (px), how near the middle and the edge they stand (parts of the radius), their size
@@ -38,7 +39,7 @@ export function createArena(stage, pilot, visiting, field, { player, crash, blas
     onKill();
     if (e !== boss) refill(e);
   }
-  const say = part => { const text = lineOf(`enemy-${row.id}-${part}`); if (text) radio.say(speaker, text, 0); };
+  const say = part => { const text = sayingOf(`enemy-${row.id}-${part}`); if (text) radio.say(speaker, text, 0); };
   const spriteOf = (o, worn) => { const s = spireSprite(rowOf('planets', row.planet), o.look, o.size, worn); makeSprite(s); return s.id; };
   function place() {
     const rnd = random('arena', field.state.seed, row.id), { r } = visiting.ring;

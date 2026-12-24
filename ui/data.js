@@ -1,5 +1,6 @@
 // Values the UI shows and commands of its buttons
 import { desktop, fullscreen } from 'engine';
+import { language } from '../lang/index.js';
 
 export const values = { hp: { name: 'Hull', max: 100, value: 72 }, xp: { name: 'Experience', max: 100, value: 35 }, fuel: { name: 'Fuel', max: 170, value: 96 }, bullets: { name: 'Gun ammo loaded', max: 80, value: 52 }, rockets: { name: 'Rockets loaded', max: 6, value: 4 }, cargo: { name: 'Cargo', max: 260, value: 189 } };
 export const numbers = { iron: ['Iron', 128, 999], crystal: ['Crystal', 46, 999], plasma: ['Plasma', 12, 999], dark: ['Dark matter', 3, 999], titanium: ['Titanium', 0, 999], uranium: ['Uranium', 0, 999], gold: ['Gold', 0, 999], amber: ['Blood amber', 0, 999], heart: ['Heart of a star', 0, 999], spare_bullets: ['Gun ammo in reserve', 320, 999], spare_rockets: ['Rockets in reserve', 24, 99] };
@@ -78,5 +79,6 @@ export const commands = {
   quit: { name: 'End the app', run: () => desktop?.quit() },
   fps: { name: 'FPS on or off', run() { setSetting('fps', settings.fps ? 0 : 1); } },
   mouse: { name: 'Steering with the mouse on or off', run() { setSetting('mouse', settings.mouse ? 0 : 1); } },
-  hints: { name: 'Lessons for a new player on or off', run() { setSetting('hints', settings.hints ? 0 : 1); } }
+  hints: { name: 'Lessons for a new player on or off', run() { setSetting('hints', settings.hints ? 0 : 1); } },
+  language: { name: 'The next language', run: () => language.next() }   // lang/index.js
 };

@@ -4,6 +4,7 @@ import { GAUGES, GREEN } from './look.js';
 import { centred, write } from './panel.js';
 import { sign } from './signs.js';
 import { drawWeb } from './web.js';
+import { tr } from '../lang/index.js';
 
 const COLOR = '#5ad1ff', WIDE = 44, IN = 0.25, OUT = 0.6;   // length of the line, seconds in which a notice appears and goes away
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -14,7 +15,7 @@ export function drawScan(g, b, el, c) {
   if (s.web) { g.save(); g.globalAlpha *= s.web.fade; drawWeb(g, b, s.web, c.live ? s.web.t : 9); g.restore(); }
   if (s.idle) return;
   const x = clamp(b.x + s.x * b.w, b.x + 60, b.x + b.w - 60), y = clamp(b.y + (s.y - s.r) * b.h - 24, b.y + 40, b.y + b.h - 80);
-  if (!s.able || s.lost || s.inside || s.none) return centred(g, !s.able ? 'CHCE SKENER, VYROBÍŠ HO V SÍDLE' : s.lost ? 'SKENOVÁNÍ PŘERUŠENO' : s.none ? 'NIC V DOSAHU SKENERU' : 'ÚLOMEK JE UVNITŘ, ROZTĚŽ KÁMEN', x, y, 12, { font: 'micro', color: s.lost ? GAUGES.low : GREEN.warn });
+  if (!s.able || s.lost || s.inside || s.none) return centred(g, !s.able ? tr('CHCE SKENER, VYROBÍŠ HO V SÍDLE') : s.lost ? tr('SKENOVÁNÍ PŘERUŠENO') : s.none ? tr('NIC V DOSAHU SKENERU') : tr('ÚLOMEK JE UVNITŘ, ROZTĚŽ KÁMEN'), x, y, 12, { font: 'micro', color: s.lost ? GAUGES.low : GREEN.warn });
   if (!s.part) return;   // the key is among the actions (actions.js)
   centred(g, Math.floor(s.part * 100) + '%', x, y - 4, 12, { font: 'micro', color: COLOR });
   g.fillStyle = GAUGES.track; g.fillRect(x - WIDE / 2, y + 9, WIDE, 2);

@@ -6,6 +6,7 @@ import { nameOf } from '../data/names.js';
 import { heldOf } from '../ships/supplies.js';
 import { placeOn } from '../ships/craft.js';
 import { isRocket, weaponAt } from '../ships/weapons.js';
+import { tr } from '../lang/index.js';
 
 const EYES = 0.24, CRANKS = [0.13, 0.22, 0.31], CATCH = 0.42, FIRST = 0.45, LAST = 0.68, HUD = 0.9, BACK = 0.88;   // when what happens, in parts of the whole: the picture is light, the engines turn, they catch, the first and the last system, the HUD, the camera goes back
 const CLOSE = 2.7, DARK = 0.85, LOW = 0.25, SKIP = 0.4, ROW = 18, FASTEST = 400;   // zoom at the start, how dark the ship is, supplies under this part are a warning, seconds before it can be skipped, how far signs are from each other, the speed that fills the gauge
@@ -25,7 +26,7 @@ export function createWaking(stage, pilot, { allies }) {
       { ...gauge('nitro', pilot.top, FASTEST), low: !engine, mark: engine }, gauge('hp', data.hp, data.max_hp), gauge('fuel', data.fuel, data.max_fuel), { ...gauge('cargo', heldOf(data), data.max_cargo), low: false },
       ...[...weapons.values()].slice(0, 5)
     ];
-    if (allies.crew.length) all.push({ id: 'wing', side: -1, name: allies.crew.length + (allies.crew.length > 4 ? ' spojenců' : allies.crew.length > 1 ? ' spojenci' : ' spojenec') });
+    if (allies.crew.length) all.push({ id: 'wing', side: -1, name: allies.crew.length + (allies.crew.length > 4 ? tr(' spojenců') : allies.crew.length > 1 ? tr(' spojenci') : tr(' spojenec')) });
     for (const side of [-1, 1]) all.filter(l => l.side === side).forEach((l, i, { length }) => { l.dy = (i - (length - 1) / 2) * ROW; });
     return all.map((l, i) => ({ ...l, at: FIRST + (LAST - FIRST) * i / (all.length - 1), t: -1 }));
   }

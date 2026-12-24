@@ -11,6 +11,7 @@ import { again, paidFor } from './levels.js';
 import { BACK } from './price.js';
 import { kitOf } from './start.js';
 import { hullOf } from '../ships/build.js';
+import { tr } from '../lang/index.js';
 
 const MANY = { gun: 'KANÓNY', rocket: 'RAKETY', wing: 'KŘÍDLA', engine: 'NOVÉ MOTORY', extra: 'VYBAVENÍ' };
 
@@ -23,14 +24,14 @@ export function createDemolition(stage, pilot, { base, sites, dock }) {
   }
   // Why a block of the base has to stay, '' = it can go. left = how much more the storage takes without it
   function holds({ plan, entries, outlined, row, core, others, ordered, cut }, left) {
-    if (plan) return cut.length ? 'ODŘÍZLO BY SE: ' + nameOf('blocks', cut.find(r => r.role !== 'corridor') ?? cut[0]).toUpperCase() : '';
-    if (outlined) return 'NEJDŘÍV ZRUŠ OBRYS';
-    if (ordered) return 'JEŠTĚ SE STAVÍ';
-    if (core) return others ? 'SÍDLO POTŘEBUJÍ OSTATNÍ MODULY' : sites.count ? 'SÍDLO POTŘEBUJÍ TĚŽEBNÍ STAVBY' : base.busy ? 'UVNITŘ JE LOĎ' : left < 0 ? 'MATERIÁL ZE SKLADU SE NEVEJDE DO LODI' : '';
+    if (plan) return cut.length ? tr('ODŘÍZLO BY SE: ') + nameOf('blocks', cut.find(r => r.role !== 'corridor') ?? cut[0]).toUpperCase() : '';
+    if (outlined) return tr('NEJDŘÍV ZRUŠ OBRYS');
+    if (ordered) return tr('JEŠTĚ SE STAVÍ');
+    if (core) return others ? tr('SÍDLO POTŘEBUJÍ OSTATNÍ MODULY') : sites.count ? tr('SÍDLO POTŘEBUJÍ TĚŽEBNÍ STAVBY') : base.busy ? tr('UVNITŘ JE LOĎ') : left < 0 ? tr('MATERIÁL ZE SKLADU SE NEVEJDE DO LODI') : '';
     const kinds = base.roles.filter(role => role === row?.role).length > 1 ? [] : worn(row?.role), lost = cut.find(r => r.role !== 'corridor') ?? cut[0];
-    if (row?.role === 'factory' && dock.making(entries.at(-1).block)) return 'TOVÁRNA JEŠTĚ VYRÁBÍ';
-    if (row?.role === 'drive' && row.level > 1) return 'JÁDRO UŽ MÁ V SOBĚ STŘEP';
-    return kinds.length ? 'LOĎ MÁ ' + kinds.map(k => MANY[k]).join(' A ') : left < 0 ? 'MATERIÁL ZE SKLADU BY SE NEVEŠEL' : lost ? 'ODŘÍZLO BY SE: ' + nameOf('blocks', lost).toUpperCase() : '';
+    if (row?.role === 'factory' && dock.making(entries.at(-1).block)) return tr('TOVÁRNA JEŠTĚ VYRÁBÍ');
+    if (row?.role === 'drive' && row.level > 1) return tr('JÁDRO UŽ MÁ V SOBĚ STŘEP');
+    return kinds.length ? tr('LOĎ MÁ ') + kinds.map(k => tr(MANY[k])).join(tr(' A ')) : left < 0 ? tr('MATERIÁL ZE SKLADU BY SE NEVEŠEL') : lost ? tr('ODŘÍZLO BY SE: ') + nameOf('blocks', lost).toUpperCase() : '';
   }
   // What comes back: [{ id, n }] in whole pieces, at most `left` together, and whether that is all of it
   function refund(row, times, left) {
@@ -45,10 +46,10 @@ export function createDemolition(stage, pilot, { base, sites, dock }) {
       if (!what) return null;
       if (block?.plan) {   // an outline gives back everything that was brought to it
         const why = holds(block);
-        return { block, site, ok: !why, why, back: Object.entries(block.plan.got).map(([id, n]) => ({ id, n })), text: 'ZRUŠIT OBRYS: ' + nameOf('blocks', block.row).toUpperCase() };
+        return { block, site, ok: !why, why, back: Object.entries(block.plan.got).map(([id, n]) => ({ id, n })), text: tr('ZRUŠIT OBRYS: ') + nameOf('blocks', block.row).toUpperCase() };
       }
-      const room = dock.room, left = block?.core ? space() - Math.ceil(data.stored) : room - (block?.row?.storage ?? 0), why = block ? holds(block, left) : site.ordered ? 'JEŠTĚ SE STAVÍ' : '', { back, whole } = refund(what.row && paidFor(block && base.roles.filter(role => role === what.row.role).length > 1 ? again(what.row) : what.row), block?.squares ?? 1, left), name = (what.row ? nameOf(block ? 'blocks' : 'sites', what.row) : 'Modul').toUpperCase();
-      return { block, site, ok: !why, why, back, text: whole ? name : name + ', NĚCO SE NEVEJDE DO ' + (block?.core ? 'LODI' : 'SKLADU') };
+      const room = dock.room, left = block?.core ? space() - Math.ceil(data.stored) : room - (block?.row?.storage ?? 0), why = block ? holds(block, left) : site.ordered ? tr('JEŠTĚ SE STAVÍ') : '', { back, whole } = refund(what.row && paidFor(block && base.roles.filter(role => role === what.row.role).length > 1 ? again(what.row) : what.row), block?.squares ?? 1, left), name = (what.row ? nameOf(block ? 'blocks' : 'sites', what.row) : tr('Modul')).toUpperCase();
+      return { block, site, ok: !why, why, back, text: whole ? name : name + tr(', NĚCO SE NEVEJDE DO ') + (block?.core ? tr('LODI') : tr('SKLADU')) };
     },
     show(want) { base.doom(want?.block ?? null, want?.ok); sites.doom(want?.site ?? null, want?.ok); },
     run({ ok, block, site, back }) {

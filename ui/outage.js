@@ -3,6 +3,7 @@ import { drawText, measure } from 'engine';
 import { GAUGES, GREEN } from './look.js';
 import { leadsOf } from './radio.js';
 import { sign } from './signs.js';
+import { tr } from '../lang/index.js';
 
 const RING = 16, SMALLEST = 30, STEPS = 40;   // how far the ring is from the hull, its smallest radius, pieces of one of its halves
 const CAUGHT = 0.7;   // how long the ring flies apart once the engines have caught (s)
@@ -26,8 +27,8 @@ export function drawOutage(g, b, el, c) {
     g.save();
     g.globalAlpha *= clamp(done / 0.08) * clamp((1 - done) / 0.06);
     drawHeart(g, m.x, y - 6, c.live ? c.time : 2.2, done);
-    line('LOĎ ZTRACENA', y + 24, 'small', GAUGES.low);
-    line('VŠECHNO NA PALUBĚ JE PRYČ', y + 39, 'tiny', GAUGES.ink);
+    line(tr('LOĎ ZTRACENA'), y + 24, 'small', GAUGES.low);
+    line(tr('VŠECHNO NA PALUBĚ JE PRYČ'), y + 39, 'tiny', GAUGES.ink);
     g.restore();
     return;
   }
@@ -35,9 +36,9 @@ export function drawOutage(g, b, el, c) {
   m.x = b.x + x * b.w; m.y = b.y + y * b.h; m.r = Math.max(SMALLEST, (outage.r ?? 0.06) * b.h + RING); m.near = !lost && done > 0.9;
   drawRing(g, m, outage, c.live ? c.time : 0);
   const under = Math.min(b.y + b.h - 46, m.y + m.r + 12);
-  if (!c.live || held || Math.floor(c.time * 4) % 2) line(held ? lost ? 'MOTORY NENASKAKUJÍ' : 'STARTUJI MOTORY' : lost ? 'TRUP SE ROZPADÁ' : 'VÝPADEK ENERGIE', under, 'small', held && !lost ? GREEN.warn : GAUGES.low);
-  line(outage.touch ? 'PODRŽ PRO RESTART' : 'PODRŽ [MEZERNÍK] PRO RESTART', under + 15, 'tiny', GAUGES.ink);
-  if (outage.left > 0) line('VZDUCH NA ' + Math.ceil(outage.left) + ' S', under + 28, 'tiny', outage.left < 5 ? GAUGES.low : GAUGES.ink);
+  if (!c.live || held || Math.floor(c.time * 4) % 2) line(held ? lost ? tr('MOTORY NENASKAKUJÍ') : tr('STARTUJI MOTORY') : lost ? tr('TRUP SE ROZPADÁ') : tr('VÝPADEK ENERGIE'), under, 'small', held && !lost ? GREEN.warn : GAUGES.low);
+  line(outage.touch ? tr('PODRŽ PRO RESTART') : tr('PODRŽ [MEZERNÍK] PRO RESTART'), under + 15, 'tiny', GAUGES.ink);
+  if (outage.left > 0) line(tr('VZDUCH NA {0} S', Math.ceil(outage.left)), under + 28, 'tiny', outage.left < 5 ? GAUGES.low : GAUGES.ink);
 }
 // Current climbs around the ship from below on both sides, the engines catch when it meets at the top. Around a lost ship it is torn and never gets there
 function drawRing(g, { x, y, r }, { done, held, lost }, time) {

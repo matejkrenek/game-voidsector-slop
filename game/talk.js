@@ -1,11 +1,12 @@
 // Talking to an ally: the camera flies to the ship, the screen Talk shows its hull, engine and weapons around it, and the pilot rambles on the radio until it is closed. Whoever does not fly with the player yet can be recruited, everybody can be executed (execution.js). The game goes on meanwhile, the player's ship brakes.
 // A merchant (merchants.js) is talked to the same way, only the screen is Trade (trade.js) and nobody recruits or executes them. When both are near, the merchant is meant.
 // Opened by the key of the action `talk` when an ally is near and nobody fights, otherwise the same key shoots rockets
-import { lineOf, rowOf } from 'engine';
+import { rowOf } from 'engine';
 import { nameOf } from '../data/names.js';
 import { placeOn } from '../ships/craft.js';
 import { IDLE } from './base.js';
 import { isRocket, weaponAt } from '../ships/weapons.js';
+import { sayingOf, tr } from '../lang/index.js';
 
 const FASTEST = 400;   // FASTEST: the speed that fills the gauge
 const SHOP_ZOOM = 2.2;   // merchants have large ships
@@ -53,7 +54,7 @@ export function createTalk(stage, { allies, merchants = { speakers: [], near: ()
       if (!partner || partner.ours || partner.trader) return;
       allies.recruit(partner);
       stage.sfx.play('level-up', { vol: 0.5 });
-      radio.say(partner, lineOf('ally-joins'));
+      radio.say(partner, sayingOf('ally-joins'));
     },
     execute() { if (partner && !partner.trader) execute(partner); },
     // Called when the screen Talk or Trade is left, however that happened
@@ -67,7 +68,7 @@ export function createTalk(stage, { allies, merchants = { speakers: [], near: ()
     },
     reset() { partner = near = null; camera.zoom = 1; camera.wantZoom = null; radio.reset(); },
     // Before every picture
-    draw() { const ally = partner && !partner.trader; data.ally = ally ? about() : null; if (ally) data.order = partner.wants ? 'FORMACE' : 'ROZCHOD'; },
+    draw() { const ally = partner && !partner.trader; data.ally = ally ? about() : null; if (ally) data.order = partner.wants ? tr('FORMACE') : tr('ROZCHOD'); },
     // Who can be talked to now, or null
     get near() { return near; },
     // The same as the key

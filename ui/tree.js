@@ -3,12 +3,13 @@ import { measure } from 'engine';
 import { GAUGES, GREEN } from './look.js';
 import { twoLines, write } from './panel.js';
 import { sign } from './signs.js';
+import { tr } from '../lang/index.js';
 
 const HEAD = 34, ROW = 27, NAMES = ['RUDA', 'FABRIKÁTY', 'POLOTOVARY'], PANEL = 290;   // PANEL: how far from the left the list of the dock reaches
 export function drawTree(g, b, el, c) {
   const tree = c.data.dock?.panel && c.data.dock.tree;
   if (!tree) return;
-  const columns = tree.columns.map((list, i) => ({ list, name: NAMES[i] })).filter(o => o.list.length), gap = 26, wide = Math.min(96, (Math.min(b.w, b.x + b.w - PANEL) - 16 - gap * (columns.length - 1)) / columns.length), most = Math.max(...columns.map(o => o.list.length)), row = Math.min(ROW, (b.h - HEAD - 6) / most), all = columns.length * wide + (columns.length - 1) * gap, w = all + 16, h = HEAD + most * row + 6, left = b.x + b.w - w, top = b.y, spots = new Map();
+  const columns = tree.columns.map((list, i) => ({ list, name: tr(NAMES[i]) })).filter(o => o.list.length), gap = 26, wide = Math.min(96, (Math.min(b.w, b.x + b.w - PANEL) - 16 - gap * (columns.length - 1)) / columns.length), most = Math.max(...columns.map(o => o.list.length)), row = Math.min(ROW, (b.h - HEAD - 6) / most), all = columns.length * wide + (columns.length - 1) * gap, w = all + 16, h = HEAD + most * row + 6, left = b.x + b.w - w, top = b.y, spots = new Map();
   columns.forEach(({ list }, i) => list.forEach((o, k) => spots.set(o.id, { o, i, x: left + 8 + i * (wide + gap), y: top + HEAD + (k + 0.5 + (most - list.length) / 2) * row })));
   g.fillStyle = GREEN.back + 'e6'; g.fillRect(left, top, w, h);
   g.fillStyle = GREEN.fill; g.fillRect(left, top, w, 18);

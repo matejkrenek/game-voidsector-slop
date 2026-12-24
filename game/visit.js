@@ -8,6 +8,7 @@ import { createGround, makeSprite, noise, random, rowOf, spriteOf, viewOf } from
 import { LOW, groundOf } from '../space/ground.js';
 import { clamp, ease, mix, part, turnTo } from './films.js';
 import { drawRobot } from './robot.js';
+import { tr } from '../lang/index.js';
 
 const NEAR = 45, AWAY = 34;   // how far from the edge of a planet it can be visited, how far from it the ship comes out (px)
 const SPEED = 110, HIGH = 0.5, SMALL = 0.6;   // of the ship when the film gives it back (px/s), the zoom under the clouds, how small the ship is in them
@@ -94,7 +95,7 @@ export function createVisit(stage, pilot, field, { begun = () => {}, landed = ()
     phase = 'ground'; low = false; words();
     landed();
   }
-  function words() { data.surface = true; data.visit = wild() ? 'UTÉCT' : 'ODLETĚT'; data.depth = ring ? '' : low ? 'VÝŠ' : 'NÍŽ'; }
+  function words() { data.surface = true; data.visit = wild() ? tr('UTÉCT') : tr('ODLETĚT'); data.depth = ring ? '' : low ? tr('VÝŠ') : tr('NÍŽ'); }
   // Down to the low map or back
   function change(to) {
     const { rot } = ship, dir = to === 'sink' ? 1 : -1, k = low ? 1 : LOW, path = [[ship.x * k, ship.y * k]], steps = Math.round(SINK * 60);
@@ -139,7 +140,7 @@ export function createVisit(stage, pilot, field, { begun = () => {}, landed = ()
     look(can) {
       const was = near;
       near = can ? field.planets.filter(o => o.sprite && Math.hypot(o.x - ship.x, o.y - ship.y) < o.r + ship.r + NEAR).sort((a, b) => Math.hypot(a.x - ship.x, a.y - ship.y) - a.r - Math.hypot(b.x - ship.x, b.y - ship.y) + b.r)[0] ?? null : null;
-      data.visit = near ? gate(near)?.text ?? 'NAVŠTÍVIT' : '';
+      data.visit = near ? gate(near)?.text ?? tr('NAVŠTÍVIT') : '';
       if (near && !was) { for (let i = 0; i < PUFFS; i++) stage.gfx.prepare([cloud(i)]); sfx.prepare(['planet-dive', 'planet-break', 'planet-leave', 'planet-wind']); stage.music.prepare(['dock']); }
     },
     // The key: down to the planet nearby, or back up

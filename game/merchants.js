@@ -1,10 +1,11 @@
 // Merchants: now and then one of them (data/merchants.js, every kind that is in season as often as the others and never the same twice in a row) comes out of light speed somewhere around the player, says so on the radio, drifts along with lights on, waits for a player who comes near, and leaves again. Nobody shoots at them.
 // The talk and the shop are in trade.js, talk.js opens them. What one brings and wants for it is chosen by market.js when it comes. The HUD reads data.trader: null | { angle, far, near: can be talked to, wants: id of the main currency }
-import { effectOf, lineOf, spriteOf } from 'engine';
+import { effectOf, spriteOf } from 'engine';
 import MERCHANTS, { KINDS, inSeason } from '../data/merchants.js';
 import { craftSprite, createCraft, drawCraft, flamesOf, steer } from '../ships/craft.js';
 import { anyLook } from '../ships/light-looks.js';
 import { effectAt } from '../ships/weapons.js';
+import { sayingOf, tr } from '../lang/index.js';
 
 const FIRST = [180, 300], PAUSE = [480, 900], STAYS = [150, 220];   // seconds before the first one, between them, how long one stays
 const AWAY = [430, 720], BACK = 900, LOST = 2600;   // how far from the player they appear, from where they drift back, how far they are given up
@@ -13,7 +14,7 @@ const FLY = { turn: 0.7, push: 26, drag: 0.6, brake: 1 }, PATIENCE = 12;   // a 
 const WINDS = ['na východ', 'na jihovýchod', 'na jih', 'na jihozápad', 'na západ', 'na severozápad', 'na sever', 'na severovýchod'];
 const between = ([a, b]) => a + Math.random() * (b - a), turnTo = (from, to) => Math.atan2(Math.sin(to - from), Math.cos(to - from));
 // The way from one place to another as people say it, and how far as the HUD says it
-export const wayTo = (from, to) => ({ where: WINDS[(Math.round(Math.atan2(to.y - from.y, to.x - from.x) / (Math.PI / 4)) + 8) % 8], far: String(Math.round(Math.hypot(to.x - from.x, to.y - from.y) / 10)) });
+export const wayTo = (from, to) => ({ where: tr(WINDS[(Math.round(Math.atan2(to.y - from.y, to.x - from.x) / (Math.PI / 4)) + 8) % 8]), far: String(Math.round(Math.hypot(to.x - from.x, to.y - from.y) / 10)) });
 
 // danger() = are enemies near the player, away() = the player cannot meet anybody now (docked…)
 export function createMerchants(stage, player, field, radio, market, { danger, away }) {
@@ -40,13 +41,13 @@ export function createMerchants(stage, player, field, radio, market, { danger, a
     const s = craftSprite('merchant-now', spriteOf(m.sprite), {}), rot = Math.random() * Math.PI * 2;
     stage.gfx.prepare([s.id]);
     one = createCraft({ ...m, ...market.visit(m), trader: true, lights, x, y, px: x, py: y, rot, prot: rot, sprite: s.id, marks: s.marks, r: Math.max(s.w, s.h) * 0.4, half: s.w / 2, lit: 1, course: rot,
-      idle: () => lineOf(m.id + '-idle'), eye: { get x() { return one ? one.x - camera.w * 0.19 / camera.zoom : x; }, get y() { return one ? one.y + camera.h * 0.07 / camera.zoom : y; } } });
+      idle: () => sayingOf(m.id + '-idle'), eye: { get x() { return one ? one.x - camera.w * 0.19 / camera.zoom : x; }, get y() { return one ? one.y + camera.h * 0.07 / camera.zoom : y; } } });
     last = m.id; left = between(STAYS);
     look = anyLook();
     flash(look?.arrive, 0.4);
     sfx.play(arrives, { vol: 0.8 });
     stage.music.prepare(['shop']);
-    if (!data.radio) radio.say(one, lineOf(m.id + '-hail', wayTo(player, one)), 0);
+    if (!data.radio) radio.say(one, sayingOf(m.id + '-hail', wayTo(player, one)), 0);
   }
   function go() { flash(look?.effect, 0.4); one = null; next = between(PAUSE); data.trader = null; }
   return {

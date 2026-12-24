@@ -9,6 +9,7 @@ import { wareName, wareOf } from '../data/wares.js';
 import { GAUGES, GREEN } from './look.js';
 import { sign } from './signs.js';
 import { cutSpots, spotsNow, ware } from './tip.js';
+import { tr } from '../lang/index.js';
 
 export const HEAD = 24, PAD = 10, FOOT = 32, LINE = 11;   // the title, free space at the sides, the strip with the name and price of what is chosen, one more line in it
 const GAP = 2, SPACE = 7, CAPTION = 12, SIDE = 78;   // between tiles, between groups, name of a group, half of the panel that belongs to the ship and to the base
@@ -143,7 +144,7 @@ const shapes = {
     drawIcon(g, r, mid, y + 17, 26, inkOf(r, lit));
     g.restore();
     names.forEach((t, k) => centred(g, t, mid, y + (names.length > 1 ? 31 : tall ? 34 : 33) + k * 8, 9, { font: 'micro', color: inkOf(r, lit) }));
-    if (r.fitted) centred(g, r.fitted === true ? 'NASAZENO' : r.fitted, mid, y + 48, 10, { font: 'micro', color: GREEN.main });
+    if (r.fitted) centred(g, r.fitted === true ? tr('NASAZENO') : r.fitted, mid, y + 48, 10, { font: 'micro', color: GREEN.main });
     else if (r.tag) centred(g, r.tag, mid, y + 48, 10, { font: 'micro', color: GAUGES.dim });
     else if (r.cost.length) prices(g, r.cost, mid, y + 48, 10, w - 6);
   },
@@ -152,7 +153,7 @@ const shapes = {
     g.save(); if (!r.can) g.globalAlpha *= 0.4;
     drawIcon(g, r, mid, y + (long ? 12 : 16), long ? 20 : 26, inkOf(r, lit));
     g.restore();
-    if (r.fitted) centred(g, r.fitted === true ? 'VISÍ' : r.fitted, mid, y + 31, 10, { font: 'micro', color: GREEN.main });
+    if (r.fitted) centred(g, r.fitted === true ? tr('VISÍ') : r.fitted, mid, y + 31, 10, { font: 'micro', color: GREEN.main });
     else if (long) { prices(g, r.cost.slice(0, 2), mid, y + 22, 10, w - 4); prices(g, r.cost.slice(2), mid, y + 31, 10, w - 4); }
     else if (r.tag) centred(g, r.tag, mid, y + 31, 10, { font: 'micro', color: r.ready ? GREEN.main : lit ? GREEN.ink : GAUGES.dim });
     else if (r.cost.length) prices(g, r.cost, mid, y + 31, 10, w - 4);
@@ -167,7 +168,7 @@ const shapes = {
     // Lighter: how full it would be
     if (lit && r.after > full) { g.save(); g.globalAlpha *= 0.4; g.fillStyle = color; g.fillRect(from, y + 17, wide * Math.min(1, r.after), 4); g.restore(); }
     g.fillStyle = color; g.fillRect(from, y + 17, wide * full, 4);
-    if (r.cost.length) prices(g, r.cost, x + w - 31, y, h, 56); else centred(g, r.fitted ?? 'PLNO', x + w - 31, y, h, { font: 'micro', color: GREEN.dim });
+    if (r.cost.length) prices(g, r.cost, x + w - 31, y, h, 56); else centred(g, r.fitted ?? tr('PLNO'), x + w - 31, y, h, { font: 'micro', color: GREEN.dim });
   },
   // The ship and the base with what they hold, between them the button that unloads everything
   store(g, r, { x, y, w, h }, lit) {
@@ -197,7 +198,7 @@ const shapes = {
     wrap(r.name, 'tiny', w - 26).forEach((t, i) => write(g, t, x + 22, y + 3 + i * 11, w, 11, { font: 'tiny', color: lit ? '#ffffff' : GREEN.ink }));
   },
   line(g, r, { x, y, w, h }, lit) {
-    const ink = inkOf(r, lit), end = x + w - 6, text = r.fitted === true ? 'NASAZENO' : r.fitted;
+    const ink = inkOf(r, lit), end = x + w - 6, text = r.fitted === true ? tr('NASAZENO') : r.fitted;
     drawIcon(g, r, x + 11, y + h / 2, r.icon ? 15 : 14, ink);
     write(g, r.name.toUpperCase() + (r.count ? ' x' + r.count : ''), x + 22, y, w, h, { font: 'tiny', color: ink });
     if (text) write(g, text, end - measure(text, 'micro'), y, 60, h, { font: 'micro', color: GREEN.dim });
@@ -246,7 +247,7 @@ export function drawPanel(g, b, list, c) {
 // The name and the whole price of what is chosen, and what comes with it
 function drawFoot(g, r, x, y, w, h) {
   const short = r.cost.find(c => c.have < c.need), all = r.back ?? r.cost, wide = all.length ? wideOf(all) : 0;
-  const note = r.limit ? [r.limit, GAUGES.low] : short ? ['Chybí ' + wareName(short.id).toLowerCase(), GAUGES.low] : r.why ? [r.why, GAUGES.low] : r.about ? [r.about, r.tone ?? GREEN.dim] : r.note ? ['Nahradí: ' + r.note, GREEN.warn] : r.count ? ['Máš ' + r.count, GREEN.dim] : r.fitted ? [r.hang ? 'Sundat' : 'Nasazeno', GREEN.dim] : null;
+  const note = r.limit ? [r.limit, GAUGES.low] : short ? [tr('Chybí ') + wareName(short.id).toLowerCase(), GAUGES.low] : r.why ? [r.why, GAUGES.low] : r.about ? [r.about, r.tone ?? GREEN.dim] : r.note ? [tr('Nahradí: ') + r.note, GREEN.warn] : r.count ? [tr('Máš ') + r.count, GREEN.dim] : r.fitted ? [r.hang ? tr('Sundat') : tr('Nasazeno'), GREEN.dim] : null;
   const lines = [note, r.plus && [r.plus, GREEN.main]].filter(Boolean), high = lines.length > 1 ? FOOT : h, top = lines.length === 1 ? (h - FOOT) / 2 : 0;
   g.fillStyle = GREEN.fill; g.fillRect(x, y, w, h);
   write(g, r.name.toUpperCase(), x + PAD, y + (lines.length ? top + 4 : 0), w, lines.length ? 13 : h, { font: 'small', color: '#ffffff' });

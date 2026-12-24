@@ -2,6 +2,7 @@
 // Under half of her health she is angry: the swarm is larger, the spit wider, and between swarms she charges. When a rock stops her, the shell bursts open at once.
 import { placeOn } from '../../ships/craft.js';
 import { clamp, muzzles, turnTo, volley } from './common.js';
+import { tr } from '../../lang/index.js';
 
 const HALF = 0.5, KEEPS = 210, PUSH = 170, TURN = 1.3, WIDE = 34;   // when she gets angry, how far from the ship she stays (px), her acceleration (px/s²), turning (rad/s), her size against rocks
 const ARRIVES = 2.6, SHUT = [4.6, 3.4], OPENS = 1.3, OPEN = 5, ANGER = 2, AIMS = 1.05, HOLDS = 0.35;   // seconds: arrives, stays closed before a swarm (calm, angry), the sign before it, stays open, gets angry, aims a charge and the last part of it in which the line does not move any more
@@ -64,7 +65,7 @@ export function createHive(stage, boss, arena) {
     }
   };
   return {
-    get word() { return WORDS[phase]; },
+    get word() { return tr(WORDS[phase]); },
     get open() { return phase === 'open'; },
     get left() { return phase === 'open' ? clamp(1 - t / OPEN) : 0; },
     get warns() { return ['sign', 'aim', 'charge', 'anger'].includes(phase); },

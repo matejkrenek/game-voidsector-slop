@@ -1,7 +1,7 @@
 // The end of the game, a film on the screen Ending: the jump drive of the base wakes up all five shards, the ship jumps with them, in the tunnel the player and their double part for good, and at home the four friends wait. Then the logo and the credits, and back to the main menu.
 // It is cut to its song (voyage in sound/music/scenes.py, 16 bars at 88 beats a minute, then again from the beginning), T says when what happens. What is said is in data/dialogues/story.js, when in data/ending.js, how long the parts take is in the table Cutscenes. Skipped with Esc.
 // The world stands still behind the first part, just as the player left it: world(g, alpha) draws it
-import { lineOf, makeSprite, rowsOf, spriteOf } from 'engine';
+import { makeSprite, rowsOf, spriteOf } from 'engine';
 import LINES from '../data/ending.js';
 import { hullOf, openBuilds } from '../ships/build.js';
 import { craftSprite, createCraft, drawCraft, flamesOf, placeOn } from '../ships/craft.js';
@@ -12,6 +12,7 @@ import { clamp, mix, part, turnTo } from './films.js';
 import { NAMES, PITCH, redden } from './opening.js';
 import { partsNow, realTime } from './timeline.js';
 import { bolt, drawTunnel } from './tunnel.js';
+import { sayingOf, tr } from '../lang/index.js';
 
 const BAR = 240 / 88, WAIT = 6;   // seconds: a bar of the music, how long the film waits for it at most
 const T = { rise: 1.2, turn: 6.4, go: BAR * 4 - 0.9, jump: BAR * 4, double: BAR * 4.6, heal: BAR * 6, home: BAR * 8, join: BAR * 10, title: BAR * 12, roll: BAR * 14, out: BAR * 21 };
@@ -137,7 +138,7 @@ export function createEnding(stage, pilot, { radio, from, world, after }) {
       const cut = now(T.jump) || now(T.home), [me] = film.crew;
       if (cut) stage.particles.clear();
       place(dt, cut);
-      for (const [at, who, id] of LINES) if (now(at)) { const i = +who || 0, other = who === 'double'; radio.say({ name: other ? 'Ty?' : NAMES[i], voice: PITCH[i] * (other ? 0.72 : 1) }, lineOf(id), 0); }
+      for (const [at, who, id] of LINES) if (now(at)) { const i = +who || 0, other = who === 'double'; radio.say({ name: other ? tr('Ty?') : NAMES[i], voice: PITCH[i] * (other ? 0.72 : 1) }, sayingOf(id), 0); }
       if (data.radio) radio.update(dt, [], null);
       film.shards.forEach((s, i) => { if (now(wakes(i))) { const { x, y } = film.start.drive; stage.particles.play('power-up', x, y, { scale: 0.8 }); sfx.play('power-up', { vol: 0.5, rate: 0.8 + i * 0.1 }); } });
       if (now(T.jump - 2.4)) sfx.play('jump-charge', { vol: 0.7 });
