@@ -1,5 +1,7 @@
 // English of the list of changes (data/changelog.js): 'the Czech line as it is there': 'English'. The newest version is on top here too
 export default {
+  // 0.15.2
+  'Zvuk a hudba hrají hned po spuštění bez kliknutí, v aplikaci vždy a na webu všude, kde to prohlížeč dovolí': 'Sound and music play right from the start without a click, always in the app and on the web wherever the browser allows it',
   // 0.15.1
   'Na webu se hra stahuje v méně souborech a při načítání ukazuje, že se načítá': 'On the web the game downloads in fewer files and shows that it is loading',
   // 0.15.0
