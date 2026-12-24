@@ -174,6 +174,8 @@ export function createVisit(stage, pilot, field, { begun = () => {}, landed = ()
     get planet() { return planet; },
     // The whole map as a small picture (sketch in space/ground.js)
     get sketch() { return map?.sketch; },
+    // Is there firm ground at a place of the low map, and not water or fire?
+    land: (x, y) => map.land(x / LOW, y / LOW),
     // The direction in which the ship comes in
     get way() { return film?.way ?? 0; },
     // The size of the map (px of the high one), does the ship fly over the low one, the arena { r } or null

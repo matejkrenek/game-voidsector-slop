@@ -495,6 +495,7 @@ export function createField(stage, pilot, { crash = () => null, onOre, onOpen = 
       const row = rowOf('planets', id), cell = Math.round(ship.x / CELL) + ',' + Math.round(ship.y / CELL), list = { planets: [] }, r = row.size / 2 * SCALE;
       planet(list, cell, row, ship.x + Math.cos(ship.rot) * (r + ship.r + 20), ship.y + Math.sin(ship.rot) * (r + ship.r + 20), random('settled', Math.random()));
       planets.push(...list.planets);
+      return list.planets[0];
     },
     // Asteroids with something inside: [{ row, look, x, y, find: what the game knows it by, fresh: it has just been put there, so a place that the player has changed gets it too }]. Those that are there already stay as they are
     plant(list) {

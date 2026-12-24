@@ -1,7 +1,7 @@
-// A concept, not a part of the game: pictures of large places on planets, seen from above like the ground (space/ground.js).
+// Pictures of large places on planets (art/landmarks/), seen from above like the ground (space/ground.js).
 // A place is built as a map of heights: every piece has a shape, a height and five tones from the shade to the light. Edges towards the light are lit and everything throws a real shadow to the lower right, on the ground and on what is lower.
-import { noise, random, rowOf } from 'engine';
-import { blend } from '../space/pixels.js';
+import { noise, random } from 'engine';
+import { blend } from './pixels.js';
 
 const DARK = '#05090b', SLOPE = 1, FAR = 90, SHADE = 0.5;   // how fast a shadow falls (height per pixel), its longest reach, how dark it is on the ground
 export const PAL = {
@@ -10,7 +10,7 @@ export const PAL = {
   bone: ['#3b3627', '#5b553f', '#7f785c', '#a39b7a', '#cdc5a2'], glass: ['#0f2a24', '#184035', '#235d49', '#378363', '#86d8ac'], dark: ['#05090b', '#0a1013', '#11191d', '#1a252a', '#26343a'],
   yellow: ['#3a2a0c', '#5e4513', '#8a661b', '#b58a28', '#e0b445'], blue: ['#0e1a30', '#172a4c', '#21406e', '#2f5a92', '#5f92c8'], leaf: ['#0e2418', '#163a24', '#205233', '#2f7045', '#4f9a5c']
 };
-export const groundTones = id => { const c = rowOf('planets', id).color; return [0.72, 0.6, 0.48, 0.37, 0.22].map(k => blend(c, DARK, k)); };
+export const groundTones = color => [0.72, 0.6, 0.48, 0.37, 0.22].map(k => blend(color, DARK, k));
 
 // Shapes: [box around it, is the place inside]
 export const box = (x0, y0, x1, y1, cut = 0) => [[x0, y0, x1, y1], (u, v) => u >= x0 && u < x1 && v >= y0 && v < y1 && (!cut || Math.min(u - x0, x1 - u) + Math.min(v - y0, y1 - v) >= cut)];
@@ -22,16 +22,23 @@ export const bar = (x0, y0, x1, y1, half) => { const a = x1 - x0, b = y1 - y0, l
 export const but = (a, ...rest) => [a[0], (u, v) => a[1](u, v) && !rest.some(b => b[1](u, v))];
 export const both = (a, b) => [a[0], (u, v) => a[1](u, v) && b[1](u, v)];
 
-export function relief(w, h, seed, make) {
-  const z = new Float32Array(w * h), col = new Int32Array(w * h).fill(-1), tone = new Int8Array(w * h), stains = new Map(), pals = [], lamps = [], rnd = random('concept', seed), n = noise('concept', seed);
-  let m = [1, 0, 0, 1, w / 2, h / 2];   // from the measure of the piece to pixels
+// Work of a chore (engine/lib/chores.js): make(o, ground) only says what is to be drawn, that is then done a few rows at a time. Returns { canvas, lamps, w, h }. air = the colour everything takes a little of, so that the place belongs to its planet, but not the palette `ground`
+const AIR = 0.2, DIM = 0.1, MANY = 6000;   // how much of it, how much darker than drawn everything is, pixels at once
+export function* relief(w, h, seed, make, air, ground) {
+  const z = new Float32Array(w * h), col = new Int32Array(w * h).fill(-1), tone = new Int8Array(w * h), stains = new Map(), pals = [], lamps = [], rnd = random('landmark', seed), n = noise('landmark', seed);
+  let done = 0, m = [1, 0, 0, 1, w / 2, h / 2];   // from the measure of the piece to pixels
   const pal = p => { const i = pals.indexOf(p); return i < 0 ? pals.push(p) - 1 : i; };
-  function each([[x0, y0, x1, y1], on], fn) {
+  const jobs = [], later = work => { const own = m; jobs.push(function* () { m = own; yield* work(); }); };
+  function* each([[x0, y0, x1, y1], on], fn) {
     const [a, b, c, d, e, f] = m, q = a * d - b * c, xs = [], ys = [];
     for (const [u, v] of [[x0, y0], [x1, y0], [x0, y1], [x1, y1]]) { xs.push(a * u + c * v + e); ys.push(b * u + d * v + f); }
-    for (let y = Math.max(0, Math.floor(Math.min(...ys))); y <= Math.min(h - 1, Math.max(...ys)); y++) for (let x = Math.max(0, Math.floor(Math.min(...xs))); x <= Math.min(w - 1, Math.max(...xs)); x++) {
-      const X = x + 0.5 - e, Y = y + 0.5 - f, u = (d * X - c * Y) / q, v = (a * Y - b * X) / q;
-      if (on(u, v)) fn(y * w + x, u, v, x, y);
+    const left = Math.max(0, Math.floor(Math.min(...xs))), right = Math.min(w - 1, Math.max(...xs));
+    for (let y = Math.max(0, Math.floor(Math.min(...ys))); y <= Math.min(h - 1, Math.max(...ys)); y++) {
+      for (let x = left; x <= right; x++) {
+        const X = x + 0.5 - e, Y = y + 0.5 - f, u = (d * X - c * Y) / q, v = (a * Y - b * X) / q;
+        if (on(u, v)) fn(y * w + x, u, v, x, y);
+      }
+      if ((done += right - left) > MANY) { done = 0; yield; }
     }
   }
   const spot = (u, v) => [m[0] * u + m[2] * v + m[4], m[1] * u + m[3] * v + m[5]];
@@ -42,14 +49,14 @@ export function relief(w, h, seed, make) {
     // How much light falls on a side that looks this way, -2 to 2
     lit(nx, ny) { const x = m[0] * nx + m[2] * ny, y = m[1] * nx + m[3] * ny; return Math.round((-x * 0.62 - y * 0.78) * 2.3); },
     // height: a number or fn(u, v), tone: fn(u, v) added to the middle one, null leaves out the place. on: over what is there already, under: only where nothing is higher
-    put(shape, height, p, { tone: t, on = false, under = false } = {}) { const id = pal(p); each(shape, (i, u, v, x, y) => { const k = t ? t(u, v, x, y) : 0, high = (typeof height === 'function' ? height(u, v) : height) + (on ? z[i] : 0); if (k === null || under && z[i] > high) return; z[i] = high; col[i] = id; tone[i] = k; }); },
+    put(shape, height, p, { tone: t, on = false, under = false } = {}) { const id = pal(p); later(() => each(shape, (i, u, v, x, y) => { const k = t ? t(u, v, x, y) : 0, high = (typeof height === 'function' ? height(u, v) : height) + (on ? z[i] : 0); if (k === null || under && z[i] > high) return; z[i] = high; col[i] = id; tone[i] = k; })); },
     // Only another colour or tone of what is there
-    paint(shape, p, t) { const id = p && pal(p); each(shape, (i, u, v, x, y) => { if (col[i] < 0) return; const k = t ? t(u, v, x, y) : 0; if (k === null) return; if (p) col[i] = id; tone[i] = k + (p ? 0 : tone[i]); }); },
-    clear(shape) { each(shape, i => { z[i] = 0; col[i] = -1; }); },
+    paint(shape, p, t) { const id = p && pal(p); later(() => each(shape, (i, u, v, x, y) => { if (col[i] < 0) return; const k = t ? t(u, v, x, y) : 0; if (k === null) return; if (p) col[i] = id; tone[i] = k + (p ? 0 : tone[i]); })); },
+    clear(shape) { later(() => each(shape, i => { z[i] = 0; col[i] = -1; })); },
     // On the bare ground: a colour that is seen through
-    stain(shape, color, alpha, t) { each(shape, (i, u, v, x, y) => { const k = alpha * (t ? t(u, v, x, y) : 1); if (k > 0) stains.set(i, [...(stains.get(i) ?? []), [color, k]]); }); },
+    stain(shape, color, alpha, t) { later(() => each(shape, (i, u, v, x, y) => { const k = alpha * (t ? t(u, v, x, y) : 1); if (k > 0) stains.set(i, [...(stains.get(i) ?? []), [color, k]]); })); },
     // Pixels that shine, and a glow around them while the game runs. beat: 0 = steady, else how fast it blinks
-    lamp(u, v, color, { size = 1, r = 9, beat = 0, alpha = 0.6 } = {}) { const [x, y] = spot(u, v); if (size) for (let j = 0; j < size; j++) for (let i = 0; i < size; i++) { const p = Math.floor(y + j) * w + Math.floor(x + i); if (p >= 0 && p < w * h) { col[p] = pal(color); z[p] += 0.01; } } lamps.push({ x: x - w / 2, y: y - h / 2, color, r, beat, alpha, at: rnd() * 6 }); },
+    lamp(u, v, color, { size = 1, r = 9, beat = 0, alpha = 0.6 } = {}) { const [x, y] = spot(u, v); if (size) later(function* () { for (let j = 0; j < size; j++) for (let i = 0; i < size; i++) { const p = Math.floor(y + j) * w + Math.floor(x + i); if (p >= 0 && p < w * h) { col[p] = pal(color); z[p] += 0.01; } } }); lamps.push({ x: x - w / 2, y: y - h / 2, color, r, beat, alpha, at: rnd() * 6 }); },
     spot: (u, v) => { const [x, y] = spot(u, v); return [x - w / 2, y - h / 2]; },
     // --- Pieces that many places have
     dome(x, y, r, high, p, { grid = 0, tone: t } = {}) {
@@ -61,12 +68,13 @@ export function relief(w, h, seed, make) {
     house(x0, y0, x1, y1, high, p, { cut = 0, tone: t } = {}) { api.put(box(x0, y0, x1, y1, cut), high, p); api.put(box(x0 + 2, y0 + 2, x1 - 2, y1 - 2, cut), high - 2, p, { tone: t ?? (() => 0) }); },
     get w() { return w; }, get h() { return h; }
   };
-  make(api);
+  make(api, ground);
+  for (const job of jobs) yield* job();
   // --- The light
-  const rgb = c => [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16)), list = pals.map(p => typeof p === 'string' ? rgb(p) : p.map(rgb)), out = new Uint8ClampedArray(w * h * 4), put = (i, c, a) => { out[i * 4] = c[0]; out[i * 4 + 1] = c[1]; out[i * 4 + 2] = c[2]; out[i * 4 + 3] = a * 255; };
+  const rgb = c => [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16)), list = pals.map(p => typeof p === 'string' ? rgb(p) : p.map(c => rgb(p === ground ? c : blend(blend(c, air, AIR), DARK, DIM)))), out = new Uint8ClampedArray(w * h * 4), put = (i, c, a) => { out[i * 4] = c[0]; out[i * 4 + 1] = c[1]; out[i * 4 + 2] = c[2]; out[i * 4 + 3] = a * 255; };
   let top = 0; for (const v of z) if (v > top) top = v;
   const reach = Math.min(FAR, Math.ceil(top / SLOPE));
-  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+  for (let y = 0; y < h; y++) { if (y % 4 === 0) yield; for (let x = 0; x < w; x++) {
     const i = y * w + x, own = z[i];
     let dark = false;
     for (let k = 1; k <= reach && x >= k && y >= k; k++) if (z[i - k * (w + 1)] > own + k * SLOPE + 0.8) { dark = true; break; }
@@ -81,7 +89,7 @@ export function relief(w, h, seed, make) {
     const up = x && y ? z[i - w - 1] : 0, under = x < w - 1 && y < h - 1 ? z[i + w + 1] : 0, wear = n(x / 13, y / 13, 0.5), speck = Math.imul(x * 73856093 ^ y * 19349663, 0x9e3779b1) >>> 0 < 0.03 * 4294967296;
     const t = 2 + tone[i] + (own - up > 1.6 ? 1 : 0) - (own - under > 2.5 ? 1 : 0) - (dark ? 2 : 0) + (wear > 0.66 ? 1 : wear < 0.32 ? -1 : 0) - (speck ? 1 : 0);
     put(i, p[Math.max(0, Math.min(4, t))], 1);
-  }
+  } }
   const canvas = Object.assign(document.createElement('canvas'), { width: w, height: h });
   canvas.getContext('2d').putImageData(new ImageData(out, w, h), 0, 0);
   return { canvas, lamps, w, h };

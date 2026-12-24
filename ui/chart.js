@@ -29,6 +29,10 @@ export function drawChart(g, b, el, c) {
     const d = Math.hypot(x, y) * whole, k = d > R - 3 ? (R - 3) / d : 1, X = x * whole * k, Y = y * whole * k, fragment = id === 'fragment', color = fragment ? FRAGMENT : wareOf(id)?.color ?? GAUGES.ink, size = Math.max(1.9, Math.min(3, r * whole));
     g.globalAlpha = alpha;
     if (!left) { circle(X, Y, size * 0.8); g.globalAlpha = alpha * 0.6; g.strokeStyle = GAUGES.dim; g.lineWidth = 0.7; g.stroke(); continue; }
+    if (id === 'landmark') {   // a square with a hole
+      g.strokeStyle = DARK; g.lineWidth = 3.2; g.strokeRect(X - 2.4, Y - 2.4, 4.8, 4.8); g.strokeStyle = GAUGES.ink; g.lineWidth = 1.4; g.strokeRect(X - 2.4, Y - 2.4, 4.8, 4.8);
+      continue;
+    }
     if (fragment) {   // a diamond that blinks slowly
       const s = 3 + (c.live ? 0.7 * Math.sin(c.time * 4) : 0);
       g.beginPath(); g.moveTo(X, Y - s); g.lineTo(X + s, Y); g.lineTo(X, Y + s); g.lineTo(X - s, Y); g.closePath();

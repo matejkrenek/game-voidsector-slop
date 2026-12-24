@@ -13,7 +13,7 @@ const line = (id, name, value = '', more) => ({ id, name, value: String(value), 
 const material = (id, value, more) => line(id, nameOf('materials', rowOf('materials', id)), value, more);
 const loaded = load => entries(load).map(([id, v]) => material(id, Math.floor(v)));
 
-export function createReadings(stage, { field, targets, allies, merchants, strongholds, sites, base, finds, blueprints, lodes, ship, level }) {
+export function createReadings(stage, { field, targets, allies, merchants, strongholds, sites, base, finds, blueprints, lodes, landmarks, ship, level }) {
   const { data } = stage;
   // How much of each material comes out of an asteroid, as field.js drops it, each from a stone where it is, and what the beam of the ship does not cut
   function ores(o) {
@@ -36,7 +36,7 @@ export function createReadings(stage, { field, targets, allies, merchants, stron
     } };
     for (const o of field.planets) if (o.sprite) yield { of: o, x: o.x, y: o.y, r: o.r, about() {
       const all = lodes.on(o), load = lodes.buried(o), ids = Object.keys(load), needs = Math.max(1, ...ids.map(id => rowOf('materials', id).beam ?? 1));
-      return { title: nameOf('planets', o.row), sub: rarityName(o.row.rarity), finds: ['planets/' + o.row.id, ...ids.map(id => 'materials/' + id)], lines: [line('outpost', 'Ložiska na povrchu', `${all.filter(l => l.left > 0).length}/${all.length}`), ...entries(load).map(([id, v]) => material(id, v)), ...needs > level() ? [line('beam', 'Chce těžičku', NUMERALS[needs], { low: true })] : []] };
+      return { title: nameOf('planets', o.row), sub: rarityName(o.row.rarity), finds: ['planets/' + o.row.id, ...ids.map(id => 'materials/' + id)], lines: [line('outpost', 'Ložiska na povrchu', `${all.filter(l => l.left > 0).length}/${all.length}`), ...landmarks().on(o) ? [line('scan', 'Něco je na povrchu')] : [], ...entries(load).map(([id, v]) => material(id, v)), ...needs > level() ? [line('beam', 'Chce těžičku', NUMERALS[needs], { low: true })] : []] };
     } };
     for (const t of targets.pool) if (!t.dead) yield { of: t, x: t.x, y: t.y, r: t.r, about: () => ({ title: nameOf('enemies', rowOf('enemies', t.enemy)), sub: t.boss ? 'Boss' : 'Nepřítel', color: '#ff4d40', finds: ['enemies/' + t.enemy, ...entries(t.hold).map(([id]) => 'materials/' + id)], lines: [...health(t), ...t.boss ? [] : cargo(t)] }) };
     for (const a of allies.pilots) yield { of: a, x: a.x, y: a.y, r: a.r, about: () => ({ title: a.name, sub: a.ours ? 'Spojenec' : 'Volný pilot', finds: ['pilots/' + a.ship, ...entries(a.hold).map(([id]) => 'materials/' + id)], lines: [line('wing', 'Loď', nameOf('ships', rowOf('ships', a.ship))), ...health(a), ...cargo(a)] }) };
