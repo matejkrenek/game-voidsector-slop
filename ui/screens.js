@@ -63,12 +63,12 @@ export const screens = () => [
   // Who made the game, the lines are in data/credits.js
   {
     id: 'credits', name: 'Credits', els: make([
-      ['r-title', 'text', { name: 'Title', text: 'TVŮRCI', font: 'text', edge: 'none', align: 0.5, ...at('cc', 0, -112, 300, 24) }],
+      ['r-title', 'text', { name: 'Title', text: 'TVŮRCI', font: 'text', edge: 'none', align: 0.5, ...at('cc', 0, -120, 300, 24) }],
       ...credits.flatMap(([what, who], i) => [
-        ['r-what-' + i, 'text', { name: what, text: what, font: 'tiny', tone: 'dim', edge: 'none', align: 0.5, ...at('cc', 0, -78 + i * 32, 300, 14) }],
-        ['r-who-' + i, 'text', { name: who, text: who, font: 'text', edge: 'none', align: 0.5, ...at('cc', 0, -64 + i * 32, 300, 16) }]
+        ['r-what-' + i, 'text', { name: what, text: what, font: 'tiny', tone: 'dim', edge: 'none', align: 0.5, ...at('cc', 0, -92 + i * 30, 340, 14) }],
+        ['r-who-' + i, 'text', { name: who, text: who, font: 'text', edge: 'none', align: 0.5, ...at('cc', 0, -79 + i * 30, 340, 16) }]
       ]),
-      ['r-back', 'button', { name: 'Back', text: 'ZPĚT', font: 'small', look: 'solid', align: 0.5, key: 'Esc', action: 'go:menu', ...at('cc', 0, 128, 70, 20), snd: { press: 'back' } }],
+      ['r-back', 'button', { name: 'Back', text: 'ZPĚT', font: 'small', look: 'solid', align: 0.5, key: 'Esc', action: 'go:menu', ...at('cc', 0, 134, 70, 20), snd: { press: 'back' } }],
       fps('r-fps'),
       crt('r-crt')
     ])
