@@ -290,8 +290,8 @@ export const elements = {
       list.held = null;
       const { i, side } = held.to, row = list.rows[i];
       if (!row || !p || held.moved || rowAt(list, b, p) !== i) return;
-      // A finger first chooses what is paid, so that its name can be read, and buys it with another touch
-      if (i !== list.at) { list.hover?.(i); if (row.cost.length) return; }
+      // A finger first chooses what is paid or has its name only at the bottom, so that it can be read, and does it with another touch
+      if (i !== list.at) { list.hover?.(i); if (row.cost.length || row.as === 'good') return; }
       if ((row.shift ? list.shift?.(side) : list.use?.()) === false) host.sound?.play('deny');
     },
     step(el, host, dx, dy) { const list = listOf(el, host.data); if (list) walk(list, dx, dy); return true; },
