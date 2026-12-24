@@ -42,14 +42,14 @@ export function drawStep(g, b, el, c) {
   write(g, step.text, b.x + 13, b.y, 200, b.h, { font: 'micro', color: ready ? GREEN.main : GAUGES.ink });
   drawCost(g, step.cost, b.x + 21 + measure(step.text, 'micro'), b);
 }
-// A merchant is around: a bauble, the way there, near them the key that opens the talk, and the material they want
+// A merchant is around: a bauble, the way there and the material they want. Near them the key that opens the talk is among the actions (actions.js)
 export function drawTrader(g, b, el, c) {
   const t = c.data.trader, mid = b.y + b.h / 2;
   if (!t) return;
-  const away = t.near ? '[F]' : String(Math.round(t.far / 10)), from = b.x + (t.near ? 15 : 29);
+  const away = String(Math.round(t.far / 10)), from = b.x + 29;
+  if (t.near) { if (t.wants) ware(g, t.wants, b.x + 15, mid - 3.5); return sign(g, 'bauble', b.x, mid - 4, 8, GREEN.warn); }
   sign(g, 'bauble', b.x, mid - 4, 8, GREEN.warn);
   if (t.wants) ware(g, t.wants, from + measure(away, 'micro') + 6, mid - 3.5);
-  if (t.near) return write(g, away, from, b.y, 60, b.h, { font: 'micro', color: GREEN.warn });
   g.save(); g.translate(b.x + 19, mid); g.rotate(t.angle);
   g.beginPath(); g.moveTo(5, 0); g.lineTo(-3.5, 3.6); g.lineTo(-1.8, 0); g.lineTo(-3.5, -3.6); g.closePath(); g.fillStyle = GREEN.warn; g.fill();
   g.restore();
