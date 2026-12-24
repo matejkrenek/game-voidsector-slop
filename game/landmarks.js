@@ -1,10 +1,10 @@
 // Places on planets worth finding (the table Landmarks): each is only once in the whole world. A part of all planets can have one. When the ship comes near such a planet for the first time, one of the places that nobody has found yet is given to it, rather of a kind the player has seen less, and it stays there for good.
-// Nothing in space shows it. The scanner says that something is on the ground (readings.js), then it has to be found from above, the map of the planet points the way (chart.js). When it is, the pilot says something about it, it gets into the archive and on the map of the planet.
+// Nothing in space shows it. The scanner says that something is on the ground (readings.js), then it has to be found from above, the map of the planet points the way (chart.js) and the pilot mentions it. When it is, the pilot says something about it, it gets into the archive and on the map of the planet.
 // Pictures are made as chores while the ship is coming down. Bases of the enemy have ships (garrison.js), how many of them are destroyed is saved with the game.
 import { linesOf, makeSprite, onTable, random, rowOf, rowsOf } from 'engine';
 import { LANDMARKS } from '../art/landmarks/index.js';
 import { LOW, PITS, sizeOf } from '../space/ground.js';
-import { tr } from '../lang/index.js';
+import { sayingOf, tr } from '../lang/index.js';
 import { groundTones, relief } from '../space/relief.js';
 import { createGarrison } from './garrison.js';
 import { NAMES, PITCH } from './opening.js';
@@ -13,13 +13,15 @@ import { zoneAt } from './zones.js';
 const CHANCE = 0.33, SEEN = 900;   // how many planets can have a place, from how near one gets it (px)
 const FOUND = 190;   // from how near its edge a place is found (px of the low map)
 const AGAIN = 11;   // seconds between lines of the player there
+const HINTS = [4, 24, 40];   // seconds until the player says that something is out there: after the start, after the last time
+const SIDES = ['vpravo', 'vpravo dole', 'dole', 'vlevo dole', 'vlevo', 'vlevo nahoře', 'nahoře', 'vpravo nahoře'];
 const RINGS = 3, TRENCH = 45, TRIES = 260;   // no place lies where mining rings dig (as in lodes.js), how many spots are tried
 const SHADOW = [22, 32], SMALL = 1 / LOW, THUMB = 40;   // where the shadow of what is over the ship lies, scale on the high map, size of the picture in the archive
 const keyOf = o => Math.round(o.x) + ',' + Math.round(o.y);
 
 export function createLandmarks(stage, pilot, field, visiting, { lodes, blasts, player, radio, archive, onKill }) {
   const { chores, gfx, sfx } = stage, ship = pilot.body, speaker = { name: NAMES[0], voice: PITCH[0] };
-  let places = {}, found = {}, beaten = {}, taken = new Map(), here = null, wait = 0;   // places: id: { at: key of its planet, x, y: its middle on the low map once the ship was there }, found: id: how many lines were said, beaten: id: ships destroyed. taken: planet: id. here: { id, row, art, x, y, r, size, name of sprites } under the ship
+  let places = {}, found = {}, beaten = {}, taken = new Map(), here = null, wait = 0, hints = 0, hint = 0;   // places: id: { at: key of its planet, x, y: its middle on the low map once the ship was there }, found: id: how many lines were said, beaten: id: ships destroyed. taken: planet: id. hints: how many times the pilot has mentioned the place that is not found yet, hint: seconds until the next. here: { id, row, art, x, y, r, size, name of sprites } under the ship
   const thumbs = new Map(), made = new Map();
   onTable(() => { taken = new Map(Object.entries(places).map(([id, p]) => [p.at, id])); });
   const rows = () => rowsOf('landmarks').filter(r => LANDMARKS.has(r.id));
@@ -98,7 +100,7 @@ export function createLandmarks(stage, pilot, field, visiting, { lodes, blasts, 
       const { id } = row, art = LANDMARKS.get(id), p = places[id], sprite = `landmark-${id}-${planet.row.id}`;
       if (p.x === undefined) [p.x, p.y] = spot(planet, art);
       here = { id, row, art, x: p.x, y: p.y, w: art.w, h: art.h, r: Math.min(art.w, art.h) / 2, size: visiting.size * LOW, sprite };
-      wait = AGAIN;
+      wait = AGAIN; hints = 0; hint = HINTS[0];
       chores.add(() => draw(id, art, planet.row.surface === 'land' ? planet.row.second : planet.row.color, sprite), { key: sprite, soon: true });
       if (row.kind === 'enemy') garrison.begin({ id, row, pads: art.pads, r: here.r, zone: zoneAt(Math.max(2000, Math.hypot(planet.x, planet.y)), true) });
     },
@@ -109,6 +111,10 @@ export function createLandmarks(stage, pilot, field, visiting, { lodes, blasts, 
       const { x, y, k } = seenFrom(ship), d = Math.hypot(ship.x - x, ship.y - y) / k, enemy = here.row.kind === 'enemy';
       if (!found[here.id] && !player.dead && d < here.r + FOUND) { archive().discover(['places/' + here.id]); sfx.play('scan-done', { vol: 0.5 }); say(0); }
       else if (found[here.id] && !enemy && d < here.r + FOUND && !stage.data.radio && (wait -= dt) <= 0) say(found[here.id]);
+      else if (!found[here.id] && !player.dead && hints < HINTS.length && !stage.data.radio && (hint -= dt) <= 0) {
+        radio().say(speaker, sayingOf(hints++ ? 'place-hint-again' : 'place-hint', { where: tr(SIDES[(Math.round(Math.atan2(y - ship.y, x - ship.x) / Math.PI * 4) + 8) % 8]) }), 0);
+        hint = HINTS[hints];
+      }
       garrison.update(dt, x, y, visiting.low);
     },
     draw(g, alpha) {
