@@ -14,7 +14,6 @@
     "itch": "node engine/export/export.mjs . itch",
     "desktop:setup": "npm ci --prefix engine/desktop",
     "desktop": "node engine/desktop/build.mjs . --run",
-    "desktop:build": "node engine/desktop/build.mjs .",
-    "steam": "node engine/desktop/steam.mjs ."
+    "desktop:build": "node engine/desktop/build.mjs ."
   }
 }
