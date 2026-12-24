@@ -12,13 +12,13 @@
 import { compose, makeSprite, rowOf, rowsOf, spriteOf, twin, wholeSprite } from 'engine';
 import { KINDS } from '../art/parts.js';
 import { choices, fit, hullOf } from '../ships/build.js';
-import { NUMERALS, TOP, atPart, gains, levelOf, lineOf, partOf, priceOf, tuned, upgradeOf } from '../ships/levels.js';
+import { NUMERALS, TOP, atPart, gains, levelOf, lineOf, partOf, priceOf, trained, tuned, upgradeOf } from '../ships/levels.js';
 import { baseOf, inSize, rankOf, sizeOf, sizeRows } from '../ships/sizes.js';
 import { placeOn } from '../ships/craft.js';
 import { abilityOf, mountsOf, partRow, statsOf } from '../ships/stats.js';
 import { AMMO, heldOf } from '../ships/supplies.js';
 import { isGood, pictureOf as pictureOfWare, wareName, wareOf, waresOf } from '../data/wares.js';
-import { KIND_NAMES, mountName, nameOf, partName, rarityName, siteName, upgradeName, roomHelp } from '../data/names.js';
+import { KIND_NAMES, teaches, mountName, nameOf, partName, rarityName, siteName, upgradeName, roomHelp } from '../data/names.js';
 import { lookOf } from './decor.js';
 import { SIGNS as LINE_SIGNS, blueprintName, signOf, thingOf } from './blueprints.js';
 import { lineKey } from './factory.js';
@@ -118,7 +118,7 @@ export function createDock(stage, pilot, base, sites, decor, sensor, robots, blu
   const giveUp = work => work ? [{ sign: 'cargo', name: 'Zrušit, vrátit materiál', cost: [], can: true, run: () => drop(work) }] : [];
   // A part for the mount that was pointed at, wings always on both sides
   function fitting(mount, part) {
-    const { build } = pilot, name = partName, level = levelOf(part.id), row = rowsOf('parts').find(r => r.part === partOf(part.id)), price = costOf(level > 1 ? priceOf(upgradeOf(lineOf(part.id), level), row) : row, data), look = { as: 'tile', group: level > 1 ? 'Vylepšení' : KIND_NAMES[part.part] ?? KINDS[part.part], icon: part.id, sign: SIGNS[part.part] };
+    const { build } = pilot, name = partName, level = levelOf(part.id), row = rowsOf('parts').find(r => r.part === partOf(part.id)), price = costOf(level > 1 ? priceOf(upgradeOf(lineOf(part.id), level), row) : row, data), look = { as: 'tile', group: level > 1 ? 'Vylepšení' : KIND_NAMES[part.part] ?? KINDS[part.part], icon: part.id, sign: SIGNS[part.part], about: level > 1 ? teaches(lineOf(part.id), level) : undefined };
     if (mount.part && partOf(mount.part) === part.id) return [{ ...look, icon: mount.part, name: name(mount.part), cost: [], can: true, fitted: true, run: () => false }];
     if (!price.length) return [];
     // What comes off, with other wings also weapons that have no mount there
@@ -151,10 +151,10 @@ export function createDock(stage, pilot, base, sites, decor, sensor, robots, blu
       ship.lit = 0.8;
     } }];
   }
-  // Only the numbers that change, that of the dash once the ship has it. The lines lead from the mount
+  // Only the numbers that change, that of the dash once the ship has it, and maneuvers that come or go with the parts. The lines lead from the mount
   function gainOf(build, next, mount, id) {
     const was = abilityOf(build.hull, build.parts, owned.level), will = abilityOf(build.hull, next, owned.level);
-    return { from: placeOn(ship, mount.at), list: spriteOf(id)?.part === SCANNER ? changes(SCANNER, levelOf(id) - 1) : Object.keys(was).filter(id => was[id] !== will[id] && (id !== 'boost' || pilot.abilities.nitro)).map(id => ({ id, now: was[id], next: will[id], most: Math.max(was[id], will[id]), unit: id === 'boost' ? 's' : '' })) };
+    return { from: placeOn(ship, mount.at), list: spriteOf(id)?.part === SCANNER ? changes(SCANNER, levelOf(id) - 1) : Object.keys(was).filter(id => was[id] !== will[id] && (id !== 'boost' || pilot.abilities.nitro)).map(id => ({ id, now: was[id], next: will[id], most: Math.max(was[id], will[id]), unit: id === 'boost' ? 's' : '' })).concat(rowsOf('moves').filter(r => trained(r.id, build.parts) !== trained(r.id, next)).map(r => ({ id: r.id, name: (trained(r.id, next) ? 'Umí: ' : 'Ztratí: ') + nameOf('moves', r).toLowerCase() }))) };
   }
   // One tile for everything of a group that the player has no blueprint for. Nothing when there is no such thing
   const hidden = (n, group) => n ? [{ as: 'tile', group, sign: 'unknown', name: 'Neznámé', tag: n + '×', about: 'Najdi úlomky, naskenuj a vyzkoumej', cost: [], can: false, run: () => false }] : [];

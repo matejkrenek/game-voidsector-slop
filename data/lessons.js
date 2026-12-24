@@ -8,6 +8,7 @@ export const lessons = [
   { id: 'reload', keys: [['C', 'PŘEBIJ', 'R3']], more: 'ZÁSOBNÍK JE PRÁZDNÝ' },
   { id: 'fire', keys: [['MEZERNÍK', 'STŘÍLEJ', 'RT']], more: 'NEBO LEVÉ TLAČÍTKO MYŠI', touch: { text: 'PRAVÝ PALEC MÍŘÍ A STŘÍLÍ' } },
   { id: 'rockets', keys: [['PRAVÉ TL. MYŠI', 'ODPAL RAKETY', 'LT']], more: 'NEBO KLÁVESA F' },
+  // These two also in peace, right after the ship got the wings or engines for them
   { id: 'roll', keys: [['SHIFT + A / D', 'VÝKRUT', 'RB + STRANA']], more: 'STŘELY TĚ PŘI NĚM MINOU' },
   { id: 'loop', keys: [['SHIFT + S', 'PŮLPŘEMET', 'RB + DOLŮ']], more: 'OTOČÍŠ SE ČELEM K TOMU, KDO TĚ HONÍ' },
   // --- What cannot wait
