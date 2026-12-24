@@ -91,7 +91,7 @@ const FLAT = new Set(['hole', 'bubble']);   // they throw no shadow
 // Two maps of the same land for createGround().enter(): high, and low, LOW times larger with more to see. haze = the colour of its air, air = how much of it there is, 0 to 1, size = of the high one.
 // ring = { r } of an arena: high cliffs all around the middle of the map (0, 0) this far from it
 // lodes: [{ x, y, r (px of the low map), material }] deposits of ore: hollows of bare rock with bits of it, what is mined there is in game/lodes.js
-// mined: { rings, mix: { material: part } } of a mining ring around the planet: every ring digs a trench round the whole world under it, pits = where they lie (y on the high map)
+// mined: { rings, mix: { material: part } } of a mining ring around the planet: every ring digs a trench round the whole world under it, pits = where they lie (y on the high map). land(x, y) = is there firm ground at a place of the high map
 export const sizeOf = row => Math.max(5, Math.round(row.size / SIZE)) * 256;   // of the high map
 export function groundOf(row, seed, mined = null, ring = null, lodes = []) {
   const size = sizeOf(row), made = new Map(), key = [row.id, ...seed].join('/');
@@ -220,5 +220,5 @@ export function groundOf(row, seed, mined = null, ring = null, lodes = []) {
     return px;
   }
   const map = s => ({ size: size * s, color: blend(row.color, DARK, 0.5), paint: (px, x0, y0, w) => paint(px, x0, y0, w, s) });
-  return { size, pits, sketch, high: map(1), low: map(LOW), air: row.surface === 'bare' ? 0 : 1, haze: blend(blend(row.color, row.second, 0.4), '#a9c0c4', 0.35) };
+  return { size, pits, sketch, land: (x, y) => place(x, y, 0)[0] > 0, high: map(1), low: map(LOW), air: row.surface === 'bare' ? 0 : 1, haze: blend(blend(row.color, row.second, 0.4), '#a9c0c4', 0.35) };
 }

@@ -15,20 +15,20 @@ import { createHive } from './guardians/hive.js';
 import { createLeviathan } from './guardians/leviathan.js';
 import { createTwin } from './guardians/twin.js';
 import { drawHealth } from './hits.js';
+import { createRefill } from './refill.js';
 import { createTargets } from './targets.js';
 
 const MINDS = { hive: createHive, foundry: createFoundry, leviathan: createLeviathan, cathedral: createCathedral, twin: createTwin };
 const APART = 150, SIDE = 0.3, ROCK = [26, 40];   // rocks: between two of them (px), how near the middle and the edge they stand (parts of the radius), their size
 const WIDER = 0.82;   // zoom of the camera in a fight
 const EDGE = 'rock', MASS = 1400;   // a crash into a cliff hurts like one into a large asteroid
-const AMMO = { bullets: 9, rockets: 1 };   // in what is left of a small one, so that nobody runs out
-const BUILT = 6;   // times as much is in what a guardian has built
+const BUILT = 6;   // times as much ammo as in a small enemy (refill.js) is in what a guardian has built
 const LAST = 1.6, PRIZE = 3, TAKES = 0.7;   // seconds after the end of the guardian to its last words, to its shard, from the shard to when it starts to fly
 const BAR = '#ff4d40', SHARD = '#c8f4ff', VOICE = 0.72;
 const far = (a, b) => Math.hypot(a.x - b.x, a.y - b.y), between = ([a, b], k) => a + (b - a) * k;
 
 export function createArena(stage, pilot, visiting, field, { player, crash, blasts, radio, lairs, onKill = () => {} }) {
-  const { data, fx, sfx, particles, camera } = stage, ship = pilot.body;
+  const { data, fx, sfx, particles, camera } = stage, ship = pilot.body, refill = createRefill(stage);
   let row = null, boss = null, mind = null, rocks = [], things = [], won = null, t = 0, speaker = null;   // won: { t: seconds since the end, x, y: of the shard, said, taken }
   // Small enemies here know only rocks, there is nothing to mine
   const solid = () => [...rocks, ...things.filter(o => o.solid)];
@@ -37,11 +37,6 @@ export function createArena(stage, pilot, visiting, field, { player, crash, blas
   function shot(e) {
     onKill();
     if (e !== boss) refill(e);
-  }
-  function refill(e, times = 1) {
-    const got = Object.entries(AMMO).map(([k, n]) => [k, n * times]).filter(([k]) => data['max_' + k] > 0 && data['spare_' + k] < data['max_spare_' + k]);
-    for (const [k, n] of got) data['spare_' + k] = Math.min(data['max_spare_' + k], data['spare_' + k] + n);
-    if (got.length) particles.say('+ STŘELIVO', e.x, e.y - 10, { color: '#ffe27a', font: 'tiny', rise: 16, life: 1.2 });
   }
   const say = part => { const text = lineOf(`enemy-${row.id}-${part}`); if (text) radio.say(speaker, text, 0); };
   const spriteOf = (o, worn) => { const s = spireSprite(rowOf('planets', row.planet), o.look, o.size, worn); makeSprite(s); return s.id; };

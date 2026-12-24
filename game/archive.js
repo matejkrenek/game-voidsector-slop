@@ -15,12 +15,13 @@ import { compose, full } from './biomes.js';
 import { costOf } from './price.js';
 import { beginsAt } from './zones.js';
 
-const HOW = 'Naskenuj, až to potkáš', MINED = 'Vytěž nebo naskenuj', FLOWN = 'Vleť do něj', INSIDE = 0.06;   // how an unknown thing is discovered
+const HOW = 'Naskenuj, až to potkáš', MINED = 'Vytěž nebo naskenuj', FLOWN = 'Vleť do něj', HIDDEN = 'Leží někde na planetě', INSIDE = 0.06;   // how an unknown thing is discovered
 const GROUPS = { room: 'Místnosti', part: 'Díly lodi', ability: 'Schopnosti', upgrade: 'Vylepšení', size: 'Velikosti lodi', site: 'Těžební stavby', robots: 'Robůtci' };
 const PLACES = [
   ['wreck', 'Vrak lodi', 'Úlomky a součástky, řeže ho těžička II', () => wreckOf('archive').canvas], ['station', 'Opuštěná stanice', 'Bývá v ní úlomek', () => stationOf('archive').canvas], ['geode', 'Geoda', 'Úlomek je uvnitř', () => pixels(asteroidSprite(rowOf('asteroids', 'geode'), 1))],
   ['outpost', 'Stanice nepřátel', 'Vozí rudu do základny', () => building('outpost', 6)], ['base', 'Základna nepřátel', 'Roste z rudy', () => building('base', 14)]
 ];
+const ON = { human: 'Zbylo po lidech', monument: 'Nikdo neví, kdo to postavil', enemy: 'Základna nepřátel', bones: 'Kostra neznámého tvora' };   // places on planets (landmarks.js), by their kind
 const building = (kind, size) => composeBuilding({ id: 'archive-' + kind, name: kind, blocks: design(kind, 'archive', size).blocks, color: ENEMY }).canvas;
 const line = (id, name, value = '', more) => ({ id, name, value: String(value), ...more }), gauge = (id, value, most, more) => line(id, '', Math.round(value * 10) / 10, { part: value / Math.max(1, most), ...more }), clock = s => Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
 const metres = px => Math.round(px / 10) + ' m', nameless = { sign: 'unknown', name: '???', can: false };
@@ -50,7 +51,7 @@ function patchOf({ id, color, color2, kinds }) {
 }
 
 // biome() = the biome the ship is in: { row, deep }, null = none. looks: { enemy(id), pilot(id): pictures of ships, blueprint(row): { sign, icon } }. stocked() = is there a base with a storage
-export function createArchive(stage, { blueprints, pins, biome, looks, stocked }) {
+export function createArchive(stage, { blueprints, pins, landmarks, biome, looks, stocked }) {
   const { data, sfx } = stage, pictures = new Map();
   let found = new Set(), chapter = '', at = 0, rows = [], wait = 0;   // found: 'materials/iron', chapter: the open one
   const picture = (key, make) => { if (!pictures.has(key)) pictures.set(key, make()); return pictures.get(key); }, most = (list, k) => Math.max(...list.map(r => r[k] ?? 0));
@@ -88,7 +89,7 @@ export function createArchive(stage, { blueprints, pins, biome, looks, stocked }
     enemies: ['Nepřátelé', 'damage', () => rowsOf('enemies').map(e => { const like = rowsOf('enemies').filter(o => o.kind === e.kind), of = (id, k, more) => gauge(id, e[k], most(like, k), more); return thing('enemies', e, { group: e.kind === 'boss' ? 'Bossové' : 'Lodě', art: () => picture('enemies/' + e.id, () => looks.enemy(e.id)), color: '#ff4d40', sub: e.kind === 'boss' ? 'Boss' : 'Nepřítel', lines: () => [of('hp', 'health'), ...e.shield ? [of('guard', 'shield', { color: '#8ae0ff' })] : [], of('damage', 'damage', { value: '×' + String(e.damage).replace('.', ',') }), of('nitro', 'push', { value: '' }), line('range', 'Vidí na', metres(e.sight)), ...e.cargo ? [line('cargo', 'Uveze', e.cargo)] : []] }); })],
     pilots: ['Lodě pilotů', 'wing', () => rowsOf('ships').map(s => { const of = (id, k) => gauge(id, s[k], most(rowsOf('ships'), k)); return thing('pilots', s, { name: nameOf('ships', s), art: () => picture('pilots/' + s.id, () => looks.pilot(s.id)), sub: 'Loď', lines: () => [of('hp', 'health'), of('fuel', 'fuel'), of('cargo', 'cargo'), line('other', 'Váha', s.mass + ' t')] }); })],
     merchants: ['Obchodníci', 'bauble', () => MERCHANTS.map(m => thing('merchants', m, { name: m.name, icon: m.sprite, sub: nameOf('merchants', KINDS.find(k => k.id === m.kind)), lines: () => [line('guard', 'Štít', 'nezničitelný')] }))],
-    places: ['Místa', 'base', () => PLACES.map(([id, name, text, make]) => ({ key: 'places/' + id, name, known: found.has('places/' + id), how: HOW, art: () => picture('places/' + id, make), sub: text, lines: () => [] }))]
+    places: ['Místa', 'base', () => [...PLACES.map(([id, name, text, make]) => ({ key: 'places/' + id, name, group: 'Ve vesmíru', known: found.has('places/' + id), how: HOW, art: () => picture('places/' + id, make), sub: text, lines: () => [] })), ...landmarks().rows.map(r => ({ key: 'places/' + r.id, name: nameOf('landmarks', r), group: 'Na planetách', known: found.has('places/' + r.id), how: HIDDEN, look: () => ({ icon: landmarks().thumb(r.id) ?? undefined, sign: 'base' }), sub: ON[r.kind], lines: () => [] }))]]
   };
   const lookOf = e => e.look?.() ?? { icon: e.icon ?? e.art?.(), sign: e.sign };
   const inside = id => CHAPTERS[id][2]();
