@@ -1,8 +1,21 @@
 // What the player says about places on planets (game/landmarks.js), one child for each of them, id = that of data/landmarks.js. Everything is a proposal to be rewritten in the Story view.
+// Before a place is found, place-hint and place-hint-again tell where to look, any of their lines.
 // lines are said in this order, the first one when the place is found and the others while the ship stays there. Of a base of the enemy: it is found, half of its ships are gone, all of them are
 const place = (id, name, ...lines) => ({ id: 'place-' + id, name, lines });
 
 export default { id: 'place', name: 'Místa na planetách', note: 'Říká je hráč popořadě: první, když místo najde, další, když u něj zůstane', kids: [
+  { id: 'place-hint', name: 'Ještě nenalezené', note: 'Chvíli po příletu. {where} = strana obrazovky, třeba vpravo nahoře', lines: [
+    'Hele, {where} něco je.',
+    'Něco se tam zablesklo. Bylo to {where}.',
+    'Tamhle {where} se něco rýsuje. Mohl bych se tam podívat.',
+    'Počkat, {where} něco stojí. Kámen to není.'
+  ] },
+  { id: 'place-hint-again', name: 'Pořád nenalezené', note: 'Když tam dlouho neletí, nejvýš dvakrát za návštěvu. {where} jako výše', lines: [
+    'To {where} mi nejde z hlavy. Zaletím tam?',
+    'Pořád nevím, co je {where}. Stálo by to za pohled.',
+    'Vážně odletím a nezjistím, co je {where}?',
+    'Pořád na mě {where} něco čeká.'
+  ] },
   { id: 'place-human', name: 'Pozůstatky lidí', kids: [
     place('freighter', 'Nákladní loď', 'Nákladní loď. Kontejnery jsou všude kolem.', 'Přistávala na břicho. Pilot to skoro dal.', 'Na bednách jsou jména. Nikdo si pro ně nepřiletěl.'),
     place('garden', 'Výzkumná stanice', 'Výzkumná stanice. A celá zarostlá.', 'Vezli sem pár semínek. Teď to tu patří jim.', 'Jedno světlo ještě bliká. Haló? Nikdo.'),

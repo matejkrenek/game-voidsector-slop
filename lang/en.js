@@ -54,6 +54,7 @@ export default {
     'NASAZENO': 'FITTED', 'VISÍ': 'HANGS', 'PLNO': 'FULL', 'Nahradí:': 'Replaces:', 'Máš': 'You have',
     // --- Merchants. Directions are read in a sentence
     'na východ': 'east', 'na jihovýchod': 'south-east', 'na jih': 'south', 'na jihozápad': 'south-west', 'na západ': 'west', 'na severozápad': 'north-west', 'na sever': 'north', 'na severovýchod': 'north-east',
+    'vpravo': 'to the right', 'vpravo dole': 'to the lower right', 'dole': 'down below', 'vlevo dole': 'to the lower left', 'vlevo': 'to the left', 'vlevo nahoře': 'to the upper left', 'nahoře': 'up above', 'vpravo nahoře': 'to the upper right',
     'Na loď': 'For the ship', 'Na základnu': 'For the base', 'Stopa:': 'Trail:', 'Ukáže cestu k úlomku': 'Shows the way to a fragment', 'Platí se hlavně:': 'Mostly paid in:', 'VYPRODÁNO': 'SOLD OUT', 'Zeptat se': 'Ask', 'Rozloučit se': 'Say goodbye', 'Světla': 'Lights', 'Brána': 'Gate', 'Zdi': 'Walls',
     // --- In flight
     '{0}: CHCE TĚŽIČKU {1}': '{0}: NEEDS MINING BEAM {1}', 'VRAK': 'WRECK', 'NÁKLAD JE PLNÝ': 'CARGO IS FULL', '+ STŘELIVO': '+ AMMO', 'REAKTOR VYBUCHNE, ULEŤ!': 'REACTOR ABOUT TO BLOW, FLY AWAY!', 'BÁZE ZNIČENA': 'BASE DESTROYED', 'OUTPOST ZNIČEN': 'OUTPOST DESTROYED', 'FORMACE': 'FORM UP', 'ROZCHOD': 'ROAM', 'POZOR': 'WATCH OUT', 'TRUP HOŘÍ': 'THE HULL IS BURNING',
