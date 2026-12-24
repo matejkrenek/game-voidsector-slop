@@ -40,6 +40,15 @@ export function drawChart(g, b, el, c) {
     g.lineWidth = 1.6; g.strokeStyle = DARK; g.stroke(); g.fillStyle = color; g.fill();
   }
 
+  if (o.hint !== null) {   // something is out there: a blinking arrow at the rim
+    g.save();
+    g.globalAlpha = alpha * (c.live ? 0.7 + 0.3 * Math.sin(c.time * 5) : 1);
+    g.rotate(o.hint);
+    g.beginPath(); g.moveTo(R, 0); g.lineTo(R - 11, -6); g.lineTo(R - 8, 0); g.lineTo(R - 11, 6); g.closePath();
+    g.lineWidth = 2; g.strokeStyle = DARK; g.stroke(); g.fillStyle = '#ffffff'; g.fill();
+    g.restore();
+  }
+
   g.globalAlpha = alpha;
   g.rotate(c.data.heading ?? 0);
   g.beginPath(); g.moveTo(0, -4.6); g.lineTo(3.1, 3.4); g.lineTo(0, 1.8); g.lineTo(-3.1, 3.4); g.closePath();
