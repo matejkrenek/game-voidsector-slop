@@ -534,6 +534,8 @@ export function createField(stage, pilot, { crash = () => null, onOre, onOpen = 
     toughness,
     // The asteroid around the ship with a planted thing, or null
     holder: find => rocks.find(o => o.find === find) ?? null,
+    // Is there ore that the ship could mine right now and does not?
+    get offers() { return !!target && !beam && !!target.s.material && !tough(target.s) && data.max_cargo > heldOf(data); },
     // Planets around the ship
     get planets() { return planets; },
     // Asteroids and pieces of ore around it, for the scanner (readings.js)
