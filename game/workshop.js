@@ -15,6 +15,7 @@ import { ROBOT } from './robot.js';
 import { wholeBlock } from './turrets.js';
 
 const ONCE = r => !['storage', 'factory', 'multi', 'turret'].includes(r.role);   // rooms that are built only once
+const BACK = '#03110a';   // behind the picture of what a factory makes
 export const clock = s => Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
 
 // grown() = the largest size of the ship that was paid
@@ -75,7 +76,22 @@ export function createWorkshop({ data, sfx }, { factory, blueprints, owned, robo
       ...rowsOf('sites').filter(r => knows('site', r.id)).flatMap(r => target(line, 'Základna', nameOf('sites', r), r, { icon: r.id === 'ring' ? 'ring-icon' : sites.icon }))
     ];
   }
+  // What a factory works on: the good that was ordered, not a step on the way to it. on = it is just made, not waiting for ore or for room in the storage
+  function making(block) { const line = factory.at(lineKey(block)), id = line.queue[0]?.id ?? line.loop, good = id && wareOf(id); return good ? { good, on: line.queue.length > 0 && !line.full } : null; }
   return {
+    making,
+    // Over every factory that has something to make: a picture of it, dimmed while it waits
+    draw(g) {
+      if (!base.at) return;
+      for (const m of base.modules) {
+        const now = m.row.role === 'factory' && making(m.block);
+        if (!now) continue;
+        const x = base.at.x + m.x, y = base.at.y + m.y;
+        g.layer('factory-signs', { z: 535 });
+        g.rect(x - 12, y - 12, 24, 24, BACK, { alpha: 0.85 });
+        g.sprite(pictureOf(now.good), x, y, { scale: 2, alpha: now.on ? 1 : 0.4 });
+      }
+    },
     busy: block => factory.at(lineKey(block)).busy,
     // key = of the factory. open(sub) = opens another list of it, '' = back to this one
     rows(key, open) { const line = factory.at(key); return [...orders(line), { as: 'tile', sign: 'build', name: 'Vyrobit na…', cost: [], can: true, run: () => open('targets') }, { as: 'tile', sign: 'factory', name: 'Vyrábět pořád…', cost: [], can: true, run: () => open('endless') }, ...goods(single(line))]; },

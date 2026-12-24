@@ -53,5 +53,6 @@ export const lessons = [
   { id: 'trader', keys: [['F', 'PROMLUV S OBCHODNÍKEM', 'BACK']], more: 'PRODÁVÁ OZDOBY A STOPY K ÚLOMKŮM' },
   { id: 'planet', keys: [['N', 'NAVŠTIV PLANETU']], more: 'NA POVRCHU LEŽÍ RUDA, NĚKDY I ÚLOMEK', touch: { text: 'ŤUKNUTÍM NAVŠTÍVÍŠ PLANETU' } },
   { id: 'low', keys: [['X', 'SLEŤ NÍŽ']], more: 'TĚŽIT A SKENOVAT JDE JEN NÍZKO NAD ZEMÍ', touch: { text: 'ŤUKNI NA NÍŽ' } },
+  { id: 'chart', text: 'VPRAVO NAHOŘE JE MAPA PLANETY', more: 'BAREVNÉ TEČKY JSOU LOŽISKA RUDY, JSI UPROSTŘED', touch: {} },
   { id: 'zones', text: 'DÁL OD DOMOVA JE LEPŠÍ RUDA', more: 'ALE I SILNĚJŠÍ NEPŘÁTELÉ', touch: {} }
 ];
