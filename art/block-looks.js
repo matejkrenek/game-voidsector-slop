@@ -1,4 +1,4 @@
-// A TRIAL, not used by the game unless the address asks for it: ?look=lights | hulls | roofs. Three ways to make blocks of buildings differ from each other.
+// A TRIAL, not used by the game unless the address asks for it: ?look=lights | hulls | roofs, and the second round black | glow | plates | cargo. Ways to make blocks of buildings differ from each other.
 // lights: the same green bodies, every room has light and corner marks of its own colour. hulls: every room is made of another material, light stays green. roofs: both, and roofs drawn anew, so that they show what is inside
 import { COLORS, RED } from './colors.js';
 import { any, beam, box, disc, every, octagon, ring, shaped } from './shapes.js';
@@ -163,7 +163,42 @@ function dress(look, d) {
   const body = { ...HULLS[set[0]], P: set[1], ...glass }, used = new Set(next.rows.join('') + 'P');   // P also where nothing glows, a plan finds the colour to paint by it
   return { ...next, main: set[1], colors: Object.fromEntries([...used].filter(c => c !== '.').map(c => [c, body[c] ?? THINGS[c]])) };
 }
+// --- The second round: the drawings of today, one nearly black body for all of them, nothing blinks and nothing is striped
+const BLACK = ramp('#0e1215', '#161b20', '#1e242a', '#2b323a', '#4b5660', '#1a2025');
+// Quiet light of rooms, less rich than in the first round
+const QUIET = { armory: '#d08a4e', hangar: '#5b9fc4', garage: '#5b9fc4', lab: '#a9d3d8', store: '#c9a94f', factory: '#cf7440', reactor: '#9a7fd0', sensor: '#4fb5aa', 'sensor-dish': '#4fb5aa', solar: '#5c86c4', habitat: '#d0b27c', tank: '#5b9fc4', multi: '#3fdc78', dome: '#7dba5c' };
+const quiet = id => QUIET[id] ?? '#3fdc78';
+// One thing on the roof of a room that says what it is, drawn into its own shapes: paint(set)
+const crates = set => {
+  set('D', 4, 4, 27, 27);
+  crate(set, 5, 5, 13, 6, 'R', 'r'); crate(set, 19, 5, 8, 6, 'N', 'n'); crate(set, 5, 12, 6, 9, 'T', 't'); crate(set, 12, 12, 15, 4, 'O', 'o');
+  crate(set, 12, 17, 9, 4, 'N', 'n'); crate(set, 22, 17, 5, 10, 'R', 'r'); crate(set, 5, 22, 7, 5, 'O', 'o'); crate(set, 13, 22, 8, 5, 'T', 't');
+};
+const swap = (map, x0, y0, x1, y1) => (set, d) => set((u, v) => map[d.rows[y0 + v][x0 + u]], x0, y0, x1, y1);   // other letters in a part of the drawing
+const both = (...all) => (set, d) => all.forEach(f => f(set, d));
+const CARGO = {
+  store: crates,
+  armory: both(swap({ M: 'n', J: 'N', L: 'S', P: 'R' }, 6, 7, 41, 21)),                                            // rockets in their racks
+  hangar: swap({ J: 'm', K: 'D' }, 26, 24, 53, 55),                                                        // the floor
+  factory: (set, d) => { swap({ K: '4', J: '4', M: '3', L: '3', P: '2' }, 29, 13, 50, 34)(set, d); },              // the furnace
+  lab: (set, d) => set((u, v) => { const r = Math.hypot(u - 11.5, v - 11.5); return r > 11 ? undefined : d.rows[10 + v][12 + u] === 'P' ? 'S' : { K: 'c', M: 'b', L: 'V', J: 'c' }[d.rows[10 + v][12 + u]]; }, 12, 10, 35, 33),   // the glass
+  solar: swap({ K: 'c', M: 'b' }, 0, 0, 47, 21),
+  dome: (set, d) => set((u, v) => Math.hypot(u - 9.5, v - 9.5) > 9 ? undefined : { J: 'h', L: 'g', K: 'h' }[d.rows[6 + v][6 + u]], 6, 6, 25, 25),
+  reactor: (set, d) => set((u, v) => { const r = Math.hypot(u - 23.5, v - 23.5); return r > 12.4 || r < 8.6 ? undefined : 'q'; }, 0, 0, 47, 47)
+};
+Object.assign(THINGS, { q: '#3d335a', m: '#35414a', R: '#a85f42', r: '#7a402d', O: '#b58f3f', o: '#8a6926', T: '#43918b', t: '#246a69', N: '#75868d', n: '#4f5d64', S: '#b4c0c0', V: '#5f9cc7', b: '#295f93', c: '#182f4d', g: '#38803f', 2: '#e08a3c', 3: '#8f3d1c', 4: '#3c1a12' });
+function second(look, d) {
+  const id = d.id.replace('block-', ''), glass = id.startsWith('home-roof') ? { G: d.colors.G } : {};
+  const light = look === 'black' || look === 'cargo' ? '#3fdc78' : quiet(id);
+  // tinted: the frame stays black, only the plates inside take a hint of the room
+  const own = SETS[id === 'sensor-dish' ? 'sensor' : id] ?? null, body = look === 'plates' && own ? { ...BLACK, L: HULLS[own[0]].J, M: HULLS[own[0]].L } : BLACK;
+  let next = d;
+  if (look === 'cargo' && CARGO[id]) next = paintOn(d)(set => CARGO[id](set, d));
+  const all = { ...THINGS, ...body, P: light, ...glass }, used = new Set(next.rows.join('') + 'P');
+  return { ...next, main: light, colors: Object.fromEntries([...used].filter(c => c !== '.').map(c => [c, all[c]])) };
+}
+const FIRST = ['lights', 'hulls', 'roofs'], SECOND = ['black', 'glow', 'plates', 'cargo'];
 export const LOOK = typeof location === 'undefined' ? '' : new URLSearchParams(location.search).get('look') ?? '';
-export const dressed = list => ['lights', 'hulls', 'roofs'].includes(LOOK) ? list.map(d => dress(LOOK, d)) : list;
+export const dressed = list => FIRST.includes(LOOK) ? list.map(d => dress(LOOK, d)) : SECOND.includes(LOOK) ? list.map(d => second(LOOK, d)) : list;
 // The same materials worn by the enemy, colour by colour: rusted, but still told apart
-export const ENEMY = !['hulls', 'roofs'].includes(LOOK) ? {} : { ...Object.fromEntries(Object.entries(HULLS).flatMap(([id, h]) => Object.entries(h).map(([k, c]) => [c, blend(c, RED[k], id === 'green' ? 0.85 : 0.62)]))), ...Object.fromEntries(Object.values(THINGS).map(c => [c, blend(c, '#5a2a24', 0.3)])) };
+export const ENEMY = !['hulls', 'roofs', ...SECOND].includes(LOOK) ? {} : { ...Object.fromEntries(Object.entries(BLACK).map(([k, c]) => [c, blend(c, RED[k], 0.25)])), ...Object.fromEntries(Object.entries(HULLS).flatMap(([id, h]) => Object.entries(h).map(([k, c]) => [c, blend(c, RED[k], id === 'green' ? 0.85 : 0.62)]))), ...Object.fromEntries(Object.values(THINGS).map(c => [c, blend(c, '#5a2a24', 0.3)])) };
