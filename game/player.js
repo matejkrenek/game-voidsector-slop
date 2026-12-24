@@ -11,14 +11,15 @@ const GONE = 2.2, BLACK = [0.7, 1.9];   // seconds from the last explosion to th
 const BLINKS = [[0.3, 0.09], [0.56, 0.07]];   // eyes close again while waking up: when and for how long, in parts of it
 const clamp = k => Math.max(0, Math.min(1, k)), smooth = k => { k = clamp(k); return k * k * (3 - 2 * k); };
 
-// blasts = see ships/blast.js, lose() = its power goes out for good
-export function createPlayer(stage, pilot, blasts, { safe = () => false, lose, back, awake }) {
+// blasts = see ships/blast.js, lose() = its power goes out for good, burst() = it explodes, its cargo flies out
+export function createPlayer(stage, pilot, blasts, { safe = () => false, lose, burst = () => {}, back, awake }) {
   const { data, particles } = stage, { body } = pilot;
   let phase = null, t = 0, burns = 0;   // null = it flies, burns: how long the ship takes to explode
   const long = () => phase === 'gone' ? burns + GONE : phase === 'over' ? Infinity : Math.max(0.1, rowOf('impacts', 'death')[phase]);
   function next(to) { phase = to; t = 0; }
   function explode() {
     burns = blasts.play(body, { kick: 1, freeze: true, tint: body.dim ? shade(body.dim) : undefined });
+    burst();
     pilot.enter(body.x, body.y);
     next('gone');
   }

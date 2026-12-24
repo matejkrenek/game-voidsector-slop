@@ -499,8 +499,8 @@ export function createDock(stage, pilot, base, sites, decor, sensor, robots, blu
     // The largest size that was paid, for the saved game
     get grown() { return grown; }, set grown(n) { grown = n; },
     reset() { shut(); grown = 0; works = []; planned = ''; sizeKey = ''; data.store = {}; data.stored = data.max_store = 0; },
-    // The ship has come, or it is leaving
-    open() { on = true; detail = false; dress = ''; close(); lit = ''; serve(); list(); aim(); camera.follow(eye, { smooth: 5, now: false }); },
+    // The ship has come, or it is leaving. The list of the core is open at once, on putting everything from the hold into the storage
+    open() { on = true; detail = false; dress = ''; close(); lit = ''; serve(); list(); const core = marks.find(m => m.row && !m.row.role); if (core) { pick(core.key); at = 0; list(); } aim(); camera.follow(eye, { smooth: 5, now: false }); },
     close: shut,
     update(dt) {
       shade = Math.max(0, Math.min(1, shade + (detail ? dt : -dt) * 4));

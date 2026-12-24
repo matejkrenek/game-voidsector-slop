@@ -7,7 +7,7 @@ import { drawCompass } from './compass.js';
 import { drawChart } from './chart.js';
 import { drawRadar } from './radar.js';
 import { drawAlly, drawBars, drawRadio } from './radio.js';
-import { drawGoal, drawNeeds, drawSensor, drawStep, drawTow, drawTrader, drawTrail } from './goal.js';
+import { drawGoal, drawNeeds, drawSensor, drawStep, drawTow, drawTrader, drawSpill, drawTrail } from './goal.js';
 import { GROUPS, ROW, drawControls, drawTally } from './controls.js';
 import { drawBurning, drawHeat, drawSunName, drawSunWay } from './sun.js';
 import { drawRoll } from './roll.js';
@@ -244,6 +244,7 @@ export const elements = {
   step: { name: 'Current goal', size: [240, 24], make: {}, props: [], draw: drawStep },
   trader: { name: 'Merchant nearby', size: [120, 12], make: {}, props: [], draw: drawTrader },
   sensor: { name: 'What the sensor has found', size: [120, 12], make: {}, props: [], draw: drawSensor },
+  spill: { name: 'Way to lost cargo', size: [90, 12], make: {}, props: [], draw: drawSpill },
   trail: { name: 'Way to a fragment', size: [160, 12], make: {}, props: [], draw: drawTrail },
   sun: { name: 'The nearest sun', size: [120, 12], make: {}, props: [], draw: drawSunWay },
   sunname: { name: 'Name of a sun', size: [300, 30], make: {}, props: [], draw: drawSunName },

@@ -48,7 +48,7 @@ export function createLessons(stage, pilot, { free, base, field, targets, bluepr
     camera: { when: () => knows('room'), done: () => did.camera, long: 10 },
     rooms: { when: () => based() && !!data.step?.text.includes('[B]'), done: () => did.rooms, long: 20 },
     land: { when: based, done: () => did.docked },
-    pick: { when: () => true, done: () => !!data.dock?.panel },
+    pick: { when: () => !data.dock?.panel, done: () => did.shut && !!data.dock?.panel },
     next: { when: () => !!data.step && !data.dock?.panel, time: 7 },
     pin: { when: () => data.pin === 'PŘIPNOUT', done: () => data.pins?.length > 0, long: 9 },
     leave: { when: () => !data.dock?.panel && knows('next'), done: () => did.left },
@@ -86,7 +86,7 @@ export function createLessons(stage, pilot, { free, base, field, targets, bluepr
       did.count = length; did.held = held();
       if (input.wheel || input.move.x || input.move.y) did.camera = true;
     } else { did.count = undefined; if (base.at) did.exit = true; }
-    if (screen === 'dock') did.docked = true;
+    if (screen === 'dock') { did.docked = true; if (!data.dock?.panel) did.shut = true; } else did.shut = false;   // the list of the core opens by itself
     if (screen === 'trade') did.traded = true;
     if (screen === 'archive') did.archive = true;
     if (data.scan?.web) did.scanned = true;

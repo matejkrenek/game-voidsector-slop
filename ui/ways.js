@@ -1,4 +1,4 @@
-// Ways around the ship: what the lines on the left of the HUD say (the base, a merchant, what the sensor looks for, a fragment, the nearest sun) also as small signs with an arrow close to the ship, so that nobody has to look away from it.
+// Ways around the ship: what the lines on the left of the HUD say (the base, a merchant, what the sensor looks for, a fragment, cargo of a destroyed ship, the nearest sun) also as small signs with an arrow close to the ship, so that nobody has to look away from it.
 // A sign fades out once its thing is in the picture. Signs that would lie over each other go to a wider circle.
 // data.ship: null = there is no ship to be seen, or { x, y: its middle, r }, in parts of the picture (r of its height), scale: how much of the height one px of the world takes, see game/view.js
 import { wareOf } from '../data/wares.js';
@@ -9,12 +9,13 @@ const NEAREST = 32, FARTHEST = 100, ROOM = 15, RING = 17;   // the first circle:
 const APART = 16, STAYS = 5;   // how far signs are from each other, how much more they need to come back to a nearer circle
 const EDGE = 8, FADE = 5, FAINT = 0.75, FAR = 2500;   // how deep in the picture a thing counts as seen, speed of fading (1/s), light of the farthest ones, the distance over which they get fainter (px)
 
-const ORDER = ['trader', 'home', 'sensor', 'trail', 'sun'];   // the most important first, those get the nearest circle
+const ORDER = ['trader', 'spill', 'home', 'sensor', 'trail', 'sun'];   // the most important first, those get the nearest circle
 
 // What there is to point at
-function waysOf({ goal, trader, sensor, trail, sun }) {
+function waysOf({ goal, trader, sensor, trail, spill, sun }) {
   const list = [], add = (key, id, color, { angle, far }, rough = false) => list.push({ key, id, color, angle, far, rough });
   if (trader && !trader.near) add('trader', 'bauble', GREEN.warn, trader);
+  if (spill) add('spill', 'cargo', GAUGES.fuel, spill);
   if (goal?.home) add('home', 'base', GREEN.main, goal.home);
   if (sensor?.found && !sensor.near) {
     const shard = sensor.material === 'shard', signal = shard || sensor.material === 'signal';
