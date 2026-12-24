@@ -388,7 +388,7 @@ export function createDock(stage, pilot, base, sites, decor, sensor, robots, blu
     tryOn(row?.next ?? null);
     decor.look(dress, open, row?.hang ?? null);
     gain = g?.list.length ? { key: open + sub + at + g.list.map(l => l.next).join(), about: g.close ? { ...mark, w: mark.w * g.close, h: mark.h * g.close } : mark, ...g } : null;
-    Object.assign(data.dock, { title: sub ? { mining: 'Těžba', levels: 'Schopnosti a výbava', targets: 'Vyrobit na…', endless: 'Vyrábět pořád' }[sub] : mark?.name ?? '', icon: sub === 'mining' ? 'ring-icon' : mark?.kind === 'block' ? wholeBlock(mark.row) : null, help: sub || mark?.kind !== 'block' ? '' : roomHelp(mark.row), panel: !!mark, lit, rows, at, tree: row?.tree?.() ?? null });
+    Object.assign(data.dock, { title: sub ? { mining: 'Těžba', levels: 'Schopnosti a výbava', targets: 'Vyrobit na stavbu', endless: 'Vyrábět pořád' }[sub] : mark?.name ?? '', icon: sub === 'mining' ? 'ring-icon' : mark?.kind === 'block' ? wholeBlock(mark.row) : null, help: sub || mark?.kind !== 'block' ? '' : roomHelp(mark.row), panel: !!mark, lit, rows, at, tree: row?.tree?.() ?? null });
   }
   // The chosen part is seen on the ship before it is paid
   function tryOn(next) {
