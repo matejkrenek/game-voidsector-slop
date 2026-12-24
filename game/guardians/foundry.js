@@ -1,6 +1,7 @@
 // Foundry Zero. It stands in the middle and builds without an end: towers and drone works on places around it, one after another, a beam shows where. As long as anything finished stands, its furnace is shut. With the last one gone the furnace overheats and opens until the next building is finished, so what is being built is worth shooting too.
 // It helps itself after a while with a blast and two buildings at once. Under half of its health it has more places, two beams and builds faster.
 import { TAU, angleTo, clamp, distance, shot, turnBy, volley } from './common.js';
+import { tr } from '../../lang/index.js';
 
 const HALF = 0.5, TURN = 0.35, AWAY = [185, 225], PLACES = [5, 8], BESIDE = 44;   // when it gets angry, turning (rad/s), how far around it the places are, how many (calm, angry), room without rocks around them (px)
 const ARRIVES = 2.6, BUILDS = [8.5, 6.5], REST = [2, 1.5], BEAMS = [1, 2], BEGINS = 3;   // seconds: arrives, builds one, waits before the next one, how many at once, how many stand when the fight begins
@@ -81,7 +82,7 @@ export function createFoundry(stage, boss, arena) {
   function tired() { if (angry || boss.health > boss.most * HALF) return false; angry = true; go('anger'); sfx.play('contact-boss'); arena.say('fight'); return true; }
   const reach = () => t / (phase === 'sign' ? SIGN : ANGER);
   return {
-    get word() { return phase === 'shut' ? `${WORDS.shut}, STOJÍ ${whole().length}` : WORDS[phase]; },
+    get word() { return phase === 'shut' ? tr('{0}, STOJÍ {1}', tr(WORDS.shut), whole().length) : tr(WORDS[phase]); },
     get open() { return !boss.guarded; },
     get left() { if (phase !== 'open') return 0; const next = Math.max(0, ...rising().map(s => s.thing.made)); return Math.min(clamp(1 - t / OPEN), 1 - next); },
     get warns() { return phase === 'sign' || phase === 'anger'; },

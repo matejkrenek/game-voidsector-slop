@@ -14,6 +14,7 @@ import { added, blockOn, canPass, cellOf, cutOff, isAt, isTile, newJoints, place
 import { canPay, costFrom, costOf, pay } from './price.js';
 import { filled, hands, loadOf, missing, take } from './robots.js';
 import { bump } from './walls.js';
+import { tr } from '../lang/index.js';
 
 const CORE = 'block-home', HALF = 56;   // half of the block, in pixels
 const wallsAt = ({ half, top }) => [[-51, -53, 51, top - 1], [-53, -40, -half - 1, 50], [half + 1, -40, 53, 50]];   // what the ship bumps into: left, top, right, bottom
@@ -289,7 +290,7 @@ export function createBase(stage, pilot, field, { onDock, onTow, onBlow = () => 
     // --- For the build mode. show(): the hologram, null = none
     show(what) { ghost = what; },
     // The core at a place: { ok, why, cost }
-    core(x, y) { const near = Math.hypot(x - ship.x, y - ship.y) < ROOM + Math.max(26, ship.r + 6), close = field.crowded(x, y, ROOM), foes = field.foes?.(x, y, ROOM); return { x: Math.round(x), y: Math.round(y), ok: !near && !close && !foes, why: near ? 'MOC BLÍZKO LODI' : foes ? 'MOC BLÍZKO NEPŘÁTEL' : close ? 'PŘEKÁŽÍ PLANETA' : '', cost: price() }; },
+    core(x, y) { const near = Math.hypot(x - ship.x, y - ship.y) < ROOM + Math.max(26, ship.r + 6), close = field.crowded(x, y, ROOM), foes = field.foes?.(x, y, ROOM); return { x: Math.round(x), y: Math.round(y), ok: !near && !close && !foes, why: near ? tr('MOC BLÍZKO LODI') : foes ? tr('MOC BLÍZKO NEPŘÁTEL') : close ? tr('PŘEKÁŽÍ PLANETA') : '', cost: price() }; },
     // What stands or is ordered under a point of the world: { square: [x, y], block, box: { x, y, w, h: in the world }, free: a corridor can lead there }
     under(x, y) {
       const u = Math.round((x - home.x) / CELL), v = Math.round((y - home.y) / CELL), blocks = planned(), block = blockOn(blocks, u, v), m = middle(block ?? { part: 'block-tube', x: u, y: v, turn: 0 });

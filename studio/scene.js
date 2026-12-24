@@ -10,6 +10,7 @@ import { random } from 'engine';
 import { DEPTH, ROWS, W, plainWord, rowOfLetters, solid } from './letters.js';
 import { metals, reflections } from './metal.js';
 import { buildHall } from './hall.js';
+import { tr } from '../lang/index.js';
 
 export const LEAD = 1.7, LONG = 6.9, DIVE = 5.85;   // the slams begin, all is over, the camera sets off into the O
 const LANDS = [0.3, 0.95, 1.55].map(t => t + LEAD), CALM = 2.45 + LEAD;   // until when the last word trembles
@@ -59,11 +60,11 @@ export function createScene() {
     return { group, letters, face, edge };
   }
   const name = word('RATOS'), game = word('VOIDSECTOR');
-  // UVÁDÍ on its plate, beams with warning stripes shoot out of it to both sides
+  // UVÁDÍ (PRESENTS) on its plate, beams with warning stripes shoot out of it to both sides
   const it = new THREE.Group(), plate = new THREE.Shape([[-1.5, -0.62], [1.5, -0.62], [1.75, -0.35], [1.75, 0.35], [1.5, 0.62], [-1.5, 0.62], [-1.75, 0.35], [-1.75, -0.35]].map(p => new THREE.Vector2(...p))); scene.add(it);
   it.position.y = 4.25;
   mesh(solid(plate, 1.5, 0.1), metal.paint, it, 0, 0, 0.35);
-  for (const g of plainWord('UVÁDÍ', 2.3, 0.62, 0.3)) mesh(g, metal.dark, it, 0, -0.1, 1.75);
+  for (const g of plainWord(tr('UVÁDÍ'), 2.3, 0.62, 0.3)) mesh(g, metal.dark, it, 0, -0.1, 1.75);
   for (const x of [-1.45, 1.45]) mesh(nut, metal.chrome, it, x, 0, 1.9);
   const beam = solid(new THREE.Shape([[0, -0.42], [3.6, -0.42], [3.35, 0.42], [0, 0.42]].map(p => new THREE.Vector2(...p))), 1.1, 0.07), beams = [1, -1].map(side => { const m = mesh(side > 0 ? beam : beam.clone().rotateZ(Math.PI), metal.stripes, it, 0, 0, 0.45); return { m, side }; });
 

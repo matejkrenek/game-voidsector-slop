@@ -8,6 +8,7 @@ import { FRAMES, growth, workDone } from './growth.js';
 import { canPay, costOf, pay } from './price.js';
 import { drawRobot } from './robot.js';
 import { bump } from './walls.js';
+import { tr } from '../lang/index.js';
 
 const GREEN = '#3fdc78', LIGHT = '#7af0a4', BLOCKED = '#ff4d40', DOOMED = '#ffb84d', TAU = Math.PI * 2, CELL = 16;
 const BY = 60, ROOM = 66, APART = 190, HOME = 230;   // from how near the edge of a planet it can be pointed at, free space around an outpost, distance from other sites and from the core of the base
@@ -52,10 +53,10 @@ export function createSites(stage, pilot, field, base, { crash = () => null, roo
     const cost = costOf(rowFor(kind), data);
     if (kind === 'ring') {
       const planet = field.planets.filter(p => far(p, { x, y }) < p.r + BY).sort((a, b) => far(a, { x, y }) - far(b, { x, y }))[0];
-      return planet ? { kind, planet, x: planet.x, y: planet.y, ok: free(planet), why: free(planet) ? '' : 'VÍC PRSTENCŮ SEM NEJDE', cost, mix: parts(planet.row.materials ?? {}), r: radius(planet, rings(planet)) } : { kind, x, y, ok: false, why: 'VYBER PLANETU', cost };
+      return planet ? { kind, planet, x: planet.x, y: planet.y, ok: free(planet), why: free(planet) ? '' : tr('VÍC PRSTENCŮ SEM NEJDE'), cost, mix: parts(planet.row.materials ?? {}), r: radius(planet, rings(planet)) } : { kind, x, y, ok: false, why: tr('VYBER PLANETU'), cost };
     }
     const rocks = field.ores(x, y, rowFor('outpost').reach), close = field.crowded(x, y, ROOM), foes = field.foes?.(x, y, ROOM), near = far({ x, y }, base.at) < HOME || base.near(x, y, ROOM) || sites.some(s => far(s, { x, y }) < APART + (s.r ?? 0)), ship = !base.busy && far(pilot.body, { x, y }) < ROOM + 26;
-    return { kind, rocks, x, y, ok: !close && !foes && !near && !ship && rocks.length > 0, why: foes ? 'MOC BLÍZKO NEPŘÁTEL' : close ? 'PŘEKÁŽÍ PLANETA' : near ? 'MOC BLÍZKO JINÉ STAVBY' : ship ? 'MOC BLÍZKO LODI' : rocks.length ? '' : 'POBLÍŽ NENÍ RUDA', cost, mix: mixOf(rocks), r: ROOM };
+    return { kind, rocks, x, y, ok: !close && !foes && !near && !ship && rocks.length > 0, why: foes ? tr('MOC BLÍZKO NEPŘÁTEL') : close ? tr('PŘEKÁŽÍ PLANETA') : near ? tr('MOC BLÍZKO JINÉ STAVBY') : ship ? tr('MOC BLÍZKO LODI') : rocks.length ? '' : tr('POBLÍŽ NENÍ RUDA'), cost, mix: mixOf(rocks), r: ROOM };
   }
   // Pays and starts building. door = where the robots come from
   function begin({ kind, planet, x, y, mix, cost, ok }, door) {
@@ -64,7 +65,7 @@ export function createSites(stage, pilot, field, base, { crash = () => null, roo
     pay(cost, data);
     let site = planet && on(planet);
     if (!site) {
-      site = planet ? { kind, x: planet.x, y: planet.y, name: planet.row.name, mix, load: {}, next: row.trip, cell: planet.cell, r: planet.r, rings: 0 } : { kind, x: Math.round(x), y: Math.round(y), name: 'Outpost', mix, load: {}, next: row.trip, plan };
+      site = planet ? { kind, x: planet.x, y: planet.y, name: planet.row.name, mix, load: {}, next: row.trip, cell: planet.cell, r: planet.r, rings: 0 } : { kind, x: Math.round(x), y: Math.round(y), name: tr('Outpost'), mix, load: {}, next: row.trip, plan };
       sites.push(site);
       if (!planet) plan = Math.floor(Math.random() * shapes.length);   // the next one looks different
     }

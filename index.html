@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="cs">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -24,6 +24,9 @@
 <body>
 <script type="module">
 // One of hundreds of files that does not come stops the whole game, so it loads the page again, twice at most, before it says so
+// The language is chosen in lang/index.js, which may not have come either
+let czech = false;
+try { czech = localStorage.getItem('voidsector-language') === 'cs'; } catch {}
 const KEY = 'voidsector-load', tried = Number(sessionStorage.getItem(KEY)) || 0;
 import('./project.js').then(() => sessionStorage.removeItem(KEY), e => {
   console.error(e);
@@ -32,9 +35,9 @@ import('./project.js').then(() => sessionStorage.removeItem(KEY), e => {
   const box = document.createElement('div'), again = document.createElement('button');
   box.style.cssText = 'position:fixed;inset:0;display:grid;place-content:center;justify-items:center;gap:16px;padding:16px;text-align:center;color:#d6ffe0;background:#05080c;font:18px monospace';
   again.style.cssText = 'padding:10px 18px;font:inherit;color:inherit;background:none;border:1px solid;cursor:pointer';
-  again.textContent = 'Zkusit znovu';
+  again.textContent = czech ? 'Zkusit znovu' : 'Try again';
   again.onclick = () => location.reload();
-  box.append('Hru se nepodařilo načíst. Zkontroluj připojení.', again);
+  box.append(czech ? 'Hru se nepodařilo načíst. Zkontroluj připojení.' : 'The game could not be loaded. Check your connection.', again);
   document.body.append(box);
 });
 </script>

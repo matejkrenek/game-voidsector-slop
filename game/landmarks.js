@@ -4,6 +4,7 @@
 import { linesOf, makeSprite, onTable, random, rowOf, rowsOf } from 'engine';
 import { LANDMARKS } from '../art/landmarks/index.js';
 import { LOW, PITS, sizeOf } from '../space/ground.js';
+import { tr } from '../lang/index.js';
 import { groundTones, relief } from '../space/relief.js';
 import { createGarrison } from './garrison.js';
 import { NAMES, PITCH } from './opening.js';
@@ -29,7 +30,7 @@ export function createLandmarks(stage, pilot, field, visiting, { lodes, blasts, 
     const text = linesOf('place-' + here.id)[i];
     if (found[here.id] > i || !text) return;
     found[here.id] = i + 1; wait = AGAIN;
-    radio().say(speaker, text, 0);
+    radio().say(speaker, tr(text), 0);
   }
 
   // --- Which planet has which

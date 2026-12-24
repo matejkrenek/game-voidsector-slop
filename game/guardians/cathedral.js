@@ -1,6 +1,7 @@
 // The Cathedral. It stands in the middle under a dome of light, which four sources around the arena feed: nothing gets through until all of them are gone. Then it stays open for a while, until the sources rise again somewhere else.
 // Beams of its light go round and round, first as thin lines, and only rocks stop them. They slowly eat the rocks. Under half of its health the sources go around it, there are three beams and every time they turn the other way.
 import { TAU, angleTo, clamp, distance, offLine, turnBy, volley } from './common.js';
+import { tr } from '../../lang/index.js';
 
 const HALF = 0.5, TURN = 0.4, ORBIT = 340, SOURCES = 4, ROUND = 0.13, DOME = 92;   // when it gets angry, turning (rad/s), how far from it the sources stand (px), how many, how fast they go around when it is angry (rad/s), size of the dome (px)
 const ARRIVES = 2.6, OPEN = 7.5, SIGN = 1.6, ANGER = 2.2;   // seconds: arrives, stays open, the sources rise, gets angry
@@ -62,7 +63,7 @@ export function createCathedral(stage, boss, arena) {
     anger() { if (t > ANGER) { raise(); go('sign'); } }
   };
   return {
-    get word() { return phase === 'shut' ? `${WORDS.shut} ${sources.length}` : WORDS[phase]; },
+    get word() { return phase === 'shut' ? `${tr(WORDS.shut)} ${sources.length}` : tr(WORDS[phase]); },
     get open() { return phase === 'open'; },
     get left() { return phase === 'open' ? clamp(1 - t / OPEN) : 0; },
     get warns() { return light === 'lines' || phase === 'anger'; },

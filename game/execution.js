@@ -1,13 +1,14 @@
 // The execution of a pilot, a film on the screen Execution: the player and all recruited allies come, last words, the shots in slow motion, then only pieces are left. Everything else in the world is seen but stands still meanwhile.
 // What they do and how it is filmed is in films.js, one of several films is drawn and none comes twice in a row. This plays it: ships fly to their places, speak, shoot and explode.
 // It is cut to its music (the songs of sound/music/scenes.py, bars of 3.33 s): the shots fall into the silence of the fifth bar, the explosion is where everybody comes in with the sixth. Skipped with Esc, the pilot is then gone too
-import { createPool, lineOf, random, rowOf } from 'engine';
+import { createPool, random, rowOf } from 'engine';
 import { createBlasts } from '../ships/blast.js';
 import { flamesOf, moveShot, placeOn, shootFrom } from '../ships/craft.js';
 import { effectAt, weaponAt } from '../ships/weapons.js';
 import { BAR, FILMS, T, cameras, clamp, dealer, mix, part, turnTo } from './films.js';
 import { meets } from './hits.js';
 import { partsNow, realTime } from './timeline.js';
+import { sayingOf } from '../lang/index.js';
 
 const ROOM = 12, FAR = 108, COMES = 260;   // the gap between ships, how far from the pilot they stand, from how far they are seen to come
 const CALM = 0.4, LOW = 20 / 360;   // how fast pieces of the ship fly against an explosion in the game; the free picture between the film bars is this much above the middle
@@ -114,7 +115,7 @@ export function createExecution(stage, { allies, pilot, radio, tune, after }) {
       const { song } = id ? FILMS.find(f => f.id === id) : next;
       stage.show('execution');
       tune?.(song);
-      film = { ...prepare(victim, id ?? next.id, seed), at: [victim.x, victim.y], start, words: lineOf(victim.ours ? 'ally-last-ours' : 'ally-last-strangers') };
+      film = { ...prepare(victim, id ?? next.id, seed), at: [victim.x, victim.y], start, words: sayingOf(victim.ours ? 'ally-last-ours' : 'ally-last-strangers') };
       if (!id) next = draw();
       t = clock = time = 0;
       camera.follow(null, { now: false }); camera.wantZoom = null;
@@ -159,7 +160,7 @@ export function createExecution(stage, { allies, pilot, radio, tune, after }) {
         if (now(T.words)) radio.say({ name: victim.name, voice: victim.voice * 0.9, get dead() { return victim.dead; } }, film.words, 0);
         if (now(T.end)) kill();
       }
-      if (now(T.last) && squad.length > 1) { const { ship } = any(squad.slice(1)); radio.say({ name: ship.name, voice: ship.voice * 0.92 }, lineOf('ally-after'), 0); }
+      if (now(T.last) && squad.length > 1) { const { ship } = any(squad.slice(1)); radio.say({ name: ship.name, voice: ship.voice * 0.92 }, sayingOf('ally-after'), 0); }
       if (data.radio) radio.update(dt / loop.speed, [], null);
       blasts.update(dt);
     },

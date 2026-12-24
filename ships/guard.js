@@ -2,6 +2,7 @@
 // It lets go once the way is free or its time is over, and then it needs a while before it can help again. Numbers are in the Database, table Abilities.
 // What is in the way is known only to the game: ahead(reach, speed) = is there something in the course of the ship within reach px that would hurt it at that speed (game/ahead.js)
 import { effectOf, rowOf } from 'engine';
+import { tr } from '../lang/index.js';
 
 const RATE = 9;   // how eagerly it slows down (1/s), the way it takes is the lost speed divided by this
 const CLEAR = 0.12, LONGER = 1.4;   // seconds the way has to be free before it lets go, how many times longer than the promised time it holds at most
@@ -19,7 +20,7 @@ export function createGuard(ship, stage, { ahead, noseAt, rowNow = guardRow }) {
     on = true; t = free = 0; from = speed;
     const [x, y] = noseAt(), moving = { vx: ship.vx * 0.5, vy: ship.vy * 0.5 };
     if (effectOf(row.effect)) fx.play(row.effect, x, y, { angle: Math.atan2(ship.vy, ship.vx), ...moving });
-    particles.say('POZOR', ship.x, ship.y - ship.r - 8, { color: '#ffb52e', font: 'tiny', rise: 14, life: 0.9 });
+    particles.say(tr('POZOR'), ship.x, ship.y - ship.r - 8, { color: '#ffb52e', font: 'tiny', rise: 14, life: 0.9 });
     camera.shake(row.kick);
   }
   return {

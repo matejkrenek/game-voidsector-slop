@@ -7,6 +7,7 @@ import { flightOf } from '../ships/build.js';
 import { levelOf, lineOf, partOf } from '../ships/levels.js';
 import { rankOf, sizeOf } from '../ships/sizes.js';
 import { zoneAt, zones } from './zones.js';
+import { tr } from '../lang/index.js';
 
 const NEAR = 600, BACK = 150, SAID = 6;   // from how far a zone is announced, how far back over its border the ship is still in it (px), how long its name is seen (s)
 const CALM = 1.5, EVERY = 0.6, BEEP = 1.6;   // seconds in a zone before it hurts, between two losses, between two alarms
@@ -17,15 +18,15 @@ const parts = build => Object.values(build.parts).filter(Boolean), shieldOf = bu
 const shield = level => ({ kind: 'shield', name: () => partName('shield' + (level > 1 ? '@' + level : '')), has: build => shieldOf(build) >= level });
 // Has the ship what a zone needs? Of more needs of one kind only the last one is told
 const NEEDS = {
-  weapon: { kind: 'weapon', name: () => 'zbraň', has: build => parts(build).some(id => ['gun', 'rocket'].includes(lineOf(id))) },
+  weapon: { kind: 'weapon', name: () => tr('zbraň'), has: build => parts(build).some(id => ['gun', 'rocket'].includes(lineOf(id))) },
   'shield-1': shield(1), 'shield-2': shield(2), 'shield-3': shield(3),
-  middle: { kind: 'size', name: () => nameOf('sizes', rowOf('sizes', 'middle')) + ' loď', has: build => rankOf(sizeOf(build.hull)) >= rankOf('middle') }
+  middle: { kind: 'size', name: () => tr('{0} loď', nameOf('sizes', rowOf('sizes', 'middle'))), has: build => rankOf(sizeOf(build.hull)) >= rankOf('middle') }
 };
 
 // What a ship lacks in a zone and in all before it: { missing: names, danger, hurts }
 export function lacks(zone, build) {
   const unmet = zones().filter(z => z.from <= zone.from && NEEDS[z.needs] && !NEEDS[z.needs].has(build)), last = unmet.at(-1), told = new Map(unmet.map(z => [NEEDS[z.needs].kind, NEEDS[z.needs].name().toUpperCase()]));
-  return { missing: [...told.values()], danger: last ? DANGERS[last.danger] ?? '' : '', hurts: Math.max(0, ...unmet.map(z => Number(z.hurts) || 0)) };
+  return { missing: [...told.values()], danger: last ? tr(DANGERS[last.danger] ?? '') : '', hurts: Math.max(0, ...unmet.map(z => Number(z.hurts) || 0)) };
 }
 
 // The same for a list of ids of needs: names of those the ship does not meet, of one kind only the last one
@@ -64,7 +65,7 @@ export function createGates(stage, pilot, player, { safe, home }) {
           sfx.play('heat-burn', { x: ship.x, y: ship.y, vol: 0.35 });
         }
       }
-      const short = near ? [...near.missing.some(m => !missing.includes(m)) ? near.missing : [], ...dry() ? ['PALIVO NA CESTU ZPÁTKY'] : []] : [], ahead = short.length ? { missing: short, danger: near.missing.includes(short[0]) ? near.danger : '' } : null;
+      const short = near ? [...near.missing.some(m => !missing.includes(m)) ? near.missing : [], ...dry() ? [tr('PALIVO NA CESTU ZPÁTKY')] : []] : [], ahead = short.length ? { missing: short, danger: near.missing.includes(short[0]) ? near.danger : '' } : null;
       data.zone = { id: zone.id, name: nameOf('zones', zone), said: Math.min(smooth((SAID - said) / 1.2), smooth(said / 1.4)), missing, danger, burns: !!lost && !calm, ahead };
     }
   };

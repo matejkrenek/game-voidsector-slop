@@ -3,6 +3,8 @@
 // The HUD reads data.pins: [{ name, sign, cost: [{ id, need, have }], ready, off() }] and data.pin, the text of the button on a screen with a list, '' = nothing to pin is chosen
 import { wareOf } from '../data/wares.js';
 import { costFrom } from './price.js';
+import { renamed } from '../data/names.js';
+import { language, tr } from '../lang/index.js';
 
 const MOST = 3;
 const nameOf = row => row.pin ?? row.name;
@@ -18,13 +20,14 @@ export function createPins({ data, sfx }, { say }) {
   }
   const tell = () => { data.pins = pins.map(p => { const cost = costFrom(p.cost, data); return { ...p, cost, ready: cost.every(c => c.have >= c.need), off() { api.drop(p.name); sfx.play('tick'); } }; }); };
   const has = name => pins.some(p => p.name === name);
+  const translate = () => { pins = pins.map(p => ({ ...p, name: renamed(p.name) })); };
   const api = {
     // Pins the chosen recipe, or takes it off
     toggle(screen) {
       const row = chosen(screen), cost = recipeOf(row);
       if (!row || !has(nameOf(row)) && !cost.length) return false;
       if (has(nameOf(row))) { api.drop(nameOf(row)); sfx.play('tick'); return true; }
-      if (pins.length >= MOST) { say('pin', `PŘIPNOUT JDE NEJVÝŠ ${MOST}`, 'NĚJAKÝ RECEPT NEJDŘÍV ODEPNI'); sfx.play('error'); return false; }
+      if (pins.length >= MOST) { say('pin', tr('PŘIPNOUT JDE NEJVÝŠ {0}', MOST), tr('NĚJAKÝ RECEPT NEJDŘÍV ODEPNI')); sfx.play('error'); return false; }
       pins.push({ name: nameOf(row), sign: row.sign ?? 'pin', icon: typeof row.icon === 'string' ? row.icon : undefined, cost: cost.map(({ id, need }) => ({ id, need })) });
       sfx.play('part-install', { vol: 0.6 });
       tell();
@@ -34,10 +37,11 @@ export function createPins({ data, sfx }, { say }) {
     drop(name) { pins = pins.filter(p => p.name !== name); tell(); },
     made(row) { if (recipeOf(row).length) api.drop(nameOf(row)); },
     get list() { return pins; },
-    update(screen) { const row = chosen(screen); data.pin = !row ? '' : has(nameOf(row)) ? 'ODEPNOUT' : recipeOf(row).length ? 'PŘIPNOUT' : ''; tell(); },
+    update(screen) { const row = chosen(screen); data.pin = !row ? '' : has(nameOf(row)) ? tr('ODEPNOUT') : recipeOf(row).length ? tr('PŘIPNOUT') : ''; tell(); },
     // Plain data for the saved game
     get state() { return pins; },
-    load(was) { pins = (was ?? []).filter(p => p.name && p.cost?.every(c => wareOf(c.id) && c.need > 0)).slice(0, MOST); tell(); }
+    load(was) { pins = (was ?? []).filter(p => p.name && p.cost?.every(c => wareOf(c.id) && c.need > 0)).slice(0, MOST); translate(); tell(); }
   };
+  language.watch(() => { translate(); tell(); });
   return api;
 }

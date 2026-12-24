@@ -1,6 +1,7 @@
 // The logo of the studio in the UI. It is a 3D scene (studio/scene.js) drawn into the picture of the UI, it has its own look, not the one of the game
 import { drawText, measure } from 'engine';
 import { LONG, createScene } from '../studio/scene.js';
+import { tr } from '../lang/index.js';
 
 const BACK = '#040405', PALE = '#8f989e', FADE = 0.3;
 let scene = null;
@@ -11,7 +12,7 @@ export function closeStudio() { scene?.close(); scene = null; }
 // t = seconds, null = it waits for a key
 export function drawStudio(g, b, t, time) {
   g.fillStyle = BACK; g.fillRect(b.x - 2, b.y - 2, b.w + 4, b.h + 4);
-  if (t === null) { const text = 'STISKNI LIBOVOLNOU KLÁVESU'; if (Math.floor(time * 1.6) % 2 === 0) drawText(g, text, b.x + (b.w - measure(text, 'small')) / 2, b.y + b.h / 2 - 7, 300, 14, { font: 'small', edge: 'none', color: PALE }); return; }
+  if (t === null) { const text = tr('STISKNI LIBOVOLNOU KLÁVESU'); if (Math.floor(time * 1.6) % 2 === 0) drawText(g, text, b.x + (b.w - measure(text, 'small')) / 2, b.y + b.h / 2 - 7, 300, 14, { font: 'small', edge: 'none', color: PALE }); return; }
   if (t >= LONG) return;   // it is over, the scene is gone
   prepareStudio();
   const { a, d } = g.getTransform();

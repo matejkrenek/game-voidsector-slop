@@ -2,12 +2,13 @@
 import { drawText, measure } from 'engine';
 import { GAUGES } from './look.js';
 import { sign } from './signs.js';
+import { tr } from '../lang/index.js';
 
 const WIDE = 9, GAP = 3, HIGH = 4;
 export function drawDrive(g, b, el, c) {
   const d = c.data.drive;
   if (!d) return;
-  const text = `POHON ${d.built}/${d.stages.length}`, all = d.stages.length * (WIDE + GAP) - GAP, x = b.x + b.w - all, y = b.y + (b.h - HIGH) / 2, from = x - 7 - measure(text, 'micro');
+  const text = tr('POHON {0}/{1}', d.built, d.stages.length), all = d.stages.length * (WIDE + GAP) - GAP, x = b.x + b.w - all, y = b.y + (b.h - HIGH) / 2, from = x - 7 - measure(text, 'micro');
   sign(g, 'drive', from - 12, b.y + b.h / 2 - 4, 8, GAUGES.ink);
   drawText(g, text, from, b.y, 90, b.h, { font: 'micro', edge: 'none', color: GAUGES.ink });
   d.stages.forEach((s, i) => {

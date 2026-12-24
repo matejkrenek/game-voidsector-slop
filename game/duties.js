@@ -4,26 +4,27 @@ import { makeSprite, rowsOf } from 'engine';
 import { lineKey } from './factory.js';
 import { raised } from './levels.js';
 import { canPay, costOf } from './price.js';
+import { tr } from '../lang/index.js';
 
 const EVERY = 0.4;   // seconds between two looks
 const MARK = 'duty-mark', COLOR = '#ffb52e', INK = '#1a0f02';
 const LOW = 0.6;   // a supply of the ship under this part of full is worth a visit, the core alone fills less
 const SHAPE = ['..#####..', '.###o###.', '####o####', '####o####', '####o####', '#########', '####o####', '.#######.', '..#####..'];
-const waits = n => n === 1 ? '1 blueprint čeká na výzkum' : n < 5 ? n + ' blueprinty čekají na výzkum' : n + ' blueprintů čeká na výzkum';
+const waits = n => n === 1 ? tr('1 blueprint čeká na výzkum') : n < 5 ? n + tr(' blueprinty čekají na výzkum') : n + tr(' blueprintů čeká na výzkum');
 const FILL = { repair: 'Loď chce opravit', fuel: 'Dochází palivo', bullets: 'Docházejí náboje', rockets: 'Docházejí rakety' };
 
 export function createDuties(stage, { base, dock, blueprints, factory, drive, shards, robots }) {
   let found = new Map(), next = 0;
-  const filling = role => FILL[dock.offers(role).find(s => s.part < LOW && s.can)?.id] ?? '';
+  const filling = role => tr(FILL[dock.offers(role).find(s => s.part < LOW && s.can)?.id] ?? '');
   // By the role of a room: what is to be done there, '' = nothing
   const RULES = {
     research() { const { length: n } = blueprints.lists.waiting; return n ? waits(n) : ''; },
     factory({ block }) {
       const line = factory.at(lineKey(block));
-      if (line.full) return 'Sklad je plný, výroba stojí';
-      return !line.busy && rowsOf('goods').some(g => !factory.plan({ [g.id]: 1 }, factory.held, true).lacks.length) ? 'Nic nevyrábí' : '';
+      if (line.full) return tr('Sklad je plný, výroba stojí');
+      return !line.busy && rowsOf('goods').some(g => !factory.plan({ [g.id]: 1 }, factory.held, true).lacks.length) ? tr('Nic nevyrábí') : '';
     },
-    drive({ row, block }) { const stageRow = drive.next; return stageRow && shards.has(stageRow.zone) && !base.raising(block) && (!robots.level || canPay(costOf(raised(row, row.level + 1), stage.data))) ? 'Střep čeká na vložení' : ''; },
+    drive({ row, block }) { const stageRow = drive.next; return stageRow && shards.has(stageRow.zone) && !base.raising(block) && (!robots.level || canPay(costOf(raised(row, row.level + 1), stage.data))) ? tr('Střep čeká na vložení') : ''; },
     hangar: () => filling('hangar'),
     armory: () => filling('armory')
   };

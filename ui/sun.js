@@ -2,9 +2,10 @@
 import { drawText, measure } from 'engine';
 import { GAUGES } from './look.js';
 import { sign } from './signs.js';
+import { decimal, tr } from '../lang/index.js';
 
 const write = (g, text, x, y, w, h, o) => drawText(g, String(text), x, y, w + 40, h, { edge: 'none', ...o });
-const long = px => px < 10000 ? Math.round(px / 10) + ' m' : (px / 10000).toFixed(1).replace('.', ',') + ' km';   // 10 px are a metre, as everywhere in the HUD
+const long = px => px < 10000 ? Math.round(px / 10) + ' m' : decimal((px / 10000).toFixed(1)) + ' km';   // 10 px are a metre, as everywhere in the HUD
 
 export function drawSunWay(g, b, el, c) {
   const s = c.data.sun, mid = b.y + b.h / 2;
@@ -42,7 +43,7 @@ export function drawHeat(g, b, el, c) {
 }
 export function drawBurning(g, b, el, c) {
   if (!c.data.heat?.burns || c.live && Math.floor(c.time * 3) % 3 === 0) return;
-  const text = 'TRUP HOŘÍ', w = measure(text, 'text');
+  const text = tr('TRUP HOŘÍ'), w = measure(text, 'text');
   g.fillStyle = '#120302b0'; g.fillRect(b.x + (b.w - w) / 2 - 6, b.y, w + 12, b.h);
   write(g, text, b.x + (b.w - w) / 2, b.y, b.w, b.h, { font: 'text', color: GAUGES.low });
 }

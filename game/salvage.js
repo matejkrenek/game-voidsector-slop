@@ -5,6 +5,7 @@
 import { makeSprite, rowOf } from 'engine';
 import { wareOf } from '../data/wares.js';
 import { zoneAt } from './zones.js';
+import { tr } from '../lang/index.js';
 
 const GROWS = 0.011, MOST = 5;   // seconds of the beam of level II for each pixel of a section, for a whole one at most
 const DRIFT = 1.1, AWAY = [16, 30], LOST = 3;   // seconds a section drifts before it falls apart, its speed (px/s), seconds in which a cut cools down
@@ -63,7 +64,7 @@ export function createSalvage(stage, pilot, field, { ruins, power, hurt }) {
       camera.shake(0.18);
       if (s.kind !== 'core') return;
       Object.assign(h, { fuse: row(s).fuse, bang: [x, y], beep: 0 });
-      particles.say('REAKTOR VYBUCHNE, ULEŤ!', x, y - 26, { color: RED, font: 'tiny', rise: 8, life: 2.5 });
+      particles.say(tr('REAKTOR VYBUCHNE, ULEŤ!'), x, y - 26, { color: RED, font: 'tiny', rise: 8, life: 2.5 });
     },
     // A wreck whose reactor is about to explode is saved as destroyed
     get state() { return Object.fromEntries([...gone].map(([key, ids]) => [key, known.get(key)?.fuse != null ? known.get(key).spots.map(s => s.id) : [...ids]])); },

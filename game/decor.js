@@ -4,6 +4,7 @@
 import { canvasOf, makeSprite, noise, picture, rowOf, rowsOf, spriteOf } from 'engine';
 import { nameOf } from '../data/names.js';
 import { lightsOf } from '../ships/idle.js';
+import { tr } from '../lang/index.js';
 
 const SHIP = [['nose', 'Nos'], ['top', 'Hřbet'], ['wing', 'Konce křídel'], ['chain', 'Řetěz'], ['around', 'Světla']];
 const STEP = 5, WALL = 12;   // pixels between lights of the ship and of the base
@@ -105,11 +106,11 @@ export function createDecor({ sfx }) {
     places(side, { ship, modules, spots: { gate, crown } }) {
       if (side === 'ship') {
         const s = spriteOf(ship.sprite), c = Math.cos(ship.rot), n = Math.sin(ship.rot), [u, v] = lightsOf(s).tip, spots = { nose: [noseOf(s) - 1, 0], top: [0, 0], wing: [u, v], chain: [chainOf(s).low, 0], around: [endsOf(s)[1] - 4, 0] };
-        return SHIP.map(([key, name]) => { const [a, b] = spots[key]; return { key, name, x: ship.x + a * c - b * n, y: ship.y + a * n + b * c, w: 8, h: 8 }; });
+        return SHIP.map(([key, name]) => { const [a, b] = spots[key]; return { key, name: tr(name), x: ship.x + a * c - b * n, y: ship.y + a * n + b * c, w: 8, h: 8 }; });
       }
       return [
         ...modules.map((m, i) => ({ key: m.x + ',' + m.y, name: nameOf('blocks', m.row), x: m.x + (i ? 0 : crown[0]), y: m.y + (i ? 0 : crown[1]), w: i ? m.w * 0.6 : 34, h: i ? m.h * 0.6 : 22 })),
-        { key: 'gate', name: 'Brána', x: gate[0], y: gate[1], w: 18, h: 26 }, { key: 'walls', name: 'Zdi', x: -50, y: 0, w: 18, h: 30 }, { key: 'roof', name: 'Střechy', x: 46, y: -20, w: 18, h: 26 }
+        { key: 'gate', name: tr('Brána'), x: gate[0], y: gate[1], w: 18, h: 26 }, { key: 'walls', name: tr('Zdi'), x: -50, y: 0, w: 18, h: 30 }, { key: 'roof', name: tr('Střechy'), x: 46, y: -20, w: 18, h: 26 }
       ];
     },
     has: (side, key) => !!row(worn[side][key]),

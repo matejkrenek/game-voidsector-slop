@@ -3,6 +3,7 @@
 // The sensor of the base knows where the next one is (sensor.js)
 import { makeSprite, rowOf, rowsOf } from 'engine';
 import { shardSprite } from '../art/shards.js';
+import { tr } from '../lang/index.js';
 
 const NEAR = 170, PULL = 190, TAKE = 12;   // from how far a shard flies to the ship, how fast (px/s), how near it is taken (px)
 const LOOK = 0.5, SEEN = 60;   // seconds between looks at who holds them, how far outside of the picture they are drawn
@@ -53,7 +54,7 @@ export function createShards(stage, pilot, strongholds, { lair: lairOf = () => n
       const row = rows().find(s => site?.id === 'main-' + s.zone), id = String(row?.zone);
       if (!row || have.has(id) || lair(id)) return;
       spots.set(id, { x: site.x, y: site.y, loose: true });
-      particles.say('STŘEP', site.x, site.y - 34, { color: row.color, font: 'small', rise: 12, life: 3 });
+      particles.say(tr('STŘEP'), site.x, site.y - 34, { color: row.color, font: 'small', rise: 12, life: 3 });
     },
     get state() { return { have: [...have], spots: Object.fromEntries([...spots].map(([id, s]) => [id, [Math.round(s.x), Math.round(s.y), s.loose ? 1 : 0]])) }; },
     // After the bases of the enemy

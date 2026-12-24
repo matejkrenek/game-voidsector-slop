@@ -9,6 +9,7 @@ import { effectAt, weaponAt } from '../ships/weapons.js';
 import { clamp, ease, mix, part, turnTo } from './films.js';
 import { partsNow, realTime } from './timeline.js';
 import { bolt, drawTunnel } from './tunnel.js';
+import { tr } from '../lang/index.js';
 
 const BAR = 3, WAIT = 6;   // seconds: a bar of the music, how long the film waits for it at most
 const T = { hole: BAR * 4, see: 14.6, fall: 18, jump: BAR * 7, split: 23.5, torn: 26, alone: BAR * 10, doubles: BAR * 12, face: 38.6, home: BAR * 14, run: 44.2, title: BAR * 16, out: 52 };
@@ -170,7 +171,7 @@ export function createOpening(stage, { radio, after }) {
       const cut = now(T.jump) || now(T.alone) || now(T.doubles);
       if (cut) stage.particles.clear();
       place(dt, cut);
-      for (const [at, who, text] of LINES) if (now(at)) { const i = +who || 0, other = who === 'double'; radio.say({ name: other ? 'Ty?' : NAMES[i], voice: PITCH[i] * (other ? 0.72 : 1) }, text, 0); }
+      for (const [at, who, text] of LINES) if (now(at)) { const i = +who || 0, other = who === 'double'; radio.say({ name: other ? tr('Ty?') : NAMES[i], voice: PITCH[i] * (other ? 0.72 : 1) }, tr(text), 0); }
       if (data.radio) radio.update(dt, [], null);
       if (now(19)) sfx.play('jump-charge', { vol: 0.7 });
       if (now(T.jump - 0.4)) { sfx.play('jump'); camera.shake(0.8); }

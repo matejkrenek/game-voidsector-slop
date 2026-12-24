@@ -14,6 +14,7 @@ import { meets } from './hits.js';
 import { cutOff } from './plan.js';
 import { bump } from './walls.js';
 import { zoneAt, zones } from './zones.js';
+import { tr } from '../lang/index.js';
 
 const CROWDED = 20;   // asteroids in a cell of a biome that leave no room for a building
 const PART = 4400, CLEAR = 1300, FAR = [950, 1500], KNOWN = 1;   // size of a part of space, how far behind the first zone nothing stands, so that nobody chases the player home, how far outposts are from their base (px), how many parts around are known
@@ -262,7 +263,7 @@ export function createStrongholds(stage, pilot, field, targets, { foes, own, onF
     for (const m of a.marks.values()) m.dead = true;
     slots[a.slot] = null;
     Object.assign(s, { dead: true, awake: null, blocks: null, stock: {} });
-    words.push({ text: s.kind === 'base' ? 'BÁZE ZNIČENA' : 'OUTPOST ZNIČEN', x: s.x, y: s.y - 20, wait: 0.5 });
+    words.push({ text: s.kind === 'base' ? tr('BÁZE ZNIČENA') : tr('OUTPOST ZNIČEN'), x: s.x, y: s.y - 20, wait: 0.5 });
   }
   const blast = (x, y, w, wait, big) => blasts.push({ x, y, w, wait, big });
   function explode(dt) {
