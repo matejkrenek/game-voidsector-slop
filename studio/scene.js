@@ -1,5 +1,5 @@
-// The logo of the studio in 3D: the lamps of a hall go on, then SLOP, IT and HARD are slammed into a frame, the last one red hot. The camera goes around it and dives through the O.
-// Everything is counted from the time alone, so any moment can be drawn. Slams sit on the sound `studio` and on the voice, both begin at LEAD
+// The logo of the studio in 3D: the lamps of a hall go on, then RATOS, UVÁDÍ (presents) and VOIDSECTOR are slammed into a frame, the last one red hot. The camera goes around it and dives through the O of the name.
+// Everything is counted from the time alone, so any moment can be drawn. Slams sit on the sound `studio`, which begins at LEAD
 import * as THREE from 'three';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
@@ -7,15 +7,15 @@ import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { random } from 'engine';
-import { DEPTH, W, plainLetter, rowOfLetters, solid } from './letters.js';
+import { DEPTH, ROWS, W, plainWord, rowOfLetters, solid } from './letters.js';
 import { metals, reflections } from './metal.js';
 import { buildHall } from './hall.js';
 
 export const LEAD = 1.7, LONG = 6.9, DIVE = 5.85;   // the slams begin, all is over, the camera sets off into the O
-const LANDS = [0.3, 0.95, 1.55].map(t => t + LEAD), HARD_ENDS = 2.45 + LEAD;   // how long the voice holds the last word
+const LANDS = [0.3, 0.95, 1.55].map(t => t + LEAD), CALM = 2.45 + LEAD;   // until when the last word trembles
 const FLIGHT = [0.3, 0.26, 0.4], POWER = [0.22, 0.1, 0.45], WIDE = 1920, VIEW = 36;
 const clamp = v => Math.max(0, Math.min(1, v)), ease = v => v * v * (3 - 2 * v), mix = (a, b, k) => a + (b - a) * k;
-const O = new THREE.Vector3(1.4, 6.85, 0);   // the hole of the letter
+const O = new THREE.Vector3(2.14, 6.85, 0);   // the hole of the letter
 // When, where the camera is, what it looks at
 const CAMERA = [
   [0, -6.2, 0.7, 5.5, 0.5, 5.4, -6], [1.2, -3.6, 1.2, 11.5, 0, 5, -2], [LANDS[0], -1.6, 2.4, 16, 0, 5.2, 0], [LANDS[1], 0.8, 3, 17, 0, 4.7, 0], [LANDS[2], 0.6, 2.2, 15.5, 0, 4.4, 0],
@@ -54,24 +54,25 @@ export function createScene() {
   const nut = new THREE.CylinderGeometry(0.15, 0.17, 0.16, 6).rotateX(Math.PI / 2);
   function word(text) {
     const group = new THREE.Group(), face = metal.face(), edge = metal.edge(); scene.add(group);
-    const letters = rowOfLetters(text).map(l => { const m = mesh(l.geometry, [face, edge], group, l.x, l.y); for (const [x, y] of l.bolts) mesh(nut, metal.chrome, m, x, y, DEPTH + 0.05); return { m, x: l.x, y: l.y }; });
+    const { depth, bolt } = ROWS[text], front = DEPTH - depth;   // all rows end at the same place in front
+    const letters = rowOfLetters(text).map(l => { const m = mesh(l.geometry, [face, edge], group, l.x, l.y); for (const [x, y] of l.bolts) mesh(nut, metal.chrome, m, x, y, depth + 0.05 * bolt).scale.setScalar(bolt); return { m, x: l.x, y: l.y, z: front }; });
     return { group, letters, face, edge };
   }
-  const slop = word('SLOP'), hard = word('HARD');
-  // IT on its plate, beams with warning stripes shoot out of it to both sides
+  const name = word('RATOS'), game = word('VOIDSECTOR');
+  // UVÁDÍ on its plate, beams with warning stripes shoot out of it to both sides
   const it = new THREE.Group(), plate = new THREE.Shape([[-1.5, -0.62], [1.5, -0.62], [1.75, -0.35], [1.75, 0.35], [1.5, 0.62], [-1.5, 0.62], [-1.75, 0.35], [-1.75, -0.35]].map(p => new THREE.Vector2(...p))); scene.add(it);
   it.position.y = 4.25;
   mesh(solid(plate, 1.5, 0.1), metal.paint, it, 0, 0, 0.35);
-  mesh(plainLetter('I', -0.95, -0.4, 0.36, 0.8, 0.45), metal.dark, it, 0, 0, 1.75); mesh(plainLetter('T', -0.35, -0.4, 1.3, 0.8, 0.45), metal.dark, it, 0, 0, 1.75);
-  for (const x of [-1.42, 1.42]) mesh(nut, metal.chrome, it, x, 0, 1.9);
+  for (const g of plainWord('UVÁDÍ', 2.3, 0.62, 0.3)) mesh(g, metal.dark, it, 0, -0.1, 1.75);
+  for (const x of [-1.45, 1.45]) mesh(nut, metal.chrome, it, x, 0, 1.9);
   const beam = solid(new THREE.Shape([[0, -0.42], [3.6, -0.42], [3.35, 0.42], [0, 0.42]].map(p => new THREE.Vector2(...p))), 1.1, 0.07), beams = [1, -1].map(side => { const m = mesh(side > 0 ? beam : beam.clone().rotateZ(Math.PI), metal.stripes, it, 0, 0, 0.45); return { m, side }; });
 
   // --- Sparks, bolts torn off by the slams, dust
-  const rnd = random('forge'), PLACES = [[W, 5.2, 90], [3.4, 4.25, 40], [W * 1.1, 0.3, 230]];
+  const rnd = random('forge'), LOW = ROWS.VOIDSECTOR.w, PLACES = [[W, 5.2, 90], [3.4, 4.25, 40], [LOW * 1.05, 0.3, 230]];
   const bits = (n, make) => LANDS.flatMap((at, i) => Array.from({ length: Math.round(PLACES[i][2] * n) }, () => make(at, i, PLACES[i])));
   const sparks = bits(1, (at, i, [w, y]) => { const a = rnd() * Math.PI, v = 4 + rnd() * (i === 2 ? 15 : 10); return { at, x: (rnd() - 0.5) * w, y: y + (i === 2 ? 0 : (rnd() - 0.5) * 2), z: 1.7, vx: Math.cos(a) * v, vy: Math.sin(a) * v * 0.8 + 1, vz: rnd() * 9, long: 0.5 + rnd() * 1.3 }; });
   // Later ones drip from the hot letters
-  for (let i = 0; i < 70; i++) sparks.push({ at: LANDS[2] + 0.5 + rnd() * 1.9, x: (rnd() - 0.5) * W, y: 3.3 + rnd() * 1.2, z: 1.8, vx: (rnd() - 0.5) * 2.5, vy: rnd() * 2, vz: rnd() * 2, long: 0.6 + rnd() * 0.8 });
+  for (let i = 0; i < 70; i++) sparks.push({ at: LANDS[2] + 0.5 + rnd() * 1.9, x: (rnd() - 0.5) * LOW, y: 3.3 + rnd() * 1.2, z: 1.8, vx: (rnd() - 0.5) * 2.5, vy: rnd() * 2, vz: rnd() * 2, long: 0.6 + rnd() * 0.8 });
   const scraps = bits(0.13, (at, i, [w, y]) => ({ at, x: (rnd() - 0.5) * w, y: y + 0.3, z: 1.6, vx: (rnd() - 0.5) * 11, vy: 3 + rnd() * 7, vz: 3 + rnd() * 9, long: 1.8, spin: rnd() * 14, turn: rnd() * 6 }));
   const swarm = (list, geometry, material) => { const m = new THREE.InstancedMesh(geometry, material, list.length); m.frustumCulled = false; m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); scene.add(m); return m; };
   const sparkMesh = swarm(sparks, new THREE.BoxGeometry(1, 1, 1), new THREE.MeshBasicMaterial({ fog: false })), scrapMesh = swarm(scraps, new THREE.CylinderGeometry(0.13, 0.13, 0.14, 6), metal.chrome);
@@ -91,23 +92,23 @@ export function createScene() {
   const come = (t, i) => 1 - clamp((t - LANDS[i] + FLIGHT[i]) / FLIGHT[i]) ** 2.2, spring = (t, i) => t < LANDS[i] ? 0 : Math.exp(-(t - LANDS[i]) * 13) * Math.sin((t - LANDS[i]) * 55);
   const it3 = new THREE.Object3D(), ahead = new THREE.Vector3(), Z = new THREE.Vector3(0, 0, 1), warm = new THREE.Color();
   function pose(t) {
-    const light = hall.update(t), since = LANDS.map(at => t - at), shout = since[2] > 0 && t < HARD_ENDS ? 1 : 0;
+    const light = hall.update(t), since = LANDS.map(at => t - at), shout = since[2] > 0 && t < CALM ? 1 : 0;
     scene.environmentIntensity = 0.06 + light * 0.95; scene.environmentRotation.set(0.1 * Math.sin(t * 0.9), -1.2 + t * 0.62 + 1.4 * ease(clamp((t - 4.3) / 1.1)), 0);
     key.intensity = light * 480; cold.intensity = 40 + light * 200; back.intensity = 70 + light * 40;
-    for (const [w, i, spin] of [[slop, 0, -2.2], [hard, 2, 1.1]]) {
+    for (const [w, i, spin] of [[name, 0, -2.2], [game, 2, 1.1]]) {
       const k = come(t, i), s = spring(t, i); w.group.visible = t > LANDS[i] - FLIGHT[i];
-      w.letters.forEach(({ m, x, y }, n) => {
-        const side = n - 1.5, tremble = i === 2 ? shout * 0.018 : 0;
-        m.position.set(x * (1 + k * 0.7) + Math.sin(t * 143 + n * 2) * tremble, y + k * (i ? 5 : 1.5) + Math.sin(t * 171 + n * 3) * tremble, k * 24 + s * 0.35);
+      w.letters.forEach(({ m, x, y, z }, n) => {
+        const side = (n - (w.letters.length - 1) / 2) * 3 / (w.letters.length - 1), tremble = i === 2 ? shout * 0.018 : 0;
+        m.position.set(x * (1 + k * 0.7) + Math.sin(t * 143 + n * 2) * tremble, y + k * (i ? 5 : 1.5) + Math.sin(t * 171 + n * 3) * tremble, z + k * 24 + s * 0.35);
         m.rotation.set(k * spin, k * side * 0.6, k * side * 0.5 + s * 0.03 * side);
       });
     }
     { const k = come(t, 1), s = spring(t, 1); it.visible = t > LANDS[1] - FLIGHT[1]; it.position.z = k * 20 + s * 0.25; it.rotation.set(0, 0, k * 5); }
     for (const { m, side } of beams) { const open = 1 - (1 - clamp(since[1] / 0.2)) ** 3; m.visible = open > 0; m.position.x = side * mix(-1.7, 1.6, open); }
-    // SLOP is only warm, HARD comes red hot and cools down
+    // The name is only warm, the game comes red hot and cools down
     const heat = since[2] < 0 ? 1.5 : 1.5 * (1 - clamp(since[2] / 1.35)) ** 1.6 + shout * 0.25 * (0.5 + 0.5 * Math.sin(t * 60)), spark = 0.8 * (1 - clamp(since[0] / 0.5)) ** 2;
     // Glowing steel mirrors little
-    for (const [w, h] of [[slop, spark], [hard, heat]]) { w.face.emissiveIntensity = h; w.edge.emissiveIntensity = h * 1.6; for (const m of [w.face, w.edge]) m.color.setScalar(1 - 0.85 * clamp(h * 1.4)); }
+    for (const [w, h] of [[name, spark], [game, heat]]) { w.face.emissiveIntensity = h; w.edge.emissiveIntensity = h * 1.6; for (const m of [w.face, w.edge]) m.color.setScalar(1 - 0.85 * clamp(h * 1.4)); }
     flash.intensity = 0; since.forEach((s, i) => { if (s >= 0 && s < 0.5) { flash.intensity = 260 * [1, 0.6, 2][i] * (1 - s / 0.5) ** 3; flash.position.set(0, PLACES[i][1] + 0.6, 4.5); } });
     sparks.forEach((s, i) => {
       const p = t - s.at, on = p > 0 && p < s.long;
