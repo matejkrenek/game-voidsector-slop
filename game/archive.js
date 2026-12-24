@@ -18,7 +18,7 @@ import { beginsAt } from './zones.js';
 const HOW = 'Naskenuj, až to potkáš', MINED = 'Vytěž nebo naskenuj', FLOWN = 'Vleť do něj', HIDDEN = 'Leží někde na planetě', INSIDE = 0.06;   // how an unknown thing is discovered
 const GROUPS = { room: 'Místnosti', part: 'Díly lodi', ability: 'Schopnosti', upgrade: 'Vylepšení', size: 'Velikosti lodi', site: 'Těžební stavby', robots: 'Robůtci' };
 const PLACES = [
-  ['wreck', 'Vrak lodi', 'Bývá v něm úlomek', () => wreckOf('archive').canvas], ['station', 'Opuštěná stanice', 'Bývá v ní úlomek', () => stationOf('archive').canvas], ['geode', 'Geoda', 'Úlomek je uvnitř', () => pixels(asteroidSprite(rowOf('asteroids', 'geode'), 1))],
+  ['wreck', 'Vrak lodi', 'Úlomky a součástky, řeže ho těžička II', () => wreckOf('archive').canvas], ['station', 'Opuštěná stanice', 'Bývá v ní úlomek', () => stationOf('archive').canvas], ['geode', 'Geoda', 'Úlomek je uvnitř', () => pixels(asteroidSprite(rowOf('asteroids', 'geode'), 1))],
   ['outpost', 'Stanice nepřátel', 'Vozí rudu do základny', () => building('outpost', 6)], ['base', 'Základna nepřátel', 'Roste z rudy', () => building('base', 14)]
 ];
 const ON = { human: 'Zbylo po lidech', monument: 'Nikdo neví, kdo to postavil', enemy: 'Základna nepřátel', bones: 'Kostra neznámého tvora' };   // places on planets (landmarks.js), by their kind

@@ -4,6 +4,7 @@
 import { rowOf } from 'engine';
 import { KINDS } from '../data/merchants.js';
 import { nameOf, rarityName, siteName } from '../data/names.js';
+import { wareName } from '../data/wares.js';
 import { NUMERALS } from '../ships/levels.js';
 import { blueprintName } from './blueprints.js';
 
@@ -13,7 +14,7 @@ const line = (id, name, value = '', more) => ({ id, name, value: String(value), 
 const material = (id, value, more) => line(id, nameOf('materials', rowOf('materials', id)), value, more);
 const loaded = load => entries(load).map(([id, v]) => material(id, Math.floor(v)));
 
-export function createReadings(stage, { field, targets, allies, merchants, strongholds, sites, base, finds, blueprints, lodes, landmarks, ship, level }) {
+export function createReadings(stage, { field, targets, allies, merchants, strongholds, sites, base, finds, blueprints, lodes, landmarks, salvage, ship, level }) {
   const { data } = stage;
   // How much of each material comes out of an asteroid, as field.js drops it, each from a stone where it is, and what the beam of the ship does not cut
   function ores(o) {
@@ -24,6 +25,16 @@ export function createReadings(stage, { field, targets, allies, merchants, stron
   }
   const health = o => [line('hp', '', n(o.health), { part: o.health / o.most }), ...o.cover ? [line('guard', '', n(o.shield), { part: o.shield / o.cover, color: '#8ae0ff' })] : []];
   const cargo = o => { const list = loaded(o.hold); return list.length ? list : [line('cargo', 'Nic neveze')]; };
+
+  // What can be cut out of a wreck: goods, each from a section where it is
+  function inside(p) {
+    const h = p.kind === 'wreck' && salvage.around.find(h => h.key === p.key), load = {}, where = {};
+    if (!h) return [];
+    const parts = salvage.left(h);
+    for (const s of parts) for (const [id, n] of s.loot) { load[id] = (load[id] ?? 0) + n; where[id] ??= [h.x + s.x, h.y + s.y]; }
+    const core = parts.find(s => s.kind === 'core');
+    return [...Object.entries(load).map(([id, n]) => line(id, wareName(id), n, { from: where[id] })), ...parts.some(s => s.beam > level()) ? [line('beam', 'Chce těžičku', NUMERALS[Math.max(...parts.map(s => s.beam))], { low: true })] : [], ...core ? [line('heat', 'Reaktor, vybuchne', '', { from: [h.x + core.x, h.y + core.y], low: true })] : [], ...parts.length ? [] : [line('other', 'Rozebraný')]];
+  }
 
   function* all() {
     for (const p of field.loose) yield { of: p, x: p.x, y: p.y, r: p.r, about() {
@@ -45,7 +56,7 @@ export function createReadings(stage, { field, targets, allies, merchants, stron
     for (const s of strongholds.around) yield { of: s, x: s.x, y: s.y, r: s.awake.r, about: () => ({ title: s.kind === 'base' ? 'Základna nepřátel' : 'Stanice nepřátel', color: '#ff4d40', finds: ['places/' + s.kind], lines: [line('build', 'Moduly', s.blocks.length), line('turret', 'Turety', s.awake.heads.size, { low: s.awake.heads.size > 0 }), ...loaded(s.stock)] }) };
     for (const s of sites.around) yield { of: s, x: s.x, y: s.y, r: s.r ?? 30, about: () => ({ title: siteName(s), sub: 'Tvoje stavba', finds: [], lines: [...s.kind === 'ring' ? [line('ring', 'Prstence', s.rings)] : [], ...entries(Object.fromEntries(Object.entries(s.mix).map(([id, v]) => [id, v * 100]))).map(([id, v]) => material(id, Math.round(v) + ' %'))] }) };
     if (base.built) for (const m of base.modules) if (m.row.id !== 'tube') yield { of: m.block, x: base.at.x + m.x, y: base.at.y + m.y, r: Math.max(m.w, m.h) / 2, about: () => ({ title: nameOf('blocks', m.row), sub: 'Tvoje základna', finds: [], lines: [...m.row.levels > 1 ? [line('build', 'Úroveň', NUMERALS[m.row.level ?? 1])] : [], ...m.row.storage ? [line('cargo', 'Pojme', m.row.storage)] : []] }) };
-    for (const p of finds.ruins) yield { of: p, x: p.x, y: p.y, r: p.awake.r, about: () => ({ title: p.kind === 'wreck' ? 'Vrak lodi' : 'Opuštěná stanice', finds: ['places/' + p.kind], lines: blueprints.wants(p.id, p.i) ? [line('scan', 'Úlomek', blueprintName(rowOf('blueprints', p.id)), { from: [p.x + p.awake.spot[0], p.y + p.awake.spot[1]] })] : [line('other', 'Nic užitečného')] }) };
+    for (const p of finds.ruins) yield { of: p, x: p.x, y: p.y, r: p.awake.r, about: () => ({ title: p.kind === 'wreck' ? 'Vrak lodi' : 'Opuštěná stanice', finds: ['places/' + p.kind], lines: [...inside(p), ...blueprints.wants(p.id, p.i) ? [line('scan', 'Úlomek', blueprintName(rowOf('blueprints', p.id)), { from: [p.x + p.awake.spot[0], p.y + p.awake.spot[1]] })] : p.kind === 'wreck' ? [] : [line('other', 'Nic užitečného')]] }) };
     for (const s of field.cosmos.suns(ship.x, ship.y)) yield { of: s, x: s.x, y: s.y, r: s.r, extra: s.heat - s.r + SUN, about: () => ({ title: s.name || nameOf('suns', s.row), sub: 'Slunce', color: s.row.color, finds: s.name ? [] : ['suns/' + s.row.id], lines: [line('heat', 'Povrch', s.row.top + ' °C'), line('range', 'Žár sahá', Math.round((s.heat - s.r) / 10) + ' m', { low: true, side: 1 })] }) };
   }
   return { things: () => [...all()] };

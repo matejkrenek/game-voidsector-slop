@@ -63,12 +63,12 @@ export const screens = () => [
   // Who made the game, the lines are in data/credits.js
   {
     id: 'credits', name: 'Credits', els: make([
-      ['r-title', 'text', { name: 'Title', text: 'TVŮRCI', font: 'text', edge: 'none', align: 0.5, ...at('cc', 0, -112, 300, 24) }],
+      ['r-title', 'text', { name: 'Title', text: 'TVŮRCI', font: 'text', edge: 'none', align: 0.5, ...at('cc', 0, -120, 300, 24) }],
       ...credits.flatMap(([what, who], i) => [
-        ['r-what-' + i, 'text', { name: what, text: what, font: 'tiny', tone: 'dim', edge: 'none', align: 0.5, ...at('cc', 0, -78 + i * 32, 300, 14) }],
-        ['r-who-' + i, 'text', { name: who, text: who, font: 'text', edge: 'none', align: 0.5, ...at('cc', 0, -64 + i * 32, 300, 16) }]
+        ['r-what-' + i, 'text', { name: what, text: what, font: 'tiny', tone: 'dim', edge: 'none', align: 0.5, ...at('cc', 0, -92 + i * 30, 340, 14) }],
+        ['r-who-' + i, 'text', { name: who, text: who, font: 'text', edge: 'none', align: 0.5, ...at('cc', 0, -79 + i * 30, 340, 16) }]
       ]),
-      ['r-back', 'button', { name: 'Back', text: 'ZPĚT', font: 'small', look: 'solid', align: 0.5, key: 'Esc', action: 'go:menu', ...at('cc', 0, 128, 70, 20), snd: { press: 'back' } }],
+      ['r-back', 'button', { name: 'Back', text: 'ZPĚT', font: 'small', look: 'solid', align: 0.5, key: 'Esc', action: 'go:menu', ...at('cc', 0, 134, 70, 20), snd: { press: 'back' } }],
       fps('r-fps'),
       crt('r-crt')
     ])
@@ -144,8 +144,8 @@ export const screens = () => [
       ['h-zone-name', 'zonename', { show: 'powered', name: 'Name of a zone the ship came into', ...at('ct', 0, 98, 300, 30) }],
       ['h-gate', 'gate', { show: 'powered', name: 'What the ship lacks in a zone', ...at('cc', 0, -36, 300, 14) }],
       ['h-hold', 'hold', { show: 'powered', name: 'Materials and cargo', ...at('rt', -18, 13, 200, 11) }],
-      ['h-drive', 'drive', { show: 'powered', name: 'Stages of the jump drive', ...at('rt', -18, 29, 140, 11) }],
-      ['h-chart', 'chart', { show: 'powered', name: 'Map of a planet', ...at('rt', -18, 46, 84, 84) }],
+      ['h-drive', 'drive', { show: 'powered', name: 'Stages of the jump drive', ...at('rt', -18, 39, 140, 11) }],
+      ['h-chart', 'chart', { show: 'powered', name: 'Map of a planet', ...at('rt', -18, 54, 84, 84) }],
       // Fuel over the hull on the left, ammo on the right, under it what the ship can do
       ['h-hull', 'bar', { show: 'powered', name: 'Hull', value: 'hp', parts: 0, ...at('lb', 18, -14, 104, 9) }],
       ['h-fuel', 'bar', { show: 'powered', name: 'Fuel', value: 'fuel', parts: 0, ...at('lb', 18, -26, 104, 9) }],

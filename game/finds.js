@@ -24,7 +24,7 @@ const far = (a, b) => Math.hypot(a.x - b.x, a.y - b.y), between = ([a, b]) => a 
 export const zoneOf = blueprint => rowOf('zones', String(Number(blueprint?.zone) || 1)) ?? rowsOf('zones')[0];
 
 // taken(x, y, r) = is something built there, by the player or the enemy? crash() = from crash.js
-export function createFinds(stage, pilot, field, blueprints, { taken, crash = () => null }) {
+export function createFinds(stage, pilot, field, blueprints, { taken, crash = () => null, opened = () => false }) {
   const { data, camera, particles, fx } = stage, ship = pilot.body, girth = () => Math.min(24, ship.r * 0.75);
   let places = new Map(), loose = new Map(), trails = new Set(), slots = [], stale = false, ground = null;   // ground: { p: the place on the planet under the ship or null, x, y, size: of its map }. loose: key: { x, y } of fragments that float free, trails: keys of what a merchant has told of
   const wanted = p => blueprints.wants(p.id, p.i), all = () => [...places.values()], awake = () => slots.filter(Boolean);
@@ -191,7 +191,7 @@ export function createFinds(stage, pilot, field, blueprints, { taken, crash = ()
       for (const p of awake()) {
         const { sprite, x, y, size, walls, r } = p.awake;
         if (!camera.sees(p.x, p.y, size + 30)) continue;
-        g.sprite(sprite, p.x + x, p.y + y);
+        if (!opened(p.key)) g.sprite(sprite, p.x + x, p.y + y);
         const lit = walls && Math.sin(time * 1.7 + r) > 0.6 && Math.sin(time * 23) > -0.4;
         if (lit) { g.glow(p.x, p.y, 20, LAMP, { alpha: 0.4 }); g.rect(p.x - 1, p.y - 1, 2, 2, LAMP); }
       }
