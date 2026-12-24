@@ -41,6 +41,7 @@ import { ABILITIES, TOOLS, abilityName, createOwned } from './owned.js';
 import { TOP as HIGHEST, atPart, levelOf, lineOf, trained } from '../ships/levels.js';
 import { createPlayer } from './player.js';
 import { createDrive } from './drive.js';
+import { createDuties } from './duties.js';
 import { createEnding } from './ending.js';
 import { createOpening, speakerOf } from './opening.js';
 import { createRadio } from './radio.js';
@@ -96,7 +97,7 @@ const LATER = 4;   // seconds before the voices begin to be downloaded
 const SPOKEN = 0.5;   // how loud the music is under a voice on the radio
 
 export function createGameView(root) {
-  let background = null, menu = null, own = null, blasts = null, pilot = null, field = null, targets = null, strongholds = null, allies = null, talk = null, player = null, base = null, dock = null, sites = null, turrets = null, sensor = null, blueprints = null, factory = null, workshop = null, steps = null, lessons = null, actions = null, finds = null, scanner = null, archive = null, pins = null, suns = null, gates = null, builder = null, execution = null, crash = null, waking = null, opening = null, rescue = null, supplies = null, ahead = null, decor = null, merchants = null, trade = null, ending = null, shards = null, drive = null, visiting = null, lairs = null, arena = null, lodes = null, chart = null, zoom = null, playing = null;   // playing: is the game on, or the menu. null = neither yet
+  let background = null, menu = null, own = null, blasts = null, pilot = null, field = null, targets = null, strongholds = null, allies = null, talk = null, player = null, base = null, dock = null, sites = null, turrets = null, sensor = null, blueprints = null, factory = null, workshop = null, duties = null, steps = null, lessons = null, actions = null, finds = null, scanner = null, archive = null, pins = null, suns = null, gates = null, builder = null, execution = null, crash = null, waking = null, opening = null, rescue = null, supplies = null, ahead = null, decor = null, merchants = null, trade = null, ending = null, shards = null, drive = null, visiting = null, lairs = null, arena = null, lodes = null, chart = null, zoom = null, playing = null;   // playing: is the game on, or the menu. null = neither yet
   let aside = false, listed = false;   // the menu of the game is open, or what was opened from it. listed: the archive was opened from there
   let dark = 0, then = null, towed = false;   // black over the picture, then() runs once it is complete
   let song = '', feel = null;   // the situation of the music chosen in the debug menu, '' = by what happens (mood.js)
@@ -226,6 +227,7 @@ export function createGameView(root) {
       talk.draw();
       waking.draw();
       if (dock.yard || builder.on) workshop.draw(g);
+      if (!film && !waking.on && (dock.yard || stage.ui.screen !== 'dock')) duties.draw(g);
       dock.draw(g);
       builder.draw(g);
       if (!own.on && !waking.on) stage.data.needs = [...stage.ui.screen === 'dock' && stage.data.dock.panel ? [] : dock.detail ? dock.needs : base.needs].map(n => { const p = stage.camera.toScreen(n.x, n.y); return { ...n, x: p.x / stage.camera.w, y: p.y / stage.camera.h }; });
@@ -534,7 +536,7 @@ export function createGameView(root) {
       lairs = createLairs(stage, pilot, field, { taken: (x, y, r) => base.near(x, y, r) || sites.at(x, y, r) || strongholds.near(x, y, r), onWin: prize });
       sensor = createSensor(stage, base, field, finds, pilot.body, { get next() { return shards.next; } });
       pins = createPins(stage, blueprints);
-      dock = createDock(stage, pilot, base, sites, decor, sensor, robots, blueprints, owned, () => workshop, pins, { get drive() { return drive; }, get shards() { return shards; }, jump });
+      dock = createDock(stage, pilot, base, sites, decor, sensor, robots, blueprints, owned, () => workshop, pins, { get drive() { return drive; }, get shards() { return shards; }, jump }, () => duties);
       factory = createFactory(stage, { dock, rooms: () => base.modules.filter(m => m.row.role === 'factory').map(m => ({ key: lineKey(m.block), row: m.row })), onDone: id => { blueprints.say(id, 'TOVÁRNA: HOTOVO', 'ČEKÁ VE SKLADU'); stage.sfx.play('unlock', { vol: 0.6 }); } });
       workshop = createWorkshop(stage, { factory, blueprints, owned, robots, pilot, base, sites, grown: () => dock.grown });
       builder = createBuilder(stage, pilot, { base, sites, dock, robots, blueprints, finds, pins });
@@ -564,6 +566,8 @@ export function createGameView(root) {
         if (!stage.data.radio) radio.say(speakerOf('log'), said('story-shard-' + n), 0);
       } });
       drive = createDrive(stage, { base, shards });
+      duties = createDuties(stage, { base, dock, blueprints, factory, drive, shards, robots });
+      duties.prepare();
       steps = createSteps(stage, { base, blueprints, owned, pilot, robots, factory: () => factory, home: { drive, shards, over: () => finished } });
       field.foes = strongholds.near;
       archive = createArchive(stage, { blueprints, pins, biome: () => visiting.on ? null : field.cosmos?.at(pilot.body.x, pilot.body.y), stocked: () => base.built, looks: { enemy: id => targets.picture(id), pilot: id => allies.picture(id), blueprint: dock.pictureOf } });
