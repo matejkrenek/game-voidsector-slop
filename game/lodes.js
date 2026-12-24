@@ -18,6 +18,8 @@ export function createLodes(stage, pilot, field, finds, visiting) {
   function hint(o, k) { return { angle: Math.atan2(near(o.y, ship.y / k) - ship.y / k, near(o.x, ship.x / k) - ship.x / k), far: away(o, k) }; }
   return {
     get on() { return !!key; },
+    // Deposits on the low map: { x, y, r, material, left: 0 to 1, 0 = mined out }, for the map in the HUD (chart.js)
+    get list() { return spots.map(({ x, y, r, material, health, full }) => ({ x, y, r, material, left: Math.max(0, health / full) })); },
     // The ship is on its way to a planet
     begin(planet) {
       key = keyOf(planet); size = visiting.size * LOW; spots = [];
