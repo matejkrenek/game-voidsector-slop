@@ -385,7 +385,7 @@ export function createGameView(root) {
   function state() {
     if (!menu || !flying() || young && save.time) return null;
     const { build } = pilot, at = visiting.from ?? pilot.body;
-    return { abilities: owned.state, ship: { ...build, x: at.x, y: at.y, rot: at.rot }, supplies: supplies.state, field: field.state, base: base.state, sites: sites.state, strongholds: strongholds.state, store: stage.data.store, robots: robots.level, shards: shards.state, spill: spill.state, finished, blueprints: blueprints.state, factory: factory.state, finds: finds.state, lairs: lairs.state, lodes: lodes.state, archive: archive.state, pins: pins.state, lessons: lessons.state, works: dock.works, allies: allies.state, decor: decor.state, merchants: merchants.state, grown: dock.grown, tally: tally.state };
+    return { abilities: owned.state, ship: { ...build, x: at.x, y: at.y, rot: at.rot }, supplies: supplies.state, field: field.state, base: base.state, sites: sites.state, strongholds: strongholds.state, store: stage.data.store, robots: robots.level, shards: shards.state, spill: spill.state, finished, blueprints: blueprints.state, factory: factory.state, finds: finds.state, salvage: salvage.state, lairs: lairs.state, lodes: lodes.state, archive: archive.state, pins: pins.state, lessons: lessons.state, works: dock.works, allies: allies.state, decor: decor.state, merchants: merchants.state, grown: dock.grown, tally: tally.state };
   }
   const save = createSave(state, yes => { const first = yes && !stage.data.saved; stage.data.saved = yes; if (first && stage.ui.screen === 'menu') stage.ui.show('menu'); if (menu && playing === false && save.time !== shown) behind(); });
   // The saved game that can be continued, null = there is none
@@ -493,7 +493,7 @@ export function createGameView(root) {
       if (was.base?.docked && base.built) base.recall(true);
     }
     lairs.reset(was?.lairs); lodes.reset(was?.lodes); chart.end();
-    finds.reset(was?.finds); salvage.reset(); shards.reset(was?.shards); spill.reset(was?.spill); finished = stage.data.finished = !!was?.finished; homeward = 0; archive.load(was ? was.archive : []); pins.load(was?.pins); steps.reset(); lessons.reset(was ? was.lessons : []); drive.update();
+    finds.reset(was?.finds); salvage.reset(was?.salvage); shards.reset(was?.shards); spill.reset(was?.spill); finished = stage.data.finished = !!was?.finished; homeward = 0; archive.load(was ? was.archive : []); pins.load(was?.pins); steps.reset(); lessons.reset(was ? was.lessons : []); drive.update();
     stage.data.abilities = pilot.abilities;
   }
   // Once the edits of the user are loaded
@@ -549,7 +549,7 @@ export function createGameView(root) {
       ending = createEnding(stage, pilot, {
         radio, after: () => stage.show('menu'),
         from() { const { body } = pilot, { module } = drive, home = base.at ?? body; return { x: body.x, y: body.y, home: { x: home.x, y: home.y }, drive: module ? { x: home.x + module.x, y: home.y + module.y } : { x: home.x, y: home.y } }; },
-        world(g, alpha) { suns.draw(g, { quiet: true }); field.draw(g, alpha); finds.draw(g); sites.draw(g, alpha); base.draw(g, alpha); }
+        world(g, alpha) { suns.draw(g, { quiet: true }); field.draw(g, alpha); finds.draw(g); salvage.draw(g); sites.draw(g, alpha); base.draw(g, alpha); }
       });
       const market = createMarket(stage.data, pilot.body, decor, () => owned.level('beam'));
       merchants = createMerchants(stage, pilot.body, field, radio, market, {
@@ -577,10 +577,10 @@ export function createGameView(root) {
       arena = createArena(stage, pilot, visiting, field, { player, crash: () => crash, blasts, radio, lairs, onKill: () => tally.add('kills') });
       crash = createCrash(stage, pilot, player, { targets: { get pool() { return visiting.on ? arena.targets.pool : targets.pool; }, hurt: (...a) => (visiting.on ? arena.targets : targets).hurt(...a) }, allies: { get foes() { return visiting.on ? [] : allies.foes; } }, safe: () => base.busy });
       ahead = createAhead(pilot.body, { field, targets, buildings: () => [...base.barriers, ...sites.barriers, ...strongholds.barriers, ...finds.barriers], harm: crash.harm, least: () => guardRow().least });
-      lessons = createLessons(stage, pilot, { free: () => free() && !own.on, base, field, targets, blueprints, level: () => owned.level('beam') });
+      lessons = createLessons(stage, pilot, { free: () => free() && !own.on, base, field, targets, blueprints, salvage, level: () => owned.level('beam') });
       actions = createActions(stage, { free: () => free() && !own.on, danger: threatened, field, talk, visiting, visit: goDown, depth: () => visiting.depth() });
       waking = createWaking(stage, pilot, { allies });
-      own = createOwnScene(stage, { pilot, base, field, finds, allies, sites, turrets });
+      own = createOwnScene(stage, { pilot, base, field, finds, salvage, allies, sites, turrets });
       feel = createMood(stage, {
         usual: USUAL, body: pilot.body, light: pilot.light, threats: wide => [...targets.after([player, ...allies.crew.map(a => a.foe)], wide), ...strongholds.threats],
         company: far => { const { body } = pilot, { one } = merchants; return base.busy || !!talk.partner || base.near(body.x, body.y, far) || !!one && Math.hypot(one.x - body.x, one.y - body.y) < far; }

@@ -50,6 +50,7 @@ export const lessons = [
   { id: 'light', keys: [['V', 'RYCHLOST SVĚTLA']], more: 'NA DALEKÉ CESTY' },
   { id: 'guard', text: 'BRZDA PŘED NÁRAZEM FUNGUJE SAMA', more: 'PŘED PŘEKÁŽKOU LOĎ ZPOMALÍ', touch: {} },
   // --- What can be met on the way
+  { id: 'wreck', keys: [['R', 'DRŽ A ROZEBÍREJ VRAK', 'LB']], more: 'PO REAKTORU RYCHLE ULEŤ, VYBUCHNE', touch: { text: 'ZŮSTAŇ U VRAKU, ROZEBÍRÁ SE SÁM' } },
   { id: 'trader', keys: [['F', 'PROMLUV S OBCHODNÍKEM', 'BACK']], more: 'PRODÁVÁ OZDOBY A STOPY K ÚLOMKŮM' },
   { id: 'planet', keys: [['N', 'NAVŠTIV PLANETU']], more: 'VELKÁ LOŽISKA RUDY LEŽÍ AŽ NA POVRCHU', touch: { text: 'ŤUKNUTÍM NAVŠTÍVÍŠ PLANETU' } },
   { id: 'low', keys: [['X', 'SLEŤ NÍŽ']], more: 'TĚŽIT A SKENOVAT JDE JEN NÍZKO NAD ZEMÍ', touch: { text: 'ŤUKNI NA NÍŽ' } },

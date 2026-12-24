@@ -33,7 +33,7 @@ export function createReadings(stage, { field, targets, allies, merchants, stron
     const parts = salvage.left(h);
     for (const s of parts) for (const [id, n] of s.loot) { load[id] = (load[id] ?? 0) + n; where[id] ??= [h.x + s.x, h.y + s.y]; }
     const core = parts.find(s => s.kind === 'core');
-    return [...Object.entries(load).map(([id, n]) => line(id, wareName(id), n, { from: where[id] })), ...level() < 2 && parts.length ? [line('beam', 'Chce těžičku', 'II', { low: true })] : [], ...core ? [line('heat', 'Reaktor, řezat poslední', '', { from: [h.x + core.x, h.y + core.y], low: true })] : [], ...parts.length ? [] : [line('other', 'Rozebraný')]];
+    return [...Object.entries(load).map(([id, n]) => line(id, wareName(id), n, { from: where[id] })), ...parts.some(s => s.beam > level()) ? [line('beam', 'Chce těžičku', NUMERALS[Math.max(...parts.map(s => s.beam))], { low: true })] : [], ...core ? [line('heat', 'Reaktor, vybuchne', '', { from: [h.x + core.x, h.y + core.y], low: true })] : [], ...parts.length ? [] : [line('other', 'Rozebraný')]];
   }
 
   function* all() {

@@ -30,12 +30,12 @@ const RANGE = 750, SHOT = 0.004;   // range of the compass, how many seconds of 
 const PLAIN = { hard: 0.7, color: '#6a7a74', hit: 'rock-hit', breaks: 'rock-break', hitEffect: 'rock-hit', breakEffect: 'rock-dust' };   // stone without ore
 const TOUGH = 90, SPEAKS = 3.5, WIDER = [1, 1, 1.35, 1.8];   // what the beam cannot cut is mined the last, seconds between two messages about it, how wide the beam of a level is
 const TAU = Math.PI * 2, between = (a, b) => a + Math.random() * (b - a), known = id => id && effectOf(id) ? id : null;
-const WRECK = { hard: 1, color: '#ff9a3c' };   // a section of a wreck, see salvage.js
+const WRECK = { hard: 1, color: '#ff9a3c', hit: 'base-weld' };   // a section of a wreck, see salvage.js
 const materialOf = id => (id && rowOf('materials', id)) || PLAIN;
 const toughness = (r, id) => (0.35 + r * 0.07) * materialOf(id).hard;   // seconds of the beam
 
 // level() = that of the mining beam, a material may need a higher one (`beam` in Materials). Without it the beam cuts everything
-// crash = from crash.js, what a blow does to the ship. Without it asteroids only stop it. onOpen(find, x, y) = an asteroid with something inside has fallen apart (plant). buried(planet) = { material: how much of it is left on its ground }
+// crash = from crash.js, what a blow does to the ship. Without it asteroids only stop it. onOpen(find, x, y) = an asteroid with something inside has fallen apart (plant). salvage() = from salvage.js, wrecks that can be cut. buried(planet) = { material: how much of it is left on its ground }
 export function createField(stage, pilot, { crash = () => null, onOre, onOpen = () => {}, buried = () => ({}), level = () => TOP, salvage = null } = {}) {
   const { fx, sfx, camera, particles, data } = stage, ship = pilot.body, floating = createPool(), landed = createPool(), shapes = new Map(), pieces = new Map(), made = new Set(), whole = new Map(), globes = new Map(), grid = createGrid(96);
   let ores = floating, soil = null;   // pieces of ore that are there now: those in space wait while the ship is over the ground of a planet, see ground(). soil: what can be mined there, shaped like a planet
@@ -244,7 +244,7 @@ export function createField(stage, pilot, { crash = () => null, onOre, onOpen = 
       if (!o.sprite || Math.hypot(o.x - nx, o.y - ny) > reach + o.r) continue;
       for (const s of partsOf(o)) {
         const d = away(o, s), [x, y] = placeOf(o, s), turn = Math.abs(Math.atan2(Math.sin(Math.atan2(y - ship.y, x - ship.x) - ship.rot), Math.cos(Math.atan2(y - ship.y, x - ship.x) - ship.rot)));
-        const cost = Math.max(0, d) + turn * 28 + (tough(s) ? TOUGH : s.kind === 'core' ? 40 : s.material || o.hulk ? 0 : 60);
+        const cost = Math.max(0, d) + turn * 28 + (tough(s) ? TOUGH : s.material || o.hulk ? 0 : 60);
         if (d < reach && cost < least) { least = cost; best = { o, s }; }
       }
     }
@@ -398,7 +398,7 @@ export function createField(stage, pilot, { crash = () => null, onOre, onOpen = 
         room -= n; p.n -= n;
         if (!p.n) ores.remove(p);
         data[p.material] = (data[p.material] ?? 0) + n;
-        onOre?.(n);
+        if (m) onOre?.(n);
         if (m?.pickup) sfx.play(m.pickup, { x: p.x, y: p.y });
         particles.say('+' + n, p.x, p.y - 8, { color: wareOf(p.material)?.color, font: 'tiny', rise: 18 });
       } else if (d > CELL * REACH) ores.remove(p);

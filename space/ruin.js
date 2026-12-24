@@ -29,7 +29,7 @@ function* age(canvas, seed, holes) {
   g.putImageData(out, 0, 0);
   return canvas;
 }
-// The wreck of a ship of the player's kind, or of a large one of the enemy farther away: it broke in two and the halves drift apart. Returns { canvas, r, spot: [x, y] between the halves, from the middle of the picture }
+// The wreck of a ship of the player's kind, or of a large one of the enemy farther away: it broke in two and the halves drift apart. Returns { canvas, r, spot: [x, y] between the halves, from the middle of the picture, sections and rest: what it is cut into (sections.js) }
 export const wreckOf = (...of) => atOnce(wrecking(...of));
 export function* wrecking(seed, zone = 1) {
   const rnd = random(seed, 'wreck'), kinds = hulls().filter(h => h.part === 'hull' || h.w * h.h > LEAST), mine = kinds.filter(h => h.part === 'hull'), one = rnd.pick(zone < 2 || rnd() < 0.7 ? mine : kinds);
@@ -60,7 +60,7 @@ export function* wrecking(seed, zone = 1) {
   const at = (cut - h / 2) * 0.6, m = g.getTransform();
   const old = yield* age(all, seed, rnd() * 0.2);
   yield;
-  return { canvas: old, sections: sectionsOf(old, marks, named.list), hull: one.id, size, r: side / 2 - ROOM, spot: [-m.c * -at, m.d * at] };
+  return { canvas: old, ...sectionsOf(old, marks, named.list), r: side / 2 - ROOM, spot: [-m.c * -at, m.d * at] };
 }
 // An abandoned station: an outpost that has lost some of its blocks. Returns { canvas, r, spot: where one of them was, x, y: the middle of the picture from that of the core, walls: as in game/walls.js }
 export const stationOf = seed => atOnce(stationing(seed));

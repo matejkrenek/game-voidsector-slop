@@ -1,6 +1,5 @@
 // A wreck cut into sections: every part that was fitted on the ship and both halves of its hull are pieces of their own, so that the mining beam can cut them off one by one (game/salvage.js). The reactor is taken out of the middle of the rear half.
 // It reads the same drawing as the picture of the wreck, so nothing about how a wreck looks is different until it is cut
-import { spriteOf } from 'engine';
 
 const LEAST = 30, CORE = 0.2;   // sections with fewer pixels belong to what they hang on, how large the reactor is against the hull
 const canvasOf = (w, h) => Object.assign(document.createElement('canvas'), { width: w, height: h });
@@ -19,7 +18,7 @@ export function labels({ pieces, x: dx, y: dy, canvas }, pictureOf) {
 }
 
 // picture = the finished wreck, marks = the same with labels, its blue says which half it is.
-// Returns [{ id, kind: 'gun' | 'wing' | 'engine' | 'gear' | 'hull' | 'core', part, path, half, canvas, x, y: its middle from that of the picture, r, seam: [[x, y]] pixels where it holds to others }]
+// Returns { rest: a canvas with the scraps that belong to nothing, sections: [{ id, kind: 'gun' | 'wing' | 'engine' | 'gear' | 'hull' | 'core', part, path, half, canvas, x, y: its middle from that of the picture, r, seam: [[x, y]] pixels where it holds to others, area: its pixels }] }
 export function sectionsOf(picture, marks, list) {
   const { width: w, height: h } = picture, read = c => c.getContext('2d', { willReadFrequently: true }).getImageData(0, 0, w, h).data, d = read(picture), m = read(marks), of = new Int16Array(w * h).fill(-1), keys = new Map(), all = [];
   const add = (key, more) => { if (!keys.has(key)) { keys.set(key, all.length); all.push({ id: key, px: [], ...more }); } return keys.get(key); };
@@ -44,7 +43,11 @@ export function sectionsOf(picture, marks, list) {
     if (to >= 0) all[to].px.push(...s.px);
     s.px = [];
   });
-  return all.flatMap((s, n) => {
+  // Loose scraps around it stay where they are
+  const rest = canvasOf(w, h), q = rest.getContext('2d'), scraps = q.createImageData(w, h);
+  for (let i = 0; i < w * h; i++) if (d[i * 4 + 3] && of[i] < 0) for (let k = 0; k < 4; k++) scraps.data[i * 4 + k] = d[i * 4 + k];
+  q.putImageData(scraps, 0, 0);
+  const sections = all.flatMap((s, n) => {
     if (!s.px.length) return [];
     const xs = s.px.map(i => i % w), ys = s.px.map(i => Math.floor(i / w)), l = Math.min(...xs) - 1, t = Math.min(...ys) - 1, cw = Math.max(...xs) - l + 2, ch = Math.max(...ys) - t + 2, canvas = canvasOf(cw, ch), g = canvas.getContext('2d', { willReadFrequently: true }), img = g.createImageData(cw, ch), seam = [];
     for (const i of s.px) {
@@ -57,5 +60,5 @@ export function sectionsOf(picture, marks, list) {
     seam.sort((a, b) => Math.atan2(a[1] - y, a[0] - x) - Math.atan2(b[1] - y, b[0] - x));
     return [{ id: s.id, kind: s.kind, part: s.part, path: s.path, half: s.half, canvas, x, y, r: Math.max(4, Math.sqrt(s.px.length / Math.PI)), seam, area: s.px.length }];
   });
+  return { sections, rest };
 }
-export const partName = id => spriteOf(id)?.name ?? id;
