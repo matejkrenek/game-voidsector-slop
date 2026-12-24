@@ -143,6 +143,7 @@ export const screens = () => [
       ['h-gate', 'gate', { show: 'powered', name: 'What the ship lacks in a zone', ...at('cc', 0, -36, 300, 14) }],
       ['h-hold', 'hold', { show: 'powered', name: 'Materials and cargo', ...at('rt', -18, 13, 200, 11) }],
       ['h-drive', 'drive', { show: 'powered', name: 'Stages of the jump drive', ...at('rt', -18, 29, 140, 11) }],
+      ['h-chart', 'chart', { show: 'powered', name: 'Map of a planet', ...at('rt', -18, 46, 84, 84) }],
       // Fuel over the hull on the left, ammo on the right, under it what the ship can do
       ['h-hull', 'bar', { show: 'powered', name: 'Hull', value: 'hp', parts: 0, ...at('lb', 18, -14, 104, 9) }],
       ['h-fuel', 'bar', { show: 'powered', name: 'Fuel', value: 'fuel', parts: 0, ...at('lb', 18, -26, 104, 9) }],

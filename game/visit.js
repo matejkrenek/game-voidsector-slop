@@ -170,6 +170,8 @@ export function createVisit(stage, pilot, field, { begun = () => {}, landed = ()
     // Where the trenches of mining rings lie (y on the high map)
     get pits() { return map?.pits ?? []; },
     get planet() { return planet; },
+    // The whole map as a small picture (sketch in space/ground.js)
+    get sketch() { return map?.sketch; },
     // The direction in which the ship comes in
     get way() { return film?.way ?? 0; },
     // The size of the map (px of the high one), does the ship fly over the low one, the arena { r } or null

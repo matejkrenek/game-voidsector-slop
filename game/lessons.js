@@ -62,6 +62,7 @@ export function createLessons(stage, pilot, { free, base, field, targets, bluepr
     trader: { when: () => !!data.trader?.near, done: () => did.traded, long: 20 },
     planet: { when: () => data.visit === 'NAVŠTÍVIT', done: () => data.surface, long: 15 },
     low: { when: () => data.depth === 'NÍŽ', done: () => data.depth === 'VÝŠ', long: 20 },
+    chart: { when: () => !!data.chart && !data.boss, time: 7 },
     zones: { when: () => Number(data.zone?.id) >= 2 && !data.zone.said, time: 8 }
   };
   // The nearest asteroid with ore that the beam of the ship cuts
