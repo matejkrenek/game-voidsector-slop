@@ -15,7 +15,9 @@ import { drawDrive } from './drive.js';
 import { drawGate, drawZone, drawZoneName } from './zone.js';
 import { drawBoot, drawOutage } from './outage.js';
 import { drawBoss } from './boss.js';
+import { drawWays } from './ways.js';
 import { drawNotice, drawScan } from './scan.js';
+import { actionAt, drawActions } from './actions.js';
 import { drawLesson } from './lesson.js';
 import { drawEntry } from './archive.js';
 import { drawPins, drawResearch } from './pins.js';
@@ -252,9 +254,16 @@ export const elements = {
   boss: { name: 'Health of a guardian', size: [200, 32], make: {}, props: [], draw: drawBoss },
   gate: { name: 'What a zone needs', size: [300, 14], make: {}, props: [], draw: drawGate },
   needs: { name: 'What outlines need', size: [60, 40], full: true, make: {}, props: [], draw: drawNeeds },
+  ways: { name: 'Ways around the ship', size: [60, 40], full: true, make: {}, props: [], draw: drawWays },
   scan: { name: 'Scanning', size: [60, 40], full: true, make: {}, props: [], draw: drawScan },
   notice: { name: 'Notice of a blueprint', size: [240, 30], make: {}, props: [], draw: drawNotice },
   lesson: { name: 'Lesson for a new player', size: [360, 33], make: {}, props: [], draw: drawLesson },
+  actions: {
+    name: 'What can be done here', size: [440, 15], make: {}, props: [],
+    at: (el, b, host, p) => actionAt(host.data.actions, b, p),
+    press(el, b, host, { a }) { a.run(); },
+    draw: drawActions
+  },
   tow: { name: 'Out of fuel', size: [200, 28], make: { action: 'do:home' }, props: [ACTION], draw: drawTow },
   boot: { name: 'Waking ship', size: [60, 40], full: true, make: {}, props: [], draw: drawBoot },
   outage: { name: 'Power outage', size: [200, 50], make: {}, props: [], draw: drawOutage },

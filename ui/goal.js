@@ -1,7 +1,7 @@
 // Signs of the way in the HUD: the current goal, the way back to the base (game/base.js), merchants, what the sensor has found and fragments of blueprints
 import { drawText, measure } from 'engine';
 import { wareOf } from '../data/wares.js';
-import { GAUGES, GREEN } from './look.js';
+import { GAUGES, GREEN, SCAN, SHARD } from './look.js';
 import { sign } from './signs.js';
 import { ware } from './tip.js';
 
@@ -35,20 +35,19 @@ export function drawStep(g, b, el, c) {
   write(g, step.text, x + 13, b.y, 240, line, { font: 'micro', color: ready ? GREEN.main : GAUGES.ink });
   if (step.cost.length) drawCost(g, step.cost, mid - costWide(step.cost) / 2, { y: b.y + line, h: line });
 }
-// A merchant is around: a bauble, the way there, near them the key that opens the talk, and the material they want
+// A merchant is around: a bauble, the way there and the material they want. Near them the key that opens the talk is among the actions (actions.js)
 export function drawTrader(g, b, el, c) {
   const t = c.data.trader, mid = b.y + b.h / 2;
   if (!t) return;
-  const away = t.near ? '[F]' : String(Math.round(t.far / 10)), from = b.x + (t.near ? 15 : 29);
+  const away = String(Math.round(t.far / 10)), from = b.x + 29;
+  if (t.near) { if (t.wants) ware(g, t.wants, b.x + 15, mid - 3.5); return sign(g, 'bauble', b.x, mid - 4, 8, GREEN.warn); }
   sign(g, 'bauble', b.x, mid - 4, 8, GREEN.warn);
   if (t.wants) ware(g, t.wants, from + measure(away, 'micro') + 6, mid - 3.5);
-  if (t.near) return write(g, away, from, b.y, 60, b.h, { font: 'micro', color: GREEN.warn });
   g.save(); g.translate(b.x + 19, mid); g.rotate(t.angle);
   g.beginPath(); g.moveTo(5, 0); g.lineTo(-3.5, 3.6); g.lineTo(-1.8, 0); g.lineTo(-3.5, -3.6); g.closePath(); g.fillStyle = GREEN.warn; g.fill();
   g.restore();
   write(g, away, from, b.y, 60, b.h, { font: 'micro', color: GAUGES.dim });
 }
-const SCAN = '#5ad1ff', SHARD = '#ff9ad0';   // blueprints, shards for the jump drive
 const arrow = (g, x, y, angle, color) => { g.save(); g.translate(x, y); g.rotate(angle); g.beginPath(); g.moveTo(5, 0); g.lineTo(-3.5, 3.6); g.lineTo(-1.8, 0); g.lineTo(-3.5, -3.6); g.closePath(); g.fillStyle = color; g.fill(); g.restore(); };
 // The sensor of the base looks for a material (game/sensor.js): its sign and the way to the nearest place with it. Of a signal of a blueprint it knows only about where it is
 export function drawSensor(g, b, el, c) {
