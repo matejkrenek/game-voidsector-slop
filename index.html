@@ -20,8 +20,26 @@
 "three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
 }}
 </script>
+<style>
+/* The loading page (engine/README.md, Loading page): a beam draws the logo from ui/logo.js, the drawn part is what has come */
+#loading{position:fixed;inset:0;z-index:9;display:grid;place-content:center;justify-items:center;gap:32px;overflow:hidden;background:radial-gradient(circle,#07150c,#030a05 70%);color:#b4ffc4;font:16px/1.5 'Voidsector Mono',monospace;text-align:center}
+#loading::after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(#0000 0 2px,#0004 2px 4px);pointer-events:none}
+#loading .logo{position:relative;width:min(64vh,76vw);aspect-ratio:230/104}
+#loading svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible;fill:none;stroke:#12401f;stroke-linecap:square;stroke-miterlimit:3}
+#loading .drawn{stroke:#3dff74;filter:drop-shadow(0 0 1.6vh #3dff7466);clip-path:inset(-20% calc(100% - 100% * var(--done,0)) -20% -20%);transition:clip-path .25s linear}
+#loading .beam{position:absolute;inset:-7% 0;transform:translateX(calc(100% * var(--done,0)));transition:transform .25s linear}
+#loading .beam::before{content:"";position:absolute;inset:0 auto 0 -1px;width:2px;background:#f0fff2;box-shadow:0 0 12px 2px #3dff74;animation:beam .9s ease-in-out infinite alternate}
+#loading p{margin:0 24px}
+#loading button{padding:10px 20px;border:1px solid #3dff74;background:#0b2413;color:inherit;font:inherit;cursor:pointer}
+#loading button:is(:hover,:focus-visible){background:#3dff74;color:#030a05}
+#loading.failed .beam{display:none}
+@keyframes beam{to{opacity:.45}}
+</style>
 </head>
 <body>
+<svg hidden><g id="logo"><path stroke-width="10.92" d="M5.5 5.5L5.5 30.2L24.5 54.9L43.4 30.2L43.4 5.5M75.3 5.5L94.3 5.5L103.8 13.7L103.8 46.6L94.3 54.9L75.3 54.9L65.8 46.6L65.8 13.7ZM145.2 5.5L145.2 54.9M135.7 5.5L154.7 5.5M135.7 54.9L154.7 54.9M186.6 5.5L215 5.5L224.5 13.7L224.5 46.6L215 54.9L186.6 54.9Z"/><path stroke-width="6" d="M30.1 80L23.3 75.8L9.8 75.8L3 80L3 84.2L9.8 88.4L30.1 88.4L30.1 96.8L23.3 101L9.8 101L3 96.8M69.5 75.8L42.4 75.8L42.4 101L69.5 101M42.4 88.4L62.7 88.4M108.8 80L102.1 75.8L88.5 75.8L81.8 80L81.8 96.8L88.5 101L102.1 101L108.8 96.8M121.2 75.8L148.2 75.8M134.7 75.8L134.7 101M167.3 75.8L180.8 75.8L187.6 80L187.6 96.8L180.8 101L167.3 101L160.5 96.8L160.5 80ZM199.9 101L199.9 75.8L220.2 75.8L227 80L227 84.2L220.2 88.4L199.9 88.4M213.5 88.4L227 101"/></g></svg>
+<div id="loading" role="status" aria-label="Voidsector"><div class="logo"><svg viewBox="0 0 230 104"><use href="#logo"/></svg><svg class="drawn" viewBox="0 0 230 104"><use href="#logo"/></svg><i class="beam"></i></div></div>
+<script src="engine/lib/loading-bar.js"></script>
 <script type="module">
 // One of hundreds of files that does not come stops the whole game, so it loads the page again, twice at most, before it says so
 // The language is chosen in lang/index.js, which may not have come either
@@ -32,13 +50,12 @@ import('./project.js').then(() => sessionStorage.removeItem(KEY), e => {
   console.error(e);
   if (tried < 2) { sessionStorage.setItem(KEY, tried + 1); setTimeout(() => location.reload(), 1500 * (tried + 1)); return; }
   sessionStorage.removeItem(KEY);
-  const box = document.createElement('div'), again = document.createElement('button');
-  box.style.cssText = 'position:fixed;inset:0;display:grid;place-content:center;justify-items:center;gap:16px;padding:16px;text-align:center;color:#d6ffe0;background:#05080c;font:18px monospace';
-  again.style.cssText = 'padding:10px 18px;font:inherit;color:inherit;background:none;border:1px solid;cursor:pointer';
+  const page = document.getElementById('loading'), text = document.createElement('p'), again = document.createElement('button');
+  text.textContent = czech ? 'Hru se nepodařilo načíst. Zkontroluj připojení.' : 'The game could not be loaded. Check your connection.';
   again.textContent = czech ? 'Zkusit znovu' : 'Try again';
   again.onclick = () => location.reload();
-  box.append(czech ? 'Hru se nepodařilo načíst. Zkontroluj připojení.' : 'The game could not be loaded. Check your connection.', again);
-  document.body.append(box);
+  page.className = 'failed';
+  page.append(text, again);
 });
 </script>
 </body>

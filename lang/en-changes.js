@@ -1,5 +1,7 @@
 // English of the list of changes (data/changelog.js): 'the Czech line as it is there': 'English'. The newest version is on top here too
 export default {
+  // 0.16.0
+  'Nové načítání: paprsek kreslí logo hry podle toho, kolik už je staženo, a plynule přejde do hry': 'A new loading screen: a beam draws the logo of the game by how much has been downloaded and fades into the game',
   // 0.15.2
   'Zvuk a hudba hrají hned po spuštění bez kliknutí, v aplikaci vždy a na webu všude, kde to prohlížeč dovolí': 'Sound and music play right from the start without a click, always in the app and on the web wherever the browser allows it',
   // 0.15.1
