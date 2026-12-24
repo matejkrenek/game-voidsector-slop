@@ -46,6 +46,7 @@ const SWITCHES = {
   fps: ['Ukazovat FPS', () => settings.fps > 0],
   mouse: ['Řízení myší', () => settings.mouse > 0],
   hints: ['Nápověda pro začátek', () => settings.hints > 0],
+  telemetry: ['Posílat postup hrou', () => settings.telemetry > 0],
   language: ['Jazyk', () => language.name]
 };
 

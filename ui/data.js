@@ -1,5 +1,6 @@
 // Values the UI shows and commands of its buttons
 import { desktop, fullscreen } from 'engine';
+import { telemetry } from '../game/telemetry.js';
 import { language } from '../lang/index.js';
 import { VERSION } from './changes.js';
 
@@ -8,7 +9,7 @@ export const numbers = { iron: ['Iron', 128, 999], crystal: ['Crystal', 46, 999]
 
 // Settings: 0 to 1, remembered in the browser
 export const SETTINGS = { master: ['Celková hlasitost', 0.8], music: ['Hudba', 0.6], effects: ['Efekty', 0.8], interface: ['Rozhraní', 0.8], glow: ['Záře', 0.6], scanlines: ['Řádkování', 0.5] };
-const SWITCHED = { fps: 0, mouse: 1, hints: 1, debug: 0, view: 0.5 };   // switches, 0 or 1, and view: how close the camera is in flight (game/zoom.js). mouse: the ship turns to the pointer, else A and D turn it. hints: lessons for a new player (game/lessons.js). debug: the developer mode (game/debug.js), it has no switch on the screens
+const SWITCHED = { fps: 0, mouse: 1, hints: 1, debug: 0, view: 0.5, telemetry: 0, asked: 0 };   // switches, 0 or 1, and view: how close the camera is in flight (game/zoom.js). mouse: the ship turns to the pointer, else A and D turn it. hints: lessons for a new player (game/lessons.js). debug: the developer mode (game/debug.js), it has no switch on the screens. telemetry: the player lets the game send what they have reached (game/telemetry.js), asked: they have answered that question
 const KEY = 'voidsector-settings';
 export const settings = { ...Object.fromEntries(Object.entries(SETTINGS).map(([k, [, v]]) => [k, v])), ...SWITCHED };
 try { for (const [k, v] of Object.entries(JSON.parse(localStorage.getItem(KEY)) ?? {})) if (k in settings && v >= 0 && v <= 1) settings[k] = v; } catch {}
@@ -62,7 +63,7 @@ export const sample = d => Object.assign(d, {
 });
 
 // When an element is visible
-export const conditions = { windowable: ['The browser can show the whole screen', () => fullscreen.able && !desktop], app: ['The game runs as an app, not in a browser', () => !!desktop], armed: ['The ship has a weapon or the shockwave', d => ['pulse', 'cannon', 'rockets'].some(id => d.abilities?.[id])], panel: ['The list in the dock is open', d => !!d.dock?.panel], stored: ['There is something in the storage of the base', d => d.stored > 0], saved: ['There is a saved game', d => !!d.saved], finished: ['The saved game was finished', d => !!d.saved && !!d.finished], title: ['The title of the opening', d => !!d.title], stranger: ['Talking to a pilot not recruited yet', d => !d.ally?.ours], ours: ['Talking to a recruited pilot', d => !!d.ally?.ours], powered: ['The ship has power', d => d.powered !== false], based: ['The base stands', d => !!d.max_store], free: ['The ship has power and fuel and is in space', d => d.powered !== false && d.goal?.tow?.way !== 'tow' && !d.surface], visit: ['A planet can be visited or left', d => !!d.visit], pinnable: ['A recipe that can be pinned is chosen', d => !!d.pin], depth: ['Over a planet, it can fly lower or higher', d => !!d.depth] };
+export const conditions = { measured: ['The game can send what the player has reached', () => telemetry.able], windowable: ['The browser can show the whole screen', () => fullscreen.able && !desktop], app: ['The game runs as an app, not in a browser', () => !!desktop], armed: ['The ship has a weapon or the shockwave', d => ['pulse', 'cannon', 'rockets'].some(id => d.abilities?.[id])], panel: ['The list in the dock is open', d => !!d.dock?.panel], stored: ['There is something in the storage of the base', d => d.stored > 0], saved: ['There is a saved game', d => !!d.saved], finished: ['The saved game was finished', d => !!d.saved && !!d.finished], title: ['The title of the opening', d => !!d.title], stranger: ['Talking to a pilot not recruited yet', d => !d.ally?.ours], ours: ['Talking to a recruited pilot', d => !!d.ally?.ours], powered: ['The ship has power', d => d.powered !== false], based: ['The base stands', d => !!d.max_store], free: ['The ship has power and fuel and is in space', d => d.powered !== false && d.goal?.tow?.way !== 'tow' && !d.surface], visit: ['A planet can be visited or left', d => !!d.visit], pinnable: ['A recipe that can be pinned is chosen', d => !!d.pin], depth: ['Over a planet, it can fly lower or higher', d => !!d.depth] };
 
 export const commands = {
   continue: { name: 'Continue the saved game' },   // game/save.js
@@ -81,5 +82,7 @@ export const commands = {
   fps: { name: 'FPS on or off', run() { setSetting('fps', settings.fps ? 0 : 1); } },
   mouse: { name: 'Steering with the mouse on or off', run() { setSetting('mouse', settings.mouse ? 0 : 1); } },
   hints: { name: 'Lessons for a new player on or off', run() { setSetting('hints', settings.hints ? 0 : 1); } },
+  telemetry: { name: 'Sending of what the player has reached on or off', run: () => telemetry.answer(!settings.telemetry) },   // game/telemetry.js
+  allow: { name: 'Allow sending of what the player has reached' }, refuse: { name: 'Refuse it' },   // game/view.js
   language: { name: 'The next language', run: () => language.next() }   // lang/index.js
 };

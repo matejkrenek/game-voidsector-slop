@@ -10,6 +10,19 @@ const fps = id => [id, 'fps', { name: 'Frames per second', ...at('rb', -5, -1, 6
 export const screens = () => [
   // Before everything, once (game/studio.js)
   { id: 'studio', name: 'Studio', els: make([['u-logo', 'studio', { name: 'Logo of the studio', lock: true }]]) },
+  // Once before the menu, only where the game can send anything (game/telemetry.js). The first button is the one Enter presses, so nobody allows it by skipping through
+  {
+    id: 'consent', name: 'Consent', music: 'menu', els: make([
+      ['q-panel', 'panel', { name: 'Frame', lock: true, ...at('cc', 0, 0, 392, 232) }],
+      ['q-title', 'text', { name: 'Title', text: 'POMŮŽEŠ S VÝVOJEM?', font: 'text', edge: 'none', ...at('cc', 0, -94, 352, 24) }],
+      ['q-why', 'text', { name: 'Why', text: 'Když mi hra pošle, kam ses v ní dostal, uvidím, kde se hráči zasekávají, a můžu to zlepšit.', font: 'small', edge: 'none', ...at('cc', 0, -60, 352, 30) }],
+      ['q-what', 'text', { name: 'What', text: 'Pošle splněné cíle, ztráty lodi, oblast vesmíru, odehraný čas, jazyk hry a web, kde hraješ. Hráče rozliší náhodné číslo, jméno ani e-mail ne. Data zpracuje služba PostHog v EU.', font: 'small', tone: 'dim', edge: 'none', ...at('cc', 0, 0, 352, 74) }],
+      ['q-refuse', 'button', { name: 'Refuse', text: 'NEPOVOLIT', font: 'text', look: 'solid', align: 0.5, key: 'Esc', action: 'do:refuse', ...at('cc', 92, 60, 168, 22) }],
+      ['q-allow', 'button', { name: 'Allow', text: 'POVOLIT', font: 'text', look: 'solid', align: 0.5, action: 'do:allow', ...at('cc', -92, 60, 168, 22) }],
+      ['q-later', 'text', { name: 'Later', text: 'Kdykoli to změníš v nastavení.', font: 'small', tone: 'dim', edge: 'none', align: 0.5, ...at('cc', 0, 92, 352, 16) }],
+      crt('q-crt')
+    ])
+  },
   {
     id: 'menu', name: 'Main menu', music: 'menu', els: make([
       ['m-logo', 'logo', { name: 'Logo', ...at('lc', 44, -43, 146, 66) }],
@@ -39,9 +52,10 @@ export const screens = () => [
       ...['glow', 'scanlines'].map((value, i) => ['s-' + value, 'slider', { name: value[0].toUpperCase() + value.slice(1), value, ...at('cc', 115, -52 + i * 34, 200, 24) }]),
       ['s-full', 'toggle', { name: 'Fullscreen', value: 'fullscreen', ...at('cc', 115, 12, 200, 16) }],
       ['s-fps-on', 'toggle', { name: 'Show FPS', value: 'fps', action: 'do:fps', ...at('cc', 115, 34, 200, 16) }],
-      ['s-controls', 'text', { name: 'Controls', text: 'OVLÁDÁNÍ', font: 'tiny', tone: 'dim', edge: 'none', ...at('cc', 115, 64, 200, 14) }],
-      ['s-mouse', 'toggle', { name: 'Steer with the mouse', value: 'mouse', action: 'do:mouse', ...at('cc', 115, 84, 200, 16) }],
-      ['s-hints', 'toggle', { name: 'Lessons for a new player', value: 'hints', action: 'do:hints', ...at('cc', 115, 106, 200, 16) }],
+      ['s-controls', 'text', { name: 'Controls', text: 'OVLÁDÁNÍ', font: 'tiny', tone: 'dim', edge: 'none', ...at('cc', 115, 56, 200, 14) }],
+      ['s-mouse', 'toggle', { name: 'Steer with the mouse', value: 'mouse', action: 'do:mouse', ...at('cc', 115, 74, 200, 16) }],
+      ['s-hints', 'toggle', { name: 'Lessons for a new player', value: 'hints', action: 'do:hints', ...at('cc', 115, 94, 200, 16) }],
+      ['s-telemetry', 'toggle', { name: 'Sending of the progress', value: 'telemetry', show: 'measured', action: 'do:telemetry', ...at('cc', 115, 114, 200, 16) }],
       ['s-back', 'button', { name: 'Back', text: 'ZPĚT', font: 'small', look: 'solid', align: 0.5, key: 'Esc', action: 'go:menu', ...at('cc', -180, 112, 70, 20), snd: { press: 'back' } }],
       fps('s-fps'),
       crt('s-crt')
