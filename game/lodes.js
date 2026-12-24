@@ -1,65 +1,125 @@
-// What makes it worth to fly over a planet: a few deposits of the rarest ore of its zone (the table Zones) and sometimes a fragment of a blueprint (finds.js). They lie on the low map, from high only their light is seen. The HUD shows the way to the nearest one like that of the sensor (data.sensor) and to the fragment like a trail (data.trail).
-// Deposits are given by the planet and do not grow again, which of them are gone is saved with the game
-import { random, rowOf } from 'engine';
+// The ore of planets. In space there is none on them, all of it lies on the ground: a few large deposits, each a hollow of bare rock (space/ground.js) full of stones with ore of one material, and sometimes a fragment of a blueprint (finds.js).
+// How many there are and of what is given by the row of the planet (`deposits`, `materials`), next to them there can be the most valuable ore of the zone (the table Zones). They are mined stone by stone in the low flight and do not grow again, which stones are gone is saved with the game.
+// From high the deposits are only seen. The HUD shows the way to the nearest one like that of the sensor (data.sensor) and to the fragment like a trail (data.trail).
+import { makeSprite, onTable, random, rowOf } from 'engine';
+import { asteroidSprite } from '../space/asteroid.js';
+import { LOW, PITS, sizeOf } from '../space/ground.js';
 import { blueprintName } from './blueprints.js';
-import { LOW } from '../space/ground.js';
 import { zoneAt } from './zones.js';
 
-const COUNT = [5, 8], SIZE = [15, 21], KINDS = 2, RARER = 2;   // how many there are, their radius (px of the low map), how many kinds of ore: the most valuable ones of the zone, how many times more often the second one is
-const APART = 0.13, SEEN = 60;   // how far from each other they lie, in parts of the map. How near one is, so that nothing points to it
-const between = ([a, b], k) => a + (b - a) * k, keyOf = o => Math.round(o.x) + ',' + Math.round(o.y);
+const RADIUS = [60, 105], APART = 0.13;   // of a deposit (px of the low map), how far from each other they lie, in parts of the map
+const STONES = [22, 30, 46], LOOKS = 3, FILLED = 0.5, TIGHT = 0.92;   // sizes of stones with ore, the largest one lies in the middle. How many shapes each has, how much of a deposit they cover, how near to each other they lie
+const RINGS = 3, TRENCH = 45;   // no deposit lies where mining rings dig: how many there can be, how far a trench reaches (px of the high map)
+const RARE = 2, SHARE = 0.18;   // how many of the most valuable materials of the zone can be there as well, how often one is against everything the planet has itself
+const SMALL = 0.45, FALLS = [3, 5];   // stones seen from high are not smaller than this, where their shadow lies
+const between = ([a, b], k) => a + (b - a) * k, keyOf = o => Math.round(o.x) + ',' + Math.round(o.y), wrap = (v, n) => (v % n + n) % n;
+const oreIn = (r, id) => Math.max(1, Math.round(r * 0.5 * rowOf('materials', id).amount));   // as field.js drops it
 
 export function createLodes(stage, pilot, field, finds, visiting) {
-  const { data } = stage, ship = pilot.body;
-  let gone = {}, key = '', spots = [], size = 0;   // gone: numbers of deposits that were mined, by the place of the planet. spots: { x, y on the low map, r, material, turn, health, full, i }
+  const { data } = stage, ship = pilot.body, plans = new Map(), sprites = new Map();   // plans: what lies on a planet, by its place
+  // A deposit: { x, y on the low map, r, material, turn, stones: [{ dx, dy from its middle, r, size, look, i }] }. The number i of a stone is that of the deposit from 1 times 100 and its own, so it never changes
+  let gone = {}, key = '', lodes = [], size = 0;   // gone: numbers of stones that were mined, by the place of the planet. lodes: deposits under the ship, their stones have x, y, health and full as well
   const soil = { x: 0, y: 0, r: Infinity, row: { id: 'soil' }, sprite: 'soil', spots: [] };
+  onTable(() => { plans.clear(); sprites.clear(); });
   const near = (v, to) => v + Math.round((to - v) / size) * size;   // the map goes round, this is the copy next to a place
   const unit = () => visiting.low ? 1 : 1 / LOW, away = (o, k) => Math.hypot(near(o.x, ship.x / k) - ship.x / k, near(o.y, ship.y / k) - ship.y / k) * k;
-  function hint(o, k) { return { angle: Math.atan2(near(o.y, ship.y / k) - ship.y / k, near(o.x, ship.x / k) - ship.x / k), far: away(o, k) }; }
+  const hint = (o, k) => ({ angle: Math.atan2(near(o.y, ship.y / k) - ship.y / k, near(o.x, ship.x / k) - ship.x / k), far: away(o, k) });
+
+  // --- What lies where
+  function mixOf(planet) {
+    const list = Object.entries(planet.row.materials ?? {}).filter(([id, n]) => n > 0 && rowOf('materials', id)), sum = list.reduce((n, [, v]) => n + v, 0), own = list.map(([id, n]) => [id, n / sum]);
+    const best = Object.entries(zoneAt(Math.hypot(planet.x, planet.y), true)?.ores ?? {}).filter(([id, n]) => n > 0 && rowOf('materials', id)).map(([id]) => rowOf('materials', id)).sort((a, b) => b.worth - a.worth).slice(0, RARE);
+    return { own, all: [...own, ...best.filter(m => !own.some(([id]) => id === m.id)).map(m => [m.id, SHARE])] };
+  }
+  function heap(rnd, r, n) {
+    const stones = [], most = r * r * FILLED;
+    for (let tries = 0, area = 0; tries < 160 && area < most; tries++) {
+      const size = tries ? STONES[rnd() < 0.55 ? 1 : 0] : STONES.at(-1), q = size / 2, a = rnd() * 6.3, d = tries ? Math.sqrt(rnd()) * (r - q) : 0, dx = Math.round(Math.cos(a) * d), dy = Math.round(Math.sin(a) * d), look = 1 + Math.floor(rnd() * LOOKS);
+      if (stones.some(o => Math.hypot(o.dx - dx, o.dy - dy) < (o.r + q) * TIGHT)) continue;
+      stones.push({ dx, dy, r: q, size, look, i: n * 100 + stones.length });
+      area += q * q;
+    }
+    return stones.sort((a, b) => a.dy - b.dy);
+  }
+  function plan(planet) {
+    const id = keyOf(planet);
+    if (plans.has(id)) return plans.get(id);
+    const list = [], whole = sizeOf(planet.row) * LOW, rnd = random('deposits', field.state.seed, id), { own, all } = mixOf(planet), from = (whole / LOW / 2 - TRENCH) * LOW, till = from + ((RINGS - 1) * PITS + TRENCH * 2) * LOW;
+    for (let tries = 0; all.length && list.length < planet.row.deposits && tries < 400; tries++) {
+      const x = rnd() * whole, y = rnd() * whole, r = between(RADIUS, rnd()), turn = rnd() * 6.3;
+      const apart = (a, b) => { const d = Math.abs(a - b); return Math.min(d, whole - d); };
+      if (y > from - r && y < till + r || list.some(o => Math.hypot(apart(o.x, x), apart(o.y, y)) < Math.max(whole * APART, o.r + r + 60))) continue;
+      const n = list.length, material = own[n]?.[0] ?? rnd.weighted(all);   // everything the planet has is there at least once
+      list.push({ x, y, r, turn, material, stones: heap(rnd, r, n + 1) });
+    }
+    plans.set(id, list);
+    return list;
+  }
+  const isLeft = (id, s) => !gone[id]?.includes(s.i);
+  // Deposits of a planet in space: [{ x, y, r, material, left: the part of its stones that is there, ore: how much of it }]
+  function on(planet) {
+    if (planet.lair) return [];   // a guardian lives there
+    const id = keyOf(planet);
+    return plan(planet).map(({ x, y, r, material, stones }) => { const rest = stones.filter(s => isLeft(id, s)); return { x, y, r, material, left: rest.length / stones.length, ore: rest.reduce((n, s) => n + oreIn(s.r, material), 0) }; });
+  }
+  // { material: how much of it is left on a planet }
+  function buried(planet) {
+    const all = {};
+    for (const { material, ore } of on(planet)) if (ore) all[material] = (all[material] ?? 0) + ore;
+    return all;
+  }
+
+  // A stone with ore, made like an asteroid
+  function stone(material, { size, look }) {
+    const id = [material, size, look].join('/');
+    if (!sprites.has(id)) {
+      const s = asteroidSprite({ id: `lode-${material}-${size}`, name: 'Stone with ore', size, stones: size > 40 ? 3 : 1, long: 1.12, corners: 8, rough: 0.16, craters: 0, ore: 1.3, materials: { [material]: 1 } }, look);
+      makeSprite(s); stage.gfx.prepare([s.id]);
+      sprites.set(id, s.id);
+    }
+    return sprites.get(id);
+  }
+  const rest = o => o.stones.filter(s => s.health > 0);
   return {
-    get on() { return !!key; },
-    // Deposits on the low map: { x, y, r, material, left: 0 to 1, 0 = mined out }, for the map in the HUD (chart.js)
-    get list() { return spots.map(({ x, y, r, material, health, full }) => ({ x, y, r, material, left: Math.max(0, health / full) })); },
+    on, buried,
+    // Deposits under the ship while it is over a planet: [{ x, y: 0 to visiting.size * LOW, r (px of the low map), material, left: 0 to 1, 0 = mined out }]
+    get list() { return lodes.map(o => ({ x: wrap(o.x, size), y: wrap(o.y, size), r: o.r, material: o.material, left: rest(o).length / o.stones.length })); },
     // The ship is on its way to a planet
     begin(planet) {
-      key = keyOf(planet); size = visiting.size * LOW; spots = [];
-      const rnd = random('lodes', field.state.seed, key), zone = zoneAt(Math.hypot(planet.x, planet.y), true), ores = Object.entries(zone.ores ?? {}).filter(([id, n]) => n > 0 && rowOf('materials', id)).map(([id]) => rowOf('materials', id)).sort((a, b) => b.worth - a.worth).slice(0, KINDS).map((m, i) => [m.id, i ? RARER : 1]);
-      const n = Math.round(between(COUNT, rnd()));
-      for (let tries = 0; ores.length && spots.length < n && tries < 300; tries++) {
-        const x = rnd() * size, y = rnd() * size, r = between(SIZE, rnd()), material = rnd.weighted(ores), turn = rnd() * 6.3;
-        if (spots.some(o => Math.hypot(near(o.x, x) - x, near(o.y, y) - y) < size * APART)) continue;
-        const full = field.toughness(r, material), i = spots.length;
-        spots.push({ x, y, r, material, turn, full, i, health: gone[key]?.includes(i) ? 0 : full });
-      }
+      key = keyOf(planet); size = visiting.size * LOW;
+      lodes = plan(planet).map(o => ({ ...o, stones: o.stones.map(s => { const full = field.toughness(s.r, o.material); return { ...s, x: 0, y: 0, material: o.material, full, health: isLeft(key, s) ? full : 0 }; }) }));
+      // Pictures are made on the way there
+      const { chores } = stage, id = key;
+      for (const o of lodes) for (const s of o.stones) chores.add(function* () { if (key === id) stone(o.material, s); }, { key: ['lode', o.material, s.size, s.look].join(' '), soon: true });
       finds.land(planet, size);
     },
-    end() { key = ''; spots = soil.spots = []; finds.land(null); data.sensor = data.trail = null; },
+    end() { key = ''; lodes = []; soil.spots = []; finds.land(null); data.sensor = data.trail = null; },
     // After the ship has moved over the ground
     update(dt) {
-      const k = unit(), left = spots.filter(o => o.health > 0), piece = finds.pieces()[0];
-      if (visiting.low) for (const o of spots) { o.x = near(o.x, ship.x); o.y = near(o.y, ship.y); }
-      soil.spots = visiting.low ? spots : [];
+      const k = unit(), piece = finds.pieces()[0];
+      if (visiting.low) for (const o of lodes) { o.x = near(o.x, ship.x); o.y = near(o.y, ship.y); for (const s of o.stones) { s.x = o.x + s.dx; s.y = o.y + s.dy; } }
+      const there = visiting.low ? lodes.flatMap(rest) : [];
+      soil.spots = there;
       field.ground(dt, soil);
-      for (const o of left) if (o.health <= 0) (gone[key] ??= []).push(o.i);
-      const next = left.sort((a, b) => away(a, k) - away(b, k))[0];
-      data.sensor = next && away(next, k) > SEEN ? { material: next.material, found: true, ...hint(next, k) } : null;
-      data.trail = piece && away(piece, k) > SEEN ? { name: blueprintName(rowOf('blueprints', piece.id)), ...hint(piece, k) } : null;
+      for (const s of there) if (s.health <= 0) (gone[key] ??= []).push(s.i);
+      const next = lodes.filter(o => rest(o).length).sort((a, b) => away(a, k) - away(b, k))[0];
+      data.sensor = next && away(next, k) > next.r * k ? { material: next.material, found: true, ...hint(next, k) } : null;
+      data.trail = piece && away(piece, k) > 60 ? { name: blueprintName(rowOf('blueprints', piece.id)), ...hint(piece, k) } : null;
     },
     draw(g) {
-      const k = unit(), { camera } = g, { time } = stage, zoom = visiting.low ? 1 : 0.75;
+      const k = unit(), { camera } = g, { time } = stage, scale = Math.max(k, SMALL);
       g.layer('lodes', { z: -300 });
-      for (const o of spots) {
-        const x = near(o.x, camera.x / k) * k, y = near(o.y, camera.y / k) * k, r = o.r * Math.max(k, 0.45);
-        if (!camera.sees(x, y, 60)) continue;
-        g.disc(x, y, r, '#05090b', { alpha: o.health > 0 ? 0.4 : 0.55 });
-        if (o.health <= 0) continue;
+      for (const o of lodes) {
+        const x = near(o.x, camera.x / k) * k, y = near(o.y, camera.y / k) * k, left = rest(o);
+        if (!left.length || !camera.sees(x, y, o.r * k + 40)) continue;
         const { color } = rowOf('materials', o.material), beat = Math.max(0, Math.sin(time * 1.7 + o.turn)) ** 4;
-        g.glow(x, y, r * 2.4, color, { alpha: 0.22 + 0.4 * beat });
-        for (let i = 0; i < 6; i++) { const id = field.piece(o.material, i % 2 ? '-small' : ''), a = o.turn + i * 1.26, d = i ? r * 0.62 : 0; if (id) g.sprite(id, Math.round(x + Math.cos(a) * d), Math.round(y + Math.sin(a) * d), { t: time + i, scale: zoom }); }
+        g.glow(x, y, o.r * k * 1.5, color, { alpha: 0.16 + 0.14 * beat });
+        for (const s of left) g.sprite(stone(o.material, s), Math.round(x + s.dx * k) + FALLS[0] * scale, Math.round(y + s.dy * k) + FALLS[1] * scale, { scale, tint: '#000000', alpha: 0.4 });
+        for (const s of left) g.sprite(stone(o.material, s), Math.round(x + s.dx * k), Math.round(y + s.dy * k), { t: time + s.i, scale });
       }
       if (!visiting.low) for (const p of finds.pieces()) { const x = near(p.x, camera.x / k) * k, y = near(p.y, camera.y / k) * k; g.glow(x, y, 26, '#5ad1ff', { alpha: 0.35 + 0.4 * Math.max(0, Math.sin(time * 2.2)) ** 4 }); g.disc(x, y, 2, '#c8f0ff'); }
     },
     get state() { return gone; },
-    reset(was) { gone = { ...was }; key = ''; spots = []; }
+    reset(was) { gone = { ...was }; plans.clear(); key = ''; lodes = []; }
   };
 }

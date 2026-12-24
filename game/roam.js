@@ -5,7 +5,7 @@ const LEASH = 1000, HOME = 420, SIGHT = 750, RANGE = 800;   // how far from the 
 const WEAK = 0.35, HURT = 4;   // with less health than this part they do not fight; how long a hit is remembered (s)
 const CHASE = 1.6, ANGRY = 900;   // how many times farther a foe is seen by an enemy who already fights it, how far by one who has just been hit (px)
 const STICK = 0.35, THINK = [0.7, 1.5], STUCK = 30, GIVEUP = 2.5;   // how much the work already begun is preferred, how often they think (s), how long one work can take (s), how long they stand before a rock they cannot reach (s)
-const STAND = 28, STONE = 55, POWER = 0.6;   // how far they stop from an asteroid and from ore on a planet, how strong their beam is against the player's
+const STAND = 28, POWER = 0.6;   // how far they stop from an asteroid, how strong their beam is against the player's
 const HAND = 230, THROW = 0.14;   // from how near they hand the ore over, seconds between pieces
 const between = (a, b) => a + Math.random() * (b - a), far = (a, b) => Math.hypot(a.x - b.x, a.y - b.y), turnTo = (from, to) => Math.atan2(Math.sin(to - from), Math.cos(to - from));
 // What a pilot likes
@@ -52,13 +52,10 @@ export function createRoam(stage, leader, field, { fly, attack, shoot, tell, del
       if (!s) { a.done.add(o); job.until = 0; return fly(a, dt, { x: a.x, y: a.y, face: a.rot }); }
       // It stops on its own side of the rock, or on the side of the ore when the beam would not reach over it
       const [x, y] = field.placeOf(o, s), reach = field.reach;
-      let fx = a.x - x, fy = a.y - y, cx = x, cy = y, d = STONE;
-      if (!o.spots) {
-        cx = o.x; cy = o.y; d = o.r + a.r + STAND; fx = a.x - cx; fy = a.y - cy;
-        const l = Math.hypot(fx, fy) || 1;
-        if (Math.hypot(cx + fx / l * d - x, cy + fy / l * d - y) - s.r > reach * 0.8) { fx = x - cx; fy = y - cy; }
-      }
-      const l = Math.hypot(fx, fy) || 1, at = Math.atan2(y - a.y, x - a.x), near = Math.hypot(x - a.x, y - a.y) - s.r < reach;
+      const { x: cx, y: cy } = o, d = o.r + a.r + STAND;
+      let fx = a.x - cx, fy = a.y - cy, l = Math.hypot(fx, fy) || 1;
+      if (Math.hypot(cx + fx / l * d - x, cy + fy / l * d - y) - s.r > reach * 0.8) { fx = x - cx; fy = y - cy; l = Math.hypot(fx, fy) || 1; }
+      const at = Math.atan2(y - a.y, x - a.x), near = Math.hypot(x - a.x, y - a.y) - s.r < reach;
       const turn = fly(a, dt, { x: cx + fx / l * d, y: cy + fy / l * d, vx: o.vx, vy: o.vy, loose: 10, face: at, look: near, past: o });
       if (near && Math.abs(turnTo(a.rot, at)) < 0.35 && !a.moves.now) a.beam = field.burn(a.beam ?? { t: Math.random() * 9 }, a.moves.at(a.nose, 0), o, s, dt, POWER, a);
       job.idle = a.beam && a.beam.t !== job.seen || Math.hypot(a.vx, a.vy) > 25 ? 0 : (job.idle ?? 0) + dt;

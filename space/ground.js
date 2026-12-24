@@ -90,17 +90,28 @@ const FLAT = new Set(['hole', 'bubble']);   // they throw no shadow
 
 // Two maps of the same land for createGround().enter(): high, and low, LOW times larger with more to see. haze = the colour of its air, air = how much of it there is, 0 to 1, size = of the high one.
 // ring = { r } of an arena: high cliffs all around the middle of the map (0, 0) this far from it
+// lodes: [{ x, y, r (px of the low map), material }] deposits of ore: hollows of bare rock with bits of it, what is mined there is in game/lodes.js
 // mined: { rings, mix: { material: part } } of a mining ring around the planet: every ring digs a trench round the whole world under it, pits = where they lie (y on the high map)
-export function groundOf(row, seed, mined = null, ring = null) {
-  const size = Math.max(5, Math.round(row.size / SIZE)) * 256, made = new Map(), key = [row.id, ...seed].join('/');
+export const sizeOf = row => Math.max(5, Math.round(row.size / SIZE)) * 256;   // of the high map
+export function groundOf(row, seed, mined = null, ring = null, lodes = []) {
+  const size = sizeOf(row), made = new Map(), key = [row.id, ...seed].join('/');
   const noises = new Map(), n = (per, name = '') => { const id = name + per; if (!noises.has(id)) noises.set(id, ringNoise(size, Math.max(2, size / 1000 * per), key, name, per)); return noises.get(id); }, at = (SURFACES[row.surface] ?? SURFACES.bare)({ n, k: row.cover, size });
   const colors = [tones(row.color), tones(row.second)].map(list => Uint32Array.from(list, inked)), around = (v, cells) => (v % cells + cells) % cells;
-  const ores = Object.keys(mined?.mix ?? {}).map(id => rowOf('materials', id)?.color).filter(Boolean).map(c => [blend(c, DARK, 0.65), blend(c, DARK, 0.3), c, lighter(c, 1.3)].map(inked));
-  const pits = Array.from({ length: ores.length ? mined.rings : 0 }, (_, i) => size / 2 + i * PITS), ragged = pits.length ? n(38, 'pit') : null, ragged2 = pits.length ? n(9, 'pit') : null;
+  const bits = id => { const c = rowOf('materials', id)?.color; return c && [blend(c, DARK, 0.65), blend(c, DARK, 0.3), c, lighter(c, 1.3)].map(inked); };
+  const ores = Object.keys(mined?.mix ?? {}).map(bits).filter(Boolean), hollows = lodes.map(o => ({ x: o.x / LOW, y: o.y / LOW, r: o.r / LOW + 7, ore: bits(o.material) }));
+  const pits = Array.from({ length: ores.length ? mined.rings : 0 }, (_, i) => size / 2 + i * PITS), torn = pits.length || hollows.length, ragged = torn ? n(38, 'pit') : null, ragged2 = torn ? n(9, 'pit') : null;
   const rim = ring && n(26, 'rim'), rim2 = ring && n(7, 'rim'), middle = v => around(v + size / 2, size) - size / 2;
   // How far behind the edge of the cliffs a place is
   const behind = (x, y) => Math.hypot(middle(x), middle(y)) - ring.r + (rim(x, y) - 0.5) * 22 + (rim2(x, y) - 0.5) * 30;
-  // How deep a trench is there in whole steps, 0 = there is none, -1 = its bank
+  // The deposit whose hollow is there or its bank, and how far from its middle
+  function lodeAt(x, y) {
+    for (const o of hollows) {
+      const v = middle(y - o.y), u = Math.abs(v) < o.r + 18 ? middle(x - o.x) : Infinity;
+      if (Math.abs(u) < o.r + 18) { const d = Math.hypot(u, v); if (d < o.r + 18) return [o, d]; }
+    }
+    return null;
+  }
+  // How deep a trench or a hollow is there in whole steps, 0 = there is none, -1 = its bank
   function dig(x, y) {
     for (const p of pits) {
       let d = Math.abs(around(y, size) - p);
@@ -108,6 +119,12 @@ export function groundOf(row, seed, mined = null, ring = null) {
       d += (ragged(x, y) - 0.5) * 11 + (ragged2(x, y) - 0.5) * 14;
       if (d < 21) return 1 + Math.floor((21 - Math.max(0, d)) / 4.6);
       if (d < 26) return -1;
+    }
+    const at = hollows.length ? lodeAt(x, y) : null;
+    if (at) {
+      const d = at[1] - at[0].r + (ragged(x, y) - 0.5) * 9 + (ragged2(x, y) - 0.5) * 10;
+      if (d < 0) return 1 + Math.min(2, Math.floor(-d / 5));
+      if (d < 4) return -1;
     }
     return 0;
   }
@@ -123,12 +140,12 @@ export function groundOf(row, seed, mined = null, ring = null) {
   }
   const holes = rnd => rnd() < row.craters / 9 ? Array.from({ length: 1 + Math.floor(rnd() * 2) }, () => ({ x: rnd() * HOLES, y: rnd() * HOLES, r: 9 + rnd() ** 2.5 * 62 })) : [];
   const stones = rnd => rnd() < 0.3 ? [{ x: 5 + rnd() * 22, y: 5 + rnd() * 22, r: 1 + rnd() ** 3 * 3 }] : [];
-  // Ore laid bare in the trenches, the same pieces on both maps
-  const nuggets = (rnd, x0, y0) => pits.some(p => Math.abs(y0 + STONES / 2 - p) < 40) ? Array.from({ length: 4 }, () => ({ x: rnd() * STONES, y: rnd() * STONES, r: 0.8 + rnd() ** 2 * 2.2, ore: ores[Math.floor(rnd() * ores.length)], f: rnd() })).filter(o => dig(x0 + o.x, y0 + o.y) > 1) : [];
+  // Ore laid bare in trenches and hollows, the same pieces on both maps
+  const nuggets = (rnd, x0, y0) => hollows.length || pits.some(p => Math.abs(y0 + STONES / 2 - p) < 40) ? Array.from({ length: 4 }, () => ({ x: rnd() * STONES, y: rnd() * STONES, r: 0.8 + rnd() ** 2 * 2.2, ore: ores[Math.floor(rnd() * ores.length)], f: rnd() })).map(o => ({ ...o, ore: lodeAt(x0 + o.x, y0 + o.y)?.[0].ore ?? o.ore })).filter(o => o.ore && dig(x0 + o.x, y0 + o.y) > 1) : [];
   const hollow = (craters, x, y) => { let dug = 0; for (const o of craters) { const d = Math.hypot(x - o.x, y - o.y) / o.r; if (d < 1) dug -= 0.3 * (1 - d ** 4) - 0.1 * d ** 4; else if (d < 1.4) dug += 0.1 * (1.4 - d) / 0.4; } return dug; };
   // Height, tone and colour of a place on the high map
   function place(x, y, dug) {
-    const deep = pits.length ? dig(x, y) : 0, far = ring ? behind(x, y) : 0;
+    const deep = torn ? dig(x, y) : 0, far = ring ? behind(x, y) : 0;
     if (far > 0) { const step = Math.min(7, Math.floor(far / 13)); return [40 + step, clamp(1 + Math.floor(step / 2), 0, 4), far > 3 && far < 9 ? 1 : 0]; }
     if (deep > 0) return [-deep, clamp(4 - deep, 0, 3), 0];
     const spot = at(x, y, dug);
@@ -186,7 +203,7 @@ export function groundOf(row, seed, mined = null, ring = null) {
       for (const o of scattered('thing', PROPS, size * LOW, x0, y0, w, 18, things).sort((a, b) => a.y - b.y)) lay(o, SHAPES[o.shape], colors[o.second], Math.min(3, o.tone), !FLAT.has(o.shape));
       yield;
     }
-    if (pits.length) for (const o of scattered('ore', STONES, size, x0 / s, y0 / s, w / s, 5, nuggets)) lay({ x: o.x * s, y: o.y * s, r: o.r * (low ? 2.4 : 1), f: o.f }, SHAPES.rock, o.ore, 1, true);
+    if (torn) for (const o of scattered('ore', STONES, size, x0 / s, y0 / s, w / s, 5, nuggets)) lay({ x: o.x * s, y: o.y * s, r: o.r * (low ? 2.4 : 1), f: o.f }, SHAPES.rock, o.ore, 1, true);
   }
   // The whole high map as a small picture of n * n pixels, without what is smaller than one of them. Yields after every row
   function* sketch(n) {
