@@ -577,8 +577,8 @@ export function createGameView(root) {
   openDialogues();
   setVolume();
   onSetting.add(setVolume);
-  // The voices are a large download, so it begins after the game itself is here, and not for those who have them turned off, save data or have a small device
-  const speak = () => { if (voicesVolume() > 0 && !navigator.connection?.saveData && !(navigator.deviceMemory < 4)) speech?.load(); };
+  // Lines of films are made ahead (sound/voice/spoken.js). The model itself, a large download, is only for lines changed in the Story view
+  const speak = () => { if (dev.on && voicesVolume() > 0 && !navigator.connection?.saveData && !(navigator.deviceMemory < 4)) speech?.load(); };
   onSetting.add(speak);
   const studio = createStudio(root, stage, uiVolume, () => stage.show('menu'));
   addEventListener('pagehide', save.now);
