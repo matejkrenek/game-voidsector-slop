@@ -1,13 +1,14 @@
-// Languages of the game. English is the first one. Texts are written in Czech where they are used, `tr('Zpět')`, and that text is also the key under which the other languages have theirs (en.js, en-talks.js), so a text without a translation is still shown, in Czech.
+// Languages of the game. English is the first one. Texts are written in Czech where they are used, `tr('Zpět')`, and that text is also the key under which the other languages have theirs (en.js, en-talks.js, en-changes.js), so a text without a translation is still shown, in Czech.
 // A new language = a file like en.js and a line in LANGUAGES. `node lang/check.mjs` says what has no translation yet
 // Everything is asked for when it is drawn or said, never when a file is loaded, so that the language can be switched at any moment. A list at the top of a file keeps Czech texts and whoever shows them calls tr()
 import { lineOf } from 'engine';
 import en from './en.js';
 import talks from './en-talks.js';
+import changes from './en-changes.js';
 
 // name = as the player reads it in the settings. texts = null: the texts as they are written. names = { 'table/id': name } of rows of tables, for those that are not named well in the editors (data/names.js). point = the decimal one. tables: rows are named in this language in the tables themselves
 const LANGUAGES = {
-  en: { name: 'English', texts: { ...talks, ...en.texts }, names: en.names, point: '.', tables: true },
+  en: { name: 'English', texts: { ...changes, ...talks, ...en.texts }, names: en.names, point: '.', tables: true },
   cs: { name: 'Čeština', texts: null, names: {}, point: ',' }
 };
 const KEY = 'voidsector-language', FIRST = 'en';

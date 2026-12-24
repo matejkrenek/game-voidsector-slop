@@ -9,7 +9,7 @@ const SIDE = 0.21, UP = 0.24, WIDE = 0.46, TALL = 0.72, ZOOM = [0.55, 1.5], LONE
 const SWAY = [45, 22], PACE = [0.17, 0.11];   // how far the camera sways (px of the view), how fast (rad/s)
 const FAR = 2200, RUN = 1500, LONG = [1.9, 1.2, 3.2];   // from where it goes at light speed, how much of such a way is really seen at both ends (px); seconds of a flight: the least, how much more up to FAR, at light speed
 const FLASH = 0.07, OPENS = 0.9, DARK = 0.62, LIGHT = [0.8, 0.6];   // the part of the way hidden by a flash, seconds from black when it cannot fly there, how dark settings are, how bright the background is behind the menu and in the game
-const TEXTS = ['settings', 'controls', 'credits'];
+const TEXTS = ['settings', 'controls', 'credits', 'changelog'];
 const clamp = v => Math.max(0, Math.min(1, v)), ease = v => v * v * v * (v * (v * 6 - 15) + 10), mix = (a, b, k) => a + (b - a) * k;
 
 export function createOwnScene(stage, { pilot, base, field, finds, salvage, allies, sites, turrets }) {

@@ -1,12 +1,13 @@
 {
   "name": "game-voidsector-slop",
-  "version": "0.1.0",
+  "version": "0.14.0",
   "description": "Voidsector Slop: a 2D pixel art space game built on Slopforge Engine",
   "private": true,
   "type": "module",
   "scripts": {
     "setup": "git submodule update --init",
     "start": "npx --yes http-server -c-1 -p 8080 .",
+    "changelog": "node data/check-changelog.mjs",
     "lang": "node lang/check.mjs",
     "files": "node engine/tools/pack.mjs .",
     "itch": "node engine/tools/itch.mjs . voidsector-itch.zip",

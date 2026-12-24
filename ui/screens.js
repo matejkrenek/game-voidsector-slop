@@ -23,6 +23,7 @@ export const screens = () => [
       // In the app: Quit is one of the buttons, so the switch is under it
       ['m-quit', 'button', { name: 'Quit', text: 'UKONČIT', font: 'text', show: 'app', action: 'do:quit', ...at('lc', 44, 138, 146, 20), snd: { press: 'back' }, enter: 'fade' }],
       ['m-full-app', 'toggle', { name: 'Fullscreen in the app', value: 'fullscreen', show: 'app', ...at('lc', 44, 164, 146, 16), enter: 'fade' }],
+      ['m-version', 'button', { name: 'Version', text: 'VERZE {version}', font: 'tiny', align: 1, action: 'go:changelog', ...at('rb', -12, -12, 98, 14), enter: 'fade' }],
       fps('m-fps'),
       crt('m-crt')
     ])
@@ -72,6 +73,16 @@ export const screens = () => [
       ['r-back', 'button', { name: 'Back', text: 'ZPĚT', font: 'small', look: 'solid', align: 0.5, key: 'Esc', action: 'go:menu', ...at('cc', 0, 134, 70, 20), snd: { press: 'back' } }],
       fps('r-fps'),
       crt('r-crt')
+    ])
+  },
+  // Every version of the game and what was new in it, from data/changelog.js. Opened by the version in the main menu
+  {
+    id: 'changelog', name: 'Changes', els: make([
+      ['v-title', 'text', { name: 'Title', text: 'CO JE NOVÉHO', font: 'text', edge: 'none', align: 0.5, ...at('cc', 0, -130, 300, 24) }],
+      ['v-list', 'changes', { name: 'List of changes', ...at('cc', 0, 2, 440, 224) }],
+      ['v-back', 'button', { name: 'Back', text: 'ZPĚT', font: 'small', look: 'solid', align: 0.5, key: 'Esc', action: 'go:menu', ...at('cc', 0, 138, 70, 20), snd: { press: 'back' } }],
+      fps('v-fps'),
+      crt('v-crt')
     ])
   },
   // The menu of the game, which goes on behind it, its music muffled

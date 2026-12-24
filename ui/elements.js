@@ -11,6 +11,7 @@ import { drawGoal, drawNeeds, drawSensor, drawStep, drawTow, drawTrader, drawSpi
 import { GROUPS, ROW, drawControls, drawTally } from './controls.js';
 import { drawBurning, drawHeat, drawSunName, drawSunWay } from './sun.js';
 import { drawRoll } from './roll.js';
+import { changes } from './changes.js';
 import { drawDrive } from './drive.js';
 import { drawGate, drawZone, drawZoneName } from './zone.js';
 import { drawBoot, drawOutage } from './outage.js';
@@ -251,6 +252,7 @@ export const elements = {
   goal: { name: 'Way to the base', size: [60, 12], make: {}, props: [], draw: drawGoal },
   drive: { name: 'Stages of the jump drive', size: [140, 11], make: {}, props: [], draw: drawDrive },
   roll: { name: 'Rolling credits', size: [420, 330], make: {}, props: [], draw: drawRoll },
+  changes,
   step: { name: 'Current goal', size: [240, 24], make: {}, props: [], draw: drawStep },
   trader: { name: 'Merchant nearby', size: [120, 12], make: {}, props: [], draw: drawTrader },
   sensor: { name: 'What the sensor has found', size: [120, 12], make: {}, props: [], draw: drawSensor },

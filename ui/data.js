@@ -1,6 +1,7 @@
 // Values the UI shows and commands of its buttons
 import { desktop, fullscreen } from 'engine';
 import { language } from '../lang/index.js';
+import { VERSION } from './changes.js';
 
 export const values = { hp: { name: 'Hull', max: 100, value: 72 }, xp: { name: 'Experience', max: 100, value: 35 }, fuel: { name: 'Fuel', max: 170, value: 96 }, bullets: { name: 'Gun ammo loaded', max: 80, value: 52 }, rockets: { name: 'Rockets loaded', max: 6, value: 4 }, cargo: { name: 'Cargo', max: 260, value: 189 } };
 export const numbers = { iron: ['Iron', 128, 999], crystal: ['Crystal', 46, 999], plasma: ['Plasma', 12, 999], dark: ['Dark matter', 3, 999], titanium: ['Titanium', 0, 999], uranium: ['Uranium', 0, 999], gold: ['Gold', 0, 999], amber: ['Blood amber', 0, 999], heart: ['Heart of a star', 0, 999], spare_bullets: ['Gun ammo in reserve', 320, 999], spare_rockets: ['Rockets in reserve', 24, 99] };
@@ -50,7 +51,7 @@ export const sample = d => Object.assign(d, {
   trade: { title: 'Osso', icon: 'xmas-bauble', at: 1, rows: [{ as: 'good', group: 'Konce křídel', icon: 'xmas-cane', name: 'Lízátka', can: true, cost: [{ id: 'iron', have: 30, need: 8 }] }, { as: 'good', group: 'Konce křídel', icon: 'xmas-bauble', name: 'Baňky', can: true, count: 1, cost: [{ id: 'iron', have: 30, need: 8 }, { id: 'crystal', have: 9, need: 2 }] }, { as: 'ask', group: 'Zeptat se', name: 'Odkud jsi?', cost: [], can: true }] },
   tally: [['Čas', '1:12:40'], ['Vzdálenost', '84,2 km'], ['Zničení nepřátelé', 17], ['Vytěžená ruda', 640], ['Spojenci', 2], ['Moduly základny', 4]],
   store: { iron: 30, crystal: 9 }, stored: 39, max_store: 100,
-  saved: true, finished: true, title: true, roll: 0.45, studio: { t: 4.4 },
+  version: VERSION, saved: true, finished: true, title: true, roll: 0.45, studio: { t: 4.4 },
   boot: { at: [0.5, 0.45], r: 0.14, lines: [{ id: 'nitro', side: 1, dy: -18, from: [0.5, 0.56], value: 215, part: 0.54, t: 9 }, { id: 'hp', side: 1, dy: 0, from: [0.5, 0.45], value: 84, part: 0.84, t: 9 }, { id: 'fuel', side: 1, dy: 18, from: [0.5, 0.45], value: 12, part: 0.12, low: true, t: 9 }, { id: 'bullets', side: -1, dy: 0, from: [0.45, 0.42], name: 'Kanón', t: 9 }] },
   powered: true, outage: { done: 0.6, held: true, touch: false, left: 8 },
   ship: { x: 0.5, y: 0.45, r: 0.06, scale: 1 / 270 }, heading: 0.7, fps: 60, abilities: { nitro: { on: true, wait: 0.7 }, light: { wait: 0 }, guard: { wait: 0 }, pulse: { wait: 0.35 }, scan: { wait: 0 }, cannon: { wait: 0 }, rockets: { wait: 0.8 } },
