@@ -1,5 +1,7 @@
 // English of the list of changes (data/changelog.js): 'the Czech line as it is there': 'English'. The newest version is on top here too
 export default {
+  // 0.16.1
+  'Na webu a v aplikaci je jen samotná hra bez vývojářských nástrojů a stahuje se o něco méně dat': 'The web and the app have only the game itself without developer tools, and there is a little less to download',
   // 0.16.0
   'Nové načítání: paprsek kreslí logo hry podle toho, kolik už je staženo, a plynule přejde do hry': 'A new loading screen: a beam draws the logo of the game by how much has been downloaded and fades into the game',
   // 0.15.2
