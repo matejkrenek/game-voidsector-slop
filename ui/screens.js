@@ -199,6 +199,7 @@ export const screens = () => [
       ['b-hold', 'hold', { name: 'Materials and cargo', ...at('rt', -18, 38, 200, 11) }],
       ['b-back', 'button', { name: 'Back', text: 'ZPĚT', look: 'hint', key: 'Esc', action: 'do:unbuild', ...at('lt', 18, 13, 62, 15), snd: { press: 'back' } }],
       ['b-pin', 'button', { show: 'pinnable', name: 'Pin the recipe', text: '{pin}', look: 'hint', key: 'P', action: 'do:pin', ...at('lt', 104, 13, 80, 15) }],
+      ['b-lesson', 'lesson', { name: 'Lesson for a new player', ...at('ct', 0, 66, 360, 33) }],
       ['b-notice', 'notice', { name: 'Notice of a blueprint', ...at('ct', 0, 34, 240, 30) }],
       fps('b-fps'),
       crt('b-crt')

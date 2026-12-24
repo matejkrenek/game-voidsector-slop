@@ -1,7 +1,7 @@
 // The first steps of a new player: one short lesson at a time over the bottom of the picture, only when what it teaches is of use, and gone as soon as the player has done it. Who does something before it is taught never sees the lesson.
 // The words and their order are in data/lessons.js, here is when each one fits (`when`) and what counts as learned (`done`). Lessons that only say something have `time`, seconds after which they are read; `long` = after so many seconds it gives up, because the thing is not needed to go on. `fight` = also with an enemy around, `soon` = it does not wait until another one is learned.
 // The switch Nápověda in the settings (settings.hints) turns them off. What has been learned is saved with the game; games saved before there were lessons know everything.
-// The HUD and the dock read data.lesson: null | { keys: [[key, text]], text, more, way: null | { angle, far: px }, done: it has just been learned, t: seconds it is there, fade: 0 to 1 }, drawn by ui/lesson.js
+// The HUD, the dock and the build mode read data.lesson: null | { keys: [[key, text]], text, more, way: null | { angle, far: px }, done: it has just been learned, t: seconds it is there, fade: 0 to 1 }, drawn by ui/lesson.js
 import { rowOf } from 'engine';
 import { lessons } from '../data/lessons.js';
 import { settings } from '../ui/data.js';
@@ -16,6 +16,7 @@ export function createLessons(stage, pilot, { free, base, field, targets, bluepr
   const { data, input, sfx } = stage, ship = pilot.body;
   let known = new Set(), now = null, t = 0, praise = 0, leaves = 0, wait = 0, look = 0, ore = null, did = {};   // now: the lesson that is shown, t: for how long, praise and leaves: what is left of its end. ore: the nearest stone to mine, { angle, far, near }. did: what the player has done so far, what can be told only over some time
   const can = id => !!data.abilities?.[id], based = () => base.built, knows = id => known.has(id);
+  const held = () => stage.ui.screen === 'build' ? data.build.items[data.build.at]?.kind : undefined;   // what is picked in the build mode
   const full = () => data.max_cargo > 0 && data.cargo >= data.max_cargo;
   const empty = () => ['cannon', 'rockets'].some((id, i) => can(id) && !(data[['bullets', 'rockets'][i]] >= 1) && data['spare_' + ['bullets', 'rockets'][i]] >= 1), loading = () => data.reload_bullets > 0 || data.reload_rockets > 0;
   const RULES = {
@@ -35,6 +36,16 @@ export function createLessons(stage, pilot, { free, base, field, targets, bluepr
     gather: { when: () => knows('mine') && !base.at && !data.goal?.ready, done: () => !!base.at, time: 8 },
     build: { when: () => !!data.goal?.ready || !base.at && full(), done: () => !!base.at },   // a hold full of the wrong ore is enough, the rest is brought to the outline
     deliver: { when: () => !!base.at && !based(), done: based },
+    core: { when: () => !base.at, done: () => !!base.at },
+    outline: { when: () => base.waits && !based(), done: based, time: 6 },
+    exit: { when: () => knows('core') && !based(), done: () => did.exit, long: 20 },
+    choose: { when: () => based() && !held(), done: () => based() && !!held() },
+    room: { when: () => based() && held() === 'room', done: () => did.room, long: 25 },
+    corridor: { when: () => held() === 'corridor', time: 9 },
+    demolish: { when: () => held() === 'demolish', time: 7 },
+    supply: { when: () => based() && base.waits, time: 7 },
+    camera: { when: () => knows('room'), done: () => did.camera, long: 10 },
+    rooms: { when: () => based() && !!data.step?.text.includes('[B]'), done: () => did.rooms, long: 20 },
     land: { when: based, done: () => did.docked },
     pick: { when: () => true, done: () => !!data.dock?.panel },
     next: { when: () => !!data.step && !data.dock?.panel, time: 7 },
@@ -66,6 +77,12 @@ export function createLessons(stage, pilot, { free, base, field, targets, bluepr
       if (input.down('down') || settings.mouse && (input.down('left') || input.down('right'))) did.braked = (did.braked ?? 0) + dt;
       if (did.docked) did.left = true;
     }
+    if (screen === 'build') {
+      const { length } = base.roles;
+      if (based()) { did.rooms = true; if (did.held === 'room' && length > (did.count ?? length)) did.room = true; }
+      did.count = length; did.held = held();
+      if (input.wheel || input.move.x || input.move.y) did.camera = true;
+    } else { did.count = undefined; if (base.at) did.exit = true; }
     if (screen === 'dock') did.docked = true;
     if (screen === 'trade') did.traded = true;
     if (screen === 'archive') did.archive = true;
@@ -83,7 +100,7 @@ export function createLessons(stage, pilot, { free, base, field, targets, bluepr
     const keys = (!settings.mouse && l.steer || l.keys || []).map(([key, text, pad]) => [way === 'pad' && pad || key, text]);
     return { keys, text: l.text, more: way === 'pad' && ['fire', 'rockets'].includes(l.id) ? '' : l.more };
   }
-  const fits = (l, screen) => (l.on ?? 'hud') === screen && (screen === 'dock' || free() && !data.goal?.tow) && (!did.danger || RULES[l.id].fight) && !!RULES[l.id].when() && !!words(l);
+  const fits = (l, screen) => (l.on ?? 'hud') === screen && (screen !== 'hud' || free() && !data.goal?.tow && (!did.danger || RULES[l.id].fight)) && !!RULES[l.id].when() && !!words(l);
   const next = screen => lessons.find(l => !known.has(l.id) && fits(l, screen)) ?? null;
   const learn = id => known.add(id);
   function show() {
