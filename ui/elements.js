@@ -257,7 +257,7 @@ export const elements = {
   lesson: { name: 'Lesson for a new player', size: [360, 33], make: {}, props: [], draw: drawLesson },
   tow: { name: 'Out of fuel', size: [200, 28], make: { action: 'do:home' }, props: [ACTION], draw: drawTow },
   boot: { name: 'Waking ship', size: [60, 40], full: true, make: {}, props: [], draw: drawBoot },
-  outage: { name: 'Power outage', size: [200, 50], make: {}, props: [], draw: drawOutage },
+  outage: { name: 'Power outage', size: [60, 40], full: true, make: {}, props: [], draw: drawOutage },
   // The build mode: the row of things and the world over it. Pressed anywhere else it puts the thing there, or drags the picture
   builder: {
     name: 'What can be built', size: [60, 40], full: true, make: {}, props: [],
