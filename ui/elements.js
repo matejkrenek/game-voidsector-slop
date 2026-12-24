@@ -101,7 +101,7 @@ export const elements = {
   },
   button: {
     name: 'Button', size: [180, 28], make: { text: 'BUTTON', font: 'big', look: 'list', align: 0, key: '', action: '' },
-    props: [TEXT, { k: 'look', label: 'Look', type: 'select', options: [['list', 'Menu line'], ['solid', 'Framed'], ['hint', 'Key hint'], ['none', 'Key only, not drawn']] }, { ...FONT, when: el => el.look !== 'hint' }, { ...ALIGN, when: el => el.look !== 'hint' }, KEY, ACTION],
+    props: [TEXT, { k: 'look', label: 'Look', type: 'select', options: [['list', 'Menu line'], ['plain', 'Menu line without the edge'], ['solid', 'Framed'], ['hint', 'Key hint'], ['none', 'Key only, not drawn']] }, { ...FONT, when: el => el.look !== 'hint' }, { ...ALIGN, when: el => el.look !== 'hint' }, KEY, ACTION],
     // The selected button turns inside out, the light fills it from the left
     draw(g, b, el, c) {
       if (el.look === 'none') return;
@@ -112,9 +112,9 @@ export const elements = {
         write(g, text, b.x + (w && w + 6), y, b.w, 15, { font: 'small', color });
         return;
       }
-      const list = el.look === 'list', pad = 10, x = b.x + pad + (b.w - pad * 2 - measure(text, el.font)) * (el.align ?? 0), full = b.w * (1 - (1 - k) ** 3);
-      if (!list) { g.fillStyle = s.panel; g.fillRect(b.x, b.y, b.w, b.h); frame(g, b.x, b.y, b.w, b.h, s.dim); }
-      else if (k < 1) { g.fillStyle = s.trim[1]; g.fillRect(b.x, b.y, 2, b.h); }
+      const list = el.look === 'list', plain = el.look === 'plain', pad = 10, x = b.x + pad + (b.w - pad * 2 - measure(text, el.font)) * (el.align ?? 0), full = b.w * (1 - (1 - k) ** 3);
+      if (!list && !plain) { g.fillStyle = s.panel; g.fillRect(b.x, b.y, b.w, b.h); frame(g, b.x, b.y, b.w, b.h, s.dim); }
+      else if (list && k < 1) { g.fillStyle = s.trim[1]; g.fillRect(b.x, b.y, 2, b.h); }
       write(g, text, x, b.y, b.w, b.h, { font: el.font, color: s.ink });
       if (!full) return;
       g.save();
