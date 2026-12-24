@@ -3,6 +3,7 @@ import { drawText, measure } from 'engine';
 import { wareOf } from '../data/wares.js';
 import { GAUGES, GREEN } from './look.js';
 import { sign } from './signs.js';
+import { ware } from './tip.js';
 
 const GOAL = 'POSTAV SÍDLO';
 const write = (g, text, x, y, w, h, o) => drawText(g, String(text), x, y, w + 40, h, { edge: 'none', ...o });
@@ -27,7 +28,7 @@ export function drawGoal(g, b, el, c) {
 function drawCost(g, cost, x, b) {
   for (const { id, have, need } of cost) {
     const text = Math.min(have, need) + '/' + need, done = have >= need;
-    sign(g, id, x, b.y + b.h / 2 - 3.5, 7, wareOf(id)?.color ?? GAUGES.ink);
+    ware(g, id, x, b.y + b.h / 2 - 3.5, text);
     write(g, text, x + 9, b.y, 60, b.h, { font: 'micro', color: done ? GREEN.main : GAUGES.ink });
     x += measure(text, 'micro') + 17;
   }
@@ -47,7 +48,7 @@ export function drawTrader(g, b, el, c) {
   if (!t) return;
   const away = t.near ? '[F]' : String(Math.round(t.far / 10)), from = b.x + (t.near ? 15 : 29);
   sign(g, 'bauble', b.x, mid - 4, 8, GREEN.warn);
-  if (t.wants) sign(g, t.wants, from + measure(away, 'micro') + 6, mid - 3.5, 7, wareOf(t.wants)?.color ?? GAUGES.ink);
+  if (t.wants) ware(g, t.wants, from + measure(away, 'micro') + 6, mid - 3.5);
   if (t.near) return write(g, away, from, b.y, 60, b.h, { font: 'micro', color: GREEN.warn });
   g.save(); g.translate(b.x + 19, mid); g.rotate(t.angle);
   g.beginPath(); g.moveTo(5, 0); g.lineTo(-3.5, 3.6); g.lineTo(-1.8, 0); g.lineTo(-3.5, -3.6); g.closePath(); g.fillStyle = GREEN.warn; g.fill();
@@ -61,7 +62,7 @@ export function drawSensor(g, b, el, c) {
   const s = c.data.sensor, mid = b.y + b.h / 2;
   if (!s) return;
   const shard = s.material === 'shard', signal = shard || s.material === 'signal', color = shard ? SHARD : signal ? SCAN : wareOf(s.material)?.color ?? GAUGES.ink;
-  sign(g, shard ? 'shard' : signal ? 'scan' : s.material, b.x, mid - 4, 8, color);
+  if (signal) sign(g, shard ? 'shard' : 'scan', b.x, mid - 4, 8, color); else ware(g, s.material, b.x, mid - 4, '', { size: 8 });
   if (!s.found || s.near) return write(g, s.near ? shard ? 'STŘEP JE BLÍZKO' : 'SIGNÁL JE BLÍZKO' : shard ? 'ŽÁDNÝ DALŠÍ STŘEP' : signal ? 'ŽÁDNÝ SIGNÁL' : 'V DOSAHU NENÍ', b.x + 15, b.y, 90, b.h, { font: 'micro', color: s.near ? color : GAUGES.dim });
   arrow(g, b.x + 19, mid, s.angle, color);
   write(g, (signal ? '~' : '') + Math.round(s.far / 10), b.x + 29, b.y, 60, b.h, { font: 'micro', color: GAUGES.dim });
@@ -82,7 +83,7 @@ export function drawNeeds(g, b, el, c) {
     const wide = cost.map(({ need }) => 9 + measure(String(need), 'micro') + 6), all = wide.reduce((n, w) => n + w, -6), top = b.y + y * b.h - 15;
     let at = b.x + x * b.w - all / 2;
     g.fillStyle = GREEN.back + 'c8'; g.fillRect(at - 4, top, all + 8, 12);
-    cost.forEach(({ id, need, held }, i) => { sign(g, id, at, top + 2.5, 7, wareOf(id)?.color ?? GAUGES.ink); write(g, need, at + 9, top, 60, 12, { font: 'micro', color: held ? GREEN.main : GAUGES.ink }); at += wide[i]; });
+    cost.forEach(({ id, need, held }, i) => { ware(g, id, at, top + 2.5, need); write(g, need, at + 9, top, 60, 12, { font: 'micro', color: held ? GREEN.main : GAUGES.ink }); at += wide[i]; });
   }
 }
 // Out of fuel: the key that calls the robots, or the one that blows the ship up when they do not come, and the cargo it costs. The second line says why, or what comes after it
