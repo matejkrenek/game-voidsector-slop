@@ -2,7 +2,8 @@
 // Every change that a player can notice belongs here, the rule is in AGENTS.md. Texts are Czech, their English is in lang/en-changes.js. After a change run `npm run changelog`
 export default [
   { version: '0.14.0', date: '2026-12-24', changes: [
-    'Hlavní menu ukazuje verzi hry a po kliknutí seznam všech změn'
+    'Hlavní menu ukazuje verzi hry a po kliknutí seznam všech změn',
+    'Hra se zeptá, jestli smí posílat, kam ses dostal, a v nastavení se to dá změnit'
   ] },
   { version: '0.13.0', date: '2026-12-24', changes: [
     'Hra umí anglicky i česky, jazyk se přepíná v nastavení',
