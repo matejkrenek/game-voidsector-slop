@@ -1,7 +1,7 @@
 // Signs of the way in the HUD: the first goal, building the base (game/base.js), the way back to it, merchants, what the sensor has found and fragments of blueprints
 import { drawText, measure } from 'engine';
 import { wareOf } from '../data/wares.js';
-import { GAUGES, GREEN } from './look.js';
+import { GAUGES, GREEN, SCAN, SHARD } from './look.js';
 import { sign } from './signs.js';
 import { ware } from './tip.js';
 
@@ -55,7 +55,6 @@ export function drawTrader(g, b, el, c) {
   g.restore();
   write(g, away, from, b.y, 60, b.h, { font: 'micro', color: GAUGES.dim });
 }
-const SCAN = '#5ad1ff', SHARD = '#ff9ad0';   // blueprints, shards for the jump drive
 const arrow = (g, x, y, angle, color) => { g.save(); g.translate(x, y); g.rotate(angle); g.beginPath(); g.moveTo(5, 0); g.lineTo(-3.5, 3.6); g.lineTo(-1.8, 0); g.lineTo(-3.5, -3.6); g.closePath(); g.fillStyle = color; g.fill(); g.restore(); };
 // The sensor of the base looks for a material (game/sensor.js): its sign and the way to the nearest place with it. Of a signal of a blueprint it knows only about where it is
 export function drawSensor(g, b, el, c) {

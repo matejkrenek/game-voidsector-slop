@@ -207,7 +207,7 @@ export function createGameView(root) {
       if (ending.on) { g.fade = ending.fade; if (ending.space) background.draw(g, stage.time, { light: 0.8 }); return ending.draw(g, alpha); }
       if (!playing && !own.on) return menu.draw(g, alpha);
       g.fade = !playing ? own.fade ?? ['#000000', 0] : aside ? ['#000000', Math.max(stage.ui.screen === 'archive' ? ARCHIVE : VEIL, player.dark, dark)] : player.dark ? ['#000000', player.dark] : dark ? ['#000000', dark] : rescue.on ? rescue.fade : own.fade ?? waking.fade ?? crash.fade ?? pilot.light.fade ?? execution.fade;
-      stage.data.needs = [];
+      stage.data.needs = []; stage.data.ship = null;
       if (builder.on) alpha = 1;   // nobody moves
       visiting.aim(alpha);
       if (visiting.on) { alpha = visiting.ground ? alpha : 1; if (!visiting.space) return below(g, alpha); }
@@ -233,6 +233,7 @@ export function createGameView(root) {
       if (visiting.on) return visiting.draw(g, alpha);
       if (!player.gone) crash.draw(g);
       pilot.draw(g, alpha, stage, player.gone || dock.trying);
+      if (free() && !execution.on) place(alpha);
       if (!execution.on) suns.drawHeat(g, alpha, player.gone || dock.trying);
     },
     onUse(el, kind, id) {
@@ -293,6 +294,12 @@ export function createGameView(root) {
     if (arena.on) blasts.draw(g, alpha); else if (visiting.low) scanner.draw(g);
     if (!player.gone) crash.draw(g);
     pilot.draw(g, alpha, stage, player.gone);
+    if (!player.dead && !arena.on) place(alpha);
+  }
+  // Where the ship is in the picture, for the signs around it (ui/ways.js)
+  function place(alpha) {
+    const { camera, data } = stage, { x, y, px, py, r } = pilot.body, at = camera.toScreen(px + (x - px) * alpha, py + (y - py) * alpha);
+    data.ship = { x: at.x / camera.w, y: at.y / camera.h, r: r * camera.zoom / camera.h, scale: camera.zoom / camera.h };
   }
   // Away from a planet, whatever was going on there
   function lift() {
