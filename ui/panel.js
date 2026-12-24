@@ -1,6 +1,6 @@
 // The panel of the dock and of a merchant: what can be done with the thing that was pointed at. Every kind of choice has a shape of its own, so that they are told apart before they are read, and what belongs together stands together under its name.
 // Rows are from game/dock.js and game/trade.js, `as` is the shape and `group` the name over them:
-//   tile = a picture with a name and a price or a word (`tag`), `about` = a line on it at the bottom, in the colour `tone`, `limit` = the same in red before anything else, good = a small one with a price only, its name is at the bottom of the panel, gauge = supplies of the ship and what filling them costs, or something that goes on with a word (`fitted`),
+//   tile = a picture with a name and a price or a word (`tag`), `about` = a line on it at the bottom, in the colour `tone`, `limit` = the same in red before anything else, good = a small one, six in a row, with a price or a word (`tag`) and an amount in its corner (`count`), its name is at the bottom of the panel, gauge = supplies of the ship and what filling them costs, or something that goes on with a word (`fitted`),
 //   store and move = materials between the ship on the left and the base on the right, ask = a question, line (the usual one) = a sign and a name.
 // icon: id of a sprite or a canvas, without it `colors` of lamps or a sign. The panel scrolls by itself to the row chosen by arrows, by the wheel and by dragging it or its bar. list.scroll = where it is, list.to = where it goes
 // list.help = a line or two under the title, what the thing is for
@@ -152,10 +152,11 @@ const shapes = {
     g.save(); if (!r.can) g.globalAlpha *= 0.4;
     drawIcon(g, r, mid, y + (long ? 12 : 16), long ? 20 : 26, inkOf(r, lit));
     g.restore();
-    if (r.fitted) centred(g, 'VISÍ', mid, y + 31, 10, { font: 'micro', color: GREEN.main });
+    if (r.fitted) centred(g, r.fitted === true ? 'VISÍ' : r.fitted, mid, y + 31, 10, { font: 'micro', color: GREEN.main });
     else if (long) { prices(g, r.cost.slice(0, 2), mid, y + 22, 10, w - 4); prices(g, r.cost.slice(2), mid, y + 31, 10, w - 4); }
+    else if (r.tag) centred(g, r.tag, mid, y + 31, 10, { font: 'micro', color: r.ready ? GREEN.main : lit ? GREEN.ink : GAUGES.dim });
     else if (r.cost.length) prices(g, r.cost, mid, y + 31, 10, w - 4);
-    if (r.count) { const text = 'x' + r.count, wide = measure(text, 'micro'); if (r.cost.length) write(g, text, x + w - wide - 2, y, 30, 10, { font: 'micro', color: GREEN.main }); else if (!r.fitted) centred(g, text, mid, y + 31, 10, { font: 'micro', color: inkOf(r, lit) }); }
+    if (r.count) { const text = 'x' + r.count, wide = measure(text, 'micro'); if (r.cost.length || r.tag) write(g, text, x + w - wide - 2, y, 30, 10, { font: 'micro', color: GREEN.main }); else if (!r.fitted) centred(g, text, mid, y + 31, 10, { font: 'micro', color: inkOf(r, lit) }); }
   },
   gauge(g, r, { x, y, w, h }, lit) {
     const color = r.color ?? GAUGES[r.sign] ?? GREEN.main, from = x + 26, end = x + w - 66, wide = end - from, full = Math.min(1, r.full);
@@ -232,7 +233,7 @@ export function drawPanel(g, b, list, c) {
     const box = { ...boxes[i], x: b.x + boxes[i].x, y: top + boxes[i].y }, lit = i === list.at, as = r.as ?? 'line';
     if (box.y > b.y + head + seen || box.y + box.h < b.y + head) return;
     if (as !== 'store' && (lit || !FLAT.has(as))) { g.fillStyle = lit ? LIT : GREEN.fill + 'b0'; g.fillRect(box.x, box.y, box.w, box.h); }
-    if (as === 'tile' && c.data.pins?.some(p => p.name === (r.pin ?? r.name))) sign(g, 'pin', box.x + box.w - 10, box.y + 3, 7, GREEN.main);
+    if ((as === 'tile' || as === 'good') && c.data.pins?.some(p => p.name === (r.pin ?? r.name))) sign(g, 'pin', box.x + box.w - 10, box.y + 3, 7, GREEN.main);
     shapes[as](g, r, box, lit, lit && c.pointer && rowAt(list, b, c.pointer) === i ? sideAt(b, c.pointer[0]) : 0);
   });
   g.restore();
