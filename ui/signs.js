@@ -75,6 +75,7 @@ const SIGNS = {
   // A biome: a cloud. A recipe pinned to the HUD
   biome: g => { g.moveTo(2.6, 8.4); g.bezierCurveTo(-0.8, 8, 0.2, 4.2, 2.8, 4.8); g.bezierCurveTo(3, 1, 8, 1, 7.6, 4.6); g.bezierCurveTo(10.6, 4.8, 10, 8.4, 7.4, 8.4); g.closePath(); },
   pin: g => { g.moveTo(3, 0.8); g.lineTo(7, 0.8); g.moveTo(3.8, 0.8); g.lineTo(3.4, 4); g.lineTo(1.6, 6); g.lineTo(8.4, 6); g.lineTo(6.6, 4); g.lineTo(6.2, 0.8); g.moveTo(5, 6); g.lineTo(5, 9.8); },
+  cross: g => { g.moveTo(1.6, 1.6); g.lineTo(8.4, 8.4); g.moveTo(8.4, 1.6); g.lineTo(1.6, 8.4); },
   ask: g => { g.moveTo(2.4, 3.2); g.bezierCurveTo(2.6, -0.4, 8, 0, 7.6, 3.4); g.bezierCurveTo(7.4, 5, 5, 4.8, 5, 7); g.moveTo(5, 8.8); g.lineTo(5, 9.8); },
   // How quickly a ship turns, and its mounts
   turn: g => { g.arc(5, 5.4, 3.8, 3.4, 8.2); g.moveTo(0.2, 2.2); g.lineTo(1.4, 4.8); g.lineTo(4, 3.6); },
