@@ -1,4 +1,5 @@
 // The way through the game, one short line in the HUD and in the dock once the base stands: always a single goal, from the scanner over weapons and robots to the jump drive and its five shards. Nothing has to be done in this order, a step that is done already is skipped, and one that was undone comes back. Before the base stands the goal is to build it (base.js)
+// onGoal(id, number) = a goal has just been reached, each once. What a loaded game has already done is not told again
 // The HUD reads data.step: null | { sign, text, cost: [{ id, have, need }] }, drawn by ui/goal.js
 import { rowOf, rowsOf } from 'engine';
 import { nameOf } from '../data/names.js';
@@ -16,8 +17,8 @@ const EVERY = 0.3;   // seconds between looks at what is done
 const ROOMS = { research: ['VÝZKUMNÉ CENTRUM', 'research'], factory: ['TOVÁRNU', 'factory'], armory: ['ZBROJNICI', 'cannon'], hangar: ['HANGÁR', 'wrench'], sensor: ['SENZOR', 'sensor'], drive: ['SKOKOVÉ JÁDRO', 'drive'] };   // what to build, and its sign
 
 // home = { drive: from drive.js, shards: from shards.js, over(): has the player been home already }
-export function createSteps({ data }, { base, blueprints, owned, pilot, robots, factory, home }) {
-  let wait = 0;
+export function createSteps({ data }, { base, blueprints, owned, pilot, robots, factory, home }, onGoal = () => {}) {
+  let wait = 0, reached = null;   // reached: ids of goals done so far, null = nobody has looked yet
   const step = (sign, text, cost = []) => ({ sign, text, cost });
   const roomRow = role => rowsOf('blocks').find(r => r.role === role && costOf(r, data).length);
   const parts = id => rowsOf('parts').find(r => r.id === id);
@@ -80,16 +81,39 @@ export function createSteps({ data }, { base, blueprints, owned, pilot, robots, 
     const row = raised(module.row, module.row.level + 1), tough = Math.max(1, ...costOf(row, data).filter(c => isGood(c.id) && c.have < c.need).flatMap(c => oresOf(factory(), c.id).map(m => m.beam ?? 1)));
     return beam(tough) ?? paid('drive', tr('POSTAV {0}. ETAPU VE SKOKOVÉM JÁDRU', n), row, tr('{0}. ETAPU POHONU', n));
   }
+  function scanner() { const row = parts('scanner'); return !pilot.abilities.scan && row ? step('scan', tr('VYROB SKENER V SÍDLE'), costOf(row, data)) : null; }
+  // The first fragment comes before the room where it is studied
+  function fragment() {
+    const found = blueprints.lists.waiting.length + blueprints.lists.partly.length > 0;
+    return !found && !base.roles.includes('research') && !blueprints.knows('room', 'factory') ? step('scan', tr('NASKENUJ ÚLOMEK VE VRAKU [T]')) : null;
+  }
+  // In this order, null = done. Their ids are sent by telemetry.js, so they must not change
+  const GOALS = {
+    scanner, fragment, research: () => room('research'), factory: () => learnt('room', 'factory', tr('TOVÁRNA')) ?? room('factory'), weapon, hangar: () => known('hangar', tr('HANGÁR')) ?? room('hangar'),
+    beam: () => beam(2), robots: crew, drive: () => known('drive', tr('SKOKOVÉ JÁDRO')) ?? room('drive')
+  };
+  const ORDER = ['base', ...Object.keys(GOALS), ...rowsOf('drive').flatMap((_, i) => ['shard-' + (i + 1), 'stage-' + (i + 1)]), 'finished'];
+  const upTo = (n, word) => Array.from({ length: n }, (_, i) => word + '-' + (i + 1));
+  let now = null;   // the id of the current goal, null = nobody has looked yet
   function next() {
-    const scanner = parts('scanner'), found = blueprints.lists.waiting.length + blueprints.lists.partly.length > 0;
-    if (!pilot.abilities.scan && scanner) return step('scan', tr('VYROB SKENER V SÍDLE'), costOf(scanner, data));
-    // The first fragment comes before the room where it is studied
-    if (!found && !base.roles.includes('research') && !blueprints.knows('room', 'factory')) return step('scan', tr('NASKENUJ ÚLOMEK VE VRAKU [T]'));
-    return room('research') ?? learnt('room', 'factory', tr('TOVÁRNA')) ?? room('factory') ?? weapon() ?? known('hangar', tr('HANGÁR')) ?? room('hangar') ?? beam(2) ?? crew() ?? known('drive', tr('SKOKOVÉ JÁDRO')) ?? room('drive') ?? drive();
+    const left = Object.entries(GOALS).map(([id, look]) => [id, look()]), first = left.find(([, s]) => s);
+    const { drive: jump, shards } = home, n = jump.built + 1;
+    tell(['base', ...left.filter(([, s]) => !s).map(([id]) => id), ...upTo(shards.count, 'shard'), ...upTo(jump.built, 'stage')]);
+    now = first ? first[0] : jump.whole ? 'finished' : (home.shards.has(jump.next?.zone) ? 'stage-' : 'shard-') + n;
+    return first ? first[1] : drive();
+  }
+  function tell(done) {
+    const fresh = done.filter(id => !reached?.has(id)), first = !reached;
+    reached = new Set([...reached ?? [], ...done]);
+    if (!first) for (const id of fresh) onGoal(id, ORDER.indexOf(id) + 1);
   }
   return {
-    reset() { wait = 0; data.step = null; },
+    reset() { wait = 0; data.step = null; reached = null; now = null; },
+    get now() { return now; },
+    // The way home, the end of the game
+    finish() { onGoal('finished', ORDER.length); },
     update(dt) {
+      if (!base.built) { reached ??= new Set(); now = 'base'; }
       if (!base.built || data.goal?.tow) { data.step = null; wait = 0; return; }
       if ((wait -= dt) <= 0) { wait = EVERY; data.step = next(); }
     }
