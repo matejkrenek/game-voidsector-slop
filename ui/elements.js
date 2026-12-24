@@ -20,7 +20,7 @@ import { drawNotice, drawScan } from './scan.js';
 import { actionAt, drawActions } from './actions.js';
 import { drawLesson } from './lesson.js';
 import { drawEntry } from './archive.js';
-import { drawPins, drawResearch } from './pins.js';
+import { drawPins, drawResearch, pinAt, pressPin } from './pins.js';
 import { drawBuilder, tileAt } from './builder.js';
 import { drawDock, drawGain, drawYard, listOf, markAt } from './dock.js';
 import { barAt, inPanel, roll, rollTo, rowAt, sideAt, walk } from './panel.js';
@@ -237,7 +237,12 @@ export const elements = {
   compass: { name: 'Compass', size: [80, 80], make: {}, props: [], draw: drawCompass },
   chart: { name: 'Map of a planet', size: [84, 84], make: {}, props: [], draw: drawChart },
   research: { name: 'Running research', size: [200, 16], make: {}, props: [], draw: drawResearch },
-  pins: { name: 'Pinned recipes', size: [200, 75], make: {}, props: [], draw: drawPins },
+  pins: {
+    name: 'Pinned recipes', size: [200, 95], make: {}, props: [],
+    at: (el, b, host, p) => pinAt(host.data, b, p),
+    press(el, b, host, { pin }) { pressPin(pin); },
+    draw: drawPins
+  },
   goal: { name: 'Way to the base', size: [60, 12], make: {}, props: [], draw: drawGoal },
   drive: { name: 'Stages of the jump drive', size: [140, 11], make: {}, props: [], draw: drawDrive },
   roll: { name: 'Rolling credits', size: [420, 330], make: {}, props: [], draw: drawRoll },
