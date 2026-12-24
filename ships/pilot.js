@@ -28,13 +28,14 @@ export const shade = dim => '#' + [1, 0.97, 1.1].map(k => Math.round(Math.min(25
 // level(id) = levels of abilities and tools, 1 to 3 (levels.js)
 // ahead = what is in the way of the ship (guard.js), without it there is no crash guard
 // reserve() = may it fly slowly without fuel?
+// zoom() = the usual zoom of the camera, 1 without it
 // supplies = from supplies.js, the ship then burns fuel and uses up ammo. Without them it has no end of both
 // A stage calls update and draw, the ship has to be chosen first
-export function createPilot(stage, id = 'flown-ship', { onWave, onLight, ahead, supplies, reserve = () => false, can = () => true, level = () => 1 } = {}) {
+export function createPilot(stage, id = 'flown-ship', { onWave, onLight, ahead, supplies, reserve = () => false, can = () => true, level = () => 1, zoom } = {}) {
   const ship = { x: 0, y: 0, px: 0, py: 0, vx: 0, vy: 0, rot: -Math.PI / 2, prot: -Math.PI / 2, sprite: id, thrust: 0, lit: 0, hurt: 0, spin: 0, adrift: false, dim: 0, size: 1, heavy: 1, agile: 1, voice: 1, marks: [] }, shots = createPool();
   let marks = [], nose = 0, hull = null, fly = null, shock = null, ready = new Map(), wave = 0, left = null, shot = { bullets: -1, rockets: -1 }, asked = new Set(), parts = {}, stats = null, extra = 0, whole = false;   // left: where the pointer was when a half loop began. whole: a dash asked by a button lasts as long as it can, extra: weight added in the debug menu
   const now = id => tuned(id, level(id));   // the row of an ability at the level of the ship
-  const moves = createMoves(ship, { rowFor: id => id === 'dash' ? now('dash') : rowOf('moves', id) }), engine = createEngineSound(ship), light = createLight(ship, stage, { tell: onLight, watch: () => api.watch(false), rowNow: () => now('light') }), place = ({ x, y }) => moves.at(x, y);
+  const moves = createMoves(ship, { rowFor: id => id === 'dash' ? now('dash') : rowOf('moves', id) }), engine = createEngineSound(ship), light = createLight(ship, stage, { tell: onLight, watch: () => api.watch(false), rowNow: () => now('light'), zoom }), place = ({ x, y }) => moves.at(x, y);
   const guard = ahead ? createGuard(ship, stage, { ahead, noseAt: () => api.noseAt(), rowNow: () => now('guard') }) : null;
   stage.track(shots);
   stage.sfx.prepare(engineSounds);   // long ones, ready before the first flight

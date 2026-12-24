@@ -50,12 +50,12 @@ export const screens = () => [
     id: 'controls', name: 'Controls', els: make([
       ['k-title', 'text', { name: 'Title', text: 'OVLÁDÁNÍ', font: 'text', edge: 'none', ...at('cc', -125, -112, 220, 24) }],
       ['k-flight-title', 'text', { name: 'Flight', text: 'LET', font: 'tiny', tone: 'dim', edge: 'none', ...at('cc', -125, -78, 220, 14) }],
-      ['k-flight', 'controls', { name: 'Controls of flight', of: 'flight', ...at('cc', -125, 22, 220, 169) }],
+      ['k-flight', 'controls', { name: 'Controls of flight', of: 'flight', ...at('cc', -125, 31, 220, 187) }],
       ['k-world-title', 'text', { name: 'Base and allies', text: 'ZÁKLADNA A SPOJENCI', font: 'tiny', tone: 'dim', edge: 'none', ...at('cc', 125, -78, 220, 14) }],
       ['k-world', 'controls', { name: 'Controls of the base and allies', of: 'world', ...at('cc', 125, 6, 220, 136) }],
       ['k-weapons-title', 'text', { name: 'Weapons', text: 'ZBRANĚ', show: 'armed', font: 'tiny', tone: 'dim', edge: 'none', ...at('cc', 125, 86, 220, 14) }],
       ['k-weapons', 'controls', { name: 'Controls of weapons', of: 'weapons', ...at('cc', 125, 134, 220, 68) }],
-      ['k-back', 'button', { name: 'Back', text: 'ZPĚT', font: 'small', look: 'solid', align: 0.5, key: 'Esc', action: 'go:menu', ...at('cc', -200, 130, 70, 20), snd: { press: 'back' } }],
+      ['k-back', 'button', { name: 'Back', text: 'ZPĚT', font: 'small', look: 'solid', align: 0.5, key: 'Esc', action: 'go:menu', ...at('cc', -200, 137, 70, 20), snd: { press: 'back' } }],
       fps('k-fps'),
       crt('k-crt')
     ])

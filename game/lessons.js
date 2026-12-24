@@ -33,6 +33,7 @@ export function createLessons(stage, pilot, { free, base, field, targets, bluepr
     brake: { when: () => true, done: () => did.braked > BRAKED, long: 12 },
     seek: { when: () => !!ore && !ore.near, done: () => did.mined },
     mine: { when: () => !!ore?.near, done: () => did.mined },
+    zoom: { when: () => input.way === 'mouse' && !data.surface, done: () => did.zoomed, long: 12 },
     gather: { when: () => knows('mine') && !base.at && !data.goal?.ready, done: () => !!base.at, time: 8 },
     build: { when: () => !!data.goal?.ready || !base.at && full(), done: () => !!base.at },   // a hold full of the wrong ore is enough, the rest is brought to the outline
     deliver: { when: () => !!base.at && !based(), done: based },
@@ -76,6 +77,7 @@ export function createLessons(stage, pilot, { free, base, field, targets, bluepr
       if (ship.thrust > 0.3) did.flown = (did.flown ?? 0) + Math.hypot(ship.vx, ship.vy) * dt;
       if (input.down('down') || settings.mouse && (input.down('left') || input.down('right'))) did.braked = (did.braked ?? 0) + dt;
       if (did.docked) did.left = true;
+      if (!data.surface && (input.wheel || input.hit('closer') || input.hit('farther'))) did.zoomed = true;
     }
     if (screen === 'build') {
       const { length } = base.roles;
