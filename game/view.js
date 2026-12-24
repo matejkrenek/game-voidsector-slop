@@ -71,6 +71,9 @@ import { createTalk } from './talk.js';
 import { createTally } from './tally.js';
 import { createTargets } from './targets.js';
 import { createTelemetry, telemetry } from './telemetry.js';
+import { createFeedback } from './feedback.js';
+import { createAsking } from './asking.js';
+import { choose } from '../ui/form.js';
 import { createTrade } from './trade.js';
 import { createTurrets } from './turrets.js';
 import { createVisit } from './visit.js';
@@ -148,6 +151,7 @@ export function createGameView(root) {
     outpost: () => strongholds.add('outpost'), stronghold: () => strongholds.add('base'), feed: () => strongholds.feed(), raze: () => strongholds.clear(),
     seek() { if (!base.busy && !player.dead) visit(finds.visit()); },
     visit() { const to = !base.busy && !player.dead && strongholds.visit; if (to) { pilot.enter(to.x, to.y); stage.camera.jump(to.x, to.y); } },
+    ask: () => asking.ask(),
     lairs: () => named('enemies', rowsOf('guardians').map(r => rowOf('enemies', r.id)).filter(Boolean)), lair(id) { visit(lairs.visit(id)); },
     landmarks: () => named('landmarks', rowsOf('landmarks')), landmark(id) { if (stage.ui.screen === 'hud' && !player.dead && !base.busy && !visiting.on) landmarks.visit(id); },
     allies: () => named('ships', allies.known()), allyPicture: id => allies.picture(id), ally: id => allies.add(id), dismiss: () => allies.clear(), merchants: named('merchants', KINDS), merchantPicture: kind => picture(spriteOf(MERCHANTS.find(m => m.kind === kind).sprite)), merchant: kind => merchants.call(kind), decorations: () => { for (const d of rowsOf('decorations')) decor.add(d.id); }, roaming: () => allies.roaming, roam: () => allies.order(),
@@ -157,14 +161,14 @@ export function createGameView(root) {
     left() { song = ''; if (!pilot) return; pilot.light.look = ''; if (!targets.armed) targets.arm(true); }   // the music follows in the next step of the game
   });
   const stage = createStage2d(root, {
-    height: 270, background: GREEN.back, bloom: 0.5, live: ['hud', 'build', 'talk', 'execution', 'rescue', 'visit', 'opening', 'ending'], behind: ['studio', 'consent', 'menu', 'settings', 'controls', 'credits', 'changelog'], over: ['dock', 'trade', 'over', 'pause', 'archive'], muffled: ['talk', 'dock', 'over', 'pause', 'archive'], actions: { ...ACTIONS, talk: ['KeyF', 'Pad8'], order: ['KeyG', 'Pad10'], destruct: ['KeyK', 'Pad11'], closer: ['NumpadAdd', 'Equal'], farther: ['NumpadSubtract', 'Minus'] }, hearing: { reach: 900 },
+    height: 270, background: GREEN.back, bloom: 0.5, live: ['hud', 'build', 'talk', 'execution', 'rescue', 'visit', 'opening', 'ending'], behind: ['studio', 'consent', 'menu', 'settings', 'controls', 'credits', 'changelog', 'feedback'], over: ['dock', 'trade', 'over', 'pause', 'archive'], muffled: ['talk', 'dock', 'over', 'pause', 'archive'], actions: { ...ACTIONS, talk: ['KeyF', 'Pad8'], order: ['KeyG', 'Pad10'], destruct: ['KeyK', 'Pad11'], closer: ['NumpadAdd', 'Equal'], farther: ['NumpadSubtract', 'Minus'] }, hearing: { reach: 900 },
     update(dt, stage) {
       if (!menu) return;
       makeRoom(dt);
       if (aside) { stage.input.clear(); count(); }   // a gamepad must not fly the ship from the menu
       if (opening.on) return opening.update(dt);
       if (ending.on) return ending.update(dt);
-      if (playing) { archive.update(dt, stage.ui.screen === 'archive'); pins.update(stage.ui.screen); steps.update(dt); drive.update(); lessons.update(dt, stage.ui.screen); actions.update(dt, stage.ui.screen); }
+      if (playing) { archive.update(dt, stage.ui.screen === 'archive'); pins.update(stage.ui.screen); steps.update(dt); drive.update(); lessons.update(dt, stage.ui.screen); actions.update(dt, stage.ui.screen); asking.update(dt, stage.ui.screen); }
       if (!playing) { if (own.on) { if (own.stale) renew(); return own.update(dt); } return menu.update(dt); }
       young = Math.max(0, young - dt);
       if (execution.on || rescue.on) {   // the rest of the world waits
@@ -210,6 +214,7 @@ export function createGameView(root) {
     draw(g, alpha, stage) {
       countFrames();
       studio.update();
+      feedback.place();
       if (!menu) return;
       if (opening.on) { g.fade = opening.fade; if (opening.space) background.draw(g, stage.time, { light: 0.8 }); return opening.draw(g, alpha); }
       if (ending.on) { g.fade = ending.fade; if (ending.space) background.draw(g, stage.time, { light: 0.8 }); return ending.draw(g, alpha); }
@@ -250,6 +255,9 @@ export function createGameView(root) {
       if (id === 'pin') { if (pins.toggle(stage.ui.screen) && stage.ui.screen === 'archive') archive.open(); return false; }
       if (id === 'archiveBack') { if (!archive.back()) stage.show(listed ? 'pause' : 'hud'); return false; }
       if (id === 'allow' || id === 'refuse') { if (stage.ui.time < ASKED) return false; telemetry.answer(id === 'allow'); stage.uiSounds.use(el); stage.show('menu'); return false; }
+      if (id === 'write') { feedback.write(el.value); return false; }
+      if (id === 'send') { stage.uiSounds.use(el); feedback.send(); return false; }
+      if (id === 'reply') { choose(stage.data, Number(el.key) - 1); return false; }
       if (id === 'continue') { resume(); return false; }
       if (id === 'again') { playing = null; stage.show('hud'); return false; }   // no film for the second time
       if (id === 'visit') { goDown(); return false; }
@@ -398,7 +406,9 @@ export function createGameView(root) {
   }
   function awake() { stage.data.hp = stage.data.max_hp; onDock(true); if (spill.news) blueprints.say('cargo', tr('NÁKLAD ZŮSTAL VE VESMÍRU'), tr('DOVEDE TĚ K NĚMU ŠIPKA S BEDNOU')); }
   // --- What the player has reached, for the developer
-  const watch = createTelemetry(() => ({ minutes: Math.round(tally.state.time / 6) / 10, goal: steps?.now, zone: Number(stage.data.zone?.id) || null }));
+  const watch = createTelemetry(() => ({ minutes: Math.round(tally.state.time / 6) / 10, goal: steps?.now, zone: (playing || own?.on) && Number(stage.data.zone?.id) || null }));
+  const feedback = createFeedback(root, stage, watch.answers);
+  const asking = createAsking(stage, { able: () => telemetry.reachable, send: watch.answers, calm: () => free() && !own.on && !visiting.on && !threatened() && !pilot.light.flying && stage.input.way !== 'pad' && !['lesson', 'notice', 'radio', 'boss'].some(k => stage.data[k]) });
   // --- The saved game
   const tally = createTally(), count = () => { stage.data.tally = tally.lines([[tr('Spojenci'), allies.crew.length], [tr('Moduly základny'), base.modules.length]]); };
   const flying = () => playing && !player.dead && !then && !rescue.on && stage.ui.screen !== 'over';
@@ -441,6 +451,7 @@ export function createGameView(root) {
   }
   // From the menu to the game and back
   function turn(id) {
+    feedback.turn(id);
     if (id === 'archive') { listed = aside; archive?.open(); }
     aside = id === 'pause' || id === 'archive' || aside && ['settings', 'controls'].includes(id);
     const game = aside || ['hud', 'talk', 'trade', 'execution', 'rescue', 'visit', 'dock', 'build', 'over'].includes(id);
@@ -455,7 +466,7 @@ export function createGameView(root) {
     if (id !== 'ending') ending.end();
     const { x, y, zoom } = stage.camera, from = !game && playing && !visiting.on && save.now() ? { x, y, zoom } : null;
     if (visiting.on && !game) save.now();
-    if (!game && playing) watch.leave();
+    if (!game && playing) { asking.end(); watch.leave(); }
     if (id === 'over') save.clear();
     debug.show(['hud', 'dock', 'build'].includes(id) && !visiting.on);
     if (id !== 'build') builder.end();
@@ -594,7 +605,7 @@ export function createGameView(root) {
       drive = createDrive(stage, { base, shards });
       duties = createDuties(stage, { base, dock, blueprints, factory, drive, shards, robots });
       duties.prepare();
-      steps = createSteps(stage, { base, blueprints, owned, pilot, robots, factory: () => factory, home: { drive, shards, over: () => finished } }, watch.reached);
+      steps = createSteps(stage, { base, blueprints, owned, pilot, robots, factory: () => factory, home: { drive, shards, over: () => finished } }, (goal, n) => { watch.reached(goal, n); asking.reached(goal); });
       field.foes = strongholds.near;
       archive = createArchive(stage, { blueprints, pins, landmarks: () => landmarks, biome: () => visiting.on ? null : field.cosmos?.at(pilot.body.x, pilot.body.y), stocked: () => base.built, looks: { enemy: id => targets.picture(id), pilot: id => allies.picture(id), blueprint: dock.pictureOf } });
       const all = createReadings(stage, { field, targets, allies, merchants, strongholds, sites, base, finds, blueprints, lodes, landmarks: () => landmarks, salvage, ship: pilot.body, level: () => owned.level('beam') }), readings = { things: () => visiting.on ? [] : all.things() };   // over the ground there are only fragments
@@ -626,7 +637,7 @@ export function createGameView(root) {
   setVolume();
   onSetting.add(setVolume);
   const studio = createStudio(root, stage, () => stage.show(telemetry.asks ? 'consent' : 'menu'));
-  addEventListener('pagehide', () => { save.now(); watch.leave(); });
+  addEventListener('pagehide', () => { save.now(); asking.end(); watch.leave(); });
   return {
     show() { const first = !stage.ui.screen; stage.start(stage.ui.screen ?? 'studio').then(() => { if (first) studio.begin(); }); if (first) stage.music.prepare(['menu', 'exile']); stage.ready.then(open); },
     hide() { save.now(); stage.stop(); }

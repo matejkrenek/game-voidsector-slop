@@ -1,5 +1,8 @@
 // English of the list of changes (data/changelog.js): 'the Czech line as it is there': 'English'. The newest version is on top here too
 export default {
+  // 0.15.0
+  'V hlavním menu vedle verze je zpětná vazba: ohodnoť hru, napiš názor nebo nahlas chybu': 'Feedback in the main menu beside the version: rate the game, write what you think or report a bug',
+  'Po splněném cíli se hra občas zeptá na tři krátké otázky, jdou odmítnout': 'After a goal the game sometimes asks three short questions, you can turn them down',
   // 0.14.2
   'V otázce na posílání postupu je Povolit vpravo': 'Allow is on the right in the question about sending progress',
   // 0.14.1

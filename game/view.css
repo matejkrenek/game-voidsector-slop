@@ -21,3 +21,7 @@
 .debug .gauges span{color:#4fc474}
 .debug .gauges input{grid-column:1/3;width:100%;height:18px;margin:0;accent-color:#3dff74}
 .debug-note{position:absolute;z-index:3;left:18px;top:12px;padding:4px 8px;border:1px solid #1f7a3c;background:#030a05d8;color:#b4ffc4;font:13px/1.3 "Voidsector Mono",monospace;pointer-events:none}
+/* Text fields of the form Feedback, over the frames drawn by ui/form.js. Places and sizes come from game/feedback.js */
+.feedback-field{position:absolute;z-index:1;margin:0;border:0;border-radius:0;outline:none;resize:none;background:none;color:#b4ffc4;caret-color:#3dff74;font-family:'Voidsector Mono',monospace;line-height:1.3;text-shadow:0 0 .6em #3dff7466;scrollbar-color:#1f7a3c transparent}
+.feedback-field:focus{box-shadow:inset 0 0 0 2px #3dff74}
+.feedback-field[hidden]{display:none}

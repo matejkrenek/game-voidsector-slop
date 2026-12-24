@@ -1,6 +1,7 @@
 // Default screens of the game. They have no background, the space behind them is drawn by the game (game/view.js). The UI view edits them, an edited one wins over these
 import { createElement } from 'engine';
 import credits from '../data/credits.js';
+import { RATED } from '../data/feedback.js';
 
 const make = list => list.map(([id, type, more]) => createElement(type, { id, ...more }));
 const at = (a, x, y, w, h, more) => ({ a, x, y, w, h, ...more });
@@ -37,6 +38,7 @@ export const screens = () => [
       ['m-quit', 'button', { name: 'Quit', text: 'UKONČIT', font: 'text', show: 'app', action: 'do:quit', ...at('lc', 44, 138, 146, 20), snd: { press: 'back' }, enter: 'fade' }],
       ['m-full-app', 'toggle', { name: 'Fullscreen in the app', value: 'fullscreen', show: 'app', ...at('lc', 44, 164, 146, 16), enter: 'fade' }],
       ['m-version', 'button', { name: 'Version', text: 'VERZE {version}', font: 'tiny', look: 'plain', align: 1, action: 'go:changelog', ...at('rb', -12, -12, 98, 14), enter: 'fade' }],
+      ['m-feedback', 'button', { name: 'Feedback', text: 'ZPĚTNÁ VAZBA', font: 'tiny', look: 'plain', align: 0.5, action: 'go:feedback', show: 'reachable', ...at('rb', -114, -12, 98, 14), enter: 'fade' }],
       fps('m-fps'),
       crt('m-crt')
     ])
@@ -97,6 +99,27 @@ export const screens = () => [
       ['v-back', 'button', { name: 'Back', text: 'ZPĚT', font: 'small', look: 'solid', align: 0.5, key: 'Esc', action: 'go:menu', ...at('cc', 0, 138, 70, 20), snd: { press: 'back' } }],
       fps('v-fps'),
       crt('v-crt')
+    ])
+  },
+  // What the player thinks of the game (game/feedback.js), opened from the main menu beside the version. Nothing has to be filled in but one thing
+  {
+    id: 'feedback', name: 'Feedback', els: make([
+      ['f-panel', 'panel', { name: 'Frame', lock: true, ...at('cc', 2, -3, 556, 306) }],
+      ['f-title', 'text', { name: 'Title', text: 'ZPĚTNÁ VAZBA', font: 'text', edge: 'none', align: 0.5, ...at('cc', 0, -140, 300, 24) }],
+      ['f-rate', 'text', { name: 'Ratings', text: 'OHODNOŤ, CO CHCEŠ (5 = NEJLEPŠÍ)', show: 'writing', font: 'tiny', tone: 'dim', edge: 'none', ...at('cc', -145, -108, 230, 14) }],
+      ...Object.keys(RATED).map((value, i) => ['f-' + value, 'rating', { name: 'Rating: ' + value, value, show: 'writing', ...at('cc', -145, -84 + i * 25, 230, 18) }]),
+      ['f-topic', 'topic', { name: 'What the message is', show: 'writing', ...at('cc', 130, -98, 270, 34) }],
+      ['f-text', 'field', { name: 'Message', value: 'text', action: 'do:write', show: 'writing', ...at('cc', 130, -27, 270, 100) }],
+      ['f-mail-label', 'text', { name: 'E-mail', text: 'E-MAIL, JEN KDYŽ CHCEŠ ODPOVĚĎ', show: 'writing', font: 'tiny', tone: 'dim', edge: 'none', ...at('cc', 130, 33, 270, 14) }],
+      ['f-mail', 'field', { name: 'E-mail', value: 'mail', action: 'do:write', show: 'writing', ...at('cc', 130, 50, 270, 18) }],
+      ['f-what', 'text', { name: 'What is sent', text: 'Uvidí to jen vývojář. S formulářem se pošle verze hry, jazyk, prohlížeč, velikost okna, web, odehraný čas, cíl a oblast. Data zpracuje služba PostHog v EU.', show: 'writing', font: 'micro', tone: 'dim', edge: 'none', ...at('cc', 130, 87, 270, 48) }],
+      ['f-note', 'note', { name: 'What is wrong', show: 'writing', ...at('cc', -145, 124, 230, 24) }],
+      ['f-thanks', 'text', { name: 'Thanks', text: 'DÍKY, DORAZILO TO', show: 'thanked', font: 'big', edge: 'none', align: 0.5, ...at('cc', 0, -20, 400, 26) }],
+      ['f-thanks-more', 'text', { name: 'Thanks, more', text: 'Pomáháš hru zlepšit.', show: 'thanked', font: 'small', tone: 'dim', edge: 'none', align: 0.5, ...at('cc', 0, 8, 400, 16) }],
+      ['f-send', 'button', { name: 'Send', text: 'ODESLAT', show: 'writing', font: 'small', look: 'solid', align: 0.5, action: 'do:send', ...at('cc', 215, 130, 100, 20) }],
+      ['f-back', 'button', { name: 'Back', text: 'ZPĚT', font: 'small', look: 'solid', align: 0.5, key: 'Esc', action: 'go:menu', ...at('cc', 30, 130, 70, 20), snd: { press: 'back' } }],
+      fps('f-fps'),
+      crt('f-crt')
     ])
   },
   // The menu of the game, which goes on behind it, its music muffled
@@ -192,6 +215,8 @@ export const screens = () => [
       ['h-scan', 'scan', { show: 'powered', name: 'Scanning', lock: true }],
       ['h-boss', 'boss', { show: 'powered', name: 'Health of a guardian', ...at('ct', 0, 10, 200, 32) }],
       ['h-lesson', 'lesson', { show: 'powered', name: 'Lesson for a new player', ...at('cb', 0, -92, 360, 33) }],
+      ['h-asking', 'asking', { show: 'powered', name: 'Short questions', ...at('rc', -18, 0, 172, 106) }],
+      ...['1', '2', '3', '4'].map(key => ['h-reply-' + key, 'button', { show: 'asked', name: 'Answer ' + key, text: key, look: 'none', key, action: 'do:reply', ...at('rc', 0, 0, 0, 0) }]),
       ['h-notice', 'notice', { name: 'Notice of a blueprint', ...at('ct', 0, 34, 240, 30) }],
       fps('h-fps'),
       crt('h-crt')
