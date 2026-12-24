@@ -1,5 +1,7 @@
 // English of the list of changes (data/changelog.js): 'the Czech line as it is there': 'English'. The newest version is on top here too
 export default {
+  // 0.15.1
+  'Na webu se hra stahuje v méně souborech a při načítání ukazuje, že se načítá': 'On the web the game downloads in fewer files and shows that it is loading',
   // 0.15.0
   'V hlavním menu vedle verze je zpětná vazba: ohodnoť hru, napiš názor nebo nahlas chybu': 'Feedback in the main menu beside the version: rate the game, write what you think or report a bug',
   'Po splněném cíli se hra občas zeptá na tři krátké otázky, jdou odmítnout': 'After a goal the game sometimes asks three short questions, you can turn them down',
