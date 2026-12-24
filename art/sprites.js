@@ -17,5 +17,6 @@ import homie from './decorations-homie.js';
 import fragments from './fragments.js';
 import arenas from './arenas.js';
 import blocks, { HEADS, LINK, RING, ROOFS } from './blocks.js';
+import { dressed } from './block-looks.js';
 
-export default [...hulls, ...parts, ...enemyHulls, ...bosses, ...enemyParts, ...bossParts, ...flames, ...shots, ...ores, ...goods, ...rescue, ...merchants, ...decorations, ...cosmic, ...homie, ...fragments, ...arenas, ...blocks, ...HEADS, LINK, ...ROOFS, ...RING];
+export default [...hulls, ...parts, ...enemyHulls, ...bosses, ...enemyParts, ...bossParts, ...flames, ...shots, ...ores, ...goods, ...rescue, ...merchants, ...decorations, ...cosmic, ...homie, ...fragments, ...arenas, ...dressed([...blocks, ...HEADS, LINK, ...ROOFS]), ...RING];

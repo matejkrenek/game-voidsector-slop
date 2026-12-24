@@ -5,6 +5,7 @@ import effects from './art/effects.js';
 import { KINDS, MARKS } from './art/parts.js';
 import { CELL, KINDS as BLOCKS, LINK } from './art/blocks.js';
 import { COLORS, RED } from './art/colors.js';
+import { ENEMY } from './art/block-looks.js';
 import { tables } from './data/tables.js';
 import { dialogues } from './data/dialogues/index.js';
 import { GREEN, fonts, skins } from './ui/look.js';
@@ -27,7 +28,7 @@ extend({
     { id: 'biomes', name: 'Biomes', icon: 'biome', root: 'biomes', load: () => import('./biomes/view.js').then(m => m.createBiomesView) }
   ],
   edits, parts: { kinds: KINDS, marks: MARKS },
-  building: { cell: CELL, kinds: BLOCKS, link: LINK.id, looks: { [RED.P]: Object.fromEntries(Object.entries(COLORS).map(([k, c]) => [c, RED[k]])) } },
+  building: { cell: CELL, kinds: BLOCKS, link: LINK.id, looks: { [RED.P]: { ...Object.fromEntries(Object.entries(COLORS).map(([k, c]) => [c, RED[k]])), ...ENEMY } } },
   tables, dialogues, talkActions: { shop: 'Open the shop' }, sprites, effects, soundFolders, songs: SONGS, situations: SITUATIONS,
   fonts, skins, skin: 'phosphor', elements, screens, sounds: uiSounds,
   values: data.values, numbers: data.numbers, commands: data.commands, conditions: data.conditions, sample: data.sample
