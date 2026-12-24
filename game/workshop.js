@@ -33,27 +33,27 @@ export function createWorkshop({ data, sfx }, { factory, blueprints, owned, robo
       ...(!now && loop ? [{ as: 'gauge', group, sign: loop, color: wareOf(loop)?.color, name: wareName(loop) + ' pořád', cost: [], can: true, full: 0, after: 0, text: '', fitted: 'ČEKÁ', why: lacks.length ? short(lacks) + ' ve skladu' : '', run: () => false }] : []),
       ...(now && !now.loop ? [{ sign: 'cargo', name: 'Zrušit, vrátit materiál', cost: [], can: true, run: () => line.cancel(now.order) }] : []),
       ...(loop ? [{ sign: 'cargo', name: now && !now.loop ? 'Pak už ne: ' + wareName(loop).toLowerCase() + ' pořád' : 'Zastavit', cost: [], can: true, run() { line.loop = ''; } }] : []),
-      ...later.map(o => ({ as: 'tile', group: 'Ve frontě', icon: pictureOf(wareOf(o.id)), sign: o.id, name: wareName(o.id) + ' ' + o.all + '×', tag: clock(o.left), about: 'Zrušit, vrátit materiál', cost: [], can: true, run: () => line.cancel(o.order) }))
+      ...later.map(o => ({ as: 'good', group: 'Ve frontě', icon: pictureOf(wareOf(o.id)), sign: o.id, name: wareName(o.id) + ' ' + o.all + '×', count: o.all, tag: clock(o.left), about: 'Zrušit, vrátit materiál', cost: [], can: true, run: () => line.cancel(o.order) }))
     ];
   }
   // --- Goods. Those with ore too tough for the beam are not shown yet. more(good) = the rest of its tile
   function goods(more) {
     const all = rowsOf('goods'), known = g => factory.held(g.id) > 0 || oresOf(factory, g.id).every(m => (m.beam ?? 1) <= owned.level('beam')), rest = all.filter(g => !known(g)).length;
     return [
-      ...[1, 2].flatMap(layer => all.filter(g => Number(g.layer) === layer && known(g)).map(g => ({ as: 'tile', group: layer === 1 ? 'Fabrikáty' : 'Polotovary', icon: pictureOf(g), sign: g.id, name: wareName(g.id), tag: 'MÁŠ ' + factory.held(g.id), cost: [], recipe: partsOfGood(g).map(([id, need]) => ({ id, need })), can: true, tree: () => tree(wareName(g.id), { [g.id]: 1 }, true), ...more(g) }))),
-      ...(rest ? [{ as: 'tile', group: 'Polotovary', sign: 'unknown', name: 'Další', tag: rest + '×', about: 'Chtějí rudu pro lepší těžičku', cost: [], can: false, run: () => false }] : [])
+      ...[1, 2].flatMap(layer => all.filter(g => Number(g.layer) === layer && known(g)).map(g => ({ as: 'good', group: layer === 1 ? 'Fabrikáty' : 'Polotovary', icon: pictureOf(g), sign: g.id, name: wareName(g.id), tag: 'x' + factory.held(g.id), ready: factory.held(g.id) > 0, cost: [], recipe: partsOfGood(g).map(([id, need]) => ({ id, need })), can: true, tree: () => tree(wareName(g.id), { [g.id]: 1 }, true), ...more(g) }))),
+      ...(rest ? [{ as: 'good', group: 'Polotovary', sign: 'unknown', name: 'Další', tag: rest + '×', about: 'Chtějí rudu pro lepší těžičku', cost: [], can: false, run: () => false }] : [])
     ];
   }
   // One piece by one click
   const single = line => g => { const p = factory.plan({ [g.id]: 1 }, factory.held, true), can = !p.lacks.length; return { can, why: can ? '' : short(p.lacks), about: 'Vyrobit 1, ' + clock(line.seconds(p.steps)), run() { if (!line.order(g.id)) return false; sfx.play('part-install', { vol: 0.6 }); } }; };
   // All the time, until it is stopped. done() = one was chosen
-  const endless = (line, done) => g => ({ fitted: line.loop === g.id, about: line.loop === g.id ? 'Zastavit' : 'Vyrábět, dokud je z čeho. Bere jen ze skladu', run() { line.loop = line.loop === g.id ? '' : g.id; sfx.play('part-install', { vol: 0.6 }); done(); } });
+  const endless = (line, done) => g => ({ fitted: line.loop === g.id && 'POŘÁD', about: line.loop === g.id ? 'Zastavit' : 'Vyrábět, dokud je z čeho. Bere jen ze skladu', run() { line.loop = line.loop === g.id ? '' : g.id; sfx.play('part-install', { vol: 0.6 }); done(); } });
   // --- Things to be built
   function target(line, group, name, row, look) {
     const cost = costOf(row, data), goals = Object.fromEntries(cost.map(c => [c.id, c.need]));
     if (!cost.some(c => isGood(c.id))) return [];
     const have = id => factory.held(id) + factory.coming(id), all = cost.reduce((n, c) => n + c.need, 0), there = cost.reduce((n, c) => n + Math.min(c.need, c.have), 0), missing = cost.filter(c => isGood(c.id) && have(c.id) < c.need), p = factory.plan(goals, id => factory.held(id) + (goals[id] ? factory.coming(id) : 0));
-    return [{ as: 'tile', group, ...look, name, cost: [], recipe: cost, can: true, tag: there < all ? there + '/' + all : 'HOTOVO', why: missing.length && p.lacks.length ? short(p.lacks) : '', about: there >= all ? 'Všechno máš' : missing.length ? 'Vyrobit chybějící, ' + clock(line.seconds(p.steps)) : 'Vyrábí se', tree: () => tree(name, goals), run() {
+    return [{ as: 'good', group, ...look, name, cost: [], recipe: cost, can: true, tag: there < all ? there + '/' + all : 'MÁŠ', ready: there >= all, why: missing.length && p.lacks.length ? short(p.lacks) : '', about: there >= all ? 'Všechno máš' : missing.length ? 'Vyrobit chybějící, ' + clock(line.seconds(p.steps)) : 'Vyrábí se', tree: () => tree(name, goals), run() {
       // Simple goods first. What the thing itself needs is not used up for the others
       const made = missing.reduce((n, c) => n + line.order(c.id, c.need - have(c.id), goals), 0);
       if (!made) return false;
