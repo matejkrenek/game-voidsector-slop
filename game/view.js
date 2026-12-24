@@ -224,6 +224,7 @@ export function createGameView(root) {
       if (!film) { sensor.draw(g); turrets.draw(g, alpha); blasts.draw(g, alpha); trade.draw(g); }
       talk.draw();
       waking.draw();
+      if (dock.yard || builder.on) workshop.draw(g);
       dock.draw(g);
       builder.draw(g);
       if (!own.on && !waking.on) stage.data.needs = [...stage.ui.screen === 'dock' && stage.data.dock.panel ? [] : dock.detail ? dock.needs : base.needs].map(n => { const p = stage.camera.toScreen(n.x, n.y); return { ...n, x: p.x / stage.camera.w, y: p.y / stage.camera.h }; });
