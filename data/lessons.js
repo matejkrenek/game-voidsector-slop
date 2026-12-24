@@ -20,6 +20,7 @@ export const lessons = [
   { id: 'brake', keys: [['S', 'BRZDÍŠ', 'KŘÍŽEK DOLŮ'], ['A  D', 'UHNEŠ DO STRANY', 'KŘÍŽEK']], steer: [['S', 'BRZDÍŠ', 'KŘÍŽEK DOLŮ']], more: 'LOĎ SAMA HNED NEZASTAVÍ' },
   { id: 'seek', text: 'NAJDI KÁMEN S RUDOU', more: 'RUDA V KAMENI BAREVNĚ SVÍTÍ', touch: {} },
   { id: 'mine', keys: [['R', 'DRŽ A TĚŽ', 'LB']], more: 'ULOMENÁ RUDA K LODI PŘILETÍ SAMA', touch: { text: 'ZŮSTAŇ U KAMENE, TĚŽÍ SE SAMO' } },
+  { id: 'zoom', keys: [['KOLEČKO', 'PŘIBLIŽ NEBO ODDAL']], more: 'KDYŽ ODDÁLÍŠ, UVIDÍŠ DÁL KOLEM SEBE' },
   { id: 'gather', text: 'NASBÍREJ RUDU NA SÍDLO', more: 'CO JEŠTĚ CHYBÍ, VIDÍŠ VLEVO NAHOŘE', touch: {} },
   { id: 'build', keys: [['B', 'POSTAV SÍDLO', 'START']], more: 'TVOJE ZÁKLADNA: PALIVO, OPRAVY, VÝROBA', touch: { text: 'ŤUKNI NA STAVĚT A POSTAV SÍDLO' } },
   { id: 'core', on: 'build', keys: [['LEVÉ TL. MYŠI', 'POLOŽ SÍDLO']], more: 'ZELENÉ MÍSTO JE VOLNÉ, NA ČERVENÉM NĚCO PŘEKÁŽÍ', touch: { text: 'ŤUKNI NA MÍSTO A PAK JEŠTĚ JEDNOU' } },
