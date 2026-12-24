@@ -145,13 +145,15 @@ export const elements = {
       right(g, on === null ? 'NEDOSTUPNÉ' : on ? '[ZAP]' : '[VYP]', b.x, b.y, b.w, b.h, { font: 'tiny', color });
     }
   },
-  // Seen only when it is on in the settings, always in the editor
+  // Seen only when it is on in the settings, always in the editor. Faint, so that it does not draw the eye
   fps: {
     name: 'Frames per second', size: [60, 12], make: {}, props: [],
     draw(g, b, el, c) {
       if (c.live && !settings.fps) return;
       const text = (c.data.fps ?? 0) + ' FPS';
-      write(g, text, b.x + (b.w - measure(text, 'tiny')) / 2, b.y, b.w, b.h, { font: 'tiny', color: skinOf(c.skin).dim });
+      g.save(); g.globalAlpha *= 0.4;
+      right(g, text, b.x, b.y, b.w, b.h, { font: 'micro', color: GAUGES.dim });
+      g.restore();
     }
   },
   bar: {
@@ -234,10 +236,10 @@ export const elements = {
   chart: { name: 'Map of a planet', size: [84, 84], make: {}, props: [], draw: drawChart },
   research: { name: 'Running research', size: [200, 16], make: {}, props: [], draw: drawResearch },
   pins: { name: 'Pinned recipes', size: [200, 75], make: {}, props: [], draw: drawPins },
-  goal: { name: 'Goal: the base', size: [140, 12], make: {}, props: [], draw: drawGoal },
+  goal: { name: 'Way to the base', size: [60, 12], make: {}, props: [], draw: drawGoal },
   drive: { name: 'Stages of the jump drive', size: [140, 11], make: {}, props: [], draw: drawDrive },
   roll: { name: 'Rolling credits', size: [420, 330], make: {}, props: [], draw: drawRoll },
-  step: { name: 'What to do next', size: [220, 12], make: {}, props: [], draw: drawStep },
+  step: { name: 'Current goal', size: [240, 24], make: {}, props: [], draw: drawStep },
   trader: { name: 'Merchant nearby', size: [120, 12], make: {}, props: [], draw: drawTrader },
   sensor: { name: 'What the sensor has found', size: [120, 12], make: {}, props: [], draw: drawSensor },
   trail: { name: 'Way to a fragment', size: [160, 12], make: {}, props: [], draw: drawTrail },

@@ -22,7 +22,7 @@ export const lessons = [
   { id: 'seek', text: 'NAJDI KÁMEN S RUDOU', more: 'RUDA V KAMENI BAREVNĚ SVÍTÍ', touch: {} },
   { id: 'mine', keys: [['R', 'DRŽ A TĚŽ', 'LB']], more: 'ULOMENÁ RUDA K LODI PŘILETÍ SAMA', touch: { text: 'ZŮSTAŇ U KAMENE, TĚŽÍ SE SAMO' } },
   { id: 'zoom', keys: [['KOLEČKO', 'PŘIBLIŽ NEBO ODDAL']], more: 'KDYŽ ODDÁLÍŠ, UVIDÍŠ DÁL KOLEM SEBE' },
-  { id: 'gather', text: 'NASBÍREJ RUDU NA SÍDLO', more: 'CO JEŠTĚ CHYBÍ, VIDÍŠ VLEVO NAHOŘE', touch: {} },
+  { id: 'gather', text: 'NASBÍREJ RUDU NA SÍDLO', more: 'CO JEŠTĚ CHYBÍ, VIDÍŠ NAHOŘE UPROSTŘED', touch: {} },
   { id: 'build', keys: [['B', 'POSTAV SÍDLO', 'START']], more: 'TVOJE ZÁKLADNA: PALIVO, OPRAVY, VÝROBA', touch: { text: 'ŤUKNI NA STAVĚT A POSTAV SÍDLO' } },
   { id: 'core', on: 'build', keys: [['LEVÉ TL. MYŠI', 'POLOŽ SÍDLO']], more: 'ZELENÉ MÍSTO JE VOLNÉ, NA ČERVENÉM NĚCO PŘEKÁŽÍ', touch: { text: 'ŤUKNI NA MÍSTO A PAK JEŠTĚ JEDNOU' } },
   { id: 'outline', on: 'build', text: 'TOHLE JE ZATÍM JEN OBRYS', more: 'POSTAVÍ SE Z RUDY, KTEROU K NĚMU DOVEZEŠ', touch: {} },
@@ -30,7 +30,7 @@ export const lessons = [
   { id: 'deliver', text: 'PŘILEŤ S RUDOU K OBRYSU', more: 'ZBLÍZKA Z LODI PŘELETÍ SAMA', touch: {} },
   { id: 'land', text: 'VLEŤ DO SÍDLA ZESPODU', more: 'STŘECHA SE OTEVŘE SAMA', touch: {} },
   { id: 'pick', on: 'dock', text: 'VYBER MÍSTNOST NEBO LOĎ', more: 'KAŽDÁ MÍSTNOST UMÍ NĚCO JINÉHO', touch: {} },
-  { id: 'next', on: 'dock', text: 'DALŠÍ CÍL JE VŽDY VLEVO NAHOŘE', more: 'KDYŽ NEVÍŠ, CO DÁL, PODÍVEJ SE TAM', touch: {} },
+  { id: 'next', on: 'dock', text: 'DALŠÍ CÍL JE VŽDY NAHOŘE UPROSTŘED', more: 'KDYŽ NEVÍŠ, CO DÁL, PODÍVEJ SE TAM', touch: {} },
   { id: 'pin', on: 'dock', keys: [['P', 'PŘIPNI SI RECEPT']], more: 'ZA LETU PAK UVIDÍŠ, CO NA NĚJ CHYBÍ' },
   { id: 'leave', on: 'dock', keys: [['W', 'ODLEŤ', 'KŘÍŽEK NAHORU']] },
   // --- Building the base further

@@ -5,7 +5,7 @@ import credits from '../data/credits.js';
 const make = list => list.map(([id, type, more]) => createElement(type, { id, ...more }));
 const at = (a, x, y, w, h, more) => ({ a, x, y, w, h, ...more });
 const crt = id => [id, 'crt', { name: 'CRT screen', lock: true }];
-const fps = id => [id, 'fps', { name: 'Frames per second', ...at('ct', 0, 8, 60, 12) }];
+const fps = id => [id, 'fps', { name: 'Frames per second', ...at('rb', -5, -1, 60, 10) }];   // under everything else in the corner
 
 export const screens = () => [
   // Before everything, once (game/studio.js)
@@ -128,8 +128,8 @@ export const screens = () => [
       ['h-xp', 'bar', { show: 'powered', name: 'Experience', hide: true, value: 'xp', parts: 0, ...at('lt', 18, 33, 90, 3) }],
       ['h-needs', 'needs', { show: 'powered', name: 'What outlines need', lock: true }],
       ['h-build', 'button', { show: 'free', name: 'Build', text: 'STAVĚT', look: 'hint', key: 'B', action: 'do:build', ...at('lt', 18, 13, 62, 15), snd: { press: 'click' } }],
-      ['h-goal', 'goal', { show: 'powered', name: 'Goal: the base', ...at('lt', 18, 35, 140, 12) }],
-      ['h-step', 'step', { show: 'powered', name: 'What to do next', ...at('lt', 104, 14, 220, 12) }],
+      ['h-goal', 'goal', { show: 'powered', name: 'Way to the base', ...at('lt', 18, 35, 60, 12) }],
+      ['h-step', 'step', { show: 'powered', name: 'Current goal', ...at('ct', 0, 8, 240, 24) }],
       ['h-tow', 'tow', { show: 'powered', name: 'Out of fuel: robots or self-destruct', action: 'do:home', ...at('cc', 0, 52, 200, 28) }],
       ['h-trader', 'trader', { show: 'powered', name: 'Merchant nearby', ...at('lt', 90, 51, 120, 12) }],
       ['h-sensor', 'sensor', { show: 'powered', name: 'What the sensor has found', ...at('lt', 84, 35, 120, 12) }],
@@ -184,9 +184,9 @@ export const screens = () => [
       ['d-build', 'button', { name: 'Build', text: 'STAVĚT', look: 'hint', key: 'B', action: 'do:build', ...at('lt', 104, 13, 62, 15), snd: { press: 'click' } }],
       ['d-leave', 'button', { name: 'Leave', text: 'ODLETĚT', look: 'none', key: 'W', action: 'do:leave', ...at('lt', 0, 0, 0, 0), snd: { press: 'back' } }],
       ['d-pin', 'button', { show: 'pinnable', name: 'Pin the recipe', text: '{pin}', look: 'hint', key: 'P', action: 'do:pin', ...at('lt', 190, 13, 80, 15) }],
-      ['d-step', 'step', { name: 'What to do next', ...at('lt', 18, 35, 220, 12) }],
+      ['d-step', 'step', { name: 'Current goal', ...at('ct', 0, 32, 240, 24) }],
       ['d-lesson', 'lesson', { name: 'Lesson for a new player', ...at('cb', 0, -10, 360, 33) }],
-      ['d-notice', 'notice', { name: 'Notice of a blueprint', ...at('ct', 0, 34, 240, 30) }],
+      ['d-notice', 'notice', { name: 'Notice of a blueprint', ...at('ct', 0, 58, 240, 30) }],
       fps('d-fps'),
       crt('d-crt')
     ])
