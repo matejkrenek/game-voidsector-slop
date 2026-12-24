@@ -8,6 +8,7 @@ import { canvasOf, drawText, measure, picture, spriteOf, wrap } from 'engine';
 import { wareName, wareOf } from '../data/wares.js';
 import { GAUGES, GREEN } from './look.js';
 import { sign } from './signs.js';
+import { cutSpots, spotsNow, ware } from './tip.js';
 
 export const HEAD = 24, PAD = 10, FOOT = 32;   // the title, free space at the sides, the strip with the name and price of what is chosen
 const GAP = 2, SPACE = 7, CAPTION = 12, SIDE = 78;   // between tiles, between groups, name of a group, half of the panel that belongs to the ship and to the base
@@ -28,7 +29,7 @@ export function prices(g, cost, mid, y, h, room = Infinity) {
   const all = wideOf(cost), k = Math.min(1, room / all);
   g.save(); g.translate(mid - all * k / 2, y + h / 2); g.scale(k, k);
   let x = 0;
-  for (const c of cost) { sign(g, c.id, x, -3.5, 7, wareOf(c.id)?.color ?? GAUGES.ink); write(g, c.need, x + 9, -h / 2, 60, h, { font: 'micro', color: c.have >= c.need ? GAUGES.ink : GAUGES.low }); x += 14 + measure(String(c.need), 'micro'); }
+  for (const c of cost) { ware(g, c.id, x, -3.5, c.need); write(g, c.need, x + 9, -h / 2, 60, h, { font: 'micro', color: c.have >= c.need ? GAUGES.ink : GAUGES.low }); x += 14 + measure(String(c.need), 'micro'); }
   g.restore();
 }
 // A sprite or a canvas in a square: small ones in whole multiples, large ones reduced smoothly. What turns in the game looks up, dark parts of ships are made lighter, so that they are seen in the panel
@@ -223,6 +224,7 @@ export function drawPanel(g, b, list, c) {
   if (list.icon) drawIcon(g, list, b.x + PAD + 9, b.y + HEAD / 2, 18, GREEN.ink);
   write(g, list.title.toUpperCase(), b.x + PAD + (list.icon ? 25 : 0), b.y, b.w, HEAD, { font: 'small', color: GREEN.main });
   helpOf(list, b.w).forEach((t, i) => write(g, t, b.x + PAD, b.y + HEAD + 3 + i * HELP, b.w, HELP, { font: 'micro', color: GAUGES.ink }));
+  const spots = spotsNow();
   g.save();
   g.beginPath(); g.rect(b.x, b.y + head, b.w, seen); g.clip();
   for (const { text, x, y } of captions) write(g, text, b.x + x, top + y - 1, 120, CAPTION - 2, { font: 'micro', color: GREEN.dim });
@@ -234,6 +236,7 @@ export function drawPanel(g, b, list, c) {
     shapes[as](g, r, box, lit, lit && c.pointer && rowAt(list, b, c.pointer) === i ? sideAt(b, c.pointer[0]) : 0);
   });
   g.restore();
+  cutSpots(g, spots, b.y + head, b.y + head + seen);
   // More above or below
   g.fillStyle = GREEN.main;
   if (most > 1) { const k = seen / all.h; g.fillRect(b.x + b.w - 4, b.y + head + Math.min(list.scroll, most) * k, 3, seen * k); }

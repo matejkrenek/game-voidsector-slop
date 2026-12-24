@@ -23,6 +23,7 @@ import { drawDock, drawGain, drawYard, listOf, markAt } from './dock.js';
 import { barAt, inPanel, roll, rollTo, rowAt, sideAt, walk } from './panel.js';
 import { drawTree } from './tree.js';
 import { SOLID, sign } from './signs.js';
+import { drawTip, ware } from './tip.js';
 import { SETTINGS, setSetting, settings, uiVolume } from './data.js';
 
 const { TEXT, KEY, ACTION, FONT, ALIGN } = PROPS;
@@ -180,7 +181,7 @@ export const elements = {
       let x = b.x + b.w, y = b.y + (b.h - 7) / 2, under = 0;
       const put = (id, text, color, ink) => {
         x -= measure(text, 'micro'); write(g, text, x, b.y + under, b.w, b.h, { font: 'micro', color: ink });
-        x -= 9; sign(g, id, x, y, 7, color);
+        x -= 9; ware(g, id, x, y, text, { color });
         x -= 7;
       };
       put(base ? 'base' : 'cargo', n + '/' + most, n >= most ? GREEN.warn : GAUGES.dim, n >= most ? GREEN.warn : GAUGES.dim);
@@ -308,7 +309,7 @@ export const elements = {
   logo: { name: 'Logo', size: [230, 104], make: {}, props: [], draw(g, b, el, c) { drawLogo(g, b, skinOf(c.skin).accent, c.live ? c.time : 3); } },
   crt: {
     name: 'CRT screen', size: [60, 40], full: true, make: {}, props: [],
-    draw(g, b) { glow(g, settings.glow); for (const again of late.splice(0)) { g.save(); again(g); g.restore(); } lines(g, b, settings.scanlines); }
+    draw(g, b, el, c) { drawTip(g, b, c); glow(g, settings.glow); for (const again of late.splice(0)) { g.save(); again(g); g.restore(); } lines(g, b, settings.scanlines); }
   }
 };
 
