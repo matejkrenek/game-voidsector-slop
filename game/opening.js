@@ -3,7 +3,6 @@
 // Everything is given by the time of the film, only sparks and shots are left to chance
 import { createPool, makeSprite, random, rowsOf } from 'engine';
 import LINES from '../data/opening.js';
-import { castOf, roomFor } from '../data/characters.js';
 import { hullOf, openBuilds } from '../ships/build.js';
 import { craftSprite, createCraft, drawCraft, flamesOf, moveShot, placeOn, shootFrom } from '../ships/craft.js';
 import { effectAt, weaponAt } from '../ships/weapons.js';
@@ -22,8 +21,6 @@ const GREEN = '#5dffb0', RED = '#ff4a3c', HOT = ['#fff4d8', '#ffd28a', '#ff9a4a'
 const TAU = Math.PI * 2;
 const DISC = (() => { const rnd = random('black hole'); return Array.from({ length: 420 }, () => { const k = rnd() ** 1.5; return { a: rnd() * TAU, r: HOLE.r * (1.25 + k * 2.1), color: HOT[Math.min(4, Math.floor(k * 4 + rnd() * 1.4))], long: 0.05 + rnd() * 0.16, alpha: 0.35 + rnd() * 0.6, wide: rnd() < 0.3 ? 2 : 1 }; }); })();
 
-// Who speaks in a film: 'log' = the player, 'double', or the number of a comrade
-export function speakerOf(who) { const i = +who || 0, other = who === 'double'; return { name: other ? 'Ty?' : NAMES[i], voice: PITCH[i] * (other ? 0.72 : 1), cast: castOf(who) }; }
 // When what happens, in real seconds of the film
 export function openingTimes() { const parts = partsNow('opening', PARTS), at = t => realTime(parts, t); return [[at(T.see), 'Black hole'], [at(T.split), 'Energy splits'], [at(T.torn), 'Torn apart'], [at(T.face), 'Face to face'], [at(T.run), 'Escape']]; }
 
@@ -155,7 +152,6 @@ export function createOpening(stage, { radio, after }) {
     // wait = a promise, the picture stays black until then, but not for long. hull = the ship of the player, else the first one
     begin({ wait, hull } = {}) {
       film = prepare(hull); t = time = 0; data.title = false; held = wait ? WAIT : 0;
-      LINES.forEach(([, who, text], i) => radio.prepare(speakerOf(who), text, roomFor(LINES, i)));
       wait?.then(() => { held = 0; });
       camera.follow(null, { now: false }); camera.wantZoom = null;
       place(0, true); aim(0);
@@ -174,7 +170,7 @@ export function createOpening(stage, { radio, after }) {
       const cut = now(T.jump) || now(T.alone) || now(T.doubles);
       if (cut) stage.particles.clear();
       place(dt, cut);
-      LINES.forEach(([at, who, text], i) => { if (now(at)) radio.say(speakerOf(who), text, 0, roomFor(LINES, i)); });
+      for (const [at, who, text] of LINES) if (now(at)) { const i = +who || 0, other = who === 'double'; radio.say({ name: other ? 'Ty?' : NAMES[i], voice: PITCH[i] * (other ? 0.72 : 1) }, text, 0); }
       if (data.radio) radio.update(dt, [], null);
       if (now(19)) sfx.play('jump-charge', { vol: 0.7 });
       if (now(T.jump - 0.4)) { sfx.play('jump'); camera.shake(0.8); }

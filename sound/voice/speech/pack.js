@@ -1,2 +1,0 @@
-// Made by tools/speech-pack.py of the engine
-export default {"id": "supertonic-3-a", "rate": 44100, "steps": 4, "parts": [20000000, 20000000, 20000000, 20000000, 20000000, 19003328], "files": {"runtime": [0, 14848852], "duration": [14848852, 2062976], "text": [16911828, 9701185], "vector": [26613013, 65619930], "vocoder": [92232943, 25991073], "letters": [118224016, 262144], "voices": [118486160, 517168]}};
