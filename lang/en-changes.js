@@ -1,5 +1,7 @@
 // English of the list of changes (data/changelog.js): 'the Czech line as it is there': 'English'. The newest version is on top here too
 export default {
+  // 0.14.2
+  'V otázce na posílání postupu je Povolit vpravo': 'Allow is on the right in the question about sending progress',
   // 0.14.1
   'Verze v hlavním menu je bez zeleného okraje': 'The version in the main menu has no green edge',
   // 0.14.0

@@ -17,8 +17,8 @@ export const screens = () => [
       ['q-title', 'text', { name: 'Title', text: 'POMŮŽEŠ S VÝVOJEM?', font: 'text', edge: 'none', ...at('cc', 0, -94, 352, 24) }],
       ['q-why', 'text', { name: 'Why', text: 'Když mi hra pošle, kam ses v ní dostal, uvidím, kde se hráči zasekávají, a můžu to zlepšit.', font: 'small', edge: 'none', ...at('cc', 0, -60, 352, 30) }],
       ['q-what', 'text', { name: 'What', text: 'Pošle splněné cíle, ztráty lodi, oblast vesmíru, odehraný čas, jazyk hry a web, kde hraješ. Hráče rozliší náhodné číslo, jméno ani e-mail ne. Data zpracuje služba PostHog v EU.', font: 'small', tone: 'dim', edge: 'none', ...at('cc', 0, 0, 352, 74) }],
-      ['q-refuse', 'button', { name: 'Refuse', text: 'NEPOVOLIT', font: 'text', look: 'solid', align: 0.5, key: 'Esc', action: 'do:refuse', ...at('cc', 92, 60, 168, 22) }],
-      ['q-allow', 'button', { name: 'Allow', text: 'POVOLIT', font: 'text', look: 'solid', align: 0.5, action: 'do:allow', ...at('cc', -92, 60, 168, 22) }],
+      ['q-refuse', 'button', { name: 'Refuse', text: 'NEPOVOLIT', font: 'text', look: 'solid', align: 0.5, key: 'Esc', action: 'do:refuse', ...at('cc', -92, 60, 168, 22) }],
+      ['q-allow', 'button', { name: 'Allow', text: 'POVOLIT', font: 'text', look: 'solid', align: 0.5, action: 'do:allow', ...at('cc', 92, 60, 168, 22) }],
       ['q-later', 'text', { name: 'Later', text: 'Kdykoli to změníš v nastavení.', font: 'small', tone: 'dim', edge: 'none', align: 0.5, ...at('cc', 0, 92, 352, 16) }],
       crt('q-crt')
     ])
