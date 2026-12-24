@@ -14,6 +14,7 @@ import { lookRows } from '../ships/light-looks.js';
 import { ACTIONS, createPilot } from '../ships/pilot.js';
 import { AMMO, createSupplies } from '../ships/supplies.js';
 import { READY, createBackground } from '../space/background.js';
+import { createActions } from './actions.js';
 import { createAhead } from './ahead.js';
 import { createAllies } from './allies.js';
 import { IDLE, createBase } from './base.js';
@@ -95,7 +96,7 @@ const LATER = 4;   // seconds before the voices begin to be downloaded
 const SPOKEN = 0.5;   // how loud the music is under a voice on the radio
 
 export function createGameView(root) {
-  let background = null, menu = null, own = null, blasts = null, pilot = null, field = null, targets = null, strongholds = null, allies = null, talk = null, player = null, base = null, dock = null, sites = null, turrets = null, sensor = null, blueprints = null, factory = null, workshop = null, steps = null, lessons = null, finds = null, scanner = null, archive = null, pins = null, suns = null, gates = null, builder = null, execution = null, crash = null, waking = null, opening = null, rescue = null, supplies = null, ahead = null, decor = null, merchants = null, trade = null, ending = null, shards = null, drive = null, visiting = null, lairs = null, arena = null, lodes = null, chart = null, zoom = null, playing = null;   // playing: is the game on, or the menu. null = neither yet
+  let background = null, menu = null, own = null, blasts = null, pilot = null, field = null, targets = null, strongholds = null, allies = null, talk = null, player = null, base = null, dock = null, sites = null, turrets = null, sensor = null, blueprints = null, factory = null, workshop = null, steps = null, lessons = null, actions = null, finds = null, scanner = null, archive = null, pins = null, suns = null, gates = null, builder = null, execution = null, crash = null, waking = null, opening = null, rescue = null, supplies = null, ahead = null, decor = null, merchants = null, trade = null, ending = null, shards = null, drive = null, visiting = null, lairs = null, arena = null, lodes = null, chart = null, zoom = null, playing = null;   // playing: is the game on, or the menu. null = neither yet
   let aside = false, listed = false;   // the menu of the game is open, or what was opened from it. listed: the archive was opened from there
   let dark = 0, then = null, towed = false;   // black over the picture, then() runs once it is complete
   let song = '', feel = null;   // the situation of the music chosen in the debug menu, '' = by what happens (mood.js)
@@ -156,7 +157,7 @@ export function createGameView(root) {
       if (aside) { stage.input.clear(); count(); }   // a gamepad must not fly the ship from the menu
       if (opening.on) return opening.update(dt);
       if (ending.on) return ending.update(dt);
-      if (playing) { archive.update(dt, stage.ui.screen === 'archive'); pins.update(stage.ui.screen); steps.update(dt); drive.update(); lessons.update(dt, stage.ui.screen); }
+      if (playing) { archive.update(dt, stage.ui.screen === 'archive'); pins.update(stage.ui.screen); steps.update(dt); drive.update(); lessons.update(dt, stage.ui.screen); actions.update(dt, stage.ui.screen); }
       if (!playing) { if (own.on) { if (own.stale) renew(); return own.update(dt); } return menu.update(dt); }
       young = Math.max(0, young - dt);
       if (execution.on || rescue.on) {   // the rest of the world waits
@@ -242,7 +243,7 @@ export function createGameView(root) {
       if (id === 'archiveBack') { if (!archive.back()) stage.show(listed ? 'pause' : 'hud'); return false; }
       if (id === 'continue') { resume(); return false; }
       if (id === 'again') { playing = null; stage.show('hud'); return false; }   // no film for the second time
-      if (id === 'visit') { if (!player.dead && !crash.out) visiting.ask(); return false; }
+      if (id === 'visit') { goDown(); return false; }
       if (id === 'depth') { visiting.depth(); return false; }
       if (id === 'skip') { if (visiting.on) visiting.skip(); else if (rescue.on) { dark = 1; recall(); } return false; }
       if (['next', 'recruit', 'execute'].includes(id)) { talk[id](); return false; } if (id === 'order') { allies.order(talk.partner); return false; } if (id === 'home') { base.ask(); return false; } if (id === 'build') { plan(); return false; }
@@ -252,6 +253,8 @@ export function createGameView(root) {
   });
   // The build mode, when the player has the ship in hand or stands in the dock. Everybody waits then, only the base and mines go on
   const free = () => !player.dead && !then && !base.busy && !talk.partner && !crash.out && !waking.on && pilot.move !== 'light';
+  const goDown = () => { if (!player.dead && !crash.out) visiting.ask(); };   // to the planet nearby, or back up
+  const threatened = () => targets.pool.list.some(e => !e.dead && Math.hypot(e.x - pilot.body.x, e.y - pilot.body.y) < 440 + e.r);
   const towable = () => stage.data.goal?.tow?.way === 'tow';   // robots come when they are asked to
   // The last stage of the drive stands and the ship is at home: the way home begins, once by itself, then whenever the player asks for it in the drive
   function leaves(dt) {
@@ -548,7 +551,7 @@ export function createGameView(root) {
       });
       const market = createMarket(stage.data, pilot.body, decor, () => owned.level('beam'));
       merchants = createMerchants(stage, pilot.body, field, radio, market, {
-        danger: () => strongholds.near(pilot.body.x, pilot.body.y, 300) || targets.pool.list.some(e => !e.dead && Math.hypot(e.x - pilot.body.x, e.y - pilot.body.y) < 440 + e.r),
+        danger: () => strongholds.near(pilot.body.x, pilot.body.y, 300) || threatened(),
         away: () => base.busy || player.dead || waking.on || crash.out || pilot.light.flying
       });
       trade = createTrade(stage, { player: pilot.body, field, base, decor, finds, market, radio, close() { const { one } = merchants; stage.show('hud'); if (one) trade.bye(one); } });
@@ -570,6 +573,7 @@ export function createGameView(root) {
       crash = createCrash(stage, pilot, player, { targets: { get pool() { return visiting.on ? arena.targets.pool : targets.pool; }, hurt: (...a) => (visiting.on ? arena.targets : targets).hurt(...a) }, allies: { get foes() { return visiting.on ? [] : allies.foes; } }, safe: () => base.busy });
       ahead = createAhead(pilot.body, { field, targets, buildings: () => [...base.barriers, ...sites.barriers, ...strongholds.barriers, ...finds.barriers], harm: crash.harm, least: () => guardRow().least });
       lessons = createLessons(stage, pilot, { free: () => free() && !own.on, base, field, targets, blueprints, level: () => owned.level('beam') });
+      actions = createActions(stage, { free: () => free() && !own.on, danger: threatened, field, talk, visiting, visit: goDown, depth: () => visiting.depth() });
       waking = createWaking(stage, pilot, { allies });
       own = createOwnScene(stage, { pilot, base, field, finds, allies, sites, turrets });
       feel = createMood(stage, {

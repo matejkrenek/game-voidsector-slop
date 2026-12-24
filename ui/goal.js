@@ -1,4 +1,4 @@
-// Signs of the way in the HUD: the first goal, building the base (game/base.js), the way back to it, merchants, what the sensor has found and fragments of blueprints
+// Signs of the way in the HUD: the current goal, the way back to the base (game/base.js), merchants, what the sensor has found and fragments of blueprints
 import { drawText, measure } from 'engine';
 import { wareOf } from '../data/wares.js';
 import { GAUGES, GREEN, SCAN, SHARD } from './look.js';
@@ -7,23 +7,15 @@ import { ware } from './tip.js';
 
 const GOAL = 'POSTAV SÍDLO';
 const write = (g, text, x, y, w, h, o) => drawText(g, String(text), x, y, w + 40, h, { edge: 'none', ...o });
-// The first goal in words and what it still needs, all lit once there is enough. Once it stands there is an arrow back to it, when it is out of sight
+// An arrow back to the base, or to an outline of its core, when it is out of sight
 export function drawGoal(g, b, el, c) {
-  const goal = c.data.goal, mid = b.y + b.h / 2;
-  if (!goal) return;
-  if (goal.home) {
-    const { angle, far } = goal.home;
-    sign(g, 'base', b.x, mid - 4, 8, GREEN.main);
-    g.save(); g.translate(b.x + 19, mid); g.rotate(angle);
-    g.beginPath(); g.moveTo(5, 0); g.lineTo(-3.5, 3.6); g.lineTo(-1.8, 0); g.lineTo(-3.5, -3.6); g.closePath(); g.fillStyle = GREEN.main; g.fill();
-    g.restore();
-    write(g, Math.round(far / 10), b.x + 29, b.y, 60, b.h, { font: 'micro', color: GAUGES.dim });
-  }
-  if (!goal.cost.length) return;
-  const from = b.x + (goal.home ? 56 : 0);   // an outline of the core that is out of sight has its arrow first
-  sign(g, 'base', from, mid - 4, 8, goal.ready ? GREEN.main : GAUGES.dim);
-  write(g, GOAL, from + 13, b.y, 90, b.h, { font: 'micro', color: goal.ready ? GREEN.main : GAUGES.ink });
-  drawCost(g, goal.cost, from + 21 + measure(GOAL, 'micro'), b);
+  const home = c.data.goal?.home, mid = b.y + b.h / 2;
+  if (!home) return;
+  sign(g, 'base', b.x, mid - 4, 8, GREEN.main);
+  g.save(); g.translate(b.x + 19, mid); g.rotate(home.angle);
+  g.beginPath(); g.moveTo(5, 0); g.lineTo(-3.5, 3.6); g.lineTo(-1.8, 0); g.lineTo(-3.5, -3.6); g.closePath(); g.fillStyle = GREEN.main; g.fill();
+  g.restore();
+  write(g, Math.round(home.far / 10), b.x + 29, b.y, 60, b.h, { font: 'micro', color: GAUGES.dim });
 }
 function drawCost(g, cost, x, b) {
   for (const { id, have, need } of cost) {
@@ -33,23 +25,24 @@ function drawCost(g, cost, x, b) {
     x += measure(text, 'micro') + 17;
   }
 }
-// What to do next, once the base stands (game/steps.js), and what it costs
+const costWide = cost => cost.reduce((n, { have, need }) => n + measure(Math.min(have, need) + '/' + need, 'micro') + 17, -8);
+// The current goal in the middle: to build the base first, then what to do next (game/steps.js). What it costs is on a line of its own, all lit once there is enough. A guardian has its health there, so the goal waits
 export function drawStep(g, b, el, c) {
-  const step = c.data.step;
-  if (!step) return;
-  const ready = step.cost.length > 0 && step.cost.every(o => o.have >= o.need);
-  sign(g, step.sign, b.x, b.y + b.h / 2 - 4, 8, GREEN.main);
-  write(g, step.text, b.x + 13, b.y, 200, b.h, { font: 'micro', color: ready ? GREEN.main : GAUGES.ink });
-  drawCost(g, step.cost, b.x + 21 + measure(step.text, 'micro'), b);
+  const { goal, boss } = c.data, step = c.data.step ?? (goal?.cost.length ? { sign: 'base', text: GOAL, cost: goal.cost } : null);
+  if (!step || c.live && boss) return;
+  const ready = step.cost.length > 0 && step.cost.every(o => o.have >= o.need), line = 12, mid = b.x + b.w / 2, x = mid - (13 + measure(step.text, 'micro')) / 2;
+  sign(g, step.sign, x, b.y + line / 2 - 4, 8, GREEN.main);
+  write(g, step.text, x + 13, b.y, 240, line, { font: 'micro', color: ready ? GREEN.main : GAUGES.ink });
+  if (step.cost.length) drawCost(g, step.cost, mid - costWide(step.cost) / 2, { y: b.y + line, h: line });
 }
-// A merchant is around: a bauble, the way there, near them the key that opens the talk, and the material they want
+// A merchant is around: a bauble, the way there and the material they want. Near them the key that opens the talk is among the actions (actions.js)
 export function drawTrader(g, b, el, c) {
   const t = c.data.trader, mid = b.y + b.h / 2;
   if (!t) return;
-  const away = t.near ? '[F]' : String(Math.round(t.far / 10)), from = b.x + (t.near ? 15 : 29);
+  const away = String(Math.round(t.far / 10)), from = b.x + 29;
+  if (t.near) { if (t.wants) ware(g, t.wants, b.x + 15, mid - 3.5); return sign(g, 'bauble', b.x, mid - 4, 8, GREEN.warn); }
   sign(g, 'bauble', b.x, mid - 4, 8, GREEN.warn);
   if (t.wants) ware(g, t.wants, from + measure(away, 'micro') + 6, mid - 3.5);
-  if (t.near) return write(g, away, from, b.y, 60, b.h, { font: 'micro', color: GREEN.warn });
   g.save(); g.translate(b.x + 19, mid); g.rotate(t.angle);
   g.beginPath(); g.moveTo(5, 0); g.lineTo(-3.5, 3.6); g.lineTo(-1.8, 0); g.lineTo(-3.5, -3.6); g.closePath(); g.fillStyle = GREEN.warn; g.fill();
   g.restore();

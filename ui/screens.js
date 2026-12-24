@@ -5,7 +5,7 @@ import credits from '../data/credits.js';
 const make = list => list.map(([id, type, more]) => createElement(type, { id, ...more }));
 const at = (a, x, y, w, h, more) => ({ a, x, y, w, h, ...more });
 const crt = id => [id, 'crt', { name: 'CRT screen', lock: true }];
-const fps = id => [id, 'fps', { name: 'Frames per second', ...at('ct', 0, 8, 60, 12) }];
+const fps = id => [id, 'fps', { name: 'Frames per second', ...at('rb', -5, -1, 60, 10) }];   // under everything else in the corner
 
 export const screens = () => [
   // Before everything, once (game/studio.js)
@@ -129,8 +129,8 @@ export const screens = () => [
       ['h-needs', 'needs', { show: 'powered', name: 'What outlines need', lock: true }],
       ['h-ways', 'ways', { show: 'powered', name: 'Ways around the ship', lock: true }],
       ['h-build', 'button', { show: 'free', name: 'Build', text: 'STAVĚT', look: 'hint', key: 'B', action: 'do:build', ...at('lt', 18, 13, 62, 15), snd: { press: 'click' } }],
-      ['h-goal', 'goal', { show: 'powered', name: 'Goal: the base', ...at('lt', 18, 35, 140, 12) }],
-      ['h-step', 'step', { show: 'powered', name: 'What to do next', ...at('lt', 104, 14, 220, 12) }],
+      ['h-goal', 'goal', { show: 'powered', name: 'Way to the base', ...at('lt', 18, 35, 60, 12) }],
+      ['h-step', 'step', { show: 'powered', name: 'Current goal', ...at('ct', 0, 8, 240, 24) }],
       ['h-tow', 'tow', { show: 'powered', name: 'Out of fuel: robots or self-destruct', action: 'do:home', ...at('cc', 0, 52, 200, 28) }],
       ['h-trader', 'trader', { show: 'powered', name: 'Merchant nearby', ...at('lt', 90, 51, 120, 12) }],
       ['h-sensor', 'sensor', { show: 'powered', name: 'What the sensor has found', ...at('lt', 84, 35, 120, 12) }],
@@ -153,8 +153,10 @@ export const screens = () => [
       ['h-ammo', 'ammo', { show: 'powered', name: 'Ammo', ...at('rb', -18, -36, 70, 24) }],
       ['h-abilities', 'abilities', { show: 'powered', name: 'Abilities', ...at('rb', -18, -12, 156, 18) }],
       ['h-compass', 'compass', { show: 'powered', name: 'Compass', hide: true, ...at('cb', 0, -12, 80, 80) }],
-      ['h-visit', 'button', { show: 'visit', name: 'Visit the planet', text: '{visit}', look: 'hint', align: 0.5, key: 'N', action: 'do:visit', ...at('cb', 0, -70, 110, 15), snd: { press: 'click' } }],
-      ['h-depth', 'button', { show: 'depth', name: 'Lower or higher over the planet', text: '{depth}', look: 'hint', align: 0.5, key: 'X', action: 'do:depth', ...at('cb', 0, -52, 110, 15), snd: { press: 'click' } }],
+      // The actions draw both keys of a planet, the buttons only listen to them
+      ['h-actions', 'actions', { show: 'powered', name: 'What can be done here', ...at('cb', 0, -70, 440, 15) }],
+      ['h-visit', 'button', { show: 'visit', name: 'Visit the planet', text: '{visit}', look: 'none', key: 'N', action: 'do:visit', ...at('cb', 0, -70, 0, 0), snd: { press: 'click' } }],
+      ['h-depth', 'button', { show: 'depth', name: 'Lower or higher over the planet', text: '{depth}', look: 'none', key: 'X', action: 'do:depth', ...at('cb', 0, -52, 0, 0), snd: { press: 'click' } }],
       ['h-radio', 'message', { show: 'powered', name: 'Radio of allies', ...at('cb', 0, -14, 300, 48) }],
       ['h-outage', 'outage', { name: 'Power outage', lock: true }],
       ['h-boot', 'boot', { name: 'Systems of a waking ship', lock: true }],
@@ -185,9 +187,9 @@ export const screens = () => [
       ['d-build', 'button', { name: 'Build', text: 'STAVĚT', look: 'hint', key: 'B', action: 'do:build', ...at('lt', 104, 13, 62, 15), snd: { press: 'click' } }],
       ['d-leave', 'button', { name: 'Leave', text: 'ODLETĚT', look: 'none', key: 'W', action: 'do:leave', ...at('lt', 0, 0, 0, 0), snd: { press: 'back' } }],
       ['d-pin', 'button', { show: 'pinnable', name: 'Pin the recipe', text: '{pin}', look: 'hint', key: 'P', action: 'do:pin', ...at('lt', 190, 13, 80, 15) }],
-      ['d-step', 'step', { name: 'What to do next', ...at('lt', 18, 35, 220, 12) }],
+      ['d-step', 'step', { name: 'Current goal', ...at('ct', 0, 32, 240, 24) }],
       ['d-lesson', 'lesson', { name: 'Lesson for a new player', ...at('cb', 0, -10, 360, 33) }],
-      ['d-notice', 'notice', { name: 'Notice of a blueprint', ...at('ct', 0, 34, 240, 30) }],
+      ['d-notice', 'notice', { name: 'Notice of a blueprint', ...at('ct', 0, 58, 240, 30) }],
       fps('d-fps'),
       crt('d-crt')
     ])
