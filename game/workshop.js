@@ -94,7 +94,7 @@ export function createWorkshop({ data, sfx }, { factory, blueprints, owned, robo
     },
     busy: block => factory.at(lineKey(block)).busy,
     // key = of the factory. open(sub) = opens another list of it, '' = back to this one
-    rows(key, open) { const line = factory.at(key); return [...orders(line), { as: 'tile', sign: 'build', name: 'Vyrobit na…', cost: [], can: true, run: () => open('targets') }, { as: 'tile', sign: 'factory', name: 'Vyrábět pořád…', cost: [], can: true, run: () => open('endless') }, ...goods(single(line))]; },
+    rows(key, open) { const line = factory.at(key); return [...orders(line), { as: 'tile', sign: 'build', name: 'Vyrobit na stavbu', about: 'Vše, co chybí na díl nebo místnost', cost: [], can: true, run: () => open('targets') }, { as: 'tile', sign: 'factory', name: 'Vyrábět pořád', about: 'Jeden výrobek stále dokola', cost: [], can: true, run: () => open('endless') }, ...goods(single(line))]; },
     endless: (key, open) => goods(endless(factory.at(key), () => open(''))),
     targets(key) { const all = targets(factory.at(key)); return all.length ? all : [{ sign: 'scan', name: 'Nejdřív vyzkoumej blueprint', cost: [], can: true, run: () => false }]; }
   };
