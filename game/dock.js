@@ -6,7 +6,7 @@
 // A part is taken off at its mount, a part of its price comes back (column `back` of Ship parts), so that its room can be demolished too (demolish.js).
 // Everything is done by pointing: at a module of the base, which opens what it does, and in the detail of the ship (from the hangar or the armoury) at a part or an empty mount.
 // The screen Dock (ui/screens.js) reads data.dock: { marks: [{ key, kind: 'block' | 'mount', name, sign, on: something is fitted, duty: what waits there for the player, x, y, w, h: middle and size in parts of the picture }], lit: key of the chosen one, panel: is its list open,
-//   title, icon, at, rows: [{ as: its shape and group: the name over it (ui/panel.js), icon: a sprite or a canvas, sign: when there is none, colors: of lamps, name, cost, can, full, after: 0 to 1, now and with this bought, text, count, note: what it replaces, why: why it cannot be, back: what comes back, like a cost, fitted: true or a word, ship, base: amounts of a material, shift(way): moves it, from, to: { icon, now, most } of the ship and the base }],
+//   title, icon, at, rows: [{ as: its shape and group: the name over it (ui/panel.js), icon: a sprite or a canvas, sign: when there is none, colors: of lamps, name, cost, can, full, after: 0 to 1, now and with this bought, text, count, note: what it replaces, why: why it cannot be, plus: what a higher level brings, seen whatever else is said, back: what comes back, like a cost, fitted: true or a word, ship, base: amounts of a material, shift(way): moves it, from, to: { icon, now, most } of the ship and the base }],
 //   gain, look(key), pick(key), use(), hover(i), move(dx, dy): between marks, back(), leave() } and data.store, data.stored, data.max_store.
 // gain = what the chosen row would add, shown around the module or the ship like the numbers of an ally: { key, at, r, from: places in parts of the picture, list: [{ id: of a sign, now, next, most, unit }] or { id, name } for what a room makes possible }
 import { compose, makeSprite, rowOf, rowsOf, spriteOf, twin, wholeSprite } from 'engine';
@@ -28,6 +28,7 @@ import { ABILITIES, TOOLS } from './owned.js';
 import { ROBOT } from './robot.js';
 import { kitOf } from './start.js';
 import { filled, hands, levelRow, loadOf, missing, take } from './robots.js';
+import { plusOf } from './plus.js';
 import { strength, wholeBlock } from './turrets.js';
 import { clock } from './workshop.js';
 import { SHARD, SIGNAL } from './sensor.js';
@@ -284,7 +285,6 @@ export function createDock(stage, pilot, base, sites, decor, sensor, robots, blu
   const mining = () => sites.list.slice(0, 10).map(s => ({ icon: s.kind === 'ring' ? 'ring-icon' : sites.icon, name: siteName(s), count: s.rings > 1 ? s.rings : 0, cost: [], can: true, fitted: s.building ? 'STAVÍ SE' : Math.round(s.rate) + '/MIN', gain: s.rate ? () => ({ list: Object.entries(s.mix).map(([id, part]) => ({ id, name: Math.round(s.rate * part * 10) / 10 + '/min' })) }) : undefined, run: () => false }));
   const further = (id, look, name) => ({ as: 'tile', ...look, name, cost: [], can: true, run() { sub = id; at = 0; } });
   // --- Levels of a room (levels.js)
-  const PLUS = { storage: 'Větší sklad', sensor: 'Větší dosah', turret: 'Větší poškození', hangar: 'Víc za stejnou cenu', armory: 'Víc za stejnou cenu', research: 'Rychlejší výzkum', factory: 'Rychlejší výroba' };
   // What the next level changes
   function growing(row) {
     const next = atLevel(row, row.level + 1), by = (id, now, then, unit = '') => ({ id, now, next: then, most: then, unit });
@@ -301,7 +301,7 @@ export function createDock(stage, pilot, base, sites, decor, sensor, robots, blu
     const now = levelRow(robots.level), { next } = robots, look = { as: 'tile', group: 'Robůtci', icon: ROBOT };
     if (!next) return [{ ...look, name: nameOf('robots', now), about: 'Výš už to nejde', cost: [], can: true, fitted: 'NEJVYŠŠÍ', run: () => false }];
     const cost = costOf(next, data), can = canPay(cost), by = (id, k, by = 1, unit = '') => ({ id, now: Math.round((now?.[k] ?? 0) * by * 10) / 10, next: Math.round(next[k] * by * 10) / 10, most: next[k] * by, unit });
-    return [{ ...look, name: nameOf('robots', next), cost, can, about: now ? 'Rychlejší stavba, odtah z větší dálky' : 'Stavějí ze skladu a umí odtah', limit: cost.reduce((n, c) => n + c.need, 0) > data.max_store + data.max_cargo && 'Na tolik materiálu chce větší sklad', gain: () => ({ list: [by('robot', 'count'), by('wrench', 'speed', 1, '×'), by('range', 'tow', 0.1, ' m')] }), run() {
+    return [{ ...look, name: nameOf('robots', next), cost, can, plus: now ? 'Rychlejší stavba, odtah z větší dálky' : 'Stavějí ze skladu a umí odtah', limit: cost.reduce((n, c) => n + c.need, 0) > data.max_store + data.max_cargo && 'Na tolik materiálu chce větší sklad', gain: () => ({ list: [by('robot', 'count'), by('wrench', 'speed', 1, '×'), by('range', 'tow', 0.1, ' m')] }), run() {
       if (!can) return false;
       pay(cost, data); robots.load(robots.level + 1); base.welcome();
     } }];
@@ -309,9 +309,9 @@ export function createDock(stage, pilot, base, sites, decor, sensor, robots, blu
   function raise({ row, block }) {
     const top = highest(row);
     if (top < 2) return [];
-    const look = { as: 'tile', group: 'Vylepšení', icon: wholeBlock(row), about: PLUS[row.role], cost: [], can: true, run: () => false };
+    const look = { as: 'tile', group: 'Vylepšení', icon: wholeBlock(row), plus: plusOf(row, data.max_store), cost: [], can: true, run: () => false };
     if (base.raising(block)) return [{ ...look, name: 'Úroveň ' + (row.level + 1), ...(able() ? { fitted: 'CHCE MATERIÁL', about: 'Bere si ho ze skladu, nebo ho dones lodí' } : { fitted: 'STAVÍ SE' }) }];
-    if (row.level >= top) return [{ ...look, name: 'Úroveň ' + row.level, about: 'Výš už to nejde', fitted: 'NEJVYŠŠÍ' }];
+    if (row.level >= top) return [{ ...look, name: 'Úroveň ' + row.level, plus: '', about: 'Výš už to nejde', fitted: 'NEJVYŠŠÍ' }];
     const cost = costOf(raised(row, row.level + 1), data);
     return [{ ...look, name: 'Úroveň ' + (row.level + 1), pin: nameOf('blocks', row) + ' ' + (row.level + 1), cost, can: able() || canPay(cost), gain: () => ({ list: growing(row) }), run: () => base.raise(block, cost) }];
   }

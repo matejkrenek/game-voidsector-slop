@@ -1,6 +1,6 @@
 // The panel of the dock and of a merchant: what can be done with the thing that was pointed at. Every kind of choice has a shape of its own, so that they are told apart before they are read, and what belongs together stands together under its name.
 // Rows are from game/dock.js and game/trade.js, `as` is the shape and `group` the name over them:
-//   tile = a picture with a name and a price or a word (`tag`), `about` = a line on it at the bottom, in the colour `tone`, `limit` = the same in red before anything else, good = a small one, six in a row, with a price or a word (`tag`) and an amount in its corner (`count`), its name is at the bottom of the panel, gauge = supplies of the ship and what filling them costs, or something that goes on with a word (`fitted`),
+//   tile = a picture with a name and a price or a word (`tag`), `about` = a line on it at the bottom, in the colour `tone`, `limit` = the same in red before anything else, `plus` = one more line, always seen, what it brings, good = a small one, six in a row, with a price or a word (`tag`) and an amount in its corner (`count`), its name is at the bottom of the panel, gauge = supplies of the ship and what filling them costs, or something that goes on with a word (`fitted`),
 //   store and move = materials between the ship on the left and the base on the right, ask = a question, line (the usual one) = a sign and a name.
 // icon: id of a sprite or a canvas, without it `colors` of lamps or a sign. The panel scrolls by itself to the row chosen by arrows, by the wheel and by dragging it or its bar. list.scroll = where it is, list.to = where it goes
 // list.help = a line or two under the title, what the thing is for
@@ -10,7 +10,7 @@ import { GAUGES, GREEN } from './look.js';
 import { sign } from './signs.js';
 import { cutSpots, spotsNow, ware } from './tip.js';
 
-export const HEAD = 24, PAD = 10, FOOT = 32;   // the title, free space at the sides, the strip with the name and price of what is chosen
+export const HEAD = 24, PAD = 10, FOOT = 32, LINE = 11;   // the title, free space at the sides, the strip with the name and price of what is chosen, one more line in it
 const GAP = 2, SPACE = 7, CAPTION = 12, SIDE = 78;   // between tiles, between groups, name of a group, half of the panel that belongs to the ship and to the base
 const LIT = '#17552b';   // behind what is chosen, dark enough for the picture on it
 const TALL = { tile: 48, priced: 60, good: 42, gauge: 26, store: 34, move: 19, line: 18 };
@@ -78,7 +78,7 @@ export function drawIcon(g, r, mid, cy, size, color) {
 
 // Where everything is, from the top of what scrolls: { boxes: [{ x, y, w, h }] of rows, captions: [{ text, x, y }], h, foot }
 function layout(rows, w) {
-  const room = w - PAD * 2, boxes = [], captions = [], small = (room - GAP * 4 - SPACE) / 6, foot = rows.some(r => r.as === 'good' || r.as === 'tile' && (r.cost.length || r.about));
+  const room = w - PAD * 2, boxes = [], captions = [], small = (room - GAP * 4 - SPACE) / 6, foot = rows.some(r => r.as === 'good' || r.as === 'tile' && (r.cost.length || r.about || r.plus));
   let y = SPACE, i = 0, beside = 0, low = 0;   // beside: where the next group of small pictures can go on the same line, low: the bottom of that line
   while (i < rows.length) {
     const { as = 'line', group = '' } = rows[i];
@@ -99,7 +99,7 @@ function layout(rows, w) {
     beside = as === 'good' && n < 6 ? beside + wide + SPACE : 0;
     i += n;
   }
-  return { boxes, captions, h: low + SPACE, foot: foot ? FOOT : 0 };
+  return { boxes, captions, h: low + SPACE, foot: foot ? FOOT + (rows.some(r => r.plus) ? LINE : 0) : 0 };
 }
 const HELP = 10;   // a line of help
 const helpOf = (list, w) => list.help ? wrap(list.help, 'micro', w - PAD * 2) : [], headOf = (list, w) => { const n = helpOf(list, w).length; return HEAD + (n ? n * HELP + 5 : 0); };
@@ -247,8 +247,9 @@ export function drawPanel(g, b, list, c) {
 function drawFoot(g, r, x, y, w, h) {
   const short = r.cost.find(c => c.have < c.need), all = r.back ?? r.cost, wide = all.length ? wideOf(all) : 0;
   const note = r.limit ? [r.limit, GAUGES.low] : short ? ['Chybí ' + wareName(short.id).toLowerCase(), GAUGES.low] : r.why ? [r.why, GAUGES.low] : r.about ? [r.about, r.tone ?? GREEN.dim] : r.note ? ['Nahradí: ' + r.note, GREEN.warn] : r.count ? ['Máš ' + r.count, GREEN.dim] : r.fitted ? [r.hang ? 'Sundat' : 'Nasazeno', GREEN.dim] : null;
+  const lines = [note, r.plus && [r.plus, GREEN.main]].filter(Boolean), high = lines.length > 1 ? FOOT : h, top = lines.length === 1 ? (h - FOOT) / 2 : 0;
   g.fillStyle = GREEN.fill; g.fillRect(x, y, w, h);
-  write(g, r.name.toUpperCase(), x + PAD, y + (note ? 4 : 0), w, note ? 13 : h, { font: 'small', color: '#ffffff' });
-  if (note) write(g, note[0], x + PAD, y + 17, w - PAD * 2 - wide, 11, { font: 'micro', color: note[1] });
-  if (wide) prices(g, all, x + w - PAD - wide * 0.6, y, h, wide * 1.2);
+  write(g, r.name.toUpperCase(), x + PAD, y + (lines.length ? top + 4 : 0), w, lines.length ? 13 : h, { font: 'small', color: '#ffffff' });
+  lines.forEach(([text, color], i) => write(g, text, x + PAD, y + top + 17 + i * LINE, w - PAD * 2, 11, { font: 'micro', color }));
+  if (wide) prices(g, all, x + w - PAD - wide * 0.6, y, high, wide * 1.2);
 }
