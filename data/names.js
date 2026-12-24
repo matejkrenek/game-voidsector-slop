@@ -1,7 +1,7 @@
 // Czech names of things for the player. The game is in Czech, the editors are in English, so tables and sprites keep English names and the game shows them through here.
 // A thing that was renamed or added in an editor is shown under the name it has there
 import { rowsOf, spriteOf } from 'engine';
-import { NUMERALS, levelOf, partOf } from '../ships/levels.js';
+import { NUMERALS, levelOf, movesOf, partOf } from '../ships/levels.js';
 import { tables } from './tables.js';
 
 const NAMES = {
@@ -80,6 +80,8 @@ export const named = (table, rows) => rows.map(r => ({ ...r, name: nameOf(table,
 // The name of a part of a ship by the id of its sprite. One drawn in the editor may have no row
 export function partName(id) { const plain = partOf(id), level = levelOf(id), row = rowsOf('parts').find(r => r.part === plain); return (row ? nameOf('parts', row) : spriteOf(plain)?.name ?? '') + (level > 1 ? ' ' + NUMERALS[level] : ''); }
 // What a row of Upgrades is called: 'Kanóny II'
+// What a level of a part teaches the ship: 'Naučí výkrut', undefined = nothing
+export const teaches = (line, level) => { const all = movesOf(line, level); return all.length ? 'Naučí ' + all.map(r => nameOf('moves', r).toLowerCase()).join(', ') : undefined; };
 export const upgradeName = (of, level) => (NAMES.upgrades[of] ?? of) + ' ' + NUMERALS[level];
 export const mountName = name => MOUNTS[name] ?? name;
 // A mining site remembers the name of its planet as it was when the site was built
