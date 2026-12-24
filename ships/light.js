@@ -15,7 +15,8 @@ export const lightSounds = () => [lightRow().charging, lightRow().humming].filte
 
 // rowNow() = its row, with the numbers of its level
 // tell(what, look): 'soon' it is about to start, 'end' it is over or was called off after 'soon', look = its row of Looks of light speed. watch() = gives the camera back
-export function createLight(ship, stage, { tell = () => {}, watch, rowNow = lightRow }) {
+// zoom() = the usual zoom of the camera
+export function createLight(ship, stage, { tell = () => {}, watch, rowNow = lightRow, zoom = () => 1 }) {
   const { camera, fx } = stage, eye = { x: 0, y: 0, px: 0, py: 0 }, look = createLook(ship, stage);
   let phase = null, t = 0, ready = 0, told = false, from = 0, off = { x: 0, y: 0 }, flash = 0;   // phase: null, 'charge', 'fly', 'stop'. from = the speed before the start, off = the camera from the ship
   const flying = () => phase === 'fly' || phase === 'stop';
@@ -28,13 +29,13 @@ export function createLight(ship, stage, { tell = () => {}, watch, rowNow = ligh
     off = { x: camera.x - ship.x, y: camera.y - ship.y };
     flash = DAZE[0];
     show(look.row.effect);
-    camera.shake(row.kick); camera.zoomTo(FAR);
+    camera.shake(row.kick); camera.zoomTo(FAR * zoom());
   }
   function end(row) {
     phase = null; ready = stage.time + row.every;
     flash = DAZE[1];
     show(look.row.arrive, { vx: ship.bx * 0.4, vy: ship.by * 0.4 });
-    camera.shake(row.kick * 0.8); camera.zoom *= 1.12; camera.zoomTo(1); watch();
+    camera.shake(row.kick * 0.8); camera.zoom *= 1.12; camera.zoomTo(zoom()); watch();
     over();
   }
   // How far the phase is: charging 0 to 1, the flight as strong as it is fast
@@ -57,7 +58,7 @@ export function createLight(ship, stage, { tell = () => {}, watch, rowNow = ligh
     ask() {
       if (phase === 'charge') api.cancel(); else if (phase === 'fly') { if (t > CATCH) go('stop'); } else if (!phase && stage.time >= ready) go('charge');
     },
-    cancel() { if (phase !== 'charge') return; phase = null; camera.zoomTo(1); over(); },
+    cancel() { if (phase !== 'charge') return; phase = null; camera.zoomTo(zoom()); over(); },
     // A new start, the camera belongs to somebody else
     reset() { phase = null; ready = flash = 0; told = false; look.reset(); },
     // Before the ship moves. top = its usual speed. In flight it sets the speed of the ship and returns how much it turns, else null
@@ -87,7 +88,7 @@ export function createLight(ship, stage, { tell = () => {}, watch, rowNow = ligh
     if (!fuel) { api.cancel(); return null; }
     const k = strength();
     if (row.charging) fx.hold('light', row.charging, { x: ship.x, y: ship.y, vol: 0.9, anywhere: true });
-    camera.zoomTo(1 + (CLOSE - 1) * k); camera.shake(dt * (1.6 + 0.5 * k));
+    camera.zoomTo((1 + (CLOSE - 1) * k) * zoom()); camera.shake(dt * (1.6 + 0.5 * k));
     if (!told && row.charge - t < SOON) { told = true; tell('soon', look.row); }
     if (k >= 1) start(row);
     return null;

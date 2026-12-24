@@ -82,7 +82,6 @@ export function createLodes(stage, pilot, field, finds, visiting) {
   const rest = o => o.stones.filter(s => s.health > 0);
   return {
     on, buried,
-    get here() { return !!key; },
     // Deposits under the ship while it is over a planet: [{ x, y: 0 to visiting.size * LOW, r (px of the low map), material, left: 0 to 1, 0 = mined out }]
     get list() { return lodes.map(o => ({ x: wrap(o.x, size), y: wrap(o.y, size), r: o.r, material: o.material, left: rest(o).length / o.stones.length })); },
     // The ship is on its way to a planet

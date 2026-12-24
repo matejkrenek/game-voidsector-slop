@@ -205,6 +205,20 @@ export function groundOf(row, seed, mined = null, ring = null, lodes = []) {
     }
     if (torn) for (const o of scattered('ore', STONES, size, x0 / s, y0 / s, w / s, 5, nuggets)) lay({ x: o.x * s, y: o.y * s, r: o.r * (low ? 2.4 : 1), f: o.f }, SHAPES.rock, o.ore, 1, true);
   }
+  // The whole high map as a small picture of n * n pixels, without what is smaller than one of them. Yields after every row
+  function* sketch(n) {
+    const px = new Uint32Array(n * n), heights = new Int16Array(n * n), looks = new Uint8Array(n * n), craters = scattered('hole', HOLES, size, 0, 0, size, 100, holes), one = size / n;
+    for (let j = 0; j < n; j++) {
+      const y = (j + 0.5) * one, close = craters.filter(o => Math.abs(o.y - y) < o.r * 1.4);
+      for (let i = 0; i < n; i++) { const x = (i + 0.5) * one, [h, tone, second] = place(x, y, close.length ? hollow(close, x, y) : 0); heights[j * n + i] = h; looks[j * n + i] = second * 8 + tone; }
+      yield;
+    }
+    for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
+      const p = j * n + i, h = heights[p], over = heights[around(j - 1, n) * n + around(i - 1, n)];
+      px[p] = colors[looks[p] >> 3][clamp((looks[p] & 7) + (over > h ? -1 : over < h ? 1 : 0), 0, MOST)];
+    }
+    return px;
+  }
   const map = s => ({ size: size * s, color: blend(row.color, DARK, 0.5), paint: (px, x0, y0, w) => paint(px, x0, y0, w, s) });
-  return { size, pits, high: map(1), low: map(LOW), air: row.surface === 'bare' ? 0 : 1, haze: blend(blend(row.color, row.second, 0.4), '#a9c0c4', 0.35) };
+  return { size, pits, sketch, high: map(1), low: map(LOW), air: row.surface === 'bare' ? 0 : 1, haze: blend(blend(row.color, row.second, 0.4), '#a9c0c4', 0.35) };
 }

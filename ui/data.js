@@ -6,7 +6,7 @@ export const numbers = { iron: ['Iron', 128, 999], crystal: ['Crystal', 46, 999]
 
 // Settings: 0 to 1, remembered in the browser
 export const SETTINGS = { master: ['Celková hlasitost', 0.8], music: ['Hudba', 0.6], effects: ['Efekty', 0.8], voices: ['Hlasy', 0.9], interface: ['Rozhraní', 0.8], glow: ['Záře', 0.6], scanlines: ['Řádkování', 0.5] };
-const SWITCHED = { fps: 0, mouse: 1, hints: 1, debug: 0 };   // switches, 0 or 1. mouse: the ship turns to the pointer, else A and D turn it. hints: lessons for a new player (game/lessons.js). debug: the developer mode (game/debug.js), it has no switch on the screens
+const SWITCHED = { fps: 0, mouse: 1, hints: 1, debug: 0, view: 0.5 };   // switches, 0 or 1, and view: how close the camera is in flight (game/zoom.js). mouse: the ship turns to the pointer, else A and D turn it. hints: lessons for a new player (game/lessons.js). debug: the developer mode (game/debug.js), it has no switch on the screens
 const KEY = 'voidsector-settings';
 export const settings = { ...Object.fromEntries(Object.entries(SETTINGS).map(([k, [, v]]) => [k, v])), ...SWITCHED };
 try { for (const [k, v] of Object.entries(JSON.parse(localStorage.getItem(KEY)) ?? {})) if (k in settings && v >= 0 && v <= 1) settings[k] = v; } catch {}
@@ -43,6 +43,7 @@ export const sample = d => Object.assign(d, {
   scan: { x: 0.62, y: 0.4, r: 0.04, part: 0.6, able: true, inside: false, lost: false, web: null }, archive: { title: 'Materiály', at: 0, rows: [{ as: 'tile', icon: 'ore-iron', sign: 'iron', name: 'Železo', can: true, cost: [], about: 'Běžné' }, { as: 'tile', sign: 'unknown', name: '???', can: false, cost: [], about: 'Vytěž nebo naskenuj' }], entry: { key: 'materials/iron', icon: 'ore-iron', title: 'ŽELEZO', sub: 'Běžné', color: '#e8a56c', lines: [{ id: 'beam', name: 'Těžička', value: 'I' }, { id: 'cargo', name: 'V lodi', value: '30', side: 1 }] } }, notice: { id: 'research', title: 'VYZKOUMÁNO: KANÓN', text: '', t: 1, long: 5 },
   sun: { name: 'Výheň', color: '#ff8a30', angle: 0.4, far: 12400, said: 1 }, heat: { value: 0.62, limit: 0.5, degrees: 950, burns: true },
   zone: { id: '4', name: 'Radioaktivní mrak', said: 1, missing: ['JÁDRO ŠTÍTU II'], danger: 'RADIACE', burns: true, ahead: null },
+  chart: { x: 0.3, y: 0.6, picture: null, marks: [{ x: 0.12, y: -0.2, r: 0.02, id: 'crystal', left: 1 }, { x: -0.3, y: 0.1, r: 0.02, id: 'iron', left: 0 }, { x: 0.2, y: 0.25, r: 0, id: 'fragment', left: 1 }] },
   visit: 'NAVŠTÍVIT', depth: 'NÍŽ', boss: { name: 'Královna úlu', part: 0.6, open: true, left: 0.7, word: 'ZRANITELNÁ', warns: false, t: 9 },
   trader: { angle: 0.6, far: 480, near: false, wants: 'crystal' },
   trade: { title: 'Osso', icon: 'xmas-bauble', at: 1, rows: [{ as: 'good', group: 'Konce křídel', icon: 'xmas-cane', name: 'Lízátka', can: true, cost: [{ id: 'iron', have: 30, need: 8 }] }, { as: 'good', group: 'Konce křídel', icon: 'xmas-bauble', name: 'Baňky', can: true, count: 1, cost: [{ id: 'iron', have: 30, need: 8 }, { id: 'crystal', have: 9, need: 2 }] }, { as: 'ask', group: 'Zeptat se', name: 'Odkud jsi?', cost: [], can: true }] },
