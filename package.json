@@ -1,6 +1,6 @@
 {
   "name": "game-voidsector-slop",
-  "version": "0.14.2",
+  "version": "0.15.0",
   "description": "Voidsector Slop: a 2D pixel art space game built on Slopforge Engine",
   "private": true,
   "type": "module",

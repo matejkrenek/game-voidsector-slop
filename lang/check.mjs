@@ -4,6 +4,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { dialogues } from '../data/dialogues/index.js';
 import changelog from '../data/changelog.js';
 import credits from '../data/credits.js';
+import { QUESTIONS, RATED, TOPICS } from '../data/feedback.js';
 import { lessons } from '../data/lessons.js';
 import merchants from '../data/merchants.js';
 import opening from '../data/opening.js';
@@ -61,6 +62,7 @@ for (const { name } of merchants) add(name, 'data/merchants.js');
 for (const [, , text] of opening) add(text, 'data/opening.js');
 for (const v of changelog) for (const text of v.changes) add(text, 'data/changelog.js, ' + v.version);
 for (const text of credits.flat()) add(text, 'data/credits.js');
+for (const text of [...Object.values(RATED), ...Object.values(TOPICS).flat(), ...QUESTIONS.flatMap(q => [q.text, ...q.options.map(o => o[1])])]) add(text, 'data/feedback.js');
 for (const l of lessons) for (const text of [l.text, l.more, l.touch?.text, ...[...l.keys ?? [], ...l.steer ?? []].flat()]) if (text) add(text, 'data/lessons.js, ' + l.id);
 
 // --- Is it all there
