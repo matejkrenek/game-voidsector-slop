@@ -1,4 +1,4 @@
-// Finds texts for the player that are not in every language and ends with an error if there are any: node lang/check.mjs. It runs before every publishing (.github/workflows/pages.yml).
+// Finds texts for the player that are not in every language and ends with an error if there are any: node lang/check.mjs. It runs with every publishing too and warns there (.github/workflows/pages.yml).
 // It reads the code as text: every tr('…'), every text with Czech letters, texts of screens, and all that is in the lists of data/. What it cannot see is a text without Czech letters that waits in a list at the top of a file, so such a list has to be written down in LISTS
 import { readFileSync, readdirSync } from 'node:fs';
 import { dialogues } from '../data/dialogues/index.js';

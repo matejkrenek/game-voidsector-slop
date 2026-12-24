@@ -1,5 +1,5 @@
 // Languages of the game. English is the first one. Texts are written in Czech where they are used, `tr('Zpět')`, and that text is also the key under which the other languages have theirs (en.js, en-talks.js), so a text without a translation is still shown, in Czech.
-// A new language = a file like en.js and a line in LANGUAGES. `node lang/check.mjs` says what has no translation yet, and nothing is published until it has (.github/workflows/pages.yml)
+// A new language = a file like en.js and a line in LANGUAGES. `node lang/check.mjs` says what has no translation yet
 // Everything is asked for when it is drawn or said, never when a file is loaded, so that the language can be switched at any moment. A list at the top of a file keeps Czech texts and whoever shows them calls tr()
 import { lineOf } from 'engine';
 import en from './en.js';
