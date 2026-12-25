@@ -1,5 +1,7 @@
 // English of the list of changes (data/changelog.js): 'the Czech line as it is there': 'English'. The newest version is on top here too
 export default {
+  // 0.16.2
+  'Zvuk nezmlkne, ani když je najednou otevřeno víc her, a když vypadne, sám se vrátí': 'The sound no longer goes silent when several games are open at once, and if it drops out, it comes back by itself',
   // 0.16.1
   'Na webu a v aplikaci je jen samotná hra bez vývojářských nástrojů a stahuje se o něco méně dat': 'The web and the app have only the game itself without developer tools, and there is a little less to download',
   // 0.16.0
