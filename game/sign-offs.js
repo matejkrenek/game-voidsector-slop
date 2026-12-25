@@ -1,4 +1,6 @@
 // How a pilot ends a message: "roger", "over", "copy that". Recordings made by sound/voice/radio.py, because computed sounds cannot say words
+import { sharedAudio } from 'engine';
+
 const DIR = new URL('../sound/voice/radio/', import.meta.url).href;
 const WORDS = ['roger', 'roger-that', 'roger-over', 'copy', 'copy-over', 'over', 'out', 'ten-four'];
 
@@ -16,7 +18,7 @@ export function createSignOffs(volume) {
     // One of them, never the same twice in a row
     play(rate = 1) {
       if (!waves.length) return;
-      ctx ??= new AudioContext();
+      ctx ??= sharedAudio();
       let i = Math.floor(Math.random() * (waves.length - (last < 0 ? 0 : 1)));
       if (last >= 0 && i >= last) i++;
       last = i;
